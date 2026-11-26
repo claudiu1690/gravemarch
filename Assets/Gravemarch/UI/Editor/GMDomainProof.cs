@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 public static class GMDomainProof
 {
     public const string Map = "Assets/Gravemarch/World/Scenes/Conquest_Harrowmark_Wide.unity";
-    public const string Output = "docs/shots/r37_domains/pass1";
+    public const string Output = "docs/shots/r37_domains/pass2";
 
     static void Require(bool condition, string message)
     { if (!condition) throw new InvalidOperationException(message); }
@@ -261,6 +261,7 @@ public static class GMDomainProof
                     var m = sheet.medalsB[i];
                     CheckCounter(m.rt, BuildData.Domains[i], m.name, m.rt.Find("Bonus names").GetComponent<TMPro.TMP_Text>(), true);
                 }
+                CheckSheetLayout(sheet, scaler.scaleFactor);
                 Capture("sheet_" + state);
                 CaptureLedger(sheet.rootB, "bonuses_" + state, Capture);
                 band++;
@@ -270,8 +271,93 @@ public static class GMDomainProof
                            .ThenBy(p => p.id).First();
             campaign.Find(next.id).held = true; map.Find(next.id).SetOwner(true);
         }
+        CaptureFullSheet(root.pause.sheet, scaler.scaleFactor,
+            () => Capture(width == 1920 ? "sheet_full_1080" : "sheet_full"));
         cam.targetTexture = null; rt.Release(); Object.DestroyImmediate(rt);
         Require(mostUnlocks > 0, "No threshold-crossing preview captured.");
+    }
+
+    // The last conquered state supplies the points. Use the normal skill and passive paths for the crowded sheet.
+    static void CaptureFullSheet(GMBuildSheet sheet, float scale, Action capture)
+    {
+        var full = Build.KnightMarshal();
+        foreach (string id in new[] { "bulwark", "lance", "hoarfrost", "spikes", "shards" })
+            full.Apply(new Offer { kind = CardKind.NewSkill, skill = BuildData.Skill(id) });
+        var previousBuild = Battle.Build;
+        var previousSkills = GameState.Skills;
+        var previousRows = GameState.HeroStats;
+        var previousCounts = Stats.PassiveCounts.ToArray();
+        var previousPassives = GameState.Passives;
+        var previousViews = GameState.PassiveViews;
+        var previousKeys = GameState.Keystones;
+        int previousLevel = GameState.Level;
+        try
+        {
+            Stats.ResetPassives();
+            foreach (string id in new[] { "whetstone", "plate", "reach", "marrow" }) Stats.AddPassive(id);
+            Battle.Build = full;
+            GameState.Level = full.level = full.skills.Count + Stats.PassiveCounts.Count;
+            GameState.Skills = new List<SkillView>();
+            full.FillViews(GameState.Skills);
+            for (int i = 0; i < full.skills.Count; i++) GameState.Skills[i].stats = SkillTracks.Rows(full.skills[i], null);
+            GameState.HeroStats = Stats.HeroRows(null);
+            sheet.hud.Refresh();
+            sheet.Refresh();
+            Require(sheet.tilesB.Count(t => t.gameObject.activeInHierarchy) == 6
+                && sheet.passivesB.Count(p => p.rt.gameObject.activeInHierarchy) == 4, "Full sheet is missing held cards.");
+            CheckSheetLayout(sheet, scale);
+            capture();
+        }
+        finally
+        {
+            Stats.PassiveCounts.Clear();
+            foreach (var entry in previousCounts) Stats.PassiveCounts.Add(entry.Key, entry.Value);
+            GameState.Passives = previousPassives; GameState.PassiveViews = previousViews; GameState.Keystones = previousKeys;
+            Battle.Build = previousBuild;
+            GameState.Level = previousLevel; GameState.Skills = previousSkills; GameState.HeroStats = previousRows;
+            sheet.hud.Refresh();
+            sheet.Refresh();
+        }
+    }
+
+    static void CheckSheetLayout(GMBuildSheet sheet, float scale)
+    {
+        Canvas.ForceUpdateCanvases();
+        var layout = (RectTransform)sheet.rootB.transform;
+        Rect Bounds(Transform child)
+        {
+            var rt = (RectTransform)child;
+            Vector2 min = layout.InverseTransformPoint(rt.TransformPoint(rt.rect.min));
+            Vector2 max = layout.InverseTransformPoint(rt.TransformPoint(rt.rect.max));
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+        Rect column = Bounds(layout.Find("StatsPanel"));
+        Rect heading = Bounds(layout.Find("Title_YOURDOMAINPOINTS"));
+        Rect rule = Bounds(layout.Find("Bar_YOUR DOMAIN POINTS"));
+        Rect button = Bounds(layout.Find("Domain bonuses/SPR_Frame"));
+        float gearBottom = sheet.gearSockets.Min(s => Bounds(s.slotLabel.transform).yMin);
+        Require(gearBottom > Mathf.Max(heading.yMax, rule.yMax, button.yMax)
+            && rule.xMax < heading.xMin && heading.xMax < button.xMin && button.xMax <= column.xMax + .1f,
+            "Domain heading or button crosses the gear labels, section rule or column edge.");
+        foreach (var tile in sheet.tilesB.Where(t => t.gameObject.activeInHierarchy))
+            Require(column.xMax < Bounds(tile.frame.transform).xMin, "Skills extend into the Domain column.");
+        foreach (var passive in sheet.passivesB.Where(m => m.rt.gameObject.activeInHierarchy))
+            Require(column.xMax < Bounds(passive.rt).xMin, "Passives extend into the Domain column.");
+        float ceiling = Mathf.Min(heading.yMin, button.yMin);
+        Rect names = default;
+        foreach (var medal in sheet.medalsB.Where(m => m.rt.gameObject.activeInHierarchy))
+        {
+            names = Bounds(medal.rt.Find("Bonus names"));
+            Rect ticks = Bounds(medal.rt.Find("Threshold 9"));
+            Require(ticks.xMax < column.xMax && names.xMax <= column.xMax && ticks.yMax < ceiling,
+                "Domain row crosses the column edge or preceding row: " + medal.name.text);
+            ceiling = names.yMin;
+        }
+        // Past the lower-left ornament, the frame sprite's inner lip reaches 60 units into the sheet.
+        Require(names.xMin >= layout.rect.xMin + 144f, "Bone names enter the lower-left ornament.");
+        float clearance = (ceiling - (layout.rect.yMin + 60f)) * scale;
+        Require(clearance >= 10f, $"Bone row clears the inner frame by only {clearance:F1} px.");
+        Debug.Log($"[Domain proof] Sheet frame clearance {clearance:F1} px; {sheet.tilesB.Count(t => t.gameObject.activeInHierarchy)} skills.");
     }
 
     static void CheckCounter(RectTransform row, Domain domain, TMPro.TMP_Text title, TMPro.TMP_Text names, bool sheet)
@@ -280,6 +366,9 @@ public static class GMDomainProof
         Require(title.text == $"{domain} {points}", "Missing counter total for " + domain);
         var fill = (RectTransform)row.Find("Point scale/Current points");
         Require(Mathf.Approximately(fill.anchorMax.x, Mathf.Clamp01(points / 9f)), "Incorrect fill for " + domain);
+        if (domain == Domain.Blood)
+            Require(title.color == GMUIStyle.DomainColor(domain) && fill.GetComponent<Image>().color == title.color,
+                "Blood title or bar lost its Domain colour.");
         names.ForceMeshUpdate();
         Require(names.fontSize >= 42 && names.textInfo.lineCount <= (sheet ? 1 : 2)
             && names.textBounds.size.x <= names.rectTransform.rect.width + 1,
@@ -314,6 +403,14 @@ public static class GMDomainProof
             Require(state.text == (on ? $"On · {bonus.rank} points" : $"At {bonus.rank} {bonus.domain} points")
                 && (cell.Find("Lit marker") != null) == on && (cell.Find("Lit edge") != null) == on,
                 "Incorrect ledger state for " + bonus.name);
+            if (on && bonus.domain == Domain.Blood)
+                Require(state.color == GMUIStyle.DomainColor(Domain.Blood), "Blood On label lost its Domain colour.");
+            if (!on)
+            {
+                float alpha = cell.Find("Name").GetComponent<TMPro.TMP_Text>().color.a;
+                Require(alpha >= .4f && alpha <= .5f && Mathf.Approximately(alpha, cell.Find("Effect").GetComponent<TMPro.TMP_Text>().color.a)
+                    && state.color.a >= .8f, "Incorrect pending bonus contrast for " + bonus.name);
+            }
         }
         capture(filename);
         var close = ledger.transform.Find("Ledger/Close").GetComponent<Button>();

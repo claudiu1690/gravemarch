@@ -18,7 +18,7 @@ public class GMDomainLedger : MonoBehaviour
         Points(d) >= rank || (GM.I && GM.I.campaign?.build.Dominion(d, rank) == true);
 
     public static Color Accent(Domain d) => d == Domain.Blood
-        ? new Color32(224, 149, 189, 255) : Color.Lerp(GMUIStyle.DomainColor(d), Parchment, .20f);
+        ? GMUIStyle.DomainColor(d) : Color.Lerp(GMUIStyle.DomainColor(d), Parchment, .20f);
 
     internal static RectTransform Rect(Transform parent, string name, float x = 0, float y = 0, float right = 1, float top = 1)
     {
@@ -129,10 +129,11 @@ public class GMDomainLedger : MonoBehaviour
                     var mark = Paint(Rect(cell, "Lit marker", .032f, .746f, .061f, .829f), accent);
                     mark.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
                 }
-                var ink = active ? Parchment : new Color(Parchment.r, Parchment.g, Parchment.b, .48f);
+                var ink = active ? Parchment : new Color(Parchment.r, Parchment.g, Parchment.b, .43f);
                 Label(Rect(cell, "State", active ? .079f : .032f, .68f, .98f, .91f), font, 43,
                     active ? accent : new Color(Bronze.r, Bronze.g, Bronze.b, .82f), active ? $"On · {rank} points" : $"At {rank} {domain} points");
-                Label(Rect(cell, "Name", .032f, .45f, .98f, .70f), font, 53, ink, bonus.name);
+                Label(Rect(cell, "Name", .032f, .45f, .98f, .70f), font, 53,
+                    active && domain == Domain.Blood ? accent : ink, bonus.name);
                 Label(Rect(cell, "Effect", .032f, .015f, .98f, .45f), font, 43, ink, bonus.line);
             }
         }

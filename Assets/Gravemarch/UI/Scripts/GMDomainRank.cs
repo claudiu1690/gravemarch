@@ -91,35 +91,42 @@ internal sealed class GMDomainCounter
         this.domain = domain; this.title = title; this.bonuses = bonuses; this.sheet = sheet;
         accent = GMDomainLedger.Accent(domain);
         float width = row.sizeDelta.x;
-        GMBuildSheet.TL(title.rectTransform, 67, 0, 186, 62);
-        title.enableAutoSizing = false; title.fontSize = 50; title.color = accent;
+        GMBuildSheet.TL(title.rectTransform, sheet ? 60 : 67, 0, 186, sheet ? 45 : 62);
+        title.enableAutoSizing = false; title.fontSize = sheet ? 46 : 50; title.color = accent;
         title.alignment = TextAlignmentOptions.MidlineLeft;
         title.textWrappingMode = TextWrappingModes.NoWrap;
-        GMBuildSheet.TL(bonuses.rectTransform, 2, sheet ? 61 : 67, width - 4, sheet ? 44 : 108);
+        GMBuildSheet.TL(bonuses.rectTransform, 2, sheet ? 45 : 67, width - 4, sheet ? 37 : 108);
         bonuses.font = title.font;
-        bonuses.enableAutoSizing = false; bonuses.fontSize = sheet ? 42 : 46; bonuses.lineSpacing = -4;
+        bonuses.fontSize = sheet ? 42 : 46; bonuses.lineSpacing = -4;
+        bonuses.enableAutoSizing = sheet;
+        if (sheet)
+        {
+            // Keep the 14 px type at 720p and fit long pending lines into the inset column.
+            bonuses.fontSizeMin = bonuses.fontSizeMax = 42;
+            bonuses.characterWidthAdjustment = 14;
+        }
         bonuses.fontSharedMaterial = bonuses.font.material;
-        bonuses.color = new Color32(255, 236, 205, 255);
+        bonuses.color = !sheet && domain == Domain.Blood ? accent : new Color32(255, 236, 205, 255);
         bonuses.alignment = sheet ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.TopLeft;
         bonuses.textWrappingMode = sheet ? TextWrappingModes.NoWrap : TextWrappingModes.Normal;
 
         float start = sheet ? 276 : 254;
-        float length = width - start - 28;
+        float length = width - start - (sheet ? 40 : 28);
         var rail = GMDomainLedger.Rect(row, "Point scale");
-        GMBuildSheet.TL(rail, start, 43, length, 12);
+        GMBuildSheet.TL(rail, start, sheet ? 35 : 43, length, sheet ? 9 : 12);
         GMDomainLedger.Paint(rail, new Color32(87, 58, 32, 255));
         fill = GMDomainLedger.Rect(rail, "Current points");
-        GMDomainLedger.Paint(fill, Color.Lerp(accent, new Color32(38, 21, 11, 255), .24f));
+        GMDomainLedger.Paint(fill, domain == Domain.Blood ? accent : Color.Lerp(accent, new Color32(38, 21, 11, 255), .24f));
         for (int i = 0; i < 3; i++)
         {
             int rank = (i + 1) * 3;
             float x = start + length * rank / 9f;
             var markLabel = GMDomainLedger.Rect(row, "Threshold " + rank);
-            GMBuildSheet.TL(markLabel, x - 32, -8, 64, 48);
+            GMBuildSheet.TL(markLabel, x - 32, sheet ? 0 : -8, 64, sheet ? 34 : 48);
             GMDomainLedger.Label(markLabel, title.font, 42, new Color32(222, 194, 154, 255), i == 2 ? "9+" : rank.ToString())
                 .alignment = TextAlignmentOptions.Center;
             var socket = GMDomainLedger.Rect(row, "Notch " + rank);
-            GMBuildSheet.TL(socket, x - 10, 36, 20, 26);
+            GMBuildSheet.TL(socket, x - 10, sheet ? 31 : 36, 20, sheet ? 14 : 26);
             GMDomainLedger.Paint(socket, new Color32(164, 127, 78, 255));
             notches[i] = GMDomainLedger.Paint(GMDomainLedger.Rect(socket, "Mark", .16f, .1f, .84f, .9f), accent);
         }
@@ -133,12 +140,14 @@ internal sealed class GMDomainCounter
         lastPoints = points; lastEarned = earned;
         title.text = domain + " " + points;
         fill.anchorMax = new Vector2(Mathf.Clamp01(points / 9f), 1);
+        Color litMark = domain == Domain.Blood ? accent : Color.Lerp(accent, Color.white, .23f);
+        string litName = ColorUtility.ToHtmlStringRGB(domain == Domain.Blood ? accent : Color.Lerp(accent, Color.white, .30f));
         var names = new List<string>(3);
         for (int i = 0; i < 3; i++)
         {
             int rank = (i + 1) * 3;
             bool on = earned >= rank;
-            notches[i].color = on ? Color.Lerp(accent, Color.white, .23f) : new Color32(42, 26, 16, 255);
+            notches[i].color = on ? litMark : new Color32(42, 26, 16, 255);
             string name = BuildData.Dominion(domain, rank).name;
             if (!sheet)
             {
@@ -146,7 +155,7 @@ internal sealed class GMDomainCounter
                 else if (rank == 3) names.Add("Next: " + name + " at 3");
                 continue;
             }
-            string color = on ? ColorUtility.ToHtmlStringRGB(Color.Lerp(accent, Color.white, .30f)) : "B89C79";
+            string color = on ? litName : "B89C79";
             if (rank == earned + 3) name = (earned == 0 ? "Next: " : "") + name + " at " + rank;
             names.Add($"<color=#{color}>{name}</color>");
         }

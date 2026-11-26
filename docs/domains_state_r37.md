@@ -2,6 +2,12 @@
 
 Lane `lane/domains`, based on `8c55395`. Work and proofs are in the domains copy. The map scene was used as shipped. No World builder was run.
 
+## Review pass 2
+
+The Build Sheet keeps the four Domains under Worn gear. The threshold labels end inside the stats column and the button clears the heading rule. The layout and frame art give the Bone row 10.7 px of clearance at 1280×720 and 16 px at 1920×1080. Blood uses the UI's crimson. Pending bonus names and effects use 43% opacity, with the point requirement at 82%.
+
+Both assemblies passed the standalone C# compile with the same warnings as pass 1. Licensed visual verification is pending. `GMDomainProof.Review` checks the clearance at both sizes and adds `sheet_full_1080.png` and `sheet_full_720.png` with six held skills and four passives. [Pass 2 proof folder](shots/r37_domains/pass2/).
+
 ## Review pass 1
 
 The map and Build Sheet now show a Domain icon and the live total together, for example **Frost 7**. The coloured bar fills to nine. The displayed number continues past nine. The three notches are labelled **3**, **6** and **9+** and stay lit once their bonuses are earned, including after gear removal. The map lists the active bonus names or the first bonus and its threshold. The Build Sheet fits four rows below Worn gear. Each row lists all three names and gives the next threshold beside its name. Both screens have one **Domain bonuses** button.
@@ -18,14 +24,14 @@ The bot proof adds Lordly Bonewarden’s Mail (+1 Bone) to the pass 0 loadout. I
 
 Unity 6000.6.5f1’s standalone Roslyn compiler built the runtime and editor assemblies from the project’s Bee response files, with the editor compile referencing the new runtime assembly. Both exited successfully. The warning lists match pass 0 after accounting for shifted line numbers (96 runtime, 112 editor). A separate check using the shipped LT Museum glyph metrics fits all sixteen combinations of Domain and earned tier on the sheet at 14 nominal pixels at 720p. Map bonus names fit in up to two lines. The dispatcher’s captures will establish the rendered result. [Runtime compiler log](shots/r37_domains/pass1/Assembly-CSharp-compile.log) and [editor compiler log](shots/r37_domains/pass1/Assembly-CSharp-Editor-compile.log).
 
-Run these commands from `E:\Projects\Gravemarch_lanes\domains` in the licensed session.
+The dispatcher ran these commands on the pass 1 revision from `E:\Projects\Gravemarch_lanes\domains`.
 
 ```powershell
 .\Tools\RunUnity.ps1 -Method GMDomainProof.Review -SaveDir Temp\saves_r37\domains_pass1_review -Log docs\shots\r37_domains\pass1\review.log
 .\Tools\RunUnity.ps1 -Method GMDomainProof.Bot -PlayModeProof -SaveDir Temp\saves_r37\domains_pass1_bot -Log docs\shots\r37_domains\pass1\bot.log
 ```
 
-`Review` runs the threshold and migration tests, then captures the four map, Build Sheet and ledger states at both native resolutions. It exercises both entry buttons and Close, checks the displayed totals, bar fill, notch state, bonus labels and text bounds, and captures the province with the most simultaneous unlocks encountered on the route. Expect 14 images at 1920×1080 and 14 with the `_720` suffix at 1280×720. The bot writes `bot/report.txt` and `bot_bonus_log.txt` beside those captures. The pass 1 Unity review and fresh bot evidence are pending. [Pass 1 output folder](shots/r37_domains/pass1/).
+The licensed review passed and captured 14 images at each resolution. The bot won Cold Harrow and Graven Hollow. Taking Cold Harrow brought Bone to six and unlocked Ossuary. The combat log recorded 145 Brittle Bones activations and 71 Ossuary activations. [Review log](shots/r37_domains/pass1/review.log) and [bot log](shots/r37_domains/pass1/bot.log).
 
 ## Rewards and saves
 

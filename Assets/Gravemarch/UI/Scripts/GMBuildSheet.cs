@@ -130,8 +130,8 @@ public class GMBuildSheet : MonoBehaviour
                 m.rt.gameObject.SetActive(i < domainCounters.Length);
                 if (i >= domainCounters.Length) continue;
                 var d = Order[i];
-                TL(m.rt, 60, 1132 + i * 105, 878, 105);
-                TL((RectTransform)m.back.transform.parent, 2, 4, 58, 58);
+                TL(m.rt, 144, 1151 + i * 85, 756, 82);
+                TL((RectTransform)m.back.transform.parent, 4, 1, 44, 44);
                 m.back.color = new Color32(58, 37, 20, 255);
                 m.icon.sprite = GMUIStyle.DomainIcon(d); m.icon.color = GMDomainLedger.Accent(d);
                 m.icon.rectTransform.offsetMin = Vector2.one * 8; m.icon.rectTransform.offsetMax = Vector2.one * -8;
@@ -143,9 +143,10 @@ public class GMBuildSheet : MonoBehaviour
                 domainCounters[i] = new GMDomainCounter(m.rt, d, m.name, names, true);
             }
             var heading = rootB.transform.Find("Title_YOURDOMAINPOINTS").GetComponent<TMP_Text>();
-            TL(heading.rectTransform, 98, 1065, 444, 53);
-            heading.fontSize = 42; heading.characterSpacing = 0;
-            GMDomainLedger.SectionButton(rootB.transform, heading.font, 562, 1062, 354, 64);
+            TL((RectTransform)rootB.transform.Find("Bar_YOUR DOMAIN POINTS"), 80, 1089, 6, 40);
+            TL(heading.rectTransform, 100, 1086, 428, 46);
+            heading.fontSize = 40; heading.characterSpacing = 0;
+            GMDomainLedger.SectionButton(rootB.transform, heading.font, 560, 1083, 328, 50);
         }
         foreach (var counter in domainCounters) counter.Refresh();
 
