@@ -40,19 +40,21 @@ namespace Gravemarch.Core
 
         static Enemy Lord => Battle.I && Battle.I.duelPhase == 2 && Battle.I.lord && Battle.I.lord.Alive ? Battle.I.lord : null;
 
-        static bool Target(Hero h, float range, out Vector3 at)
+        static bool ProjectileTarget(Hero h, string id, out Vector3 at, out Enemy regent)
         {
-            Vector3 p = h.transform.position; at = p;
-            var lord = Lord;
-            if (lord) { at = lord.Pos; return Flat(at - p).magnitude <= range; }
-            if (!h.AutoAimOn && h.hasAimPoint)
+            Vector3 p = h.transform.position;
+            const float reach = Hero.ProjectileAimReach;
+            regent = h.RegentInRange(p, reach);
+            var target = regent ?? Lord;
+            if (!target && !h.AutoAimOn && h.hasAimPoint)
             {
                 at = h.aimPoint;
-                return Horde.I && Horde.I.Nearest(p, range);
+                return Horde.I && Horde.I.Nearest(p, reach);
             }
-            var t = Hero.PriorityTarget(p, range) ?? (Horde.I ? Horde.I.Nearest(p, range) : null);
-            if (!t) return false;
-            at = t.Pos; return true;
+            target ??= Hero.PriorityTarget(p, reach, h.RegentForAutoAim) ?? Horde.I.Nearest(p, reach, h.RegentForAutoAim);
+            at = target ? target.Pos : p;
+            if (AutoPilot.I && h.AutoAimOn) AutoPilot.I.AimChoice(target, reach, id);
+            return target && Flat(at - p).sqrMagnitude <= reach * reach;
         }
 
         static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
@@ -90,11 +92,11 @@ namespace Gravemarch.Core
             Vector3 p = h.transform.position, fwd = h.transform.forward;
 
             var lance = S("lance");
-            if (lance != null && Due("lance", SkillTracks.Every(lance)) && Target(h, 18f, out var lt))
+            if (lance != null && Due("lance", SkillTracks.Every(lance)) && ProjectileTarget(h, "lance", out var lt, out var lanceRegent))
             {
                 Vector3 d = Dir(p, lt, fwd);
                 int n = SkillTracks.LanceCount(lance);
-                for (int i = 0; i < n; i++) Missile.Fire(lance, p + Vector3.up * 1.25f + d * 0.6f, Quaternion.Euler(0, (i - (n - 1) * 0.5f) * 8f, 0) * d, Power(lance, h), false, SkillTracks.LancePierce(lance));
+                for (int i = 0; i < n; i++) Missile.Fire(lance, p + Vector3.up * 1.25f + d * 0.6f, Quaternion.Euler(0, (i - (n - 1) * 0.5f) * 8f, 0) * d, Power(lance, h), false, SkillTracks.LancePierce(lance), lanceRegent);
                 h.Flick("lance_cast"); Fired("lance");
             }
 
@@ -102,9 +104,12 @@ namespace Gravemarch.Core
             if (frost != null && Due("hoarfrost", SkillTracks.Every(frost)))
             {
                 Vector3 c; bool ok;
-                if (Lord) { c = Lord.Pos; ok = Flat(c - p).magnitude < 12f; }
+                var regent = h.RegentInRange(p, Hero.ZoneAimReach);
+                if (regent) { c = regent.Pos; ok = true; }
+                else if (Lord) { c = Lord.Pos; ok = Flat(c - p).magnitude < 12f; }
                 else if (!h.AutoAimOn && h.hasAimPoint) { c = h.aimPoint; ok = true; }
-                else ok = Hero.DensestCluster(p, 12f, out c) >= 3;
+                else ok = Hero.DensestCluster(p, Hero.ZoneAimReach, out c, h.RegentForAutoAim) >= 3;
+                if (AutoPilot.I && h.AutoAimOn) AutoPilot.I.AimChoice(regent, Hero.ZoneAimReach, "hoarfrost");
                 if (ok)
                 {
                     c.y = Horde.GroundY(c, p.y);
@@ -116,15 +121,15 @@ namespace Gravemarch.Core
             }
 
             var mark = S("witchmark");
-            if (mark != null && Due("witchmark", SkillTracks.Every(mark)) && Target(h, 18f, out var wt))
+            if (mark != null && Due("witchmark", SkillTracks.Every(mark)) && ProjectileTarget(h, "witchmark", out var wt, out var markRegent))
             {
                 for (int i = 0; i <= Stats.ExtraProjectiles; i++)
-                    Missile.Fire(mark, p + Vector3.up * 1.25f + Dir(p, wt, fwd) * 0.6f, Quaternion.Euler(0, i * 14f - Stats.ExtraProjectiles * 7f, 0) * Dir(p, wt, fwd), Power(mark, h), false);
+                    Missile.Fire(mark, p + Vector3.up * 1.25f + Dir(p, wt, fwd) * 0.6f, Quaternion.Euler(0, i * 14f - Stats.ExtraProjectiles * 7f, 0) * Dir(p, wt, fwd), Power(mark, h), false, preferredRegent: markRegent);
                 if (mark.mastery)
                 {
                     // round 17, Second Mark: a second bolt at another foe
                     var near = new List<Enemy>(); Horde.I.Query(p, 18f, near);
-                    var other = near.Where(e => e.Alive && Flat(e.Pos - wt).sqrMagnitude > 4f).OrderBy(e => (e.Pos - p).sqrMagnitude).FirstOrDefault();
+                    var other = near.Where(e => e.Alive && e != h.RegentForAutoAim && Flat(e.Pos - wt).sqrMagnitude > 4f).OrderBy(e => (e.Pos - p).sqrMagnitude).FirstOrDefault();
                     if (other) Missile.Fire(mark, p + Vector3.up * 1.25f + Dir(p, other.Pos, fwd) * 0.6f, Dir(p, other.Pos, fwd), Power(mark, h), false);
                 }
                 h.Flick("hex_cast"); Fired("witchmark");
@@ -157,16 +162,21 @@ namespace Gravemarch.Core
             if (spikes != null && Due("spikes", SkillTracks.Every(spikes)))
             {
                 Vector3 d;
-                if (Lord) d = Dir(p, Lord.Pos, fwd);
+                float reach = 1.8f + (SkillTracks.Spikes(spikes) - 1) * 2f + SkillTracks.Radius(spikes) * Stats.Area;
+                var target = h.RegentInRange(p, reach) ?? Lord;
+                if (target) d = Dir(p, target.Pos, fwd);
                 else if (!h.AutoAimOn && h.hasAimPoint) d = Dir(p, h.aimPoint, fwd);
-                else if (Hero.DensestDirection(p, 7f, out d) == 0) { next["spikes"] = Time.time + 0.5f; d = Vector3.zero; }
+                else if (Hero.DensestDirection(p, 7f, out d, h.RegentForAutoAim) == 0) { next["spikes"] = Time.time + 0.5f; d = Vector3.zero; }
+                if (AutoPilot.I && h.AutoAimOn) AutoPilot.I.AimChoice(target, reach, "spikes");
                 if (d != Vector3.zero) { SpikeLine(h, spikes, p, d, false); Fired("spikes"); }
             }
 
             var shards = S("shards");
             if (shards != null && Due("shards", SkillTracks.Every(shards)))
             {
-                var t = Lord ? Lord : Horde.I.Nearest(p, 12f);
+                var regent = h.RegentInRange(p, Hero.ProjectileAimReach);
+                var t = regent ?? Lord ?? Horde.I.Nearest(p, 12f, h.RegentForAutoAim);
+                if (AutoPilot.I && h.AutoAimOn) AutoPilot.I.AimChoice(t, Hero.ProjectileAimReach, "shards");
                 if (t)
                 {
                     Vector3 d = Dir(p, t.Pos, fwd);
@@ -174,10 +184,10 @@ namespace Gravemarch.Core
                     Fired("shards");
                     shardCasts++;
                     if (shards.mastery && shardCasts % 3 == 0)
-                        for (int i = 0; i < 8; i++) Missile.Fire(shards, p + Vector3.up * 1.1f, Quaternion.Euler(0, i * 45f, 0) * d, Power(shards, h), false);   // Bone Storm
+                        for (int i = 0; i < 8; i++) Missile.Fire(shards, p + Vector3.up * 1.1f, Quaternion.Euler(0, i * 45f, 0) * d, Power(shards, h), false, preferredRegent: regent);   // Bone Storm
                     else
                         for (int i = 0; i < n; i++)
-                            Missile.Fire(shards, p + Vector3.up * 1.1f, Quaternion.Euler(0, (i - (n - 1) * 0.5f) * 12f, 0) * d, Power(shards, h), false);
+                            Missile.Fire(shards, p + Vector3.up * 1.1f, Quaternion.Euler(0, (i - (n - 1) * 0.5f) * 12f, 0) * d, Power(shards, h), false, preferredRegent: regent);
                 }
                 else next["shards"] = Time.time + 0.25f;
             }

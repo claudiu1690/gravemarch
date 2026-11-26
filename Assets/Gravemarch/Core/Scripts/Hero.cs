@@ -58,6 +58,15 @@ namespace Gravemarch.Core
         public static bool AutoAim = true;
         public bool AutoAimOn => AutoAim && !Manual && !LegacyAnim;
         public Enemy autoTarget;
+        internal const float SwordAimReach = 3.3f, ProjectileAimReach = 18f, ZoneAimReach = 12f;
+        internal Enemy RegentForAutoAim => AutoAimOn && Battle.I ? Battle.I.Regent : null;
+
+        internal Enemy RegentInRange(Vector3 origin, float reach)
+        {
+            var regent = AutoAimOn && Battle.I ? Battle.I.ExposedRegent : null;
+            return regent && FlatDist(origin, regent.Pos) <= reach ? regent : null;
+        }
+
         public static bool LordSigilOwned;
         public static string CarriedSigil = "bone";   // round 12: the carried Lord's Sigil (by Domain id)
         // round 11: flasks refill from kills (owner's idea): every FlaskKills points one charge; elites, captains and the
@@ -339,7 +348,7 @@ namespace Gravemarch.Core
             if (!autopilot && lockOn && GameInput.SwitchTarget != 0) SwitchLock();
 
             aim = Flat(intent.aim, transform.forward);
-            if (LockTarget) aim = Flat(LockTarget.Pos - transform.position, aim);
+            if (LockTarget && !(autoTarget && autoTarget == RegentForAutoAim)) aim = Flat(LockTarget.Pos - transform.position, aim);
 
             if (state == State.Dead) { Gravity(dt, Vector3.zero); Publish(); return; }   // round 21: the HUD shows 0, not the last life
             if (intent.flask) DrinkFlask();
@@ -427,7 +436,8 @@ namespace Gravemarch.Core
             intent.aim = Flat(intent.move, transform.forward); hasAimPoint = false;
             var bt = Battle.I;
             Enemy lord = bt && bt.duelPhase == 2 && bt.lord && bt.lord.Alive ? bt.lord : null;
-            Enemy near = lord ? lord : h.Nearest(p, 18f);
+            var regent = RegentForAutoAim;
+            Enemy near = lord ? lord : h.Nearest(p, ProjectileAimReach, regent);
             autoTarget = near;
             var b = Battle.Build;
             if (b != null && b.skills.Count > 0 && !Abilities.On)
@@ -437,47 +447,66 @@ namespace Gravemarch.Core
                 {
                     int i = (autoIdx + k) % n; var s = b.skills[i];
                     if (i >= 6 || s.cd > 0) continue;
-                    Vector3 aimTo; bool useful = false; aimTo = p + transform.forward;
-                    switch (s.def.form)
+                    bool selfZone = s.def.id == "gravecircle" || s.Has("drifting");
+                    float reach = s.def.form switch
+                    {
+                        Form.Projectile => ProjectileAimReach,
+                        Form.Zone => selfZone ? 4.5f : ZoneAimReach,
+                        Form.Strike when s.def.id == "spikes" => 8.1f + 1.7f * Stats.Area, // four cast spikes, 2.1 m apart
+                        _ => 4.5f
+                    };
+                    Enemy selected = s.def.form == Form.Ward ? null : RegentInRange(p, reach);
+                    Vector3 aimTo = p + transform.forward;
+                    bool useful;
+                    if (selected)
+                    {
+                        useful = true;
+                        aimTo = selected.Pos;
+                    }
+                    else switch (s.def.form)
                     {
                         case Form.Ward:
                             useful = h.CountNear(p, 4f) >= 3 || Hp < HpMax * 0.6f || lord && FlatDist(lord.Pos, p) < 5f;
                             break;
                         case Form.Projectile:
-                        {
-                            var t = lord ? lord : PriorityTarget(p, 18f) ?? near;
-                            if (t && FlatDist(t.Pos, p) <= 18f) { useful = true; aimTo = t.Pos; }
+                            selected = lord ? lord : PriorityTarget(p, reach, regent) ?? near;
+                            useful = selected && FlatDist(selected.Pos, p) <= reach;
+                            if (useful) aimTo = selected.Pos;
                             break;
-                        }
                         case Form.Zone:
-                            if (s.def.id == "gravecircle" || s.Has("drifting")) useful = h.CountNear(p, 4.5f) >= 3 || lord && FlatDist(lord.Pos, p) < 4.5f;
-                            else if (lord) { useful = FlatDist(lord.Pos, p) < 12f; aimTo = lord.Pos; }
-                            else useful = DensestCluster(p, 12f, out aimTo) >= 3;
-                            if (useful) { hasAimPoint = true; aimPoint = aimTo; }
+                            if (selfZone) useful = h.CountNear(p, 4.5f) >= 3 || lord && FlatDist(lord.Pos, p) < 4.5f;
+                            else if (lord) { useful = FlatDist(lord.Pos, p) < reach; aimTo = lord.Pos; selected = lord; }
+                            else useful = DensestCluster(p, reach, out aimTo, regent) >= 3;
                             break;
                         default:
-                            if (lord) { useful = FlatDist(lord.Pos, p) < 4.5f; aimTo = lord.Pos; }
-                            else { Vector3 d; useful = DensestDirection(p, 4f, out d) >= 1; aimTo = p + d; }
+                            if (lord) { useful = FlatDist(lord.Pos, p) < 4.5f; aimTo = lord.Pos; selected = lord; }
+                            else { useful = DensestDirection(p, 4f, out var d, regent) >= 1; aimTo = p + d; }
                             break;
                     }
                     if (!useful) continue;
+                    if (s.def.form == Form.Zone) { hasAimPoint = true; aimPoint = aimTo; }
+                    autoTarget = selected;
+                    if (s.def.form != Form.Ward && AutoPilot.I) AutoPilot.I.AimChoice(autoTarget, reach, s.def.id);
                     intent.skill[i] = true; autoIdx = i + 1;
                     intent.aim = Flat(aimTo - p, intent.aim);
                     return;
                 }
             }
-            var swing = lord ? (FlatDist(lord.Pos, p) <= 3.3f ? lord : null) : h.Nearest(p, 2.8f);
+            var swing = RegentInRange(p, SwordAimReach);
+            if (!swing && lord && FlatDist(lord.Pos, p) <= SwordAimReach) swing = lord;
+            if (!swing && !lord) swing = h.Nearest(p, 2.8f, regent);
+            if (AutoPilot.I) AutoPilot.I.AimChoice(swing, SwordAimReach, "sword");
             if (swing) { intent.attack = true; intent.aim = Flat(swing.Pos - p, intent.aim); autoTarget = swing; }
         }
 
         static float FlatDist(Vector3 a, Vector3 b) { a.y = 0; b.y = 0; return Vector3.Distance(a, b); }
 
-        internal static Enemy PriorityTarget(Vector3 p, float r)
+        internal static Enemy PriorityTarget(Vector3 p, float r, Enemy except = null)
         {
             Enemy best = null; float bd = r * r;
             foreach (var e in Enemy.All)
             {
-                if (!e.Alive || !(e.kind.elite || e.kind.captain || e.kind.boss)) continue;
+                if (e == except || !e.Alive || !(e.kind.elite || e.kind.captain || e.kind.boss)) continue;
                 float d = (e.Pos - p).sqrMagnitude; if (d < bd) { bd = d; best = e; }
             }
             return best;
@@ -485,12 +514,12 @@ namespace Gravemarch.Core
 
         // the densest cluster: enemies within r bucketed on a 3 m grid; the fullest cell's centroid
         static readonly Dictionary<long, (int n, Vector3 sum)> cells = new();
-        internal static int DensestCluster(Vector3 p, float r, out Vector3 centre)
+        internal static int DensestCluster(Vector3 p, float r, out Vector3 centre, Enemy except = null)
         {
             cells.Clear(); float r2 = r * r; centre = p;
             foreach (var e in Enemy.All)
             {
-                if (!e.Alive || e.state == Enemy.State.Rising) continue;
+                if (e == except || !e.Alive || e.state == Enemy.State.Rising) continue;
                 Vector3 q = e.Pos; if ((q - p).sqrMagnitude > r2) continue;
                 long key = ((long)Mathf.FloorToInt(q.x / 3f) << 32) ^ (uint)Mathf.FloorToInt(q.z / 3f);
                 cells.TryGetValue(key, out var c); cells[key] = (c.n + 1, c.sum + q);
@@ -502,13 +531,13 @@ namespace Gravemarch.Core
 
         // the densest direction: enemies within r in 8 sectors round the hero; the fullest sector's mean direction
         static readonly int[] secN = new int[8]; static readonly Vector3[] secSum = new Vector3[8];
-        internal static int DensestDirection(Vector3 p, float r, out Vector3 dir)
+        internal static int DensestDirection(Vector3 p, float r, out Vector3 dir, Enemy except = null)
         {
             for (int i = 0; i < 8; i++) { secN[i] = 0; secSum[i] = Vector3.zero; }
             float r2 = r * r;
             foreach (var e in Enemy.All)
             {
-                if (!e.Alive) continue;
+                if (e == except || !e.Alive) continue;
                 Vector3 d = e.Pos - p; d.y = 0; if (d.sqrMagnitude > r2 || d.sqrMagnitude < 0.01f) continue;
                 float a = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; if (a < 0) a += 360f;
                 int s = Mathf.FloorToInt(a / 45f) % 8; secN[s]++; secSum[s] += d.normalized;

@@ -12,6 +12,7 @@ using UnityEngine.SceneManagement;
 namespace Gravemarch.Core
 {
     /// Round 36 (Core A, owner note 5, Fable's docs/briefs/r36_lighting_options.md): the body-lighting comparison, test runs only.
+    ///   -bodyshots <s>    round 37: the same staged crowd and two cameras, using only the installed body lighting.
     ///   -lightshots <s>   at <s> battle seconds (once 15+ enemies are within 18 m and a red-ranked one within 16 m; a captain
     ///                     is spawned if none came by <s>+15) the game is paused (timeScale 0) and the same moment is captured
     ///                     with each option: now, a, b, c, ab, from the high camera and the third-person camera:
@@ -19,13 +20,14 @@ namespace Gravemarch.Core
     ///                     measurements), plus 36L_<cam>_mask_hero.png / _mask_enemies.png (those bodies drawn only into the
     ///                     shadow map, so a diff against "now" finds their pixels). Then the game quits. Nothing changes on disk.
     ///   Options: A = two body-only directionals (rendering layer 1) turning with the camera, key 0.95 + top 0.55;
-    ///   B = body self-light (emission = own texture, 0.16, hero 0.13) + edge glow (R36BodyRim pass);
+    ///   B = body self-light (emission = own texture, 0.16, hero 0.13);
     ///   C = each field's post retuned (+0.35 EV, contrast 8, lifted shadows, bloom threshold +0.25), SSAO 0.6, fill 0.60;
     ///   AB = A at key 0.75 / top 0.45 + self-light 0.08 (Fable's pick).
     public partial class AutoPilot
     {
         static readonly string[] R36Args = Environment.GetCommandLineArgs();
-        static readonly float LightShotsAt = Array.IndexOf(R36Args, "-lightshots") is int li && li >= 0 && li + 1 < R36Args.Length &&
+        static readonly bool BodyShots = R36Args.Contains("-bodyshots");
+        static readonly float LightShotsAt = Array.IndexOf(R36Args, BodyShots ? "-bodyshots" : "-lightshots") is int li && li >= 0 && li + 1 < R36Args.Length &&
             float.TryParse(R36Args[li + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var lv) ? lv : -1f;
         bool r36LightStarted;
         const int BodiesLayer = 1 << 1;   // URP rendering layer 1, "Bodies"
@@ -122,10 +124,8 @@ namespace Gravemarch.Core
         }
         void BodyLightsOff() { foreach (var l in bodyLights) if (l) Destroy(l.gameObject); bodyLights.Clear(); }
 
-        // ------------------------------------------------------------------ option B: self-light (+ rim)
+        // ------------------------------------------------------------------ option B: self-light
         readonly Dictionary<Material, (Texture map, Color col, bool kw, MaterialGlobalIlluminationFlags gi)> savedMats = new();
-        readonly Dictionary<Renderer, Material[]> savedSlots = new();
-        Material rimHero, rimEnemy;
         void SelfLight(float enemyAmount, float heroAmount)
         {
             void Glow(Renderer r, float amount)
@@ -144,21 +144,6 @@ namespace Gravemarch.Core
             foreach (var r in heroBodies) if (r) Glow(r, heroAmount);
             foreach (var r in enemyBodies) if (r) Glow(r, enemyAmount);
         }
-        void Rim(bool host)
-        {
-            var sh = Resources.Load<Shader>("R36BodyRim");
-            if (!sh) { Note("R36BodyRim shader not found: option B without the edge glow"); return; }
-            rimHero ??= new Material(sh); rimHero.SetColor("_RimColor", Hex36("FFE2B0"));
-            rimEnemy ??= new Material(sh); rimEnemy.SetColor("_RimColor", host ? Hex36("FFB98A") : Hex36("BFEFD8"));
-            foreach (var r in heroBodies) AddSlot(r, rimHero);
-            foreach (var r in enemyBodies) AddSlot(r, rimEnemy);
-            void AddSlot(Renderer r, Material m)
-            {
-                if (!r || savedSlots.ContainsKey(r)) return;
-                var s = r.sharedMaterials; savedSlots[r] = s;
-                r.sharedMaterials = s.Append(m).ToArray();
-            }
-        }
         void SelfLightOff()
         {
             foreach (var kv in savedMats)
@@ -169,8 +154,6 @@ namespace Gravemarch.Core
                 if (kv.Value.kw) m.EnableKeyword("_EMISSION"); else m.DisableKeyword("_EMISSION");
             }
             savedMats.Clear();
-            foreach (var kv in savedSlots) if (kv.Key) kv.Key.sharedMaterials = kv.Value;
-            savedSlots.Clear();
         }
 
         // ------------------------------------------------------------------ option C: the whole picture
@@ -253,6 +236,13 @@ namespace Gravemarch.Core
                 yield return new WaitForSecondsRealtime(1.2f);
                 float camYaw = cam.transform.eulerAngles.y;
                 if (rank) { var sp = cam.WorldToViewportPoint(rank.MarkerPoint); Note($"{camName}: red-ranked {rank.kind.name} at viewport ({sp.x:0.00}, {sp.y:0.00}, depth {sp.z:0.0}); camera yaw {camYaw:0}"); }
+                if (BodyShots)
+                {
+                    foreach (var cv in hud) if (cv) cv.enabled = false;
+                    yield return R36Capture($"body_{camName}");
+                    foreach (var cv in hud) if (cv) cv.enabled = true;
+                    continue;
+                }
                 // body masks (HUD off): the bodies only cast shadows, so their pixels differ from "now"
                 foreach (var cv in hud) if (cv) cv.enabled = false;
                 foreach (var (label, set) in new[] { ("hero", heroBodies), ("enemies", enemyBodies) })
@@ -268,7 +258,7 @@ namespace Gravemarch.Core
                     switch (o)
                     {
                         case "a": BodyLightsOn(0.95f, 0.55f, tint, camYaw); break;
-                        case "b": SelfLight(0.16f, 0.13f); Rim(bt.Host); break;
+                        case "b": SelfLight(0.16f, 0.13f); break;
                         case "c": OptionC(); break;
                         case "ab": BodyLightsOn(0.75f, 0.45f, tint, camYaw); SelfLight(0.08f, 0.08f); break;
                     }
