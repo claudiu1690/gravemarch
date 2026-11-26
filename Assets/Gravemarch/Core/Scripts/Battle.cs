@@ -142,6 +142,7 @@ namespace Gravemarch.Core
             GameState.BattleKind = arena ? "Arena" : march ? "March" : "Hold";
             GameState.RegentBanners = 0; GameState.RegentBannersBroken = 0;
             GameState.BearerAlive = false; GameState.NextBearerIn = 0f; GameState.Hexed = false; GameState.HexedLeft = 0f; Hero.HexedUntil = 0f;   // round 30
+            GameState.ShrineActive = false;
             if (Quiet) return;
             if (arena) { BeginArena(); return; }   // round 26
             if (regent) { BeginRegent(); return; }   // round 27: the Pale Regent
@@ -371,12 +372,11 @@ namespace Gravemarch.Core
             PublishActs();
         }
 
-        void OpenShrine(Transform roadMarker = null)
+        void OpenShrine()
         {
             Vector3 hp0 = Hero.I ? Hero.I.transform.position : centre;
             Vector3 best = centre; float bestScore = float.MinValue;
             bool atSpot = FixedShrine(out var spot);
-            if (roadMarker) { spot = roadMarker.position; atSpot = true; }
             if (atSpot) best = spot;   // round 21 (Core C): the shrine wakes at its fixed spot
             for (int i = 0; !atSpot && i < 24; i++)
             {

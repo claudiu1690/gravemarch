@@ -173,6 +173,7 @@ public static class GMUIStyle
             case "PASSIVE": return new Color32(0xC9, 0xA0, 0xFF, 255);
             case "EVOLUTION": return Gold;
             case "BOON": return Green;
+            case "GIFT": return new Color32(0x90, 0xD9, 0xC9, 255);
             case "PACT": return new Color32(0xFF, 0x6A, 0x5A, 255);
             case "CHOICE": return Parchment;
             case "CURSE": return new Color32(0xB8, 0xA0, 0xF0, 255);   // cold violet, as VFX's curse ring (not red)
@@ -192,6 +193,7 @@ public static class GMUIStyle
             case "PASSIVE": return "makes you stronger for the rest of this battle";
             case "EVOLUTION": return "turns a skill into its final form";
             case "BOON": return "a one-off gift when nothing is left to learn";
+            case "GIFT": return "lasts until this battle ends";
             case "PACT": return "costs something now and gives something now";
             case "CHOICE": return "how the last minute will go";
             case "CURSE": return "lasts until the Arena ends; the Champion pays for it; dying loses the wagered gear";

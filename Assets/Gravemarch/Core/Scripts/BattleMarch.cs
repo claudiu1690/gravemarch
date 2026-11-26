@@ -85,7 +85,6 @@ namespace Gravemarch.Core
 
         // Road, wall and site weights divide the XP needed on the current level curve.
         public const int XpWallBody = 14, XpRoadBody = 10, XpGuard = 60;
-        Transform roadShrineA, roadShrineB;
         float marchXpCarry;
         int marchBudget;
         // Relative weights from the authored road, three ambushes and the two site guards.
@@ -148,9 +147,6 @@ namespace Gravemarch.Core
             Vector3 c = route.Aggregate(Vector3.zero, (a, p) => a + p) / route.Length;
             horde.centre = c;
             horde.radius = route.Max(p => Flat(p - c).magnitude) + 30f;
-            // Only a named gameplay marker can wake a shrine on a road. The site and scenery are separate.
-            roadShrineA = GameObject.Find("Shrine_A")?.transform;
-            roadShrineB = GameObject.Find("Shrine_B")?.transform;
             marchBudget = Mathf.Max(0, Progression.XpFor(entryLevel, Progression.Picks(taken)) - entryXp);
             Debug.Log($"[Rules] March held {taken}, entry {entryLevel}+{entryXp} XP, budget {marchBudget} for {Progression.Picks(taken)} picks");
             furthest = 0; heroS = 0; climax = false; siteEnding = false; guardians.Clear(); activeWall = -1;
@@ -269,13 +265,6 @@ namespace Gravemarch.Core
             for (int w = 0; w < 3; w++) if (wallState[w] < 2) { limit = wallS[w]; break; }
             if (heroS > furthest + 0.5f) furthest = Mathf.Min(heroS, limit + 1f);
 
-            if (!climax && !siteEnding)
-            {
-                if (roadShrineA && time >= 105f) { OpenShrine(roadShrineA); roadShrineA = null; }
-                if (roadShrineB && !shrineActive && time >= 270f) { OpenShrine(roadShrineB); roadShrineB = null; }
-            }
-            ShrineTick();
-            PublishShrine();
             PursuitTick();
             if (siteEnding) { SiteEndingTick(); return; }
             if (climax) { ClimaxTick(); return; }

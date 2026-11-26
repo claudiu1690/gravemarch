@@ -3,15 +3,61 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Gravemarch.Core;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace Gravemarch.CoreEditor
 {
+    // Build callbacks also cover code-only builds that reuse an existing Core library.
+    public sealed class RulesR37GiftIcons : IPreprocessBuildWithReport
+    {
+        public int callbackOrder => 0;
+        public void OnPreprocessBuild(BuildReport report) => Bind();
+
+        [InitializeOnEnterPlayMode]
+        static void BeforePlay(EnterPlayModeOptions options) => Bind();
+
+        public static void Bind()
+        {
+            var lib = AssetDatabase.LoadAssetAtPath<Library>("Assets/Gravemarch/Core/Resources/GMCoreLibrary.asset");
+            if (!lib) throw new BuildFailedException("The Gravemarch Core library is missing.");
+            const string root = "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/";
+            var icons = new (string key, string file)[]
+            {
+                ("gift.fist", "Icons_Stats/ICON_DarkFantasy_Stat_Strength_02_Stroke"),
+                ("gift.hourglass", "Icons_Status/ICON_DarkFantasy_Status_Time_01_Stroke"),
+                ("gift.burst", "Icons_Status/ICON_DarkFantasy_Status_Critical_01_Stroke"),
+                ("gift.flask", "Icons_Inventory/ICON_DarkFantasy_Inventory_Potions_01_Stroke"),
+                ("gift.shield", "Icons_Status/ICON_DarkFantasy_Status_Defense_01_Stroke"),
+                ("gift.run", "Icons_Stats/ICON_DarkFantasy_Stat_Speed_01_Stroke"),
+                ("rules.socket", "DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Background"),
+                ("rules.rim", "DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Variant_01"),
+            };
+            foreach (var (key, file) in icons)
+            {
+                var sprite = AssetDatabase.LoadAllAssetsAtPath(root + file + ".png").OfType<Sprite>().FirstOrDefault();
+                if (!sprite) throw new BuildFailedException("Missing owned rules sprite " + file);
+                var found = lib.icons.Find(i => i.key == key);
+                if (found != null && found.sprite == sprite) continue;
+                if (found == null) lib.icons.Add(new Library.IconRef { key = key, sprite = sprite });
+                else found.sprite = sprite;
+                lib.InvalidateIconCache();
+                EditorUtility.SetDirty(lib);
+            }
+            AssetDatabase.SaveAssetIfDirty(lib);
+        }
+    }
+
     public static class RulesR37Build
     {
         public static void SaveChecks()
         {
+            RulesR37GiftIcons.Bind();
+            foreach (Gift gift in Enum.GetValues(typeof(Gift)))
+                if (!ShrineGifts.Icon(gift)) throw new InvalidOperationException("Missing gift sprite for " + gift);
             var root = Path.GetDirectoryName(Application.dataPath);
             string temp = Path.Combine(root, "Builds", "testsave_r37_rules_editor");
             Directory.CreateDirectory(temp);

@@ -37,7 +37,7 @@ namespace Gravemarch.Core
         static string Arg(string name) { var a = Environment.GetCommandLineArgs(); for (int i = 0; i < a.Length - 1; i++) if (a[i] == name) return a[i + 1]; return null; }
         static bool Flag(string f) => Environment.GetCommandLineArgs().Any(a => a == f);
         /// Test runs (autotest, clips) keep gear in memory only.
-        public static bool Persist => ForcePersist || (!AutoPilot.Requested() && !ClipCapture.Requested() && Application.isPlaying && !NoPersist);
+        public static bool Persist => !NoPersist && (ForcePersist || (!AutoPilot.Requested() && !ClipCapture.Requested() && Application.isPlaying));
         public static bool NoPersist;   // round 28: quick play from the debug panel never writes the gear file
         /// The difficulty tier (roadmap step 5 not built yet): -geartier N, else 1.
         public static int Tier => int.TryParse(Arg("-geartier") ?? "", out var t) ? Mathf.Clamp(t, 1, 4) : 1;
@@ -52,27 +52,43 @@ namespace Gravemarch.Core
         public static void EnsureLoaded()
         {
             if (loaded) return; loaded = true;
-            owned.Clear(); stash.Clear(); waiting.Clear(); ledger.Clear(); relicsTaken.Clear(); for (int i = 0; i < 6; i++) worn[i] = null;
-            GraveIron = 0; uidNext = 1; TierCleared = 0;
+            SaveData data = null;
             if (Persist && System.IO.File.Exists(SavePath))
             {
                 try
                 {
-                    var d = JsonUtility.FromJson<SaveData>(System.IO.File.ReadAllText(SavePath));
-                    if (d != null)
-                    {
-                        foreach (var p in d.pieces) if (p != null && GearTable.Get(p.id) != null) owned[p.uid] = p;
-                        for (int i = 0; i < 6 && d.worn != null && i < d.worn.Length; i++) worn[i] = d.worn[i] != null && owned.ContainsKey(d.worn[i]) ? d.worn[i] : null;
-                        stash.AddRange(d.stash.Where(owned.ContainsKey)); waiting.AddRange(d.waiting.Where(owned.ContainsKey));
-                        foreach (var l in d.ledger) ledger.Add(l); foreach (var r in d.relicsTaken) relicsTaken.Add(r);
-                        GraveIron = d.graveIron; uidNext = Mathf.Max(d.uidNext, owned.Count + 1); TierCleared = d.tierCleared;
-                    }
+                    data = JsonUtility.FromJson<SaveData>(System.IO.File.ReadAllText(SavePath));
                 }
                 catch (Exception e) { Debug.LogWarning("[Gear] load failed: " + e.Message); }
             }
+            ReadState(data ?? new SaveData());
             ApplyTestFlags();
             EnsureStarter();
             Recompute();
+        }
+
+        static void ReadState(SaveData data)
+        {
+            owned.Clear(); stash.Clear(); waiting.Clear(); ledger.Clear(); relicsTaken.Clear();
+            Array.Clear(worn, 0, worn.Length);
+            foreach (var piece in data.pieces)
+                if (piece != null && GearTable.Get(piece.id) != null) owned[piece.uid] = piece;
+            for (int i = 0; data.worn != null && i < Mathf.Min(worn.Length, data.worn.Length); i++)
+                if (data.worn[i] != null && owned.ContainsKey(data.worn[i])) worn[i] = data.worn[i];
+            stash.AddRange(data.stash.Where(owned.ContainsKey)); waiting.AddRange(data.waiting.Where(owned.ContainsKey));
+            ledger.UnionWith(data.ledger); relicsTaken.UnionWith(data.relicsTaken);
+            GraveIron = data.graveIron; uidNext = Mathf.Max(data.uidNext, owned.Count + 1); TierCleared = data.tierCleared;
+        }
+
+        static SaveData State() => new SaveData { graveIron = GraveIron, uidNext = uidNext, tierCleared = TierCleared,
+            pieces = owned.Values.ToList(), worn = (string[])worn.Clone(), stash = stash.ToList(), waiting = waiting.ToList(),
+            ledger = ledger.ToList(), relicsTaken = relicsTaken.ToList() };
+
+        internal static string Snapshot() { EnsureLoaded(); return JsonUtility.ToJson(State()); }
+        internal static void RestoreSnapshot(string snapshot)
+        {
+            ReadState(JsonUtility.FromJson<SaveData>(snapshot));
+            Recompute(); Publish();
         }
 
         public static void Save()
@@ -80,9 +96,7 @@ namespace Gravemarch.Core
             if (!Persist) return;
             try
             {
-                var d = new SaveData { graveIron = GraveIron, uidNext = uidNext, tierCleared = TierCleared, pieces = owned.Values.ToList(), worn = (string[])worn.Clone(),
-                    stash = stash.ToList(), waiting = waiting.ToList(), ledger = ledger.ToList(), relicsTaken = relicsTaken.ToList() };
-                System.IO.File.WriteAllText(SavePath, JsonUtility.ToJson(d, true));
+                System.IO.File.WriteAllText(SavePath, JsonUtility.ToJson(State(), true));
             }
             catch (Exception e) { Debug.LogWarning("[Gear] save failed: " + e.Message); }
         }

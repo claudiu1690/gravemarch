@@ -73,6 +73,7 @@ public static class GMSkillStats
     {
         if (c == null) return "";
         if (fakeTags.TryGetValue(c, out var t)) return t;
+        if (GameState.ChoiceKind == "gift") return "GIFT";
         // round 26: the Arena's Wager offers two curses and "No wager" (Core sends them as Keystone cards; they are not)
         if (GameState.ChoiceKind == "wager") return (c.title ?? "").ToLowerInvariant().Contains("no wager") ? "REFUSE" : "CURSE";
         switch (c.kind.ToString())

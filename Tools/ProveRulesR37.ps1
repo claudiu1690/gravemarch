@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)]
-    [ValidateSet('Build','SaveChecks','Hold','Loss','Skull1','Skull2','Lord3','Lord10','Arena','March','Regent79','Regent34','Storm79','Storm34')]
+    [ValidateSet('Build','SaveChecks','Hold','Hold1080','QuickPlay','Loss','Skull1','Skull2','Lord3','Lord10','Arena','March','Regent79','Regent34','Storm79','Storm34')]
     [string]$Case
 )
 
@@ -20,8 +20,10 @@ if ($Case -in 'Build','SaveChecks') {
 }
 
 $cases = @{
-    Hold     = @('cold_harrow')
-    Loss     = @('cold_harrow','-startlevel','13','-loseat','70')
+    Hold     = @('cold_harrow','-giftpause')
+    Hold1080 = @('cold_harrow','-giftpause')
+    QuickPlay = @('cold_harrow','-quickproof')
+    Loss     = @('cold_harrow','-startlevel','1','-loseat','200','-lossseq')
     Skull1   = @('graven_hollow','-startskulls','1','-startlevel','28','-heldcount','3','-loseat','125')
     Skull2   = @('graven_hollow','-startskulls','2','-startlevel','63','-heldcount','10','-loseat','320')
     Lord3    = @('graven_hollow','-startlevel','28','-heldcount','3')
@@ -41,15 +43,16 @@ $save = Join-Path $project "Builds\testsave_r37_rules\$Case"
 [void][IO.Directory]::CreateDirectory($proof)
 [void][IO.Directory]::CreateDirectory($save)
 $log = Join-Path $proof 'player.log'
-$options = @('-screen-fullscreen','0','-screen-width','1600','-screen-height','900',
+$width, $height = if ($Case -eq 'Hold1080') { '1920','1080' } else { '1600','900' }
+$options = @('-screen-fullscreen','0','-screen-width',$width,'-screen-height',$height,
     '-logFile',$log,'-savedir',$save,'-autotest',$proof,'-seed','1','-battles','1','-autotestProvince') + $cases[$Case]
 $started = [DateTime]::UtcNow
 $process = Start-Process -FilePath $exe -WorkingDirectory $project -ArgumentList $options -WindowStyle Normal -PassThru
 $process.WaitForExit()
 if ($process.ExitCode -ne 0) { throw "$Case player exit $($process.ExitCode); inspect $log" }
 $files = @('report.txt','player.log')
-if ($Case -eq 'Hold') { $files += '37_shrine_cards.png','37_shrine_hud.png','37_vault_choices.png' }
-if ($Case -eq 'Loss') { $files += '09_map_after_1.png' }
+if ($Case -in 'Hold','Hold1080') { $files += '37_shrine_cards.png','37_shrine_hud.png','37_shrine_pause.png','37_vault_choices.png' }
+if ($Case -eq 'Loss') { $files += '09_map_after_1.png','37_loss_seq_1.png','37_loss_seq_2.png','37_loss_seq_3.png','37_loss_map.png' }
 foreach ($name in $files) {
     $file = Get-Item -LiteralPath (Join-Path $proof $name) -ErrorAction SilentlyContinue
     if (-not $file -or $file.LastWriteTimeUtc -lt $started -or $file.Length -eq 0) {
@@ -60,9 +63,20 @@ Select-String -LiteralPath $log -Pattern '\[Rules\]|Exception' | ForEach-Object 
 if (Select-String -LiteralPath $log -Pattern '^\s*(?:[\w.]+Exception(?:\s*:|\s*$)|Exception:)' -Quiet) {
     throw "$Case recorded a player exception. Inspect $log"
 }
+if ($Case -eq 'Loss') {
+    $rollback = Select-String -LiteralPath $log -Pattern '\[Rules\] loss: entry level (\d+), peak level (\d+), restored level (\d+)' | Select-Object -Last 1
+    if (-not $rollback) { throw 'Missing loss rollback evidence' }
+    $levels = $rollback.Matches[0].Groups
+    if ([int]$levels[1].Value -ne 1 -or [int]$levels[2].Value -le [int]$levels[1].Value -or [int]$levels[3].Value -ne [int]$levels[1].Value) {
+        throw "Rollback did not discard earned levels: $($rollback.Line)"
+    }
+}
 $need = switch ($Case) {
-    'Hold'     { 'shrine gift .* applied', 'expired at battle end', 'first vault .*chest slot -1', 'won True' }
-    'Loss'     { 'loss: entry level 13, .*restored level 13', 'lost cold_harrow .*graven_hollow .*0->1' }
+    { $_ -in 'Hold','Hold1080' } { 'shrine gift .* applied', 'expired at battle end', 'first vault .*chest slot -1', 'won True' }
+    'Loss'     { 'lost cold_harrow .*graven_hollow .*0->1' }
+    'QuickPlay' { 'Quick Play win restored campaign and gear True, save and gear files untouched True',
+        'Quick Play loss restored campaign and gear True, save and gear files untouched True',
+        'Voluntary return restored entry build and awarded zero skulls True' }
     'Skull1'   { 'skulls 1: extra .*Captain spawned' }
     'Skull2'   { 'skulls 2: extra .*Captain spawned', 'skulls 2: extra .* spawned at 315\.' }
     'Lord3'    { 'Lord held 3, expected 28', 'duel [0-9.]+ s' }

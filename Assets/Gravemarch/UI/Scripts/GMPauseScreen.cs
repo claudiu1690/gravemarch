@@ -38,6 +38,6 @@ public class GMPauseScreen : MonoBehaviour
 
     public void Refresh()
     {
-        if (sheet) sheet.Refresh();
+        if (sheet) { sheet.Refresh(); GMRuleMarkers.DrawSheet(sheet); }
     }
 }

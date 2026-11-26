@@ -715335,6 +715335,22 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 5e557cde33daa6a4fa16abfb5b0d25bb, type: 3}
   - key: dead
     sprite: {fileID: 21300000, guid: 6e724ebd9b1cd3845b104480b7c36982, type: 3}
+  - key: gift.fist
+    sprite: {fileID: 21300000, guid: ff8a506bfb5a90f4284a190e6554cb5e, type: 3}
+  - key: gift.hourglass
+    sprite: {fileID: 21300000, guid: d86dc70ef0f79ee4d921fa89a0025787, type: 3}
+  - key: gift.burst
+    sprite: {fileID: 21300000, guid: 6b08b8c2b7b941947aec6c4c81e92278, type: 3}
+  - key: gift.flask
+    sprite: {fileID: 21300000, guid: fa9fe9be65643db42a1605c57590679a, type: 3}
+  - key: gift.shield
+    sprite: {fileID: 21300000, guid: 5170dc0b0e5797244b6c2fbbd36d0d20, type: 3}
+  - key: gift.run
+    sprite: {fileID: 21300000, guid: cb0adf2d30704c7439c9db274718879a, type: 3}
+  - key: rules.socket
+    sprite: {fileID: 21300000, guid: 3a18bf55139e0f449924671c91e3f521, type: 3}
+  - key: rules.rim
+    sprite: {fileID: 21300000, guid: 2bf3f51d216dcfd4198dcd869338f829, type: 3}
   gear:
   - id: knight1_helm
     name: Squire's Kettle Helm

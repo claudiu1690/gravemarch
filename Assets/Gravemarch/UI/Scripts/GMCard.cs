@@ -69,7 +69,7 @@ public class GMCard : MonoBehaviour
         index = i;
         gameObject.SetActive(c != null);
         if (c == null) return;
-        string tag = GameState.ChoiceKind == "gift" ? "GIFT" : GMSkillStats.Tag(c);
+        string tag = GMSkillStats.Tag(c);
         // a choice (the altar's pacts, the guard call) is not a Domain card: no Domain colour, icon or foot band
         choice = !string.IsNullOrEmpty(GameState.ChoiceKind);
         bool neutral = choice || GMSkillStats.Neutral(c);
@@ -96,6 +96,7 @@ public class GMCard : MonoBehaviour
             bool own = c.icon != null;
             icon.sprite = own ? c.icon : choice ? ChoiceIcon(c) : neutral && neutralIcon ? neutralIcon : GMUIStyle.DomainIcon(c.domain);
             icon.color = own ? Color.white : accent;
+            GMRuleMarkers.ShowLeechDrop(icon, tag == "GIFT" && own && c.icon == Gravemarch.Core.ShrineGifts.Icon(Gravemarch.Core.Gift.Leech));
         }
         if (iconGlow) iconGlow.color = A(accent, iconGlow.color.a);
         if (domainIcon) { domainIcon.sprite = GMUIStyle.DomainIcon(c.domain); domainIcon.color = accent; }

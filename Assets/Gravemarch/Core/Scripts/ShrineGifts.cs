@@ -11,19 +11,20 @@ namespace Gravemarch.Core
         static readonly (string title, string line, string icon)[] gifts =
         {
             ("Faster swings", "You swing 25% faster.", "attack"),
-            ("More damage", "You deal 25% more damage.", "evolve"),
-            ("Quicker skills", "Your skill cooldowns are 25% shorter.", "rune"),
-            ("Wider reach", "Your area skills reach a third farther.", "cold"),
-            ("One more flask", "Gain one flask charge and refill every flask now.", "keystone"),
-            ("Protection", "You take 20% less damage.", "fortify"),
+            ("More damage", "You deal 25% more damage.", "gift.fist"),
+            ("Quicker skills", "Your skill cooldowns are 25% shorter.", "gift.hourglass"),
+            ("Wider reach", "Your area skills reach a third farther.", "gift.burst"),
+            ("One more flask", "Gain one flask charge and refill every flask now.", "gift.flask"),
+            ("Protection", "You take 20% less damage.", "gift.shield"),
             ("Life steal", "Heal for 5% more of the damage you deal.", "vampiric"),
-            ("Faster steps", "You move 15% faster.", "ultimate"),
+            ("Faster steps", "You move 15% faster.", "gift.run"),
         };
         readonly HashSet<Gift> offered = new();
         readonly List<Gift> held = new();
         public IReadOnlyList<Gift> Held => held;
         public static Sprite Icon(Gift gift) => Library.Icon(gifts[(int)gift].icon);
         public static string Name(Gift gift) => gifts[(int)gift].title;
+        public static string Effect(Gift gift) => gifts[(int)gift].line;
         public static bool Has(Gift gift) => Battle.I && Battle.I.gifts.held.Contains(gift);
         public static float Multiplier(Gift gift, float active) => Has(gift) ? active : 1f;
 
