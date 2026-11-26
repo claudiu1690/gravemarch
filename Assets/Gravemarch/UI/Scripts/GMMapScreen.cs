@@ -388,6 +388,7 @@ public class GMMapScreen : MonoBehaviour
                 if (dangerPips[i]) dangerPips[i].color = i < depth ? new Color32(0xFF, 0x7A, 0x2E, 255) : new Color32(0x4A, 0x3A, 0x2A, 255);
             if (dangerLabel) dangerLabel.text = depth > dangerPips.Length ? "+" + (depth - dangerPips.Length) : "";
             currentLoot = sel.held ? new System.Collections.Generic.List<string>() : GMGear.Loot(sel);
+            GMRuleMarkers.AddSkullLine(sel.id, currentLoot);
             RefreshHand(open);
 
             // the Sigil carried into this battle

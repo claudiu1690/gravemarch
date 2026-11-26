@@ -9,8 +9,8 @@ namespace Gravemarch.Core
     /// spec's table (both factions; stand-ins listed in docs/core_state_r26.md). A wave ends when everything on the field is
     /// dead; the next comes 5 s after the break (Wager after waves 5, 10, 15, then the banked cards one picker after
     /// another, then 5 s), or 45 s after the last wave started if the field is not clear by then. Waves 16-18 start 2 s
-    /// apart with no break. Wave 20: the faction's Champion + 30 mixed. Levels are earned on a fixed XP budget (one level a
-    /// wave for waves 1-5, then two levels every three waves: level 16 at wave 20) and paid only in the breaks.
+    /// apart with no break. Wave 20 brings the faction's Champion and 30 mixed enemies. The conquest pick table sets the
+    /// cumulative XP budget. Cards are paid in the breaks, including the break after the Champion.
     public partial class Battle
     {
         public bool arena;
@@ -191,8 +191,7 @@ namespace Gravemarch.Core
             }
         }
 
-        /// Fixed XP budget: the level reached at the end of wave w (fractional), and the XP between two levels.
-        static float LevelAt(int w) => w <= 0 ? 1f : w <= 5 ? 1f + w : 6f + (w - 5) * (10f / 15f);
+        // Retained for the Regent's existing court budget.
         static float CumXp(float lv) => 20f * lv * (lv - 1f);   // BuildData.XpToNext(l) = 40 l
         static float Weight(EnemyKind k) => k.boss || k.behaviour == "boss" ? 10f : k.elite || k.captain || k.warden ? 6f : k.id == "brute" || k.id == "fiend" || k.id == "gargoyle" || k.id == "armoured" ? 1.6f : 1f;
 
@@ -202,19 +201,25 @@ namespace Gravemarch.Core
             GameState.ArenaWave = w; GameState.ArenaBreak = false; GameState.ArenaBreakLeft = 0f;
             GameState.ObjectiveText = w == ArenaWaveCount ? "SLAY THE CHAMPION" : "CLEAR THE WAVE";
             if (Curse(0)) Horde.SpeedMul = (1.15f + 0.04f * DK) * 1.2f;
-            var groups = WaveDef(w).Select(g => (k: g.k, n: IsBig(g.k) ? g.n : Mathf.Max(1, Mathf.RoundToInt(g.n * HordeMul)), at: g.at)).ToList();
+            var groups = WaveDef(w).Select(g => (k: g.k, n: IsBig(g.k) ? g.n : Mathf.Max(1, Mathf.RoundToInt(g.n * HordeMul * Progression.ArenaBodies(taken))), at: g.at)).ToList();
+            if (skulls > 0 && w == Progression.CaptainWave) AddSkullGroup(kCaptain, 1);
+            if (skulls > 1 && w == Progression.EliteWave) AddSkullGroup(kElite, Progression.SkullEliteCount);
+            void AddSkullGroup(EnemyKind kind, int n)
+            {
+                groups.Add((kind, n, "s1"));
+                Debug.Log($"[Rules] {provinceName} skulls {skulls}, wave {w}, added {n} {kind.name}");
+            }
             if (Curse(3) && w < ArenaWaveCount) groups.Add((kCaptain, 1, "s2"));   // curse: one more elite every wave
             // the wave's XP budget, shared by weight (the dead a necromancer raises again give none)
             // self-correcting: what is still owed to reach the table's level after this wave (a body lost to the crowd cap, a
             // raised corpse or rounding never leaves the hero a level short; first test: level 5 after wave 5, 15 at wave 20)
-            float earned = Build != null ? CumXp(Build.level) + Build.xp : 0f;
-            float budget = Mathf.Max(0f, CumXp(LevelAt(w)) - earned);
+            int stillAlive = Enemy.All.Where(e => e && e.Alive && !e.noXp).Sum(e => Mathf.Max(0, e.xpWorth));
+            int queued = spawnQueue.Sum(q => q.worth);
+            float budget = Mathf.Max(0, ArenaXpDue(w) - stillAlive - queued);
             float wsum = groups.Sum(g => Weight(g.k) * g.n);
             int paid = 0; float acc = 0f;
             float tt = (w - 1) / (float)(ArenaWaveCount - 1);
-            // first test: the Cinder Seat (threat step 3) fell behind from wave 10 with (1 + 0.3 DK)(1 + 1.2 t); the Arena
-            // starts at level 1 whatever the depth, so depth weighs half as much here
-            float hpX = (1.0f + 0.15f * DK) * (1f + 1.0f * tt) * TierHpA;
+            float hpX = Progression.ArenaHealth(taken, tt) * TierHp;
             // round 29 (owner: "the enemies should come from 4 directions"): every wave splits its bodies across all four
             // stairs, specials included, one side after another so each side gets its share; a single elite, captain, Warden or
             // Champion picks a side by the seed. The table's "far" / "line:N" become the same placement at each side.
@@ -298,7 +303,6 @@ namespace Gravemarch.Core
             var p = s + into * 0.6f + lat * ((q % 3) - 1) * 0.8f;
             if (nav != null && nav.Snap(p, 3f, out var sp)) p = sp; p.y = Horde.GroundY(p, s.y); return p;
         }
-        static float TierHpA => Gear.EnemyTier switch { 2 => 1.6f, 3 => 2.4f, 4 => 3.4f, _ => 1f };
         static int StairOf(string at) => at.StartsWith("s") && at.Length == 2 ? at[1] - '0' : at.StartsWith("line:") ? at[5] - '0' : -1;
 
         Vector3 WavePoint(string at, int i, int n)
@@ -337,7 +341,7 @@ namespace Gravemarch.Core
                 else
                 {
                     float hp = q.hpX * (q.k.warden ? 2.2f : 1f);
-                    float dmg = (1.7f + 0.15f * DK) * (1f + 0.5f * (wave - 1) / 19f) * (DK < 0.5f ? 0.82f : 1f) * TierDmg * (Curse(1) ? 1.25f : 1f);
+                    float dmg = Progression.ArenaBlows(taken, (wave - 1f) / (ArenaWaveCount - 1f)) * TierDmg * (Curse(1) ? 1.25f : 1f);
                     // round 29 (owner: "they should spawn like the others"): every body rises with its faction's spawn (the
                     // grave for the dead, the flame rift for demons), as in Holds and Marches; through a portal while it is open
                     // the demon steps out of the ring with no rift of its own
@@ -376,7 +380,8 @@ namespace Gravemarch.Core
                 if (fieldClear)
                 {
                     ArenaLog.Add($"wave {wave} cleared at {time:0.0} s ({time - waveStart:0.0} s), level {Build?.level ?? 1}, {pendingLevels} cards banked{(fled > 0 ? $", {fled} fled off the terrace" : "")}"); fled = 0;
-                    if (wave >= ArenaWaveCount) { breakOn = true; cardsPhase = false; breakLeft = -1f; ArenaWon(); return; }
+                    // Settle any XP on foes that fled. The final break pays its last cards before the result.
+                    GiveXp(ArenaXpDue(wave));
                     if (warden && !warden.Alive) { warden = null; GameState.Boss01 = -1f; GameState.BossName = null; }
                     OpenBreak();
                     return;
@@ -394,11 +399,24 @@ namespace Gravemarch.Core
             // the break: the Wager (after 5, 10, 15), then the banked cards one after another, then 5 s
             GameState.ArenaQueuedPicks = Mathf.Max(0, pendingLevels);   // pickers still to come after the one on screen
             if (cardsPhase && pendingLevels <= 0 && levelUpAt < 0 && GameState.Flow == FlowState.Battle && breakLeft < 0f) breakLeft = 5f;
+            if (float.IsPositiveInfinity(breakLeft)) return;
             if (breakLeft >= 0f)
             {
                 breakLeft -= dt; GameState.ArenaBreakLeft = Mathf.Max(0f, breakLeft);
-                if (breakLeft <= 0f) StartWave(wave + 1);
+                if (breakLeft <= 0f)
+                {
+                    if (wave == ArenaWaveCount) { breakLeft = float.PositiveInfinity; ArenaWon(); }
+                    else StartWave(wave + 1);
+                }
             }
+        }
+
+        int ArenaXpDue(int waveNumber)
+        {
+            int picksDue = Progression.ArenaPicksDue(taken, waveNumber, ArenaWaveCount);
+            int target = entryLevel + picksDue;
+            if (Build.level > target) return 0;
+            return Mathf.Max(0, Progression.XpFor(Build.level, target - Build.level) - Build.xp);
         }
 
         void OpenBreak()

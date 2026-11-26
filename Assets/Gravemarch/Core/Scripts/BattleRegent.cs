@@ -30,7 +30,13 @@ namespace Gravemarch.Core
         float nextBearerAt = -1f; int bearersSent;
         Gravemarch.FX.GMFxRegentBlade regentBlade; Transform regentHand;
         public const float CourtEvery = 20f, DuelTime = 30f, DuelCap = 0.20f, CourtXpUntil = 190f;   // round 30: level 13 by about the third banner (was 5:15)
-        public const float RegentHpLords = 4.2f;   // round 31: 4.2 (round 30: 5.2): with the court never letting up, 5.2 ran the battle to 6:38 / 7:40 (final fight 234 / 290 s)
+        public const float RegentNightHp = 72000f;
+        // Calibration uses the legacy baseline until a reference fight supplies its measured DPS.
+        public const float RegentNightHpCarried = RegentNightHp;
+        public static float RegentHealth(int tier, bool carried) =>
+            (carried ? RegentNightHpCarried : RegentNightHp) * Progression.TierHp(tier);
+        public static float RegentBlows(int tier) => 1.6f * Progression.TierDamage(tier);
+        float finalStartingHp;
         Enemy regentE; readonly Enemy[] bearers = new Enemy[3]; readonly bool[] bearerOpen = new bool[3], bearerDown = new bool[3];
         public int bannersBroken; int duelsOwed; float duelStartAt = -1f, duelEndAt = -1f, duelFloorHp, nextCourt; int courtWave;
         bool regentAlone, regentWon;
@@ -76,8 +82,10 @@ namespace Gravemarch.Core
             kRegent.models = new[] { "PaleRegent" }; kRegent.fallback = new[] { "PaleRegentColossus", "Colossus" }; kRegent.attackClip = "l_sweep";
             kBearer = EnemyKind.Captain.With("oathbearer", "Banner-bearer", EnemyKind.Captain.models, EnemyKind.Captain.scale * 1.2f, EnemyKind.Captain.fallback);
             kBearer.hp = EnemyKind.Captain.hp * 1.5f; kBearer.xp = 0;
-            // the Regent, warded on his dais (2.4 times a Lord's health)
-            regentE = horde.Spawn(kRegent, bossSeat, Look(bossSeat), true, LordHp() * RegentHpLords / kRegent.hp, DuelDmg());
+            float hp = RegentHealth(Gear.EnemyTier, ProgressionDebug.Carried);
+            float blows = RegentBlows(Gear.EnemyTier);
+            regentE = horde.Spawn(kRegent, bossSeat, Look(bossSeat), true, hp / kRegent.hp, blows);
+            if (regentE) Debug.Log($"[Rules] Regent tier {Gear.EnemyTier}, held {taken}, hero {Build.level}, hp {regentE.maxHp:F0}, blow {kRegent.damage * blows:F2} (x{blows:F2})");
             if (regentE) { regentE.held = true; regentE.warded = true; regentE.xpWorth = 0; boss = regentE; regentWard = Gravemarch.FX.GMFxRegent.Ward(regentE, true); }
             // round 30: no bearers at the start; the first comes up a stair at 0:30 (SendBearer)
             for (int i = 0; i < 3; i++) { bearers[i] = null; bearerOpen[i] = bearerDown[i] = false; bearerWard[i] = null; }
@@ -126,8 +134,8 @@ namespace Gravemarch.Core
             RegentLog.Add($"Regent {(regentE ? $"{regentE.maxHp:0} health" : "MISSING")}; bearer 1 at {FirstBearerAt:0} s, the next {NextBearerAfter:0} s after each duel");
         }
 
-        float HpMulR(float t) => (1.0f + 0.3f * DK) * (1f + 0.6f * Mathf.Clamp01(t / 360f)) * TierHp;
-        float DmgMulR(float t) => (1.7f + 0.25f * DK) * (1f + 0.4f * Mathf.Clamp01(t / 360f)) * (DK < 0.5f ? 0.82f : 1f) * TierDmg;
+        float HpMulR(float t) => 2.2f * (1f + 0.6f * Mathf.Clamp01(t / 360f)) * TierHp;
+        float DmgMulR(float t) => 2.7f * (1f + 0.4f * Mathf.Clamp01(t / 360f)) * TierDmg;
 
         /// Until World's Battle_PaleKeep: the dais at the far stair's mouth, the Oath-bearers left, right and near.
         void StandInDais()
@@ -230,6 +238,7 @@ namespace Gravemarch.Core
                 if (finalStart >= 0f && Hero.I)
                 {
                     float secs = Mathf.Max(1f, time - finalStart), sd = SpellDamage() - finalSpellDmg0;
+                    Debug.Log($"[Rules] Regent final damage {finalStartingHp:F2}, seconds {secs:F3}, DPS {finalStartingHp / secs:F3}");
                     RegentLog.Add($"final fight {secs:0} s: spell damage taken {sd:0} ({sd * 60f / secs:0} a minute, {sd * 60f / secs / Hero.I.HpMax:P0} of his {Hero.I.HpMax:0} health a minute, with the autopilot's dodges)");
                 }
                 RegentLog.Add("spells cast " + string.Join(", ", SpellCasts.Select(kv => kv.Key + " " + kv.Value)) + "; hits " + string.Join(", ", SpellHits.Select(kv => kv.Key + " " + kv.Value)));
@@ -264,7 +273,7 @@ namespace Gravemarch.Core
             TintRegent(true);
             if (regentE) { regentE.held = false; regentE.warded = false; if (regentWard) Gravemarch.FX.GMFxRegent.Unward(regentWard, regentE.Pos); regentWard = null; }
             GameState.ObjectiveText = "SLAY THE PALE REGENT"; GameState.NextBearerIn = 0f; GameState.BearerAlive = false;
-            finalStart = time; finalSpellDmg0 = SpellDamage();
+            finalStartingHp = regentE ? regentE.hp : 0f; finalStart = time; finalSpellDmg0 = SpellDamage();
             Gravemarch.FX.GMFxRegent.SwordBright(regentBlade, true);
             SpellsFinal();
             GameEvents.Banner?.Invoke("THE PALE REGENT STANDS ALONE", "");

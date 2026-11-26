@@ -516,7 +516,7 @@ namespace Gravemarch.Core
             if (xp > 0) { b.GiveXp(xp); xpReliquary += xp; }
             // a piece at the tier's normal odds (round 19 Gear.Odds), any slot
             var r = new System.Random(layoutSeed ^ (AutoPilot.Seed >= 0 ? AutoPilot.Seed * 7919 : Environment.TickCount));
-            piece = Gear.Roll(r, null, Gear.RollRarity(r, false));
+            piece = b.firstVault ? null : Gear.Roll(r, null, Gear.RollRarity(r, false));
             if (piece != null)
             {
                 // Core B's chest (Battle.LootChest): VFX's chest opens, the piece drops toward the hero and flies to him on its own,
@@ -526,7 +526,7 @@ namespace Gravemarch.Core
                 pickupActive = true;
                 pickupPos = b.LootChest(c, toHero, piece.rarity, d == null || d.noDomain ? (Domain?)null : d.domain, piece.id, TakePiece);
             }
-            GameEvents.Banner?.Invoke("THE RELIQUARY OPENS", xp > 0 ? $"+{xp} XP and a piece of gear" : "A piece of gear");
+            GameEvents.Banner?.Invoke("THE RELIQUARY OPENS", piece == null ? (xp > 0 ? $"+{xp} XP" : "") : xp > 0 ? $"+{xp} XP and a piece of gear" : "A piece of gear");
             GameEvents.PlaceEvent?.Invoke("reliquary", c, xp > 0 ? $"+{xp} XP" : "");
         }
 

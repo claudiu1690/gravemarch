@@ -7,7 +7,7 @@ namespace Gravemarch.Core
     /// The march across one region, kept in memory only (POC): which provinces are held, the hero's look,
     /// the build and the gear. Province data comes from World's ConquestMap / ProvinceAnchor when the map scene
     /// has them, otherwise from a built-in stand-in region.
-    public class Campaign
+    public partial class Campaign
     {
         public class Province
         {
@@ -21,6 +21,7 @@ namespace Gravemarch.Core
             // round 19 (gear): the loot rolled with the map and saved, so a reload or a retry cannot reroll it. chestSlot -1 = no
             // Warden's chest. chestKey / endKeys = "itemId:rarity". endKind: vault, champion, lord, boss or "".
             public int chestSlot = -1; public string chestKey = "", endKind = ""; public List<string> endKeys = new();
+            public int skulls;
             public bool chestClaimed, endClaimed, lootRolled;
             public Province Clone() { var c = (Province)MemberwiseClone(); c.endKeys = new List<string>(endKeys); return c; }   // round 28: quick play
         }
@@ -83,6 +84,7 @@ namespace Gravemarch.Core
             public List<string> hand = new(), loot = new();
             public List<string> battleDomains = new();   // round 27: the last "Domains for this battle" choice
             public bool unlockAll;                        // round 28 (debug panel): every province can be attacked
+            public List<string> skulls = new(), encounterOverrides = new();
             public List<string> lootRolls = new();   // round 19: "id|chestSlot|chestKey|endKind|end1;end2;end3|chestClaimed|endClaimed"
         }
         List<string> pendingLoot;
@@ -103,6 +105,7 @@ namespace Gravemarch.Core
         public string ToJson()
         {
             {
+                var build = beforeBattle ?? this.build;
                 var d = new SaveData { look = look, level = build.level, xp = build.xp, taken = taken, strikeCount = build.strikeCount, regionTaken = regionTaken, lastProvince = lastProvince };
                 foreach (var s in build.skills) d.skills.Add(new SkillSave { id = s.def.id, level = s.level, evolved = s.evolved, runes = s.runes.Select(r => r.id).ToList() });
                 d.keystones = build.keystones.Select(k => k.id).ToList();
@@ -111,6 +114,8 @@ namespace Gravemarch.Core
                 d.sigils = sigils.ToList(); d.carried = carried; d.mapSeed = mapSeed; d.hand = hand.ToList(); d.loot = loot.ToList(); d.battleDomains = battleDomains.ToList();
                 d.rolls = provinces.Count > 0 ? provinces.Select(p => $"{p.id}|{p.kind}|{p.pointsA}|{p.pointsB}|{p.amountA}|{p.amountB}").ToList() : (pendingRolls ?? new List<string>());
                 d.lootRolls = provinces.Count > 0 ? provinces.Where(p => p.lootRolled).Select(p => $"{p.id}|{p.chestSlot}|{p.chestKey}|{p.endKind}|{string.Join(";", p.endKeys)}|{(p.chestClaimed ? 1 : 0)}|{(p.endClaimed ? 1 : 0)}").ToList() : (pendingLoot ?? new List<string>());
+                d.skulls = provinces.Count == 0 ? pendingSkulls ?? new List<string>() : provinces.Where(p => p.skulls > 0).Select(p => $"{p.id}|{p.skulls}").ToList();
+                d.encounterOverrides = encounterOverrides.Values.ToList();
                 d.unlockAll = unlockAll;
                 return JsonUtility.ToJson(d, true);
             }
@@ -144,6 +149,8 @@ namespace Gravemarch.Core
                 if (d.battleDomains != null) c.battleDomains.AddRange(d.battleDomains);
                 if (d.loot != null) c.loot.AddRange(d.loot);
                 c.pendingLoot = d.lootRolls;
+                c.pendingSkulls = d.skulls;
+                foreach (var entry in d.encounterOverrides ?? new List<string>()) c.encounterOverrides[entry.Split('|')[0]] = entry;
                 // round 19: the round-13 placeholder loot and the old armoury become Worn pieces once (brief section 8, migration)
                 Gear.Migrate((d.loot?.Count ?? 0) + (d.armoury?.Count ?? 0));
                 c.loot.Clear(); c.armoury.Clear();
@@ -170,10 +177,15 @@ namespace Gravemarch.Core
             var anchors = map ? map.provinces.Where(a => a).ToList() : Object.FindObjectsByType<ProvinceAnchor>(FindObjectsSortMode.None).ToList();
             if (anchors.Count == 0)
             {
-                if (provinces.Count == 0) StandIn();
+                if (provinces.Count == 0)
+                {
+                    StandIn();
+                    foreach (var p in provinces) ApplyKindOverrides(p);
+                }
                 if (pendingHeld != null) { foreach (var p in provinces) p.held = p.start || pendingHeld.Contains(p.id); pendingHeld = null; }
                 RollAll();
-            Debug.Log("[Campaign] kinds: " + string.Join(", ", provinces.Select(x => x.id + "=" + x.kind + (x.endKind.Length > 0 ? "/" + x.endKind : ""))) + "; Lord " + provinces.Count(x => x.kind == "Lord") + ", Elite " + provinces.Count(x => x.kind == "Elite") + ", Treasure " + provinces.Count(x => x.kind == "Treasure"));
+                ApplyFields();
+                FinishMapRules();
                 return;
             }
             if (provinces.Count == 0 || provinces.Any(p => anchors.All(a => a.id != p.id)))
@@ -189,27 +201,11 @@ namespace Gravemarch.Core
             }
             if (pendingHeld != null) { foreach (var p in provinces) p.held = p.start || pendingHeld.Contains(p.id); pendingHeld = null; }
             foreach (var a in anchors) ReadKind(a);
-            // round 26: a province whose loot was rolled for another kind (the stand-in table before the map's anchors, or the
-            // Arena's kind swap) rolls its ending again, unless it was already paid (the Arena's Champion paid a vault before)
-            foreach (var p in provinces)
-            {
-                string want = p.kind switch { "Treasure" => "vault", "Elite" => "champion", "Lord" => "lord", "Boss" => "boss", _ => "" };
-                if (p.lootRolled && !p.endClaimed && want.Length > 0 && p.endKind != want) p.lootRolled = false;
-            }
+
             RollAll();
-            Debug.Log("[Campaign] kinds: " + string.Join(", ", provinces.Select(x => x.id + "=" + x.kind + (x.endKind.Length > 0 ? "/" + x.endKind : ""))) + "; Lord " + provinces.Count(x => x.kind == "Lord") + ", Elite " + provinces.Count(x => x.kind == "Elite") + ", Treasure " + provinces.Count(x => x.kind == "Treasure"));
             foreach (var a in anchors) { var p = Find(a.id); if (p != null) { a.SetOwner(p.held); p.mapPos = a.transform.position; if (!p.forcedMarch) { p.battle = string.IsNullOrEmpty(a.battle) ? "Hold" : a.battle; p.battleScene = a.battleScene; } } }
-            if (!OldBattles)
-            {
-                bool noArena = OldArena;
-                foreach (var (id, mode, scene, fallback) in Fields35)
-                {
-                    var p = Find(id);
-                    if (p == null || p.start || p.stronghold || p.forcedMarch || (noArena && mode == "Arena")) continue;
-                    p.battle = mode;
-                    p.battleScene = fallback != null && !Application.CanStreamedLevelBeLoaded(scene) ? fallback : scene;
-                }
-            }
+            ApplyFields();
+            FinishMapRules();
             // GM resolves the Regent scene at attack time, including its round-27 fallback.
             bool regent = !System.Environment.GetCommandLineArgs().Contains("-oldregent");
             string SceneFor(Province p) => p.stronghold && regent
@@ -229,6 +225,22 @@ namespace Gravemarch.Core
             if (clashes.Count > 0) Debug.LogWarning("[Campaign] neighbouring provinces share a scene: " + string.Join(", ", clashes.OrderBy(s => s)));
         }
 
+        void ApplyFields(System.Func<string, bool> canLoad = null)
+        {
+            if (!OldBattles)
+            {
+                canLoad ??= Application.CanStreamedLevelBeLoaded;
+                bool noArena = OldArena;
+                foreach (var (id, mode, scene, fallback) in Fields35)
+                {
+                    var p = Find(id);
+                    if (p == null || p.start || p.stronghold || p.forcedMarch || (noArena && mode == "Arena")) continue;
+                    p.battle = mode;
+                    p.battleScene = fallback != null && !canLoad(scene) ? fallback : scene;
+                }
+            }
+        }
+
         /// A stand-in region when no map scene is loaded: World's Harrowmark table.
         void StandIn()
         {
@@ -243,6 +255,13 @@ namespace Gravemarch.Core
             Add("rimewatch", "Rimewatch", Domain.Frost, "Armoury", false, false, "blackfen", "redwater", "pale_keep");
             Add("vesper_abbey", "Vesper Abbey", Domain.Iron, "Shrine", false, false, "redwater", "cinderwick", "pale_keep");
             Add("pale_keep", "The Pale Keep", Domain.Bone, "Keep", false, true, "rimewatch", "vesper_abbey");
+            // The eight-anchor fallback has six encounters. Preserve its three Lords and two
+            // treasures while giving the one Elite the packaged Arena field at Rimewatch.
+            foreach (var p in provinces.Where(p => !p.start && !p.stronghold))
+            {
+                p.kind = p.id switch { "rimewatch" => "Elite", "cinderwick" or "vesper_abbey" => "Treasure", _ => "Lord" };
+                anchorKind.Add(p.id);
+            }
         }
 
         public List<ProvinceView> Views() => provinces.Select(p => new ProvinceView
@@ -268,16 +287,22 @@ namespace Gravemarch.Core
                 }
                 return null;
             }
+            if (p.endClaimed) return;
             var k = F("kind", "provinceKind");
             if (k != null && k != "None") { p.kind = k; anchorKind.Add(p.id); }
+            ApplyKindOverrides(p);
+            var db = F("domainB", "secondDomain", "pointsB", "domain2");
+            if (db != null && System.Enum.TryParse<Domain>(db, out var d2)) { p.pointsB = d2; p.bFromAnchor = true; p.rolled = false; }
+            var ln = F("lordName"); if (ln != null) p.lordName = ln;
+        }
+
+        void ApplyKindOverrides(Province p)
+        {
             if (!OldBattles && !OldArena)
             {
                 foreach (var (sid, sk) in KindSwap26) if (sid == p.id) { p.kind = sk; anchorKind.Add(p.id); }   // round 26
                 if (Arenas26.Contains(p.id)) { p.kind = "Elite"; anchorKind.Add(p.id); }   // an Arena is always an Elite (its Champion)
             }
-            var db = F("domainB", "secondDomain", "pointsB", "domain2");
-            if (db != null && System.Enum.TryParse<Domain>(db, out var d2)) { p.pointsB = d2; p.bFromAnchor = true; p.rolled = false; }
-            var ln = F("lordName"); if (ln != null) p.lordName = ln;
         }
 
         static int Hash(string s) { unchecked { int h = 23; foreach (char ch in s) h = h * 31 + ch; return h; } }
@@ -316,13 +341,12 @@ namespace Gravemarch.Core
                 if ((p.kind == "Lord" || p.kind == "Boss") && string.IsNullOrEmpty(p.lordName)) p.lordName = p.kind == "Boss" ? "The Pale Regent" : LordName(p, rng);
                 p.rolled = true;
             }
-            RollLoot();
         }
         readonly HashSet<string> anchorKind = new();
 
         // ---------------------------------------------------------------- round 19: loot per province (brief r19_gear, section 2)
 
-        void RollLoot()
+        void LoadLoot()
         {
             var saved = new Dictionary<string, string[]>();
             if (pendingLoot != null) { foreach (var r in pendingLoot) { var f = r.Split('|'); if (f.Length == 7) saved[f[0]] = f; } pendingLoot = null; }
@@ -334,7 +358,13 @@ namespace Gravemarch.Core
                     p.endKeys = f[4].Length > 0 ? f[4].Split(';').ToList() : new List<string>();
                     p.chestClaimed = f[5] == "1"; p.endClaimed = f[6] == "1"; p.lootRolled = true;
                 }
-                // round 26: an ending rolled for another kind (the Arenas' kind swap, a saved map) is rolled again unless paid
+            }
+        }
+
+        void RollLoot()
+        {
+            foreach (var p in provinces)
+            {
                 string want = p.kind switch { "Treasure" => "vault", "Elite" => "champion", "Lord" => "lord", "Boss" => "boss", _ => "" };
                 if (p.lootRolled && !p.endClaimed && want.Length > 0 && p.endKind != want) p.lootRolled = false;
                 if (p.lootRolled || p.kind == "Home" || p.start) continue;
@@ -360,13 +390,12 @@ namespace Gravemarch.Core
             }
         }
 
-        /// Round 19 (brief section 2): the first battle of a new save is fixed: the Warden's chest holds a helm, the ending
-        /// offers armour, a weapon or gloves (choose one).
+        /// The first vault pays the first piece. It offers armour, a weapon or gloves.
         public void FixFirstLoot(Province p)
         {
             if (p == null) return;
             var rng = new System.Random(mapSeed ^ 0x1f1f);
-            p.chestSlot = (int)GearSlot.Helm; p.chestKey = Gear.Key(Gear.Roll(rng, GearSlot.Helm, 0)); p.chestClaimed = false;
+            p.chestSlot = -1; p.chestKey = "";
             p.endKind = "vault"; p.endClaimed = false; p.endKeys.Clear();
             foreach (var sl in new[] { GearSlot.Armour, GearSlot.Weapon, GearSlot.Gloves }) p.endKeys.Add(Gear.Key(Gear.Roll(rng, sl, 0)));
             p.lootRolled = true;
@@ -388,7 +417,7 @@ namespace Gravemarch.Core
         List<string> LootLines(Province p)
         {
             var l = new List<string>();
-            if (p.chestSlot >= 0 && !p.chestClaimed) l.Add($"Warden's chest: {(GearSlot)p.chestSlot}");
+            if (p.chestSlot >= 0 && !p.chestClaimed && !(taken == 0 && Attackable(p) && p.kind == "Treasure" && Gear.LedgerEmpty)) l.Add($"Warden's chest: {(GearSlot)p.chestSlot}");
             if (!p.endClaimed && p.endKind.Length > 0)
             {
                 string relic = RelicFor(p); string rn = relic.Length > 0 ? GearTable.Get(relic).name : "";

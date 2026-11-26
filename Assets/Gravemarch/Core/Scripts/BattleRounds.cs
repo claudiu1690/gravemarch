@@ -102,12 +102,9 @@ namespace Gravemarch.Core
             Add("warden", rMiddle, 9f, 180f);
             int sa = free.OrderByDescending(i => Flat2(rSlots[i] - rSlots[rMiddle]).magnitude).First(); free.Remove(sa); Add("altar", sa, 6f, 9999f);
             int s2 = PickFrom(rSlots[sa], 20f); Add("shrine2", s2, ShrineRadius, 270f);
-            // the extra shrine's slot is kept for later (only if shrine 2 is done before 5:00)
-            int sx = free.Count > 0 ? PickFrom(rSlots[s2], 20f) : s1;
-            extraSlot = sx;
             // the gates (Core C): the far one from the hero lights at 5:30
             gateA = mk.gateA; gateB = mk.gateB; holdA = mk.holdGateA; holdB = mk.holdGateB;
-            RoundsLog.Add($"Rounds on {provinceName} ({scene}), seed {rSeed}, start corner {startCorner}: order " + string.Join(", ", rgrounds.Select(g => $"{g.kind} slot {g.slot} ({g.pos.x:0}, {g.pos.z:0})")) + $"; extra shrine slot {sx}; gates {(gateA ? "A" : "-")}/{(gateB ? "B" : "-")}");
+            RoundsLog.Add($"Rounds on {provinceName} ({scene}), seed {rSeed}, start corner {startCorner}: order " + string.Join(", ", rgrounds.Select(g => $"{g.kind} slot {g.slot} ({g.pos.x:0}, {g.pos.z:0})")) + $"; gates {(gateA ? "A" : "-")}/{(gateB ? "B" : "-")}");
             FieldPlaces.PlanHook = fp =>
             {
                 if (fp.shrines.Count > 0) fp.shrines[0].view.pos = G("shrine1").pos;
@@ -135,7 +132,7 @@ namespace Gravemarch.Core
         }
 
         Vector3 roundsLordAt; bool roundsLordGate;
-        int extraSlot = -1; Transform gateA, gateB; HoldGate holdA, holdB;
+        Transform gateA, gateB; HoldGate holdA, holdB;
         RGround G(string kind) => rgrounds.FirstOrDefault(g => g.kind == kind);
 
         /// Battle.Begin, after BeginPlaces: the shrine spots stay hidden until they light; the opening line.
@@ -177,12 +174,12 @@ namespace Gravemarch.Core
                 // tuned (round 32): the Reliquary's camp stands at late-Act-II strength from 0:00 (FieldPlaces), so it lights
                 // no earlier than 1:30 (lit at 1:02 it killed a level-3 hero); lead: never leave a gap, so the next ground that
                 // can light does (the Warden, then shrine 2...), and the Reliquary lights when allowed (below)
-                var next = rgrounds.FirstOrDefault(g => g.state == "wait" && g.kind != "altar" && !(g.kind == "reliquary" && time < ReliquaryEarliest) && !(g.kind == "shrine_extra" && time >= 300f));
+                var next = rgrounds.FirstOrDefault(g => g.state == "wait" && g.kind != "altar" && !(g.kind == "reliquary" && time < ReliquaryEarliest));
                 if (next != null) Light(next);
                 rLastDone = -1f;
             }
 
-            foreach (var g in rgrounds.ToArray()) if (g.Lit || g.state == "dark") GroundTick(g, hp);   // (a copy: Done may add the extra shrine)
+            foreach (var g in rgrounds) if (g.Lit || g.state == "dark") GroundTick(g, hp);
 
             // the gate: lights at 5:30 (the one farther from the hero), opens at 5:50 (5:45 with no Lord)
             // (lead: no unlit gap: after 5:00, once nothing else is lit, the gate lights 2 s after the last ground; it still opens at 5:50 / 5:45)
@@ -287,19 +284,7 @@ namespace Gravemarch.Core
             Gravemarch.FX.GMFxGround.Done(g.fx); g.fx = null;
             GameState.GroundsDone = rgrounds.Count(x => x.state == "done" && x.kind != "gate");
             RoundsLog.Add($"{time,6:0.0} s  {g.kind} done ({how}), {g.doneAt - g.litAt:0} s after it lit, level {Build?.level ?? 1}");
-            // the extra shrine if shrine 2 is done before 5:00; lead (round 32, "never leave a gap"): another after each extra
-            // done before 5:00, on the free slot farthest from the last, so nothing stands unlit until the gate at 5:30
-            if ((g.kind == "shrine2" || g.kind == "shrine_extra") && time < 298f && extraSlot >= 0)
-            {
-                int slot = extraSlot;
-                if (g.kind == "shrine_extra")
-                {
-                    var used = new HashSet<int>(rgrounds.Where(r => r.state == "wait" || r.Lit).Select(r => r.slot)) { g.slot };
-                    slot = Enumerable.Range(0, rSlots.Length).Where(i => !used.Contains(i) && i != rMiddle).OrderByDescending(i => Flat2(rSlots[i] - g.pos).magnitude).DefaultIfEmpty(extraSlot).First();
-                }
-                var x = new RGround { kind = "shrine_extra", slot = slot, pos = rSlots[slot], radius = ShrineRadius, latest = 9999f };
-                rgrounds.Add(x); GameState.GroundsTotal = 6 + rgrounds.Count(r => r.kind == "shrine_extra");
-            }
+            // Both shrine grounds can retry after a fade. Each pays once.
         }
 
         void GroundTick(RGround g, Vector3 hp)
@@ -369,7 +354,7 @@ namespace Gravemarch.Core
                 return;
             }
             if (shrineActive && Flat2(shrinePos - g.pos).magnitude < 0.5f) return;   // Battle.ShrineTick runs it
-            // it ended: taken (ShrineTick granted the pick) or faded
+            // it ended: taken (ShrineTick queued the gift) or faded
             g.tryOpen = false;
             if (shrineKills >= shrineNeed) Done(g, $"{shrineKills} kills, try {g.tries}");
             else
@@ -445,7 +430,7 @@ namespace Gravemarch.Core
             foreach (var g in rgrounds.Concat(rGate != null ? new[] { rGate } : new RGround[0]))
             {
                 if (g.state == "wait") continue;
-                list.Add(new GroundView { kind = g.kind == "shrine_extra" ? "shrine_extra" : g.kind, pos = g.pos, metres = Flat2(hp - g.pos).magnitude, main = g.main, state = g.state == "cut" ? "dark" : g.state });
+                list.Add(new GroundView { kind = g.kind, pos = g.pos, metres = Flat2(hp - g.pos).magnitude, main = g.main, state = g.state == "cut" ? "dark" : g.state });
             }
         }
     }

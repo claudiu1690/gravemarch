@@ -88,7 +88,7 @@ public class GMBattleHud : MonoBehaviour
     public TMP_Text shrineLabel, shrineTimeLabel;
 
 
-    void Update() { Refresh(); }
+    void Update() { Refresh(); GMRuleMarkers.DrawGifts(this); }
 
     string lastObjective;
     float changedAt = -99f;

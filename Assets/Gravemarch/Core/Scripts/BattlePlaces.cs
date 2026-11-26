@@ -50,8 +50,9 @@ namespace Gravemarch.Core
         int KillXp(Enemy e)
         {
             reaping?.OnKill();
-            if (arena || regent) return e.noXp ? 0 : Mathf.Max(0, e.xpWorth);   // round 27: the Regent's court on its budget   // round 26: the Arena's fixed budget; the raised give none
-            if (march) return e.noXp ? 0 : e.xpWorth >= 0 ? e.xpWorth : e.kind.xp;   // round 23: the road's fixed budget; pursuers and the raised give none
+            if (arena) return e.noXp ? 0 : Mathf.Clamp(e.xpWorth, 0, ArenaXpDue(wave));
+            if (regent) return e.noXp ? 0 : Mathf.Max(0, e.xpWorth);   // round 27: the Regent's court on its budget   // round 26: the Arena's fixed budget; the raised give none
+            if (march) return e.noXp ? 0 : MarchXp(e.xpWorth >= 0 ? e.xpWorth : e.kind.xp);   // round 23: the road's fixed budget; pursuers and the raised give none
             return places ? places.KillXp(e) : e.kind.xp;
         }
 

@@ -41,6 +41,7 @@ public class GMProvinceTag : MonoBehaviour
         id = p.id;
         var ink = InkColor(p);
         if (plate) plate.color = PlateColor(p);
+        GMRuleMarkers.DrawSkulls(this, p);
         if (nameLabel) { nameLabel.text = p.name; nameLabel.color = ink; }
         if (kindIcon) { kindIcon.sprite = GMUIStyle.KindIcon(p.kind); kindIcon.color = ink; }
         // the reward is what the player is choosing between, so it shows until the province is theirs

@@ -40,7 +40,7 @@ public class GMGrounds : MonoBehaviour
         bool lord = LordProvince;
         switch ((kind ?? "").ToLowerInvariant())
         {
-            case "shrine": case "shrine1": return "A shrine is lit. Kill " + (GameState.ProvinceDepth >= 3 ? 30 : 25) + " inside its ring.";
+            case "shrine": case "shrine1": return "A shrine is lit. Kill " + (GameState.ProvinceDepth >= 3 ? 30 : 25) + " inside its ring for a gift.";
             case "captain": return "The captain holds his post. Kill him.";
             case "reliquary": return "The Reliquary is guarded. Kill the elite to open the chest.";
             case "warden": return "The Warden holds the middle of the field. Kill him.";

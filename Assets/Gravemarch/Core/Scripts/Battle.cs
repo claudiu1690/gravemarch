@@ -130,9 +130,10 @@ namespace Gravemarch.Core
             // round 9 test: -holdtime N shortens the hold (to reach the lord duel quickly)
             var av = Environment.GetCommandLineArgs(); int hi = Array.IndexOf(av, "-holdtime");
             if (hi >= 0 && hi < av.Length - 1 && float.TryParse(av[hi + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ht)) duration = ht;
+            forcedLossAt = ProgressionDebug.LoseAt;
             time = 0; kills = 0; over = false; share.Clear();
             GameState.SigilChoiceOpen = false; SigilLog.Clear(); SpotLog.Clear(); CourtLog.Clear();   // round 31
-            Horde.SpeedMul = 1.15f + 0.04f * DK;   // round 15: the dead keep up with a hero who swings on the run
+            Horde.SpeedMul = regent ? 1.31f : 1.15f + 0.04f * DK;   // round 15: the dead keep up with a hero who swings on the run
             GameState.ProvinceName = provinceName;
             GMAudio.BeginBattle(provinceName);
             GameState.ObjectiveText = stronghold ? "KILL THE BANNER-BEARER" : "HOLD THE FIELD";
@@ -169,12 +170,14 @@ namespace Gravemarch.Core
             if (over) { Publish(); return; }
 
             time += dt;
+            if (forcedLossAt >= 0 && time >= forcedLossAt) { End(false); return; }
+            SkullReinforcements();
             if (Quiet) { Publish(); return; }
             if (arena) ArenaDirector(dt); else if (regent) RegentDirector(dt); else if (march) MarchDirector(dt); else Director(dt);
             SampleNav();
             PickupTick();
-            LevelUpGate();
-            PlacesTick(dt);   // round 21 (Core C): urns, shrine spots, the Reliquary, the altar, the Reaping
+            if (GameState.Flow == FlowState.Battle && !OpenPendingGift()) LevelUpGate();
+            if (GameState.Flow == FlowState.Battle) PlacesTick(dt);   // round 21 (Core C): urns, shrine spots, the Reliquary, the altar, the Reaping
             Publish();
 
             if (march || arena || regent) { if (orbFlying) OrbTick(dt); return; }   // a march is won at its site, an Arena at wave 20; never on a timer
@@ -233,7 +236,7 @@ namespace Gravemarch.Core
             (60f, "Captain"), (105f, "Shrine"), (150f, "Archers"), (180f, "Warden"), (240f, "Surge"), (270f, "Shrine"), (300f, "Reaping"), (315f, "Elites"), (360f, "Ending"),   // round 21 (Core C): the Reaping at 5:00
         };
 
-        /// A free card pick (shrine, the Warden's chest): through the level-up gate, so it waits for a safe moment.
+        /// A free card pick (the Warden's chest): through the level-up gate, so it waits for a safe moment.
         public void GrantPick() { pendingLevels++; if (levelUpAt < 0) levelUpAt = Time.time + 0.4f; }
 
         void PublishActs()
@@ -246,6 +249,11 @@ namespace Gravemarch.Core
                     if (rounds && (name == "Captain" || name == "Shrine" || name == "Warden" || name == "Elites")) continue;   // round 32: The Rounds lights those by the grounds, not the clock
                     GameState.EventTimes.Add(t * duration / 360f); GameState.EventNames.Add(name);
                 }
+            PublishShrine();
+        }
+
+        void PublishShrine()
+        {
             GameState.ShrineActive = shrineActive; GameState.ShrineKills = shrineKills; GameState.ShrineNeed = shrineNeed;
             GameState.ShrineTimeLeft = shrineActive ? Mathf.Max(0f, shrineUntil - time) : 0f;
             if (shrineActive) { GameState.HasObjectivePoint = true; GameState.ObjectivePoint = shrinePos; }
@@ -363,11 +371,13 @@ namespace Gravemarch.Core
             PublishActs();
         }
 
-        void OpenShrine()
+        void OpenShrine(Transform roadMarker = null)
         {
             Vector3 hp0 = Hero.I ? Hero.I.transform.position : centre;
             Vector3 best = centre; float bestScore = float.MinValue;
-            bool atSpot = FixedShrine(out var spot); if (atSpot) best = spot;   // round 21 (Core C): the shrine wakes at its fixed spot
+            bool atSpot = FixedShrine(out var spot);
+            if (roadMarker) { spot = roadMarker.position; atSpot = true; }
+            if (atSpot) best = spot;   // round 21 (Core C): the shrine wakes at its fixed spot
             for (int i = 0; !atSpot && i < 24; i++)
             {
                 float a = UnityEngine.Random.value * Mathf.PI * 2f, r = UnityEngine.Random.Range(20f, 24f);
@@ -393,7 +403,7 @@ namespace Gravemarch.Core
             Vector3 camFwd = Camera.main ? Camera.main.transform.forward : Vector3.forward; camFwd.y = 0; if (camFwd.sqrMagnitude < 0.01f) camFwd = Vector3.forward;
             shrineFx = Library.Fx("shrine_circle") ? FxPool.Play("shrine_circle", shrinePos + Vector3.up * 0.03f, Quaternion.LookRotation(camFwd.normalized), 1f, 47f)
                 : FxPool.Play("duel_ring", shrinePos + Vector3.up * 0.03f, Quaternion.identity, ShrineRadius / 14f, 47f);
-            GameEvents.Banner?.Invoke("A SHRINE WAKES", $"Kill {shrineNeed} inside its circle for a free pick");
+            GameEvents.Banner?.Invoke("A SHRINE WAKES", $"Kill {shrineNeed} inside its circle for a gift");
         }
 
         void ShrineTick()
@@ -405,8 +415,8 @@ namespace Gravemarch.Core
                 shrineActive = false; GameState.HasObjectivePoint = false;
                 if (shrineFx) { var rot = shrineFx.transform.rotation; FxPool.Stop(shrineFx, 0f); if (Library.Fx("shrine_circle_end")) FxPool.Play("shrine_circle_end", shrinePos + Vector3.up * 0.03f, rot, 1f, 1.5f); }
                 FxPool.Play("lord_sigil_take", shrinePos + Vector3.up * 0.6f, Quaternion.identity, 1f, 2f);
-                GrantPick();
-                GameEvents.Banner?.Invoke("THE SHRINE IS YOURS", "A free pick");
+                giftPending = true;
+                GameEvents.Banner?.Invoke("THE SHRINE IS YOURS", "Choose a gift");
             }
             else if (time >= shrineUntil)
             {
@@ -636,12 +646,12 @@ namespace Gravemarch.Core
         // (1.0 + 0.3 DK) x (1 + t^1.5), damage (1.8 + 0.25 DK) x (1 + 0.5 t)
         // round 19 (brief r19_gear, section 4): the difficulty tier multiplies enemy health / damage (tier 2 x1.6 / x1.3, tier 3
         // x2.4 / x1.7, tier 4 x3.4 / x2.2); the tier ladder (roadmap step 5) is not built, so -geartier N sets it for tests
-        static float TierHp => Gear.EnemyTier switch { 2 => 1.6f, 3 => 2.4f, 4 => 3.4f, _ => 1f };
-        static float TierDmg => Gear.EnemyTier switch { 2 => 1.3f, 3 => 1.7f, 4 => 2.2f, _ => 1f };
+        static float TierHp => Progression.TierHp(Gear.EnemyTier);
+        static float TierDmg => Progression.TierDamage(Gear.EnemyTier);
         float HpMul() => (OldThreat ? 1.35f + 0.3f * DK + 0.35f * TT : (1.0f + 0.3f * DK) * (1f + Mathf.Pow(TT, 1.5f))) * TierHp;
         // round 18 tune (owner: "first map was pretty hard"; seed 1 lost Cold Harrow at 3:29 to the plain horde): x0.88 at threat step 0
         float DmgMul() => (OldThreat ? 2.4f + 0.3f * DK : (1.7f + 0.25f * DK) * (1f + 0.5f * TT) * (DK < 0.5f ? (Stats.OldStart ? 0.88f : 0.82f) : 1f)) * TierDmg * PactDmg * (openField ? OpenFieldDamage : 1f);   // round 32: x0.85 on open ground (Gallows Heath); round 19: x0.82 at step 0 with the start cut; round 21 (Core C): PactDmg (the altar)
-        float DuelDmg() => (1f + 0.15f * DK) * PactDmg;   // round 21 (Core C): PactDmg   // the lord, the champion: their blows were tuned at 1x (round 9-12)
+        float DuelDmg() => Progression.LordBlows(taken) * TierDmg * PactDmg;
 
         // ------------------------------------------------------------------ round 18 (brief A): where bodies appear
 
@@ -952,7 +962,7 @@ namespace Gravemarch.Core
                 var lk = endKind == "Boss" ? EnemyKind.Colossus : EnemyKind.LordFor(lordDomain, lordName);
                 if (endKind == "Boss" && !string.IsNullOrEmpty(lordName)) lk.name = lordName;
                 lord = horde.Spawn(lk, lp, Look(lp), true, LordHp() * (endKind == "Boss" ? 1.6f : 1f) / lk.hp, DuelDmg());
-                if (lord) GMAudio.LordEntrance();
+                if (lord) { Debug.Log($"[Rules] Lord held {taken}, expected {Progression.ExpectedLevel(taken)}, hero {Build.level}, hp {lord.maxHp:F0}, blow {lk.damage * lord.dmgMult:F2}"); GMAudio.LordEntrance(); }
                 lordSpawnAt = time;
                 GameState.BossName = lk.name; GameState.Boss01 = 1f;
                 GameState.ObjectiveText = ("DEFEAT " + lk.name).ToUpperInvariant();
@@ -967,18 +977,7 @@ namespace Gravemarch.Core
             }
         }
 
-        /// Round 9b / 11: the lord's health from a DPS estimate. Measured while rolling his blows: single-target damage is about
-        /// 20 + 26 x level per second with the always-on abilities (round 9b, cast skills: 20 + 11 x level) (7500 hp fell in 77 s at level 7 and in 156 s at level 2). Target fight length: 75 s at
-        /// level 4, falling to 40 s at level 7 (90 s at most). So level 4 = 4800 hp, level 5 = 4750, level 6 = 4440, level 7 = 3880.
-        /// Round 13: from depth only (every battle starts at level 1). Measured in round 13 at 8:00: depth 2 lord 15,800 hp
-        /// fell in 33.6 s (about 470 dps, level 12), depth 4 lord 23,000 hp in 25.5 s (about 900 dps, level 14, 13 points).
-        /// Estimate: 330 dps at depth 1, +35% per depth step; target fight 45 s. Depth 1 = 14,900 hp, 2 = 20,000,
-        /// 3 = 25,200, 4 = 30,400, 5 = 35,600.
-        float LordHp()
-        {
-            float dps = 330f * (1f + 0.35f * DK);
-            return dps * 45f;
-        }
+        float LordHp() => Progression.LordHealth(taken) * TierHp;
 
         /// The most open spot near the field centre: candidates on a 3 m grid within 12 m of it, scored by how much of a
         /// 14 m disc round them is walkable ground near their height with nothing tall standing on it (24 rays x 4 rings).
@@ -1194,8 +1193,11 @@ namespace Gravemarch.Core
             After2(2.5f, () => End(true));
         }
 
+        bool resultSent;
         void End(bool won)
         {
+            if (resultSent) return;
+            resultSent = true;
             over = true;
             CameraRig.BossArena = false; CameraRig.Duel = false; Hero.RingActive = false;
             if (ringFx) { FxPool.Stop(ringFx, 0f); ringFx = null; }
@@ -1212,6 +1214,13 @@ namespace Gravemarch.Core
             foreach (var kv in share.OrderByDescending(k => k.Value).Take(6)) r.damageShare.Add((kv.Key, total > 0 ? kv.Value / total : 0));
             PlacesResult(r);
             RoundsResult(r);   // round 32   // round 21 (Core C): urns, Reliquary piece, pact, the Reaping
+            Debug.Log($"[Rules] {r.battle} at {provinceName}, held {taken}, level {entryLevel}->{r.level}, table {Progression.Picks(taken)}, time {time:F1}, won {won}" +
+                (lordSpawnAt > 0f ? $", duel {(lordDiedAt > 0f ? lordDiedAt : time) - lordSpawnAt:F1} s" : ""));
+            if (regent && !won)
+                Debug.Log(finalStart >= 0f && regentE
+                    ? $"[Rules] Regent final loss after {time - finalStart:F3}s, damage {Mathf.Max(0f, finalStartingHp - regentE.hp):F2}, remaining HP {regentE.hp:F2}"
+                    : $"[Rules] Regent loss before the final fight, {bannersBroken}/3 banners at {time:F1}s");
+            gifts.End();
             Finished?.Invoke(r);
         }
 

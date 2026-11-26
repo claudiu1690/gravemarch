@@ -9,8 +9,8 @@ namespace Gravemarch.Core
     /// the scene's route); each is a 40-strong ambush and opens when 34 of them are dead. At the site: a captain and a
     /// necromancer (Cinder: Ember Captain and Ash Witch); on a Lord province the Lord comes instead of the captain and the
     /// duel is fought at the site; on a Treasure province the vault opens behind the guards.
-    /// XP comes only from what stands ahead, on a fixed budget (a full clear ends at about level 14, a rush through the walls
-    /// at about level 10); enemies ahead grow with distance, not time. The Pursuit: from 0:30 the province's faction spawns
+    /// Road enemies and site guards pay the current battle's pick budget. Enemy strength grows with distance.
+    /// From 0:30 the Pursuit spawns bodies from the province's faction
     /// 28 m behind the hero, gives nothing, and runs at 0.9 of his pace; at 6:00 it enrages.
     public partial class Battle
     {
@@ -83,9 +83,25 @@ namespace Gravemarch.Core
         readonly int[] rangedSpawned = new int[3];
         readonly int[] wallDeadSeen = new int[3]; readonly float[] wallLastDeath = new float[3];
 
-        // ---- the fixed XP budget (XpToNext(l) = 40 l: level 10 needs 1,800 XP in all, level 14 needs 3,640)
+        // Road, wall and site weights divide the XP needed on the current level curve.
         public const int XpWallBody = 14, XpRoadBody = 10, XpGuard = 60;
-        const int RoadPerStretch = 46;                           // 4 stretches x 46 x 10 XP = 1,840: the road's share of the budget
+        Transform roadShrineA, roadShrineB;
+        float marchXpCarry;
+        int marchBudget;
+        // Relative weights from the authored road, three ambushes and the two site guards.
+        const int MarchWeight = 4 * RoadPerStretch * XpRoadBody + 3 * WallOpensAt * XpWallBody + 2 * XpGuard;
+        int MarchXpLeft() => Mathf.Max(0, Progression.XpFor(Build.level,
+            entryLevel + Progression.Picks(taken) - Build.level) - Build.xp);
+
+        int MarchXp(int weight)
+        {
+            marchXpCarry += Mathf.Max(0, weight) * marchBudget / (float)MarchWeight;
+            int payout = Mathf.FloorToInt(marchXpCarry);
+            marchXpCarry -= payout;
+            return Mathf.Min(payout, MarchXpLeft());
+        }
+
+        const int RoadPerStretch = 46;                           // Four stretches share the road's part of the budget.
         readonly int[] roadSpawned = new int[4];
         float roadSpawnAcc, cullAt;
 
@@ -132,6 +148,11 @@ namespace Gravemarch.Core
             Vector3 c = route.Aggregate(Vector3.zero, (a, p) => a + p) / route.Length;
             horde.centre = c;
             horde.radius = route.Max(p => Flat(p - c).magnitude) + 30f;
+            // Only a named gameplay marker can wake a shrine on a road. The site and scenery are separate.
+            roadShrineA = GameObject.Find("Shrine_A")?.transform;
+            roadShrineB = GameObject.Find("Shrine_B")?.transform;
+            marchBudget = Mathf.Max(0, Progression.XpFor(entryLevel, Progression.Picks(taken)) - entryXp);
+            Debug.Log($"[Rules] March held {taken}, entry {entryLevel}+{entryXp} XP, budget {marchBudget} for {Progression.Picks(taken)} picks");
             furthest = 0; heroS = 0; climax = false; siteEnding = false; guardians.Clear(); activeWall = -1;
             PursuitEnraged = false; pursuitDmg = 1f; pursuitSpawnAt = 0f; pursuitSteps = 0; warned5 = false; pursuers.Clear(); PursuerKills = PursuerXp = RaisedXp = RoadXp = 0;
             pursuitWake = -1f; gapMin = 999f; PursuitFirstContact = -1f; PursuitWokeAt = -1f; for (int i = 0; i < 3; i++) { WallOpenedAt[i] = -1f; WallFrontGap[i] = -1f; }
@@ -248,6 +269,13 @@ namespace Gravemarch.Core
             for (int w = 0; w < 3; w++) if (wallState[w] < 2) { limit = wallS[w]; break; }
             if (heroS > furthest + 0.5f) furthest = Mathf.Min(heroS, limit + 1f);
 
+            if (!climax && !siteEnding)
+            {
+                if (roadShrineA && time >= 105f) { OpenShrine(roadShrineA); roadShrineA = null; }
+                if (roadShrineB && !shrineActive && time >= 270f) { OpenShrine(roadShrineB); roadShrineB = null; }
+            }
+            ShrineTick();
+            PublishShrine();
             PursuitTick();
             if (siteEnding) { SiteEndingTick(); return; }
             if (climax) { ClimaxTick(); return; }
@@ -526,6 +554,9 @@ namespace Gravemarch.Core
             GameState.ObjectivePoint = alive ? alive.Pos : site;
             if (!alive && time - climaxAt >= 3f)
             {
+                // The last guard settles the share carried by skipped or despawned road foes.
+                GiveXp(MarchXpLeft());
+                if (pendingLevels > 0 || GameState.Flow == FlowState.LevelUp) return;
                 siteEnding = true;
                 centre = site;   // the Lord's duel ring and the vault take the open ground at the site
                 if (!(endKind == "Treasure" || (endKind == "Lord" && lordDuel))) { Crumble(); After2(2.5f, Win); }
