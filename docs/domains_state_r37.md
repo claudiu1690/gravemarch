@@ -2,11 +2,27 @@
 
 Lane `lane/domains`, based on `8c55395`. Work and proofs are in the domains copy. The map scene was used as shipped. No World builder was run.
 
+## Review pass 3
+
+Each Build Sheet Domain row pairs its icon and total with a bar on the right. The smaller, muted **3 / 6 / 9+** labels sit above their notches. The second line keeps the bonus names at 14 nominal pixels at 720p. The full stats table saves 20 px at that resolution, about 1.4 px per stat row. Worn gear moves up with it.
+
+The standalone C# compiler built both assemblies against the lane’s Bee response files. The warning lists match pass 2. A layout calculation using the shipped LT Museum glyph metrics gives at least **4.7 px between rows** and **11.1 px from Bone to the inner frame** at 720p. Those are calculated bounds. The licensed pass 3 measurements and images are pending.
+
+`GMDomainProof.Review` checks all four rows at 720p and 1080p, including the six-skill, four-passive sheet. It requires at least 4 px between successive rows, 1 px above each notch and 10 px above the frame, accounting for text mesh height. The review log reports the minimum row gap and frame clearance. The full captures are `sheet_full_720.png` and `sheet_full_1080.png`.
+
+Dispatcher commands from the domains copy (the [pass 3 output folder](shots/r37_domains/pass3/) is a plain folder in the copy; no junctions).
+
+```powershell
+Set-Location 'E:\Projects\Gravemarch_lanes\domains'
+.\Tools\RunUnity.ps1 -Method GMDomainProof.Review -SaveDir Temp\saves_r37\domains_pass3_review -Log docs\shots\r37_domains\pass3\review.log
+.\Tools\RunUnity.ps1 -Method GMDomainProof.Bot -PlayModeProof -SaveDir Temp\saves_r37\domains_pass3_bot -Log docs\shots\r37_domains\pass3\bot.log
+```
+
 ## Review pass 2
 
 The Build Sheet keeps the four Domains under Worn gear. The threshold labels end inside the stats column and the button clears the heading rule. The layout and frame art give the Bone row 10.7 px of clearance at 1280×720 and 16 px at 1920×1080. Blood uses the UI's crimson. Pending bonus names and effects use 43% opacity, with the point requirement at 82%.
 
-Both assemblies passed the standalone C# compile with the same warnings as pass 1. Licensed visual verification is pending. `GMDomainProof.Review` checks the clearance at both sizes and adds `sheet_full_1080.png` and `sheet_full_720.png` with six held skills and four passives. [Pass 2 proof folder](shots/r37_domains/pass2/).
+Both assemblies passed the standalone C# compile with the same warnings as pass 1. The licensed review passed at both sizes, including the six-skill, four-passive captures. [Pass 2 review log](shots/r37_domains/pass2/review.log).
 
 ## Review pass 1
 

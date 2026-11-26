@@ -95,7 +95,7 @@ internal sealed class GMDomainCounter
         title.enableAutoSizing = false; title.fontSize = sheet ? 46 : 50; title.color = accent;
         title.alignment = TextAlignmentOptions.MidlineLeft;
         title.textWrappingMode = TextWrappingModes.NoWrap;
-        GMBuildSheet.TL(bonuses.rectTransform, 2, sheet ? 45 : 67, width - 4, sheet ? 37 : 108);
+        GMBuildSheet.TL(bonuses.rectTransform, 2, sheet ? 50 : 67, width - 4, sheet ? 37 : 108);
         bonuses.font = title.font;
         bonuses.fontSize = sheet ? 42 : 46; bonuses.lineSpacing = -4;
         bonuses.enableAutoSizing = sheet;
@@ -113,7 +113,7 @@ internal sealed class GMDomainCounter
         float start = sheet ? 276 : 254;
         float length = width - start - (sheet ? 40 : 28);
         var rail = GMDomainLedger.Rect(row, "Point scale");
-        GMBuildSheet.TL(rail, start, sheet ? 35 : 43, length, sheet ? 9 : 12);
+        GMBuildSheet.TL(rail, start, sheet ? 36 : 43, length, sheet ? 8 : 12);
         GMDomainLedger.Paint(rail, new Color32(87, 58, 32, 255));
         fill = GMDomainLedger.Rect(rail, "Current points");
         GMDomainLedger.Paint(fill, domain == Domain.Blood ? accent : Color.Lerp(accent, new Color32(38, 21, 11, 255), .24f));
@@ -122,11 +122,12 @@ internal sealed class GMDomainCounter
             int rank = (i + 1) * 3;
             float x = start + length * rank / 9f;
             var markLabel = GMDomainLedger.Rect(row, "Threshold " + rank);
-            GMBuildSheet.TL(markLabel, x - 32, sheet ? 0 : -8, 64, sheet ? 34 : 48);
-            GMDomainLedger.Label(markLabel, title.font, 42, new Color32(222, 194, 154, 255), i == 2 ? "9+" : rank.ToString())
-                .alignment = TextAlignmentOptions.Center;
+            GMBuildSheet.TL(markLabel, x - 32, sheet ? 0 : -8, 64, sheet ? 27 : 48);
+            var tint = sheet ? new Color32(182, 158, 127, 255) : new Color32(222, 194, 154, 255);
+            GMDomainLedger.Label(markLabel, title.font, sheet ? 32 : 42, tint, i == 2 ? "9+" : rank.ToString())
+                .alignment = sheet ? TextAlignmentOptions.Midline : TextAlignmentOptions.Center;
             var socket = GMDomainLedger.Rect(row, "Notch " + rank);
-            GMBuildSheet.TL(socket, x - 10, sheet ? 31 : 36, 20, sheet ? 14 : 26);
+            GMBuildSheet.TL(socket, x - 10, sheet ? 34 : 36, 20, sheet ? 12 : 26);
             GMDomainLedger.Paint(socket, new Color32(164, 127, 78, 255));
             notches[i] = GMDomainLedger.Paint(GMDomainLedger.Rect(socket, "Mark", .16f, .1f, .84f, .9f), accent);
         }

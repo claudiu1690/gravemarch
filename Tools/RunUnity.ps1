@@ -33,7 +33,7 @@ try {
     if ($Method) { $argsUnity += @('-executeMethod', $Method) }
     if (!$PlayModeProof) { $argsUnity += '-quit' }
     else {
-        $botDir = LocalPath 'docs\shots\r37_domains\pass2\bot'
+        $botDir = LocalPath 'docs\shots\r37_domains\pass3\bot'
         $argsUnity += @('-autotest', ('"' + $botDir + '"'), '-battles', '2', '-plan', 'bone', '-seed', '37',
             '-gear', 'ossuary_mace:3,crown_pale_warden:3,gravediggers_gauntlets:3,bonewardens_mail:2', '-screen-width', '1920', '-screen-height', '1080')
     }
@@ -52,7 +52,7 @@ try {
         }
         $distinct = $fires | ForEach-Object { ($_ -split ':', 2)[0] } | Sort-Object -Unique
         Write-Output ("Combat bonuses observed: " + ($distinct -join ', '))
-        [IO.File]::WriteAllLines((LocalPath 'docs\shots\r37_domains\pass2\bot_bonus_log.txt'), [string[]]$fires)
+        [IO.File]::WriteAllLines((LocalPath 'docs\shots\r37_domains\pass3\bot_bonus_log.txt'), [string[]]$fires)
     }
     Write-Output "Unity OK: $logPath"
 } finally {

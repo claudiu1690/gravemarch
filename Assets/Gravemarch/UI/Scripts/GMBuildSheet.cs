@@ -93,7 +93,9 @@ public class GMBuildSheet : MonoBehaviour
     {
         var stats = GMSkillStats.HeroStats();
         int n = Mathf.Min(stats.Count, statsB.Length);
-        float rh = n > 0 ? Mathf.Min(60f, 590f / n) : 60f;
+        const float statsHeight = 540f; // Includes the 10-unit top inset inside StatsPanel.
+        const float gearHeadingY = 260f + statsHeight + 20f;
+        float rh = n > 0 ? Mathf.Min(60f, (statsHeight - 10f) / n) : 60f;
         for (int i = 0; i < statsB.Length; i++)
         {
             var r = statsB[i]; bool on = i < n;
@@ -114,6 +116,8 @@ public class GMBuildSheet : MonoBehaviour
             var sk = gearSockets[i]; if (!sk) continue;
             if (!gearWired)
             {
+                var socket = (RectTransform)sk.transform;
+                socket.anchoredPosition = new Vector2(socket.anchoredPosition.x, -(gearHeadingY + 82f));
                 sk.onEnter = x => { if (x.Item != null && GMSkillTip.Instance) GMSkillTip.Instance.ShowText(GMGear.FullName(x.Item), Lines(x.Item), GMGear.RarityColor(x.Item.rarity), (RectTransform)x.transform); };
                 sk.onExit = x => { if (GMSkillTip.Instance) GMSkillTip.Instance.Hide(); };
             }
@@ -123,6 +127,10 @@ public class GMBuildSheet : MonoBehaviour
 
         if (domainCounters == null)
         {
+            var layout = rootB.transform;
+            ((RectTransform)layout.Find("StatsPanel")).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, statsHeight);
+            TL((RectTransform)layout.Find("Bar_WORN GEAR"), 80, gearHeadingY + 3, 6, 40);
+            TL((RectTransform)layout.Find("Title_WORNGEAR"), 100, gearHeadingY, 1200, 46);
             domainCounters = new GMDomainCounter[Mathf.Min(Order.Length, medalsB.Length)];
             for (int i = 0; i < medalsB.Length; i++)
             {
@@ -130,7 +138,7 @@ public class GMBuildSheet : MonoBehaviour
                 m.rt.gameObject.SetActive(i < domainCounters.Length);
                 if (i >= domainCounters.Length) continue;
                 var d = Order[i];
-                TL(m.rt, 144, 1151 + i * 85, 756, 82);
+                TL(m.rt, 144, 1089 + i * 103, 756, 87);
                 TL((RectTransform)m.back.transform.parent, 4, 1, 44, 44);
                 m.back.color = new Color32(58, 37, 20, 255);
                 m.icon.sprite = GMUIStyle.DomainIcon(d); m.icon.color = GMDomainLedger.Accent(d);
@@ -142,11 +150,11 @@ public class GMBuildSheet : MonoBehaviour
                 var names = GMDomainLedger.Label(GMDomainLedger.Rect(m.rt, "Bonus names"), m.name.font, 42, Color.white, "");
                 domainCounters[i] = new GMDomainCounter(m.rt, d, m.name, names, true);
             }
-            var heading = rootB.transform.Find("Title_YOURDOMAINPOINTS").GetComponent<TMP_Text>();
-            TL((RectTransform)rootB.transform.Find("Bar_YOUR DOMAIN POINTS"), 80, 1089, 6, 40);
-            TL(heading.rectTransform, 100, 1086, 428, 46);
+            var heading = layout.Find("Title_YOURDOMAINPOINTS").GetComponent<TMP_Text>();
+            TL((RectTransform)layout.Find("Bar_YOUR DOMAIN POINTS"), 80, 1029, 6, 40);
+            TL(heading.rectTransform, 100, 1026, 428, 46);
             heading.fontSize = 40; heading.characterSpacing = 0;
-            GMDomainLedger.SectionButton(rootB.transform, heading.font, 560, 1083, 328, 50);
+            GMDomainLedger.SectionButton(layout, heading.font, 560, 1023, 328, 50);
         }
         foreach (var counter in domainCounters) counter.Refresh();
 

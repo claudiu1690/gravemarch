@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 public static class GMDomainProof
 {
     public const string Map = "Assets/Gravemarch/World/Scenes/Conquest_Harrowmark_Wide.unity";
-    public const string Output = "docs/shots/r37_domains/pass2";
+    public const string Output = "docs/shots/r37_domains/pass3";
 
     static void Require(bool condition, string message)
     { if (!condition) throw new InvalidOperationException(message); }
@@ -324,11 +324,20 @@ public static class GMDomainProof
     {
         Canvas.ForceUpdateCanvases();
         var layout = (RectTransform)sheet.rootB.transform;
-        Rect Bounds(Transform child)
+        Rect Bounds(Transform child, bool includeTextHeight = false)
         {
             var rt = (RectTransform)child;
-            Vector2 min = layout.InverseTransformPoint(rt.TransformPoint(rt.rect.min));
-            Vector2 max = layout.InverseTransformPoint(rt.TransformPoint(rt.rect.max));
+            Rect rect = rt.rect;
+            if (includeTextHeight)
+            {
+                var text = rt.GetComponent<TMPro.TMP_Text>();
+                text.ForceMeshUpdate();
+                var glyphs = text.bounds;
+                rect.yMin = Mathf.Min(rect.yMin, glyphs.min.y);
+                rect.yMax = Mathf.Max(rect.yMax, glyphs.max.y);
+            }
+            Vector2 min = layout.InverseTransformPoint(rt.TransformPoint(rect.min));
+            Vector2 max = layout.InverseTransformPoint(rt.TransformPoint(rect.max));
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
         Rect column = Bounds(layout.Find("StatsPanel"));
@@ -344,20 +353,39 @@ public static class GMDomainProof
         foreach (var passive in sheet.passivesB.Where(m => m.rt.gameObject.activeInHierarchy))
             Require(column.xMax < Bounds(passive.rt).xMin, "Passives extend into the Domain column.");
         float ceiling = Mathf.Min(heading.yMin, button.yMin);
+        float minRowGap = float.PositiveInfinity;
         Rect names = default;
-        foreach (var medal in sheet.medalsB.Where(m => m.rt.gameObject.activeInHierarchy))
+        var rows = sheet.medalsB.Where(m => m.rt.gameObject.activeInHierarchy).ToArray();
+        Require(rows.Length == BuildData.Domains.Length, "Missing Domain row on the Build Sheet.");
+        foreach (var medal in rows)
         {
-            names = Bounds(medal.rt.Find("Bonus names"));
-            Rect ticks = Bounds(medal.rt.Find("Threshold 9"));
-            Require(ticks.xMax < column.xMax && names.xMax <= column.xMax && ticks.yMax < ceiling,
-                "Domain row crosses the column edge or preceding row: " + medal.name.text);
+            Rect title = Bounds(medal.name.transform, true);
+            Rect icon = Bounds(medal.ring.transform);
+            Rect rail = Bounds(medal.rt.Find("Point scale"));
+            float rowTop = Mathf.Max(title.yMax, icon.yMax);
+            float firstLineBottom = Mathf.Min(title.yMin, icon.yMin, rail.yMin);
+            for (int rank = 3; rank <= 9; rank += 3)
+            {
+                Rect tick = Bounds(medal.rt.Find("Threshold " + rank), true);
+                Rect notch = Bounds(medal.rt.Find("Notch " + rank));
+                Require((tick.yMin - Mathf.Max(rail.yMax, notch.yMax)) * scale >= 1f && tick.xMax < column.xMax,
+                    $"{medal.name.text} threshold {rank} touches its bar or crosses the column edge.");
+                rowTop = Mathf.Max(rowTop, tick.yMax);
+                firstLineBottom = Mathf.Min(firstLineBottom, notch.yMin);
+            }
+            Require(rowTop < ceiling, "Domain row touches the preceding content: " + medal.name.text);
+            if (names.height > 0) minRowGap = Mathf.Min(minRowGap, (ceiling - rowTop) * scale);
+            names = Bounds(medal.rt.Find("Bonus names"), true);
+            Require(names.yMax < firstLineBottom && names.xMax <= column.xMax,
+                "Bonus names touch the first line or cross the column edge: " + medal.name.text);
             ceiling = names.yMin;
         }
+        Require(minRowGap >= 4f, $"Domain rows have only {minRowGap:F1} px between them.");
         // Past the lower-left ornament, the frame sprite's inner lip reaches 60 units into the sheet.
         Require(names.xMin >= layout.rect.xMin + 144f, "Bone names enter the lower-left ornament.");
         float clearance = (ceiling - (layout.rect.yMin + 60f)) * scale;
         Require(clearance >= 10f, $"Bone row clears the inner frame by only {clearance:F1} px.");
-        Debug.Log($"[Domain proof] Sheet frame clearance {clearance:F1} px; {sheet.tilesB.Count(t => t.gameObject.activeInHierarchy)} skills.");
+        Debug.Log($"[Domain proof] Sheet frame clearance {clearance:F1} px; {sheet.tilesB.Count(t => t.gameObject.activeInHierarchy)} skills. Minimum Domain row gap {minRowGap:F1} px.");
     }
 
     static void CheckCounter(RectTransform row, Domain domain, TMPro.TMP_Text title, TMPro.TMP_Text names, bool sheet)
