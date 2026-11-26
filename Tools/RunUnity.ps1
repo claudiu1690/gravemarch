@@ -1,10 +1,52 @@
-param([Parameter(Mandatory=$true)][string]$Method, [string]$Log = 'docs\unity.log')
+param(
+    [string]$Method,
+    [string]$Log = 'docs\unity.log',
+    [string]$projectPath = (Split-Path -Parent $PSScriptRoot),
+    [string]$SaveDir = 'Temp\saves_r37\domains',
+    [switch]$PlayModeProof
+)
 $ErrorActionPreference = 'Stop'
-$project = 'E:\Projects\Gravemarch'
+$project = (Resolve-Path -LiteralPath $projectPath).ProviderPath.TrimEnd('\')
+function LocalPath([string]$name) {
+    $full = [IO.Path]::GetFullPath([IO.Path]::Combine($project, $name))
+    if (!$full.StartsWith($project + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "Path outside project: $full" }
+    return $full
+}
+$logPath = LocalPath $Log
+$saves = LocalPath $SaveDir
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.6.5f1\Editor\Unity.exe'
-# Gravemarch: several agents share this project; wait until no other Unity has it open (2026-11-16)
-while (Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object { $_.CommandLine -match 'Gravemarch' }) { Start-Sleep -Seconds 15 }
-$p = Start-Process -FilePath $unity -ArgumentList @('-batchmode','-quit','-projectPath',$project,'-logFile',(Join-Path $project $Log),'-executeMethod',$Method) -WorkingDirectory $project -WindowStyle Hidden -PassThru
-$p.WaitForExit()
-if ($p.ExitCode -ne 0) { Write-Output "Unity FAILED ($($p.ExitCode))"; Select-String -Path (Join-Path $project $Log) -Pattern 'error CS|Exception|Error' | Select-Object -First 30 | ForEach-Object { $_.Line }; exit 1 }
-Write-Output "Unity OK"
+$target = '(?i)(?:^|\s)-projectPath\s+"?' + [regex]::Escape($project) + '\\?"?(?=\s|$)'
+$mutex = New-Object Threading.Mutex($false, ('Local\Gravemarch_' + $project.ToUpperInvariant().Replace('\','_').Replace(':','_')))
+try {
+    try { [void]$mutex.WaitOne() } catch [Threading.AbandonedMutexException] {}
+    while (Get-Process -Name Unity -ErrorAction SilentlyContinue) {
+        $editors = Get-CimInstance Win32_Process -Filter "Name='Unity.exe'"
+        if (!($editors | Where-Object { ($_.CommandLine -replace '/', '\') -match $target })) { break }
+        Start-Sleep -Seconds 10
+    }
+    foreach ($player in Get-Process -Name Gravemarch -ErrorAction SilentlyContinue) {
+        if (!$player.Path -or $player.Path -match '^E:\\Projects\\Gravemarch\\Build(?:_previous)?\\') { throw 'Protected player is running or its path cannot be verified.' }
+    }
+    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $logPath))
+    [void][IO.Directory]::CreateDirectory($saves)
+    $argsUnity = @('-batchmode','-projectPath', ('"' + $project + '"'), '-logFile', ('"' + $logPath + '"'), '-savedir', ('"' + $saves + '"'))
+    if ($Method) { $argsUnity += @('-executeMethod', $Method) }
+    if (!$PlayModeProof) { $argsUnity += '-quit' }
+    else {
+        $botDir = LocalPath 'docs\shots\r37_domains\bot'
+        $argsUnity += @('-autotest', ('"' + $botDir + '"'), '-battles', '2', '-plan', 'bone', '-seed', '37',
+            '-gear', 'ossuary_mace:3,crown_pale_warden:3,gravediggers_gauntlets:3', '-screen-width', '1920', '-screen-height', '1080')
+    }
+    $p = Start-Process -FilePath $unity -ArgumentList $argsUnity -WorkingDirectory $project -WindowStyle Hidden -PassThru
+    $p.WaitForExit()
+    if ($p.ExitCode -ne 0) { throw "Unity failed ($($p.ExitCode)). See $logPath" }
+    if ($PlayModeProof) {
+        $fires = @(Select-String -LiteralPath $logPath -Pattern '^\[Domain\]' | ForEach-Object { $_.Line })
+        if (!$fires.Count) { throw 'Bot produced no Domain activation evidence.' }
+        [IO.File]::WriteAllLines((LocalPath 'docs\shots\r37_domains\bot_bonus_log.txt'), [string[]]$fires)
+    }
+    Write-Output "Unity OK: $logPath"
+} finally {
+    $mutex.ReleaseMutex()
+    $mutex.Dispose()
+}

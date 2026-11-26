@@ -195,8 +195,9 @@ namespace Gravemarch.Core
         public class Passive { public string id, name, sub, line; public Domain? domain; public int times; public int rarity; }
         public static readonly List<Passive> Passives = new()
         {
-            new Passive { id = "whetstone", name = "Whetstone", sub = "More damage", domain = Domain.Iron, times = 5 },
-            new Passive { id = "plate", name = "Tempered Plate", sub = "Tougher", domain = Domain.Iron, times = 5 },
+            // r37 domains: both are general stat cards.
+            new Passive { id = "whetstone", name = "Whetstone", sub = "More damage", domain = null, times = 5 },
+            new Passive { id = "plate", name = "Tempered Plate", sub = "Tougher", domain = null, times = 5 },
             new Passive { id = "reach", name = "Long Winter's Reach", sub = "Wider", domain = Domain.Frost, times = 5 },
             new Passive { id = "bitingcold", name = "Biting Cold", sub = "Colder", domain = Domain.Frost, times = 3 },
             new Passive { id = "keeneye", name = "Keen Eye", sub = "More critical hits", domain = Domain.Hex, times = 5 },

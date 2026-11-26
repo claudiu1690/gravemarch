@@ -3,15 +3,13 @@ using UnityEngine;
 
 namespace Gravemarch.Core
 {
-    /// The POC build content (2026-11-17), from concepts v3 §2.2: skills tagged Form x Domain, runes written per Form,
-    /// Dominions at Domain rank 3/6/9, two evolutions, two keystones. Four Domains are used: Iron (the Knight-Marshal's),
-    /// Frost and Hex (Pale Court land, so held provinces feed them) and Blood. Numbers are first-pass and untested.
+    /// Skill and Domain definitions. Conquest points unlock the four Domains' bonuses at 3, 6 and 9.
     public enum Status { Chill, Freeze, Curse, Bleed, Stagger, Brittle }
 
     public class SkillDef
     {
         public string id, name, icon, line;   // line: one plain sentence for cards (<= 110 chars)
-        public Domain domain; public Form form;
+        public bool noDomain; public Domain domain; public Form form;
         public float cooldown, power;          // power: damage as a multiple of the hero's base hit
         public string evolution;               // id of its EvolutionDef, or null
     }
@@ -23,15 +21,15 @@ namespace Gravemarch.Core
 
     public static class BuildData
     {
-        public static readonly Domain[] Domains = { Domain.Iron, Domain.Frost, Domain.Hex, Domain.Blood, Domain.Bone };
+        public static readonly Domain[] Domains = { Domain.Frost, Domain.Hex, Domain.Blood, Domain.Bone };
 
         public static readonly List<SkillDef> Skills = new()
         {
             // round 17 (brief C): cooldowns match the game (Bulwark 8, Hoarfrost 6, Shards 1, Grave Circle's pulse 5; kill- and
             // fill-driven skills 0); the sentences carry no numbers (the stat rows do)
-            new SkillDef { id = "cleave", name = "Marshal's Cleave", domain = Domain.Iron, form = Form.Strike, cooldown = 4f, power = 2.6f, icon = "attack",
+            new SkillDef { id = "cleave", name = "Marshal's Cleave", noDomain = true, domain = Domain.Iron, form = Form.Strike, cooldown = 4f, power = 2.6f, icon = "attack",
                 line = "Some sword swings become a wide cleave that staggers and throws foes back.", evolution = "verdict" },
-            new SkillDef { id = "bulwark", name = "Bulwark", domain = Domain.Iron, form = Form.Ward, cooldown = 8f, power = 1.4f, icon = "fortify",
+            new SkillDef { id = "bulwark", name = "Bulwark", noDomain = true, domain = Domain.Iron, form = Form.Ward, cooldown = 8f, power = 1.4f, icon = "fortify",
                 line = "A ward soaks one blow whole, then breaks in an iron burst." },
             new SkillDef { id = "lance", name = "Rime Lance", domain = Domain.Frost, form = Form.Projectile, cooldown = 2.5f, power = 1.6f, icon = "ice",
                 line = "An ice lance flies at your target, piercing foes and Chilling them.", evolution = "winterspear" },
@@ -83,15 +81,12 @@ namespace Gravemarch.Core
 
         public static readonly List<DominionDef> Dominions = new()
         {
-            new DominionDef { domain = Domain.Iron, rank = 3, name = "Iron Skin", line = "Take 15% less damage." },
-            new DominionDef { domain = Domain.Iron, rank = 6, name = "Unbroken Line", line = "Your strikes also stagger elites and break their attacks." },
-            new DominionDef { domain = Domain.Iron, rank = 9, name = "The Wall", line = "Each blow you take releases an iron burst around you (once a second)." },
             new DominionDef { domain = Domain.Frost, rank = 3, name = "Deep Chill", line = "Foes freeze at three Chill stacks instead of four." },
             new DominionDef { domain = Domain.Frost, rank = 6, name = "Shatter", line = "Frozen foes shatter when they die, Chilling those around them." },
             new DominionDef { domain = Domain.Frost, rank = 9, name = "Long Winter", line = "Every 8 s a freezing nova breaks out around you." },
             new DominionDef { domain = Domain.Hex, rank = 3, name = "Marked Flesh", line = "Cursed foes take 15% more damage." },
             new DominionDef { domain = Domain.Hex, rank = 6, name = "Contagion", line = "A Curse passes to two foes on death instead of one." },
-            new DominionDef { domain = Domain.Hex, rank = 9, name = "Last Rite", line = "A Cursed foe that dies casts your last skill from where it fell (once a second)." },
+            new DominionDef { domain = Domain.Hex, rank = 9, name = "Last Rite", line = "A Cursed foe that dies bursts, dealing your last skill's damage around it." },
             new DominionDef { domain = Domain.Blood, rank = 3, name = "Red Thirst", line = "Bleeding heals you for 2% of its damage." },
             new DominionDef { domain = Domain.Blood, rank = 6, name = "Open Veins", line = "Killing a Bleeding foe takes 0.4 s off every cooldown." },
             new DominionDef { domain = Domain.Blood, rank = 9, name = "Bloodburst", line = "Bleeding foes burst when they die, making those near them Bleed." },

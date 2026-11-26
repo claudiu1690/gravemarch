@@ -32,15 +32,17 @@ namespace Gravemarch.Core
     }
 
     /// The hero's build for one campaign march (kept in memory between province battles).
-    /// Domain rank (POC rule, inference): each owned skill gives 1, plus 1 at skill level 3 and 1 at level 5,
-    /// plus 1 per held province of that Domain. Dominions unlock at ranks 3, 6 and 9.
     public class Build
     {
         public readonly List<OwnedSkill> skills = new();
         public readonly List<KeystoneDef> keystones = new();
-        public Func<Domain, int> provinceRanks = _ => 0;
+        readonly Dictionary<Domain, int> points = new();
+        // r37 domains: saved in enum order so legacy numeric Domain IDs remain stable.
+        internal bool bonusesChanged;
+        internal readonly int[] earned = new int[(int)Domain.Iron + 1];
         public int level = 1, xp;
         public string lastSkillId;
+        internal float lastSkillDamage; // r37 domains: one hit of the most recently fired skill, before enemy mitigation.
         public int strikeCount;     // Knight-Marshal: every third Strike repeats
         public const int MaxSlots = 6, MaxRunes = 3, MaxKeystones = 2;
         static readonly string[] Keys = { "Q", "E", "R", "F", "1", "2" };
@@ -60,29 +62,45 @@ namespace Gravemarch.Core
             return b;
         }
 
-        public int SkillRank(Domain d)
+        internal void ObservePoints(Dictionary<Domain, int> totals)
         {
-            int r = 0;
-            foreach (var s in skills) if (s.def.domain == d) r += 1 + (s.level >= 3 ? 1 : 0) + (s.level >= 5 ? 1 : 0);
-            return r;
+            foreach (var d in BuildData.Domains)
+            {
+                totals.TryGetValue(d, out int n);
+                points[d] = n;
+                int reached = Math.Min(9, n / 3 * 3);
+                if (reached <= earned[(int)d]) continue;
+                earned[(int)d] = reached;
+                bonusesChanged = true;
+            }
         }
-        public int Rank(Domain d) => SkillRank(d) + provinceRanks(d);
-        /// Round 15: Domain rank and its Dominions (hidden bonuses at rank 3/6/9) are retired. Domain points from provinces
-        /// are the one Domain stat; the player could not see ranks any more (owner: card text "rank 0 to 1 ... at 3. NO!").
-        public bool Dominion(Domain d, int rank) => false;
+
+        public int Rank(Domain d) => points.TryGetValue(d, out int n) ? n : 0;
+        public bool Dominion(Domain d, int rank) => d is Domain.Frost or Domain.Hex or Domain.Blood or Domain.Bone
+            && (rank == 3 || rank == 6 || rank == 9) && earned[(int)d] >= rank;
+        readonly Dictionary<(Domain, int), float> nextBonusLog = new();
+        internal void LogBonus(Domain domain, int threshold, string effect, int count = -1)
+        {
+            var key = (domain, threshold);
+            float now = Time.unscaledTime;
+            if (nextBonusLog.TryGetValue(key, out float due) && now < due) return;
+            nextBonusLog[key] = now + 5f;
+            Debug.Log($"[Domain] {BuildData.Dominion(domain, threshold).name}: {effect}" + (count >= 0 ? $" {count}" : ""));
+        }
+
         public bool HasKeystone(string id) => keystones.Exists(k => k.id == id);
         public OwnedSkill Owned(string id) => skills.Find(s => s.def.id == id);
 
         public Dictionary<Domain, int> RankTable()
         {
             var d = new Dictionary<Domain, int>();
-            foreach (Domain x in Enum.GetValues(typeof(Domain))) { int r = Rank(x); if (r > 0) d[x] = r; }
+            foreach (var x in BuildData.Domains) { int r = Rank(x); if (r > 0) d[x] = r; }
             return d;
         }
 
         // ---------------------------------------------------------------- cards
 
-        public static Domain[] AllowedDomains = { Domain.Iron, Domain.Bone };
+        public static Domain[] AllowedDomains = { Domain.Bone };
 
         public List<Offer> RollOffers(System.Random rng, int count = 3, CardKind? only = null)
         {
@@ -109,7 +127,8 @@ namespace Gravemarch.Core
                     if (!HasKeystone(k.id)) pool.Add((new Offer { kind = CardKind.Keystone, keystone = k }, 0.35f));
             if (only.HasValue) pool = pool.Where(p => p.o.kind == only.Value).ToList();
             // round 9 test (owner: random cards from every Domain were confusing): Iron (the Knight-Marshal) and Bone (Cold Harrow)
-            if (AllowedDomains != null) pool = pool.Where(p => p.o.skill == null || Array.IndexOf(AllowedDomains, p.o.skill.domain) >= 0).ToList();
+            // r37 domains: the Marshal attack and shared Bulwark bypass the Domain filter.
+            if (AllowedDomains != null) pool = pool.Where(p => p.o.skill == null || p.o.skill.noDomain || Array.IndexOf(AllowedDomains, p.o.skill.domain) >= 0).ToList();
 
             // round 11: when everything owned is maxed, a Field Dressing filler (heal and flask fill)
             if (pool.Count == 0 && Abilities.On) pool.Add((new Offer { kind = CardKind.Boon, filler = true }, 1f));
@@ -147,7 +166,8 @@ namespace Gravemarch.Core
             if (skills.Count < MaxSlots)
                 foreach (var d in BuildData.Skills)
                     if (Owned(d.id) == null) pool.Add((new Offer { kind = CardKind.NewSkill, skill = d }, skills.Count < 3 ? 1.5f : 0.8f));
-            if (AllowedDomains != null) pool = pool.Where(p => p.o.skill == null || Array.IndexOf(AllowedDomains, p.o.skill.domain) >= 0).ToList();
+            // r37 domains: the Marshal attack and shared Bulwark bypass the Domain filter.
+            if (AllowedDomains != null) pool = pool.Where(p => p.o.skill == null || p.o.skill.noDomain || Array.IndexOf(AllowedDomains, p.o.skill.domain) >= 0).ToList();
             foreach (var pa in SkillTracks.Passives)
             {
                 if (Stats.Pass(pa.id) >= pa.times) continue;
@@ -191,6 +211,7 @@ namespace Gravemarch.Core
             if (Abilities.On && !Battle.OldThreat && o.kind != CardKind.Rune && o.kind != CardKind.Keystone) return View17(o);
             var v = new CardView { kind = o.kind };
             Domain dom = o.skill != null ? o.skill.domain : Domain.Blood;
+            v.noDomain = o.skill?.noDomain == true; // r37 domains: shared and Marshal cards use the neutral frame.
             v.domain = dom; v.form = o.skill != null ? o.skill.form : Form.Ward;
             switch (o.kind)
             {
@@ -209,7 +230,7 @@ namespace Gravemarch.Core
                 case CardKind.Rune:
                     v.title = o.rune.name; v.subtitle = $"Rune for {o.skill.name}";
                     v.effect = o.rune.line; v.icon = Library.Icon("rune");
-                    v.footer = $"Socket {Owned(o.skill.id).runes.Count + 1} of 3 on {o.skill.name} · {o.skill.domain} rank stays {Rank(dom)}"; break;
+                    v.footer = $"Socket {Owned(o.skill.id).runes.Count + 1} of 3 on {o.skill.name}"; break;
                 case CardKind.Evolution:
                     v.title = o.evo.name; v.subtitle = $"Evolves {o.skill.name}";
                     v.effect = o.evo.line; v.icon = Library.Icon("evolve");
@@ -221,7 +242,7 @@ namespace Gravemarch.Core
                 case CardKind.Keystone:
                     v.title = o.keystone.name; v.subtitle = $"Keystone ({keystones.Count + 1} of {MaxKeystones})";
                     v.effect = o.keystone.line; v.icon = Library.Icon("keystone");
-                    v.footer = "No Domain rank needed · changes the rules for the rest of the march"; break;
+                    v.footer = "Changes the rules for the rest of the march"; break;
             }
             if (v.effect.Length > 110) v.effect = v.effect.Substring(0, 107) + "...";
             return v;
@@ -233,6 +254,7 @@ namespace Gravemarch.Core
             var h = Hero.I;
             var v = new CardView { kind = o.kind, footer = "" };
             Domain dom = o.skill != null ? o.skill.domain : o.passive != null && o.passive.domain.HasValue ? o.passive.domain.Value : Domain.Iron;
+            v.noDomain = o.skill?.noDomain == true; // r37 domains: shared and Marshal cards use the neutral frame.
             v.domain = dom; v.form = o.skill != null ? o.skill.form : Form.Ward;
             List<StatRow> Top(List<StatRow> rows) => rows.Take(3).ToList();
             switch (o.kind)
@@ -284,23 +306,6 @@ namespace Gravemarch.Core
             }
             if (v.effect != null && v.effect.Length > 110) v.effect = v.effect.Substring(0, 107) + "...";
             return v;
-        }
-
-        /// Plain-language rank line for a card, e.g. "Hex rank 1 → 2 · Marked Flesh at 3" or "Starts Hex (rank 0 → 1)".
-        string RankFooter(Domain d, int add)
-        {
-            int r = Rank(d);
-            if (add == 0) return $"{d} rank stays {r}" + NextDominion(d, r);
-            int to = r + add;
-            var dom = BuildData.Dominions.Find(x => x.domain == d && x.rank > r && x.rank <= to);
-            string head = r == 0 ? $"Starts {d} (rank 0 → {to})" : $"{d} rank {r} → {to}";
-            return head + (dom != null ? $" · unlocks {dom.name}" : NextDominion(d, to));
-        }
-
-        string NextDominion(Domain d, int r)
-        {
-            var next = BuildData.Dominions.Where(x => x.domain == d && x.rank > r).OrderBy(x => x.rank).FirstOrDefault();
-            return next != null ? $" · {next.name} at {next.rank}" : "";
         }
 
         public string Apply(Offer o)

@@ -391,7 +391,11 @@ namespace Gravemarch.Core
                 e.hp -= d;
                 if (t >= e.nextDrip) { e.nextDrip = t + 0.5f; Gravemarch.FX.GMFxSwing.BleedTick(e.Pos); }   // round 20: the axe's drip (VFX)
                 Battle.ReportDamage("Bleed", d);
-                if (Battle.Build != null && Battle.Build.Dominion(Domain.Blood, 3) && hero) hero.Heal(d * 0.02f);
+                if (Battle.Build != null && Battle.Build.Dominion(Domain.Blood, 3) && hero)
+                {
+                    hero.Heal(d * 0.02f);
+                    Battle.Build.LogBonus(Domain.Blood, 3, "healing from Bleed");
+                }
                 if (e.hp <= 0) { Enemy.BleedKills++; e.Die(e.Pos - e.transform.forward); return; }
             }
             // material (round 6): hit flash > frost (frozen or chilled) > normal. The wind-up no longer tints the body:

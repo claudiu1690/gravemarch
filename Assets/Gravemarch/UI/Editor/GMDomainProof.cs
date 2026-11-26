@@ -1,0 +1,310 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using Gravemarch.Core;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+public static class GMDomainProof
+{
+    public const string Map = "Assets/Gravemarch/World/Scenes/Conquest_Harrowmark_Wide.unity";
+    public const string Output = "docs/shots/r37_domains";
+
+    static void Require(bool condition, string message)
+    { if (!condition) throw new InvalidOperationException(message); }
+
+    static string LiveKind(string id, string authored)
+    {
+        if (Campaign.OldBattles || Campaign.OldArena) return authored;
+        if (Campaign.Arenas26.Contains(id)) return "Elite";
+        foreach (var pair in Campaign.KindSwap26) if (pair.id == id) return pair.kind;
+        return authored;
+    }
+
+    // Also callable from a managed test runner. Read the serialized anchors in the shipped map.
+    public static string WriteReports()
+    {
+        var anchors = Regex.Split(File.ReadAllText(Map), @"(?m)^--- !u!")
+            .Where(chunk => chunk.Contains("Assembly-CSharp::ProvinceAnchor")).Select(chunk =>
+            {
+                string Field(string key) => Regex.Match(chunk, @"(?m)^  " + key + @": ([^\r\n]*)").Groups[1].Value;
+                var id = Field("id");
+                return (id, kind: LiveKind(id, Field("kind")), main: (Domain)int.Parse(Field("domain")),
+                    second: int.TryParse(Field("pointsB"), out var second) ? (Domain)second : default, fixedSecond: Field("pointsB").Length > 0);
+            }).OrderBy(a => a.id).ToArray();
+        Require(anchors.Length == 20 && anchors.Count(a => a.kind == "Boss") == 1, "Expected the 20 live Harrowmark anchors.");
+        var minima = BuildData.Domains.ToDictionary(d => d, d => int.MaxValue);
+        var maxima = BuildData.Domains.ToDictionary(d => d, d => 0);
+        var minimumSeed = BuildData.Domains.ToDictionary(d => d, d => 0);
+        var dump = new StringBuilder("Harrowmark • seed 37 • main and second payouts\n");
+        for (int seed = 0; seed < 200; seed++)
+        {
+            var totals = BuildData.Domains.ToDictionary(d => d, d => 0);
+            foreach (var p in anchors)
+            {
+                var r = ProvinceDomains.Roll(p.id, p.main, p.second, p.fixedSecond, p.kind,
+                    new System.Random(seed ^ ProvinceDomains.Hash(p.id)));
+                Require(totals.ContainsKey(r.main) && totals.ContainsKey(r.second) && r.main != r.second, p.id);
+                totals[r.main] += r.a; totals[r.second] += r.b;
+                if (seed == 37) dump.AppendLine($"{p.id,-17} {p.kind,-9} +{r.a} {r.main,-6} +{r.b} {r.second}");
+            }
+            foreach (var d in BuildData.Domains)
+            {
+                if (totals[d] < minima[d]) { minima[d] = totals[d]; minimumSeed[d] = seed; }
+                maxima[d] = Math.Max(maxima[d], totals[d]);
+            }
+        }
+        dump.AppendLine("\nGear affixes • Worn / Tempered / Lordly / Ancient");
+        var gear = BuildData.Domains.ToDictionary(d => d, d => new int[4]);
+        foreach (var item in GearTable.Items)
+        {
+            Require(item.noDomain || gear.ContainsKey(item.domain), item.id);
+            foreach (var line in item.lines.Where(l => l.stat.StartsWith("domain:")))
+            {
+                var d = (Domain)Enum.Parse(typeof(Domain), line.stat.Substring(7));
+                Require(gear.ContainsKey(d), item.id + " " + line.stat);
+                for (int i = 0; i < 4; i++) gear[d][i] += (int)line.v[i];
+                dump.AppendLine($"{item.id,-24} {d,-6} {string.Join(" / ", line.v)}");
+            }
+        }
+        foreach (var d in BuildData.Domains) dump.AppendLine($"All {d} affixes: {string.Join(" / ", gear[d])}");
+        dump.AppendLine("Worn gear contributes at most 8 points across all slots.");
+        var table = new StringBuilder($"Real map: {Map}\nSeeds 0..199 inclusive. All 20 provinces including Home and Regent. Gear excluded.\n");
+        table.AppendLine("Domain    Minimum   First minimum seed   Maximum");
+        foreach (var d in BuildData.Domains) table.AppendLine($"{d,-9} {minima[d],6} {minimumSeed[d],20} {maxima[d],9}");
+        Directory.CreateDirectory(Output);
+        File.WriteAllText(Path.Combine(Output, "no_iron.txt"), dump.ToString());
+        File.WriteAllText(Path.Combine(Output, "reach_count.txt"), table.ToString());
+        Require(minima.Values.All(n => n >= 9), "A Domain fell below nine.");
+        return table.ToString();
+    }
+
+    public static void Count() => Debug.Log(WriteReports());
+
+    static Campaign LoadScene(out ConquestMap map)
+    {
+        var args = Environment.GetCommandLineArgs();
+        int i = Array.IndexOf(args, "-savedir");
+        Require(i >= 0 && i + 1 < args.Length, "Run through Tools/RunUnity.ps1 with a local savedir.");
+        // Unity may recreate Temp after the wrapper prepares the test directory.
+        Directory.CreateDirectory(args[i + 1]);
+        Gear.SavePathOverride = Path.Combine(args[i + 1], "gravemarch_gear.json");
+        Campaign.SavePathOverride = Path.Combine(args[i + 1], "gravemarch_save.json");
+        EditorSceneManager.OpenScene(Map);
+        map = Object.FindAnyObjectByType<ConquestMap>();
+        var c = new Campaign { mapSeed = 37 };
+        c.SyncFromMap(map);
+        return c;
+    }
+
+    public static void Verify()
+    {
+        Count();
+        var c = LoadScene(out var map);
+        var home = c.provinces.Single(p => p.start);
+        Require(home.amountA + home.amountB == 0, "Home paid points.");
+        var build = c.build;
+        Require(Gear.DomainPoints().Count == 0, "Verify with bare gear.");
+        var oldPool = Build.AllowedDomains;
+        try
+        {
+            Build.AllowedDomains = Array.Empty<Domain>();
+            Stats.Points = c.DomainPoints();
+            var found = new HashSet<string>();
+            for (int seed = 0; seed < 256; seed++)
+            {
+                foreach (var offer in build.RollOffers(new System.Random(seed)))
+                {
+                    if (offer.skill?.noDomain == true) found.Add(offer.skill.id);
+                    if (offer.passive != null) found.Add(offer.passive.id);
+                }
+            }
+            foreach (var id in new[] { "bulwark", "cleave", "whetstone", "plate" })
+                Require(found.Contains(id), "Card unavailable at zero points: " + id);
+        }
+        finally { Build.AllowedDomains = oldPool; }
+
+        foreach (var bonus in BuildData.Dominions)
+        {
+            var test = new Campaign();
+            var province = new Campaign.Province { held = true, pointsA = bonus.domain, amountA = bonus.rank - 1 };
+            test.provinces.Add(province);
+            test.DomainPoints();
+            Require(!test.build.Dominion(bonus.domain, bonus.rank), bonus.name + " below threshold");
+            province.amountA++; test.DomainPoints();
+            Require(test.build.Dominion(bonus.domain, bonus.rank), bonus.name);
+            province.amountA = 0; test.DomainPoints();
+            var restored = Campaign.FromJson(test.ToJson());
+            Require(restored.build.Dominion(bonus.domain, bonus.rank), bonus.name + " after save/reload");
+        }
+        // Exercise the real comparison, equip and take-off paths with a local campaign save.
+        var gearCampaign = new Campaign();
+        var helm = Gear.FromKey("rimewatch_helm:3", "Domain proof");
+        Gear.Add(helm, false);
+        Gear.StatsIf(helm.uid, () =>
+        {
+            gearCampaign.DomainPoints(observe: false);
+            return new List<StatRow>();
+        });
+        Require(!gearCampaign.build.Dominion(Domain.Frost, 3), "Preview unlocked Deep Chill.");
+        Require(Gear.Equip(helm.uid) && gearCampaign.DomainPoints()[Domain.Frost] == 3, "Worn Frost helm");
+        Require(Gear.TakeOff(GearSlot.Helm) && !gearCampaign.DomainPoints().ContainsKey(Domain.Frost), "Removed helm");
+        string previousPath = Campaign.SavePathOverride;
+        try
+        {
+            Campaign.SavePathOverride = Path.Combine(Path.GetDirectoryName(previousPath),
+                "domain_proof_" + Guid.NewGuid().ToString("N") + ".json");
+            gearCampaign.Save();
+            Require(Campaign.Load()?.build.Dominion(Domain.Frost, 3) == true, "Lost gear milestone after disk reload.");
+        }
+        finally { Campaign.SavePathOverride = previousPath; }
+        foreach (var p in c.provinces) p.held = true;
+        var points = c.DomainPoints();
+        Require(BuildData.Domains.All(d => points[d] >= 9 && build.Dominion(d, 9)), "Live map below nine.");
+        Require(!new Campaign().build.Dominion(Domain.Frost, 3), "New conquest inherited bonuses.");
+        c.battleDomains.AddRange(new[] { "set", "Iron", "Ash" });
+        var legacy = c.ToJson().Replace("brandholt|Lord|Frost|Blood", "brandholt|Lord|Iron|Blood")
+                               .Replace("gallowgate|Home|Bone|Frost|0|0", "gallowgate|Home|Iron|Iron|2|0");
+        legacy = Regex.Replace(legacy, @"""earnedDomains""\s*:\s*\[[^\]]*\]\s*,", "");
+        Require(!legacy.Contains("earnedDomains") && legacy.Contains("brandholt|Lord|Iron|Blood"), "Legacy fixture");
+        var loaded = Campaign.FromJson(legacy);
+        loaded.SyncFromMap(map);
+        Require(loaded.battleDomains.SequenceEqual(new[] { "set", "Frost", "Blood" }), "Legacy battle choices");
+        Require(loaded.Find("brandholt").held && loaded.Find("brandholt").pointsA == Domain.Frost
+            && loaded.Find("gallowgate").amountA == 0 && !loaded.DomainPoints().ContainsKey(Domain.Iron), "Legacy payouts");
+        foreach (var rank in new[] {3, 6, 9}) Require(!build.Dominion(Domain.Iron, rank), "Parked Iron fired.");
+        Debug.Log("[Domain proof] Passed all twelve thresholds, four zero-point cards, gear preview/equip/removal, disk reload, legacy rolls and live map.");
+    }
+
+    public static void Review()
+    {
+        Verify();
+        Shoot();
+        Shoot720();
+    }
+
+    public static void Shoot() => ShootAt(1920, 1080);
+    public static void Shoot720() => ShootAt(1280, 720);
+
+    static void ShootAt(int width, int height)
+    {
+        var campaign = LoadScene(out var map);
+        var cam = map.conquestCamera;
+        Require(cam, "Missing conquest camera.");
+        cam.tag = "MainCamera"; cam.enabled = true;
+        var rt = new RenderTexture(width, height, 24); rt.Create(); cam.targetTexture = rt;
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(GMUIBuilder.PrefabPath));
+        var root = go.GetComponent<GMUIRoot>();
+        root.canvas.renderMode = RenderMode.ScreenSpaceCamera; root.canvas.worldCamera = cam; root.canvas.planeDistance = 5;
+        var scaler = root.canvas.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize; scaler.scaleFactor = height / GMUIShots.RefH; root.canvas.scaleFactor = scaler.scaleFactor;
+        root.Init(); Directory.CreateDirectory(Output);
+        void Capture(string name)
+        {
+            if (width == 1920) { GMUIShots.Capture(cam, $"{Output}/{name}.png"); return; }
+            if (name != "map_6-8" && name != "sheet_6-8" && name != "bonuses_6-8" && name != "province_tooltip") return;
+            Canvas.ForceUpdateCanvases(); cam.Render();
+            var previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            try
+            {
+                tex.ReadPixels(new Rect(0, 0, width, height), 0, 0); tex.Apply();
+                File.WriteAllBytes($"{Output}/{name}_720.png", tex.EncodeToPNG());
+            }
+            finally { RenderTexture.active = previous; Object.DestroyImmediate(tex); }
+        }
+        bool tooltip = false;
+        for (int band = 0; band < 4;)
+        {
+            GameState.DomainPoints = campaign.DomainPoints();
+            GameState.Provinces = campaign.Views();
+            var open = GameState.Provinces.Where(p => p.attackable).ToList();
+            bool Switches(ProvinceView p) => BuildData.Dominions.Any(b => !GMDomainLedger.On(b.domain, b.rank)
+                && GMDomainLedger.Points(b.domain) + (p.pointsA == b.domain ? p.amountA : 0)
+                + (p.pointsB == b.domain ? p.amountB : 0) >= b.rank);
+            var preview = open.FirstOrDefault(Switches);
+            var chosen = preview ?? open.FirstOrDefault();
+            GameState.SelectedProvinceId = chosen?.id;
+            Stats.Points = GameState.DomainPoints; GameState.Level = campaign.build.level;
+            campaign.build.FillViews(GameState.Skills); GameState.HeroStats = Stats.HeroRows(null);
+            GameState.Flow = FlowState.ConquestMap; root.Apply(GameState.Flow); root.map.Refresh();
+            if (!tooltip && preview != null)
+            {
+                Require(root.map.provincePanel.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains("Would switch on")), "Missing province preview");
+                Capture("province_tooltip"); tooltip = true;
+            }
+            int frost = GMDomainLedger.Points(Domain.Frost);
+            if (Math.Min(3, frost / 3) == band)
+            {
+                string state = new[] { "0-2", "3-5", "6-8", "9-plus" }[band];
+                Capture("map_" + state);
+                if (band == 2)
+                {
+                    var frostCounter = root.map.points.First(r => r.domain == Domain.Frost);
+                    var mapControl = frostCounter.transform.parent.GetComponent<GMDomainLedgerLink>();
+                    Require(mapControl, "Missing map bonus control.");
+                    mapControl.OnSubmit(null);
+                    var openLedger = root.canvas.GetComponentInChildren<GMDomainLedger>();
+                    Require(openLedger, "Map bonus control did not open the ledger.");
+                    Capture("map_bonuses");
+                    Object.DestroyImmediate(openLedger.gameObject);
+                }
+                GameState.Flow = FlowState.Paused; root.Apply(GameState.Flow); root.pause.Refresh();
+                var attack = root.pause.sheet.tilesB.First(t => t.Skill?.id == "cleave");
+                Require(attack.domainLabel.text == "Marshal attack" && !attack.domainIcon.enabled, "Retired Domain on the Marshal attack.");
+                Capture("sheet_" + state);
+                var m = root.pause.sheet.medalsB[0];
+                var control = m.rt.GetComponent<GMDomainLedgerLink>();
+                Require(control, "Missing Build Sheet bonus control.");
+                control.OnSubmit(null);
+                var ledger = root.canvas.GetComponentInChildren<GMDomainLedger>();
+                Require(ledger, "Build Sheet bonus control did not open the ledger.");
+                Capture("bonuses_" + state);
+                Object.DestroyImmediate(ledger.gameObject);
+                band++;
+                if (band == 4) break;
+            }
+            var next = open.OrderByDescending(p => p.pointsA == Domain.Frost ? p.amountA : p.pointsB == Domain.Frost ? p.amountB : 0)
+                           .ThenBy(p => p.id).First();
+            campaign.Find(next.id).held = true; map.Find(next.id).SetOwner(true);
+        }
+        cam.targetTexture = null; rt.Release(); Object.DestroyImmediate(rt);
+        Require(tooltip, "No threshold-crossing preview captured.");
+    }
+
+    // The existing autopilot starts at Boot. In the editor Application.Quit does not terminate play mode.
+    public static void Bot()
+    {
+        SessionState.SetBool("GMDomains37Bot", true);
+        SessionState.SetString("GMDomains37Start", DateTime.UtcNow.Ticks.ToString());
+        EditorSceneManager.OpenScene("Assets/Gravemarch/Core/Scenes/Boot.unity");
+        ResumeBot();
+        EditorApplication.EnterPlaymode();
+    }
+
+    [InitializeOnLoadMethod]
+    static void ResumeBot()
+    {
+        EditorApplication.update -= PollBot;
+        if (SessionState.GetBool("GMDomains37Bot", false)) EditorApplication.update += PollBot;
+    }
+
+    static void PollBot()
+    {
+        var start = new DateTime(long.Parse(SessionState.GetString("GMDomains37Start", "0")), DateTimeKind.Utc);
+        var report = Path.Combine(Output, "bot", "report.txt");
+        bool finished = File.Exists(report) && File.GetLastWriteTimeUtc(report) >= start;
+        if (!finished && DateTime.UtcNow - start < TimeSpan.FromMinutes(55)) return;
+        EditorApplication.update -= PollBot;
+        SessionState.EraseBool("GMDomains37Bot");
+        bool ok = finished && File.ReadAllText(report).Contains("battle 2") && !File.ReadAllText(report).Contains("TIMEOUT waiting");
+        EditorApplication.Exit(ok ? 0 : 1);
+    }
+}

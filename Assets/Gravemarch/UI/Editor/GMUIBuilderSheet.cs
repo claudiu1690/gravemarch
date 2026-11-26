@@ -153,8 +153,8 @@ public static partial class GMUIBuilder
             sheet.gearSockets[i] = sock;
         }
         SectionTitle(b, "YOUR DOMAIN POINTS", 80, 1065);
-        sheet.medalsB = new GMBuildSheet.Medal[6];
-        for (int i = 0; i < 6; i++)
+        sheet.medalsB = new GMBuildSheet.Medal[Gravemarch.Core.BuildData.Domains.Length];
+        for (int i = 0; i < sheet.medalsB.Length; i++)
         {
             var m = new GMBuildSheet.Medal();
             m.rt = Node("Medal_" + i, b); TLb(m.rt, 80, 1110, 253, 190);

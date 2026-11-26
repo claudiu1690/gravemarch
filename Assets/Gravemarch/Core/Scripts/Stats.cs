@@ -6,7 +6,7 @@ namespace Gravemarch.Core
 {
     /// Round 12 (roadmap step 3): Domain points are the hero's stats. Each province held on this map pays its points;
     /// the battle reads them here. Starting numbers from the lead's table, to be tuned:
-    /// Iron +4% damage and armour, Frost +4% area and slow, Hex +3% crit and +4% curse damage, Blood +2% life steal and
+    /// The Knight-Marshal has base damage and protection. Frost +4% area and slow, Hex +3% crit and +4% curse damage, Blood +2% life steal and
     /// +3% attack speed, Bone +1 projectile per 3 points and +4% projectile damage.
     public static class Stats
     {
@@ -49,9 +49,9 @@ namespace Gravemarch.Core
                 .Select(p => $"{GearTable.Get(p.id).name}: {Gear.Value(stat, GearTable.Get(p.id).Value(stat, p.rarity))}"));
             int lv = Battle.Build != null ? Battle.Build.level : 1;
             // round 22 (UI: the map's Armoury showed "-"): without a hero, the values a battle would start with
-            Add("Damage", Mathf.RoundToInt(h ? h.BaseDamage : 20f * (1f + DamagePerLevel * (lv - 1)) * Damage).ToString(), "Iron", Damage > 1f || lv > 1,
-                lv > 1 ? $"Level {lv}: {Sg(DamagePerLevel * (lv - 1))}" : "", Pts(Domain.Iron, 0.04f), Pa("whetstone", "Whetstone", 0.10f), Gr("damage"));
-            Add("Damage taken", P(DamageTaken), "Iron", DamageTaken < 1f, Pts(Domain.Iron, -0.04f), Pa("plate", "Tempered Plate", -0.06f), Gr("taken"));
+            Add("Damage", Mathf.RoundToInt(h ? h.BaseDamage : 20f * (1f + DamagePerLevel * (lv - 1)) * Damage).ToString(), "", Damage > 1f || lv > 1,
+                lv > 1 ? $"Level {lv}: {Sg(DamagePerLevel * (lv - 1))}" : "", "Knight-Marshal: +8%", Pa("whetstone", "Whetstone", 0.10f), Gr("damage"));
+            Add("Damage taken", P(DamageTaken), "", DamageTaken < 1f, "Knight-Marshal: 8% less", Pa("plate", "Tempered Plate", -0.06f), Gr("taken"));
             Add("Attack speed", P(AttackSpeed), "Blood", AttackSpeed > 1f, Pts(Domain.Blood, 0.03f), Pa("fervour", "Fervour", 0.06f), Gr("aspeed"));
             Add("Critical hit chance", P(0.1f + Crit), "Hex", Crit > 0f, "Base 10%", Pts(Domain.Hex, 0.03f), Pa("keeneye", "Keen Eye", 0.05f), Gr("crit"));
             Add("Life steal", P(LifeSteal), "Blood", LifeSteal > 0f, Pts(Domain.Blood, 0.02f), Pa("leech", "Leech", 0.01f), Gr("steal"));
@@ -67,17 +67,17 @@ namespace Gravemarch.Core
             {
                 // round 20: the worn weapon's type
                 var k = Weapons.Kind;
-                Add("Weapon", k.name, "Iron", false, k.line, "");
-                Add("Foes per swing", OldStart ? "no limit" : $"{Weapons.Foes(k.combo[0])} (finisher {Weapons.Foes(k.combo[2])}, heavy {Weapons.Foes(k.heavy)})", "Iron", Gear.SumI("foes") > 0, OldStart ? "" : $"Base {k.combo[0].foes}", Gr("foes"));
-                Add("Reach", $"{Weapons.Reach(k.combo[0]):0.0} m", "Iron", Gear.Sum("reach") > 0, $"Base {k.combo[0].reach:0.0} m", Gr("reach"));
+                Add("Weapon", k.name, "", false, k.line, "");
+                Add("Foes per swing", OldStart ? "no limit" : $"{Weapons.Foes(k.combo[0])} (finisher {Weapons.Foes(k.combo[2])}, heavy {Weapons.Foes(k.heavy)})", "", Gear.SumI("foes") > 0, OldStart ? "" : $"Base {k.combo[0].foes}", Gr("foes"));
+                Add("Reach", $"{Weapons.Reach(k.combo[0]):0.0} m", "", Gear.Sum("reach") > 0, $"Base {k.combo[0].reach:0.0} m", Gr("reach"));
             }
             else
             {
-                Add("Foes per swing", OldStart ? "no limit" : $"{FoesPerSwing(false, false)} (finisher {FoesPerSwing(true, false)}, heavy {FoesPerSwing(false, true)})", "Iron", Gear.SumI("foes") > 0, OldStart ? "" : "Base 2", Gr("foes"));
-                Add("Reach", $"{SwingReach(false, false):0.0} m", "Iron", Gear.Sum("reach") > 0, $"Base {(OldStart ? 2.6f : 2.3f):0.0} m", Gr("reach"));
+                Add("Foes per swing", OldStart ? "no limit" : $"{FoesPerSwing(false, false)} (finisher {FoesPerSwing(true, false)}, heavy {FoesPerSwing(false, true)})", "", Gear.SumI("foes") > 0, OldStart ? "" : "Base 2", Gr("foes"));
+                Add("Reach", $"{SwingReach(false, false):0.0} m", "", Gear.Sum("reach") > 0, $"Base {(OldStart ? 2.6f : 2.3f):0.0} m", Gr("reach"));
             }
             var gp = Gear.DomainPoints();
-            foreach (var d in new[] { Domain.Iron, Domain.Frost, Domain.Hex, Domain.Blood, Domain.Bone })
+            foreach (var d in BuildData.Domains)
             {
                 int g = gp.TryGetValue(d, out var gv) ? gv : 0; if (Pt(d) <= 0) continue;
                 Add($"{d} points", g > 0 ? $"{Pt(d)} (provinces {Pt(d) - g}, gear {g})" : Pt(d).ToString(), d.ToString(), true, Gr("domain:" + d));
@@ -105,8 +105,10 @@ namespace Gravemarch.Core
         // round 17: plus the passives (Whetstone, Tempered Plate, Long Winter's Reach, Biting Cold, Keen Eye, Leech, Fervour,
         // Splinters, Marrow), added on top of the Domain points
         // round 19: plus the worn gear's lines (Gear.Pct: percent lines summed over the six slots); Points include gear points
-        public static float Damage => 1f + 0.04f * Pt(Domain.Iron) + 0.10f * Pass("whetstone") + Gear.Pct("damage") + CrownBonus;
-        public static float DamageTaken => Mathf.Max(0.4f, 1f - 0.04f * Pt(Domain.Iron) - 0.06f * Pass("plate") - Gear.Pct("taken"));
+        // The old Home roll paid two points at 4% apiece.
+        public const float MarshalBaseBonus = 0.08f;
+        public static float Damage => 1f + MarshalBaseBonus + 0.10f * Pass("whetstone") + Gear.Pct("damage") + CrownBonus;
+        public static float DamageTaken => Mathf.Max(0.4f, 1f - MarshalBaseBonus - 0.06f * Pass("plate") - Gear.Pct("taken"));
         public static float Area => 1f + 0.04f * Pt(Domain.Frost) + 0.08f * Pass("reach") + Gear.Pct("area");
         public static float Slow => 1f + 0.04f * Pt(Domain.Frost) + 0.10f * Pass("bitingcold");
         public static float Crit => 0.03f * Pt(Domain.Hex) + 0.05f * Pass("keeneye") + Gear.Pct("crit");
@@ -123,7 +125,6 @@ namespace Gravemarch.Core
             string P(float f) => Mathf.RoundToInt(f * 100f) + "%";
             switch (d)
             {
-                case Domain.Iron: return $"+{P(0.04f * pts)} damage, take {P(Mathf.Min(0.6f, 0.04f * pts))} less damage";
                 case Domain.Frost: return $"+{P(0.04f * pts)} area, slows {P(0.04f * pts)} stronger";
                 case Domain.Hex: return $"+{P(0.03f * pts)} critical hit chance, +{P(0.04f * pts)} damage to cursed foes";
                 case Domain.Blood: return $"heal {P(0.02f * pts)} of the damage you deal, +{P(0.03f * pts)} attack speed";
@@ -139,7 +140,6 @@ namespace Gravemarch.Core
         /// What one point of a Domain gives.
         public static string Each(Domain d) => d switch
         {
-            Domain.Iron => "+4% damage and take 4% less damage",
             Domain.Frost => "+4% area and 4% stronger slows",
             Domain.Hex => "+3% critical hit chance and +4% damage to cursed foes",
             Domain.Blood => "heal 2% of the damage you deal and +3% attack speed",

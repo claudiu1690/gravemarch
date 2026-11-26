@@ -252,7 +252,15 @@ namespace Gravemarch.Core
         // game is not running a fight frame: the map, the result screen, and the pause menu in battle (paused, so the ~13 ms
         // body swap is free). Not while a level-up card is up.
         bool GearOpen => GameState.Flow != FlowState.Battle && GameState.Flow != FlowState.LevelUp;
-        void AfterGear() { PublishMap(); if (campaign != null) GameState.Provinces = campaign.Views(); if (preview && campaign != null) DressBody(preview.body); GearInBattle(); }
+        void AfterGear()
+        {
+            PublishMap();
+            if (campaign != null) GameState.Provinces = campaign.Views();
+            if (preview && campaign != null) DressBody(preview.body);
+            GearInBattle();
+            // r37 domains: keep gear-earned bonuses even if the player swaps back and quits here.
+            if (campaign != null && !QuickPlayActive && !AutoPilot.I && !ClipCapture.Active) campaign.SaveEarnedDomains();
+        }
 
         /// Round 22 (Core B): a gear change in the pause menu mid-battle counts at once: stats and foes / reach (Gear sums,
         /// live), life / flasks / rolls, the Domain points from gear (Stats.Points; the card pool follows from the next level-up,
@@ -331,7 +339,7 @@ namespace Gravemarch.Core
         static Domain[] AllowedDomains(Dictionary<Domain, int> points, Campaign.Province p)
         {
             var allowed = points.Where(kv => kv.Value > 0).Select(kv => kv.Key).ToList();
-            if (!allowed.Contains(Domain.Iron)) allowed.Add(Domain.Iron);
+            // r37 domains: shared skills and the Marshal attack bypass this filter in Build.
             if (p != null)
             {
                 if (!allowed.Contains(p.pointsA)) allowed.Add(p.pointsA);
@@ -493,7 +501,8 @@ namespace Gravemarch.Core
                 else
                 {
                     var keep = Stats.Points;
-                    GameState.HeroStatsIf = Gear.StatsIf(lastHover, () => { Stats.Points = campaign.DomainPoints(); return Stats.HeroRows(null); });
+                    // r37 domains: a preview cannot unlock a conquest bonus.
+                    GameState.HeroStatsIf = Gear.StatsIf(lastHover, () => { Stats.Points = campaign.DomainPoints(observe: false); return Stats.HeroRows(null); });
                     Stats.Points = keep;
                 }
             }
@@ -519,7 +528,8 @@ namespace Gravemarch.Core
             GameState.DomainPoints = campaign.DomainPoints();
             // round 15: Domain points are your stats: say what they give, in plain words (UI shows it after the reset)
             GameState.DomainStats = new(); GameState.DomainStatEach = new();
-            foreach (Domain d in System.Enum.GetValues(typeof(Domain)))
+            // r37 domains: only the four conquest Domains have stat rows.
+            foreach (Domain d in BuildData.Domains)
             {
                 GameState.DomainStatEach[d] = Stats.Each(d);
                 GameState.DomainStats[d] = Stats.Describe(d, GameState.DomainPoints.TryGetValue(d, out var pv) ? pv : 0);
@@ -527,7 +537,8 @@ namespace Gravemarch.Core
             GameState.Sigils = campaign.sigils.Select(id => new SigilView
             {
                 id = id, name = Battle.SigilName(id), lordName = "", effect = Battle.SigilLine(id), icon = Library.Icon("ultimate"),
-                domain = id switch { "frost" => Domain.Frost, "hex" => Domain.Hex, "blood" => Domain.Blood, "iron" => Domain.Iron, _ => Domain.Bone },
+                // r37 domains: the earned Iron Oath keeps its ability and follows Brandholt into Frost.
+                domain = id switch { "frost" => Domain.Frost, "hex" => Domain.Hex, "blood" => Domain.Blood, "iron" => Domain.Frost, _ => Domain.Bone },
             }).ToList();
             GameState.CarriedSigilId = campaign.carried ?? "";
             GameState.MapProvincesHeld = campaign.provinces.Count(p => p.held);
@@ -615,7 +626,7 @@ namespace Gravemarch.Core
             Stats.Points = campaign.DomainPoints();
             Stats.ResetPassives();   // round 17: passives reset each battle like the rest of the card build
             var allowed = Stats.Points.Where(kv => kv.Value > 0).Select(kv => kv.Key).ToList();
-            if (!allowed.Contains(Domain.Iron)) allowed.Add(Domain.Iron);
+            // r37 domains: shared skills and the Marshal attack bypass this filter in Build.
             // round 13: plus the attacked province's Domains (fight in Frost lands, find Frost skills)
             if (attacking != null)
             {

@@ -10,6 +10,14 @@ public class ConquestMap : MonoBehaviour
     public Camera conquestCamera;                 // the fixed high camera, named "ConquestCamera"
     public ProvinceAnchor[] provinces = new ProvinceAnchor[0];
 
+    public static void UpdateDomains(ProvinceAnchor p)
+    {
+        (p.pointsA, p.pointsB) = ProvinceDomains.Migrate(p.id, p.domain, p.pointsB);
+        p.domain = p.pointsA;
+    }
+
+    void Awake() { foreach (var p in provinces) if (p) UpdateDomains(p); }
+
     public ProvinceAnchor Find(string id)
     {
         foreach (var p in provinces) if (p && p.id == id) return p;

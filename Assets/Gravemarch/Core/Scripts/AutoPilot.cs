@@ -202,7 +202,8 @@ namespace Gravemarch.Core
                     GameRequests.ChooseHand?.Invoke(hand);
                     GameRequests.SelectProvince?.Invoke(target.id);
                 }
-                Note($"attacking {target.name}: {target.kind}, pays {target.amountA} {target.pointsA} + {target.amountB} {target.pointsB}; card pool {string.Join("/", GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key.ToString()).Append("Iron").Distinct())}; Domain points before {string.Join(", ", GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key + " " + kv.Value))}");
+                // r37 domains: shared cards do not add a Domain to the pool.
+                Note($"attacking {target.name}: {target.kind}, pays {target.amountA} {target.pointsA} + {target.amountB} {target.pointsB}; card pool {string.Join("/", GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key.ToString()).Distinct())}; Domain points before {string.Join(", ", GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key + " " + kv.Value))}");
                 GameRequests.AttackProvince?.Invoke(target.id);
                 yield return WaitFlow(FlowState.Battle, 60f);
                 yield return Fight();

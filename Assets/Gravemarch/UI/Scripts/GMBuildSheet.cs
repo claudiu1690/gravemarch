@@ -1,3 +1,4 @@
+using Gravemarch.Core;
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
@@ -42,7 +43,7 @@ public class GMBuildSheet : MonoBehaviour
     bool gearWired;
     public GameObject noPassivesB;
 
-    static readonly Domain[] Order = { Domain.Iron, Domain.Frost, Domain.Hex, Domain.Blood, Domain.Bone, Domain.Ash };
+    static Domain[] Order => BuildData.Domains;
     static Color C(int rgb, float a = 1f) { return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a); }
     static Color A(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
 
@@ -120,18 +121,24 @@ public class GMBuildSheet : MonoBehaviour
         gearWired = true;
 
         var pts = GameState.DomainPoints ?? new Dictionary<Domain, int>();
+        for (int i = Order.Length; i < medalsB.Length; i++) medalsB[i].rt.gameObject.SetActive(false);
         for (int i = 0; i < medalsB.Length && i < Order.Length; i++)
         {
             var m = medalsB[i]; var d = Order[i]; pts.TryGetValue(d, out int p);
-            TL(m.rt, 80 + (i % 3) * 273, 1115 + (i / 3) * 196, 253, 190);
-            var acc = GMUIStyle.DomainColor(d);
+            TL(m.rt, 80 + (i % 2) * 410, 1115 + (i / 2) * 192, 405, 185);
+            var acc = GMDomainLedger.Accent(d);
             m.back.color = GMUIStyle.CardEdge(d, false); m.icon.sprite = GMUIStyle.DomainIcon(d); m.icon.color = acc; m.ring.color = GMUIStyle.CardMetal(d, false);
-            m.number.text = p.ToString(); m.name.text = GMUIStyle.DomainName(d); m.name.color = acc;
-            if (m.badge) m.badge.color = p > 0 ? C(0xBE3030) : C(0x3A2A20);
-            if (m.group) m.group.alpha = p > 0 ? 1f : 0.45f;
-            string give = GameState.DomainStats != null && GameState.DomainStats.TryGetValue(d, out var g) ? g : "";
-            string each = GameState.DomainStatEach != null && GameState.DomainStatEach.TryGetValue(d, out var e) ? e : GMUIStyle.PointsGive(d);
-            if (m.tip) { m.tip.title = GMUIStyle.DomainName(d) + ": " + p + (p == 1 ? " point" : " points"); m.tip.body = p > 0 && give.Length > 0 ? "Now: " + give : "Each point: " + each; m.tip.accent = acc; }
+            m.number.text = p.ToString();
+            var medal = (RectTransform)m.back.transform.parent;
+            GMBuildSheet.TL(medal, 3, 30, 102, 102);
+            GMBuildSheet.TL(m.name.rectTransform, 120, 4, 280, 168);
+            m.name.alignment = TextAlignmentOptions.MidlineLeft;
+            m.name.text = d + "\n" + GMDomainLedger.Marks(d) + "\n<size=83%>View bonuses</size>";
+            m.name.color = acc;
+            if (m.badge) m.badge.color = C(0x62452D);
+            if (m.group) m.group.alpha = 1f;
+            if (m.tip) m.tip.enabled = false;
+            GMDomainLedger.Wire(m.rt, m.name, d);
         }
 
         var skills = GameState.Skills ?? new List<SkillView>();

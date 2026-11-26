@@ -95,7 +95,7 @@ namespace Gravemarch.Core
         bool captainOut, eliteOut, bossOut; Enemy boss;
         readonly List<(float at, Action a)> timers = new();
         readonly List<float> recentLands = new();
-        public float lastFps, lastLevelAt, lastKillLand, lastOssuary;
+        public float lastFps, lastLevelAt, lastKillLand;
 
         public static Action<RunResult> Finished;
 
@@ -829,37 +829,43 @@ namespace Gravemarch.Core
             if (!b || b.over || Quiet || b.sweeping) return;     // the end-of-battle sweep (and the recede) is not kills
             GMAudio.Death(e);
             if (e.pursuer) PursuerKills++;   // round 23: the Pursuit gives nothing (KillXp), counted for the autotest
-            b.kills++;
+            int killNumber = ++b.kills; // r37 domains: nested death effects keep their own kill ordinal.
             if (e.kind.elite || e.kind.boss || e.kind.captain) { b.elitesSlain++; Hero.I?.RefillFlask(1); FxPool.Play("elite_death", e.Pos + Vector3.up, 1.4f, 2f); }
             b.recentLands.Add(e.landsAt);
             var build = Build;
             if (build != null)
             {
-                if (e.Frozen && build.Dominion(Domain.Frost, 6)) { FxPool.Play("frost_hit", e.Pos + Vector3.up, 1.2f, 1.2f); Skills.Area(e.Pos, 3f, 0f, e.Pos, null, chill: 2); }
+                if (e.Frozen && build.Dominion(Domain.Frost, 6)) { FxPool.Play("frost_hit", e.Pos + Vector3.up, 1.2f, 1.2f); int n = Skills.Area(e.Pos, 3f, 0f, e.Pos, null, chill: 2); build.LogBonus(Domain.Frost, 6, "shattered near", n); }
                 if (e.Cursed)
                 {
-                    int spread = Abilities.CurseJumps(build.Dominion(Domain.Hex, 6) ? 2 : 1);
+                    int baseSpread = Abilities.CurseJumps(1);
+                    int spread = baseSpread + (build.Dominion(Domain.Hex, 6) ? 1 : 0), cursed = 0;
                     var list = new List<Enemy>(); Horde.I?.Query(e.Pos, 6f, list);
-                    foreach (var o in list.Where(o => o != e && !o.Cursed).OrderBy(o => (o.Pos - e.Pos).sqrMagnitude).Take(spread)) { o.ApplyCurse(8f); FxPool.Play("curse_hit", o.Pos + Vector3.up, 0.6f, 1f); }
+                    foreach (var o in list.Where(o => o != e && !o.Cursed).OrderBy(o => (o.Pos - e.Pos).sqrMagnitude).Take(spread)) { cursed++; o.ApplyCurse(8f); FxPool.Play("curse_hit", o.Pos + Vector3.up, 0.6f, 1f); }
+                    if (cursed > baseSpread) build.LogBonus(Domain.Hex, 6, "curse spread to", cursed);
                     if (build.Dominion(Domain.Hex, 9)) Skills.LastRite(e.Pos);
                 }
-                if (e.Brittle && build.Dominion(Domain.Bone, 6) && Time.time - b.lastOssuary > 0.3f)
+                if (e.Brittle && build.Dominion(Domain.Bone, 6))
                 {
-                    b.lastOssuary = Time.time;
                     var shards = build.Owned("shards") ?? new OwnedSkill { def = BuildData.Skill("shards") };
                     var t = Horde.I ? Horde.I.Nearest(e.Pos, 10f, e) : null;
-                    if (t) { Vector3 d = t.Pos - e.Pos; d.y = 0; Missile.Fire(shards, e.Pos + Vector3.up, d.normalized, Skills.Base(Hero.I), false); }
+                    if (t) { build.LogBonus(Domain.Bone, 6, "fired a shard"); Vector3 d = t.Pos - e.Pos; d.y = 0; Missile.Fire(shards, e.Pos + Vector3.up, d.normalized, Skills.Base(Hero.I), false); }
                 }
-                if (build.Dominion(Domain.Bone, 9) && b.kills % 15 == 0 && Hero.I)
+                if (build.Dominion(Domain.Bone, 9) && killNumber % 15 == 0 && Hero.I)
                 {
                     var hp = Hero.I.transform.position;
                     for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4f; var c = hp + new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * 3.2f; FxPool.Play("bone_burst", c, 0.8f, 1.2f); }
+                    build.LogBonus(Domain.Bone, 9, "grave spikes on kill", killNumber);
                     Skills.Area(hp, 5f, Skills.Base(Hero.I) * 1.5f, hp, build.Owned("spikes"), stagger: true, knock: 1.5f);
                 }
                 if (e.Bleeding)
                 {
-                    if (build.Dominion(Domain.Blood, 6)) foreach (var s in build.skills) s.cd = Mathf.Max(0, s.cd - 0.4f);
-                    if (build.Dominion(Domain.Blood, 9)) { FxPool.Play("burst_blood", e.Pos + Vector3.up, 0.8f, 1.2f); Skills.Area(e.Pos, 3f, 0f, e.Pos, null, bleed: e.bleedDps * 3f); }
+                    if (build.Dominion(Domain.Blood, 6))
+                    {
+                        int n = Abilities.ShortenCooldowns(build, 0.4f);
+                        if (n > 0) build.LogBonus(Domain.Blood, 6, "shortened cooldowns", n);
+                    }
+                    if (build.Dominion(Domain.Blood, 9)) { FxPool.Play("burst_blood", e.Pos + Vector3.up, 0.8f, 1.2f); int n = Skills.Area(e.Pos, 3f, 0f, e.Pos, null, bleed: e.bleedDps * 3f); build.LogBonus(Domain.Blood, 9, "burst near", n); }
                 }
                 if (b.over) return;
                 b.ShrineKill(e);   // round 17
