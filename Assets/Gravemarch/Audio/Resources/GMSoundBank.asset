@@ -1,0 +1,2165 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b860deaeac164c8d834517a76ecef8d0, type: 3}
+  m_Name: GMSoundBank
+  m_EditorClassIdentifier: 
+  mixer: {fileID: 24100000, guid: 774668c2419947ee8158489e333eb068, type: 2}
+  cues:
+  - id: swing
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 4c1a1407b93d45fb82a9deff69c2e1c6, type: 3}
+    - {fileID: 8300000, guid: ce09ad86c2a64e1a94c5f5758d09e2c7, type: 3}
+    - {fileID: 8300000, guid: ddcb35d6811c45b1b9f2aa1d247db136, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -7.94
+    - -5.03
+    - -6.94
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 112
+    maxVoices: 2
+    cooldown: 0.08
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: swing.heavy
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 640bccbe4b3744a08b8c08425ddc9a80, type: 3}
+    - {fileID: 8300000, guid: c18b568d85ec4cafbd095418e92ef30f, type: 3}
+    - {fileID: 8300000, guid: e92d56ff5916491eaa61f2a1d11a0904, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -6.5
+    - -6.05
+    - -6.28
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 112
+    maxVoices: 2
+    cooldown: 0.08
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: hit.bone
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: d20fb018fd154992a21d21135e38b017, type: 3}
+    - {fileID: 8300000, guid: 321b00b2b1864ac9b59791543a3db4da, type: 3}
+    - {fileID: 8300000, guid: 1bec37cd5b034d6e97c82c283723cf97, type: 3}
+    layer: {fileID: 8300000, guid: 84bfbff6a33141c58cf4abfd1795295c, type: 3}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -2
+    - -2
+    - -2
+    layerDb: -3.55
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 30
+    maxVoices: 4
+    cooldown: 0.055
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: hit.flesh
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 78686003311943c19af7512816207d77, type: 3}
+    - {fileID: 8300000, guid: 2f40e0b3267e434db81e3ffa3e8775df, type: 3}
+    - {fileID: 8300000, guid: 31e18f10f1384c5181b56af0040f001f, type: 3}
+    layer: {fileID: 8300000, guid: 39bd1628ce8f4840bc5fe92f0f919928, type: 3}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -7.86
+    - -8.72
+    - -8.39
+    layerDb: -16.41
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 30
+    maxVoices: 4
+    cooldown: 0.055
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: hit.heavy
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 7d90c6293f2749c685ce5a7ca28b540b, type: 3}
+    - {fileID: 8300000, guid: 030ecce0525449ccb73382668376c5ab, type: 3}
+    - {fileID: 8300000, guid: a61169263ef44cc4bca5f81651e2ebee, type: 3}
+    layer: {fileID: 8300000, guid: 39bd1628ce8f4840bc5fe92f0f919928, type: 3}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -3.53
+    - -3.36
+    - -3.45
+    layerDb: -16.41
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 30
+    maxVoices: 4
+    cooldown: 0.055
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: hurt
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 6c1df2dcc98d4f7b83d8650d19e3f861, type: 3}
+    - {fileID: 8300000, guid: cc662a545bab4390b45eef595ca61116, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -2.08
+    - -2.72
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 20
+    maxVoices: 1
+    cooldown: 0.4
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: death.bone
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 6c04f22d6cb04f4ba9f3fa44c5f3f8ff, type: 3}
+    - {fileID: 8300000, guid: 555744f2215143a1912be184e66e4f3a, type: 3}
+    - {fileID: 8300000, guid: baec44e1bbbd46e38f4bd1115649421a, type: 3}
+    - {fileID: 8300000, guid: cb58a297b25e4d4ca64f411a60bfcafa, type: 3}
+    layer: {fileID: 8300000, guid: a6cd5c06c8e74d17aa7fe7c80d0da53c, type: 3}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -6.34
+    - -7.12
+    - -7.45
+    - -7.16
+    layerDb: -10.38
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 144
+    maxVoices: 4
+    cooldown: 0.06
+    range: 23
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: death.demon
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: b29ed6387dc542e99cf291fe2690ef9b, type: 3}
+    - {fileID: 8300000, guid: dff135b28f054621afbe4ff398613616, type: 3}
+    - {fileID: 8300000, guid: efe3d4d5d8754184bf20ac1dde1ba75a, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -15.25
+    - -15.54
+    - -15.53
+    layerDb: 0
+    pitch: 0.94
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 144
+    maxVoices: 4
+    cooldown: 0.06
+    range: 23
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: death.many
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 13eca0e85b8548a3b0420f3b304160ae, type: 3}
+    - {fileID: 8300000, guid: d347264c11d24476be1e54eef1499b19, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -4.46
+    - -10.33
+    layerDb: 0
+    pitch: 1.18
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 144
+    maxVoices: 4
+    cooldown: 0.06
+    range: 27
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: death.demons
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 5df4a94577c24de390b04a9fb8630610, type: 3}
+    - {fileID: 8300000, guid: d93377fdf49e436a98b42f0c8c96dcd6, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -15.22
+    - -14.68
+    layerDb: 0
+    pitch: 0.9
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 144
+    maxVoices: 4
+    cooldown: 0.06
+    range: 27
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: elite.death
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: e23a1caa77f9435d82573d447ed218e9, type: 3}
+    - {fileID: 8300000, guid: 8ba3d7c618694e27a9994b2098c162e6, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -12.39
+    - -12.97
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 80
+    maxVoices: 3
+    cooldown: 0.15
+    range: 32
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: elite.tell
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 88ed2b0d078741fa8a4d51a7ecabaddc, type: 3}
+    - {fileID: 8300000, guid: 320705e6206644e0b94245b898e12554, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -5
+    - -8.97
+    layerDb: 0
+    pitch: 0.87
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 16
+    maxVoices: 3
+    cooldown: 0.15
+    range: 32
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: cleave
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 73b97d48e03c5d0a938d40efe567cd9e, type: 3}
+    - {fileID: 8300000, guid: 9b2a1a03365a5cfabfeb2c0c40f61706, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 909727bce76c54539fc4675c418698b7, type: 3}
+      gainDb: -15.389
+      delayMs: 13
+      every: 1
+    - clip: {fileID: 8300000, guid: 4b16220f017851f5a6f500059ffd7a39, type: 3}
+      gainDb: -27.389
+      delayMs: 48
+      every: 3
+    sigilRelease: 0
+    variantDb:
+    - -18.389
+    - -18.741
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.045
+    volumeVariationDb: 0.6
+    priority: 26
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: bulwark
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 237fc7ec382e5027b3cba1425e0d15f1, type: 3}
+    - {fileID: 8300000, guid: 940bec785c9f5eb1a43a85e15f72ff60, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 4a113228dc18561b810296e2fbfbcc11, type: 3}
+      gainDb: -16.317
+      delayMs: 9
+      every: 1
+    - clip: {fileID: 8300000, guid: 228b8ee125a653cf8c55e9f8c16a19e6, type: 3}
+      gainDb: -25.317
+      delayMs: 55
+      every: 1
+    sigilRelease: 0
+    variantDb:
+    - -19.317
+    - -19.317
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.045
+    volumeVariationDb: 0.6
+    priority: 26
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: lance
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: bbfe55f723df5584b4bfdd840d78460a, type: 3}
+    - {fileID: 8300000, guid: ac4cc611d10f59e9b8d54ec79b1c35ca, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 641a3417c91d5c9396f866172ec7e414, type: 3}
+      gainDb: -17.054
+      delayMs: 12
+      every: 1
+    - clip: {fileID: 8300000, guid: 2c6b0f2eeb9f54529f84f897d0a5a565, type: 3}
+      gainDb: -29.054
+      delayMs: 80
+      every: 3
+    sigilRelease: 0
+    variantDb:
+    - -21.054
+    - -19.787
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.045
+    volumeVariationDb: 0.6
+    priority: 26
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: hoarfrost
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 9516b25a5c20528abed2dd67bae0a07c, type: 3}
+    - {fileID: 8300000, guid: 831da1d9b0075adaa886368606c52da8, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 05535d8f79c955cfbc868f2d8aa81140, type: 3}
+      gainDb: -15.519
+      delayMs: 28
+      every: 1
+    - clip: {fileID: 8300000, guid: 3d90c63efb3459b7bf42a9efb876830c, type: 3}
+      gainDb: -19.519
+      delayMs: 110
+      every: 1
+    sigilRelease: 0
+    variantDb:
+    - -19.519
+    - -18.185
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.045
+    volumeVariationDb: 0.6
+    priority: 26
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: witchmark
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 65f6c73243aa5888b859e20b87cf80ae, type: 3}
+    - {fileID: 8300000, guid: 5326d05d837353bfb05f6c00a9d46c1e, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: b850f075a3b45b3b8738bc1a6e255408, type: 3}
+      gainDb: -15.184
+      delayMs: 19
+      every: 1
+    - clip: {fileID: 8300000, guid: 5c493d1a486756c7bed44804d631e029, type: 3}
+      gainDb: -26.184
+      delayMs: 58
+      every: 3
+    sigilRelease: 0
+    variantDb:
+    - -17.184
+    - -17.184
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.045
+    volumeVariationDb: 0.6
+    priority: 26
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: gravecircle
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 201fa26e8bca5846b11de8645a5e4913, type: 3}
+    - {fileID: 8300000, guid: ac1427db54d45f66b808385896bb93a5, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 4d6628205f40578dbd995e300068d42d, type: 3}
+      gainDb: -15.442
+      delayMs: 30
+      every: 1
+    - clip: {fileID: 8300000, guid: cc758189bec95b7ba07d8be11ff359fe, type: 3}
+      gainDb: -23.442
+      delayMs: 140
+      every: 1
+    sigilRelease: 0
+    variantDb:
+    - -18.442
+    - -20.306
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.045
+    volumeVariationDb: 0.6
+    priority: 26
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: harvest
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 61f5a457199852ca810f55f42503f9f4, type: 3}
+    - {fileID: 8300000, guid: 193f979f22495459b991711ec379d04b, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 69a9fd147bac5d4198d0f194a026a6cb, type: 3}
+      gainDb: -17.565
+      delayMs: 10
+      every: 1
+    - clip: {fileID: 8300000, guid: 54c7005564e85b1597afcf4bea5c8243, type: 3}
+      gainDb: -24.565
+      delayMs: 39
+      every: 1
+    sigilRelease: 0
+    variantDb:
+    - -20.565
+    - -24.149
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.045
+    volumeVariationDb: 0.6
+    priority: 26
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: aegis
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 34761efda5fb52f0b19993718dc1d7c4, type: 3}
+    - {fileID: 8300000, guid: 6710a768c26d5694b659a1c04824181e, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 1d8d71bc68405911b44ed37b6bdc8ae5, type: 3}
+      gainDb: -17.767
+      delayMs: 18
+      every: 1
+    - clip: {fileID: 8300000, guid: 2f8877092518532f82e406235044c3b3, type: 3}
+      gainDb: -23.767
+      delayMs: 92
+      every: 1
+    sigilRelease: 0
+    variantDb:
+    - -17.767
+    - -17.767
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.045
+    volumeVariationDb: 0.6
+    priority: 26
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: spikes
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: b23e8e01ea065d788df38ad36c2c7d57, type: 3}
+    - {fileID: 8300000, guid: 974e2d13f0a5559e9221d06673f00898, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 2c94ae90355d52d8b853b1de046f72c0, type: 3}
+      gainDb: -15.285
+      delayMs: 58
+      every: 1
+    - clip: {fileID: 8300000, guid: f38dc11c7a4e57fb859b29e73c460aeb, type: 3}
+      gainDb: -26.285
+      delayMs: 124
+      every: 3
+    sigilRelease: 0
+    variantDb:
+    - -18.285
+    - -18.285
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.045
+    volumeVariationDb: 0.6
+    priority: 26
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: shards
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 6c126fd9ff315cdeac5c5b5d7aba7c1c, type: 3}
+    - {fileID: 8300000, guid: 6ad01c3236f35dfbabb1fc96edcbd7b7, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 16b773787e3a54bdad998c21d7fc3b9f, type: 3}
+      gainDb: -12.159
+      delayMs: 8
+      every: 1
+    - clip: {fileID: 8300000, guid: 5e7811d96c9e58bb80efb657b188b5ac, type: 3}
+      gainDb: -18.159
+      delayMs: 50
+      every: 3
+    sigilRelease: 0
+    variantDb:
+    - -17.159
+    - -17.159
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.045
+    volumeVariationDb: 0.6
+    priority: 26
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: sigil.charge
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 4c198fa8dbfa4bcb85202fa284c7637b, type: 3}
+    - {fileID: 8300000, guid: 0fc4cc61b7894c05a22ddb130c067d0a, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: d056365a7e31590094bda6492ce6a2e3, type: 3}
+      gainDb: -25.08
+      delayMs: 12
+      every: 1
+    - clip: {fileID: 8300000, guid: 81cc1bbb68df596e8555279180d244c3, type: 3}
+      gainDb: -30.08
+      delayMs: 40
+      every: 1
+    sigilRelease: 0
+    variantDb:
+    - -18.08
+    - -18.08
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.045
+    volumeVariationDb: 0.6
+    priority: 23
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: sigil.frost
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 862c73d973e65113b95577de0138dd92, type: 3}
+    - {fileID: 8300000, guid: edb484ac53915fcc98d016d8b8b4e738, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 370f79a6f46f5e5bb7077d37f1257e53, type: 3}
+      gainDb: -10.537
+      delayMs: 55
+      every: 1
+    - clip: {fileID: 8300000, guid: c7fa9422e18b51b3881885f5241b2728, type: 3}
+      gainDb: -15.537
+      delayMs: 400
+      every: 1
+    sigilRelease: 1
+    variantDb:
+    - -12.537
+    - -11.696
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.035
+    volumeVariationDb: 0.35
+    priority: 22
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: sigil.hex
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 4cacbf60bae55c108789ebcd9d350b4d, type: 3}
+    - {fileID: 8300000, guid: 9ea3a99ae4965b999c888674f4e4deb3, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 177afbe67a505bb8bf78bc868e6588fa, type: 3}
+      gainDb: -9.21
+      delayMs: 24
+      every: 1
+    - clip: {fileID: 8300000, guid: 68473f4783685ef09b000045a03b0ced, type: 3}
+      gainDb: -15.21
+      delayMs: 148
+      every: 1
+    sigilRelease: 1
+    variantDb:
+    - -12.21
+    - -13.011
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.035
+    volumeVariationDb: 0.35
+    priority: 22
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: sigil.blood
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 5cc22ba205675c679a742996050ec095, type: 3}
+    - {fileID: 8300000, guid: 84586eba6cc7548b907f2127012e8804, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: b07b8652a3485e278ce25bced0bd86ad, type: 3}
+      gainDb: -10.924
+      delayMs: 18
+      every: 1
+    - clip: {fileID: 8300000, guid: e303bb369ac05f61ae9f0c41b470c993, type: 3}
+      gainDb: -16.924
+      delayMs: 145
+      every: 1
+    sigilRelease: 1
+    variantDb:
+    - -12.924
+    - -11.088
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.035
+    volumeVariationDb: 0.35
+    priority: 22
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: sigil.iron
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 480bcab6a2315e0da9e8009eab430a33, type: 3}
+    - {fileID: 8300000, guid: 64c1330495ca59fa8452f27b05a8c747, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 5489e5479c1459e98fe5a98a70e1ef25, type: 3}
+      gainDb: -7.601
+      delayMs: 19
+      every: 1
+    - clip: {fileID: 8300000, guid: 813dba47c260567da0bd415b84ab8c07, type: 3}
+      gainDb: -14.601
+      delayMs: 145
+      every: 1
+    sigilRelease: 1
+    variantDb:
+    - -10.601
+    - -10.601
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.035
+    volumeVariationDb: 0.35
+    priority: 22
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: sigil.bone
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 73101ce70a3756bdb4ab9aec3e059883, type: 3}
+    - {fileID: 8300000, guid: ad3a9e700c3f5205a711b28b6fbeaba2, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: 69418440b8dc5ae2979a52094c52b6b3, type: 3}
+      gainDb: -8.134
+      delayMs: 25
+      every: 1
+    - clip: {fileID: 8300000, guid: 388a4e9c9f0557ea96a545d8e6d32170, type: 3}
+      gainDb: -12.134
+      delayMs: 180
+      every: 1
+    sigilRelease: 1
+    variantDb:
+    - -12.134
+    - -11.297
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.035
+    volumeVariationDb: 0.35
+    priority: 22
+    maxVoices: 3
+    cooldown: 0.1
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: step.dirt
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 3df35fb9adec45809f7573cfcbf92cec, type: 3}
+    - {fileID: 8300000, guid: 7d6efc50e40340058ad17fd3497739c8, type: 3}
+    - {fileID: 8300000, guid: e88fc2655ad0415e80e134b0161c3229, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -6.22
+    - -11.3
+    - -6.28
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 174
+    maxVoices: 2
+    cooldown: 0.13
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: step.grass
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: ed602ab33e824cc68c318d91a9ab19ea, type: 3}
+    - {fileID: 8300000, guid: 1a9a1221b91c406485cc451b6834f149, type: 3}
+    - {fileID: 8300000, guid: 428a161bb290445ea7314a1e5509a50e, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -7.37
+    - -9.12
+    - -8.42
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 174
+    maxVoices: 2
+    cooldown: 0.13
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: step.mud
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 7c43057530184efd9633115aadec9338, type: 3}
+    - {fileID: 8300000, guid: da12acd3ecba48fdb6c108f31359b417, type: 3}
+    - {fileID: 8300000, guid: 5bf6da7d28a846ebaaf52519c587edaf, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -9.95
+    - -8.75
+    - -10.98
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 174
+    maxVoices: 2
+    cooldown: 0.13
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: step.gravel
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 6dd54e8be160441498b26c973c8d60e7, type: 3}
+    - {fileID: 8300000, guid: 8cd0409610864abbb316efff3617448c, type: 3}
+    - {fileID: 8300000, guid: ec4670a2f9f5467c95ac82b14300ce7e, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -5.94
+    - -10.48
+    - -10.28
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 174
+    maxVoices: 2
+    cooldown: 0.13
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: pickup
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 49dde35d67c643bfbcfef6b725490ffa, type: 3}
+    - {fileID: 8300000, guid: bfde294886b7403a8560fd6bf7c8f91d, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -2
+    - -7.72
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 155
+    maxVoices: 2
+    cooldown: 0.06
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: loot
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 32cf192d6ee649869e9adc6016dbe6e1, type: 3}
+    - {fileID: 8300000, guid: 223c330356d649389daa7a7e5c2970ec, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -2
+    - -2
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 124
+    maxVoices: 2
+    cooldown: 0.12
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: chest
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 7e01605ca1b248c49a83d172ce21c86e, type: 3}
+    - {fileID: 8300000, guid: da8fded0bf1443b69b1ee7d33f2dac4e, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -9.94
+    - -10.05
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 124
+    maxVoices: 2
+    cooldown: 0.12
+    range: 28
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: level
+    bus: 3
+    variants:
+    - {fileID: 8300000, guid: c93bc3d1e4264a4188af866de738955d, type: 3}
+    - {fileID: 8300000, guid: 84d6b189babe4af4afd8055c97125285, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -2
+    - -4.68
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 60
+    maxVoices: 1
+    cooldown: 0.2
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: card
+    bus: 3
+    variants:
+    - {fileID: 8300000, guid: 7d930c27eea74f55b663afb155eabc2d, type: 3}
+    - {fileID: 8300000, guid: ebf931232de8452bb3f30131dcd722d8, type: 3}
+    - {fileID: 8300000, guid: 661b4d18876641d39f36d55974c0b923, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -2
+    - -2
+    - -2
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 60
+    maxVoices: 1
+    cooldown: 0.2
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: click
+    bus: 3
+    variants:
+    - {fileID: 8300000, guid: 925c1f8d75a042a4817f516691520864, type: 3}
+    - {fileID: 8300000, guid: 855680b099d54b789ee3208f6431e51b, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -3.48
+    - -3.48
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 188
+    maxVoices: 1
+    cooldown: 0.08
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: hover
+    bus: 3
+    variants:
+    - {fileID: 8300000, guid: ff240b82375d4e1eb75c1f0c984d2855, type: 3}
+    - {fileID: 8300000, guid: 631ea7f4c5fd49a3b28309ad33d0c65c, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -6.98
+    - -7.11
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 188
+    maxVoices: 1
+    cooldown: 0.08
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: banner.captain
+    bus: 3
+    variants:
+    - {fileID: 8300000, guid: e23a1caa77f9435d82573d447ed218e9, type: 3}
+    - {fileID: 8300000, guid: 8ba3d7c618694e27a9994b2098c162e6, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -11.79
+    - -12.37
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 60
+    maxVoices: 1
+    cooldown: 0.2
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: banner.warden
+    bus: 3
+    variants:
+    - {fileID: 8300000, guid: 21b148f1a40848159bfa1e0c5ec51e0e, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -11.79
+    layerDb: 0
+    pitch: 0.88
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 60
+    maxVoices: 1
+    cooldown: 0.2
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: banner.shrine
+    bus: 3
+    variants:
+    - {fileID: 8300000, guid: f7b2c0e102ab44b29a9ca211691a4748, type: 3}
+    - {fileID: 8300000, guid: 9e9758e2119e448f892f8c9bff814033, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -10.27
+    - -8.77
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 60
+    maxVoices: 1
+    cooldown: 0.2
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: banner.altar
+    bus: 3
+    variants:
+    - {fileID: 8300000, guid: dbda98e1e35647199df10da76d66b2d5, type: 3}
+    - {fileID: 8300000, guid: 8213d6bd368346ee978878bd92c77996, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -7.96
+    - -7.82
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 60
+    maxVoices: 1
+    cooldown: 0.2
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: banner.reliquary
+    bus: 3
+    variants:
+    - {fileID: 8300000, guid: 7ed3a3936e1d4b909427f6db89a87ff3, type: 3}
+    - {fileID: 8300000, guid: 14b8ad38e6354ec9af9b6a8bfb7aba9d, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -7.02
+    - -7.79
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 60
+    maxVoices: 1
+    cooldown: 0.2
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: bell
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 3f6217b37ddf478281d7354a2701c060, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -7.97
+    layerDb: 0
+    pitch: 0.82
+    pitchVariation: 0.008
+    volumeVariationDb: 1.6
+    priority: 10
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0.26
+    loop: 0
+    loopLayer: 0
+  - id: regent.sweepTell
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 36257e907830415684fd1906a907ad2a, type: 3}
+    - {fileID: 8300000, guid: ed2e47450edd442b9250e51a259ec540, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -4.69
+    - -4.36
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 10
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: regent.sweep
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 68797a773fec4475801912abe2793186, type: 3}
+    - {fileID: 8300000, guid: 14ea4c1eae974a82a43c0c8fd5a6f478, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -8.99
+    - -7.36
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 10
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: regent.lunge
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 8802a180a84041799daa908dcbb3d0c8, type: 3}
+    - {fileID: 8300000, guid: a00d64d0dd1f45e4b628327e7acfdc12, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -11.2
+    - -10.04
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 10
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: regent.slam
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: c4f67a6227694785af46efe651070395, type: 3}
+    - {fileID: 8300000, guid: b91789432a2e4c23a12713725c3391e3, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -11.15
+    - -11.18
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 10
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: regent.runes
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 10d6bbacff604cedaec4bd8f528479e5, type: 3}
+    - {fileID: 8300000, guid: d6a787129b734f11a11d7ee8d28a794f, type: 3}
+    layer: {fileID: 8300000, guid: 81b1b1b5f32b424ba0f6667d46b19c3d, type: 3}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -6.05
+    - -5.2
+    layerDb: -16.09
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 10
+    maxVoices: 2
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 1
+  - id: regent.burst
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 4cb82ff7e1fe4959b477ef5754182182, type: 3}
+    - {fileID: 8300000, guid: 7ba7ce8fb4e84e95815baa6e63e93f55, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -7.58
+    - -8.21
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 10
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: standard.falls
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: d1b8312596964365a7648d74d3453c1d, type: 3}
+    - {fileID: 8300000, guid: d9713fae3f9d4a39a3561c085a20d476, type: 3}
+    layer: {fileID: 8300000, guid: 309d8a3450d34bddb7df5591623357f3, type: 3}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -2
+    - -2
+    layerDb: -15.04
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 10
+    maxVoices: 2
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: lord
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 21b148f1a40848159bfa1e0c5ec51e0e, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -9.39
+    layerDb: 0
+    pitch: 0.92
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 10
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0.5
+    loop: 0
+    loopLayer: 0
+  - id: victory
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 3f6217b37ddf478281d7354a2701c060, type: 3}
+    layer: {fileID: 8300000, guid: e89722a3a11d4330be04913b80a25d05, type: 3}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -7.97
+    layerDb: -17.11
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 1.6
+    priority: 10
+    maxVoices: 2
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: defeat
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: e89722a3a11d4330be04913b80a25d05, type: 3}
+    - {fileID: 8300000, guid: d2c3fc71e2a14411a5eb18b60e4f6ade, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -10.11
+    - -9.46
+    layerDb: 0
+    pitch: 0.86
+    pitchVariation: 0.055
+    volumeVariationDb: 1.6
+    priority: 10
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: amb.harrow
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 4481c0e48ebc4abe950022015de34105, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -15.47
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 1
+    loopLayer: 0
+  - id: amb.heath
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 34e4b37c1093468f89eaab43ed7acbbe, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -18.05
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 1
+    loopLayer: 0
+  - id: amb.abbey
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: dee7d5c73dea4bc780a19ea1ceded8b6, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -2
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 1
+    loopLayer: 0
+  - id: amb.abbeyInsects
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 42cee699720f4c2392b3008ae3494b34, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -19.56
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 1
+    loopLayer: 0
+  - id: amb.marsh
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 7770617d8bd64d5b9a14605cd5ee7961, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -8.44
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 1
+    loopLayer: 0
+  - id: amb.cinder
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 98ca77f8e0414625a9f30b0dfdd75cf8, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -8.67
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 1
+    loopLayer: 0
+  - id: amb.cinderWind
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 34e4b37c1093468f89eaab43ed7acbbe, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -25.05
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 1
+    loopLayer: 0
+  - id: amb.map
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: dee7d5c73dea4bc780a19ea1ceded8b6, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -2.79
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 1
+    loopLayer: 0
+  - id: amb.mapDrone
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 39dd009eaa0540b8bfa3744cf0859ac7, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -30.02
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 1
+    loopLayer: 0
+  - id: land.crow
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: e7ca6014f78c48648117b8ce5fb4050b, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -7.09
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.04
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: land.chain
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 3d79bb959e1146f88f9dd892be9fef85, type: 3}
+    - {fileID: 8300000, guid: f0fbeffdb3814d629e7bc5992306db40, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -15.86
+    - -12.44
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.04
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: land.bell
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 42b5630cc90a4d6995bfa64186b09b1e, type: 3}
+    - {fileID: 8300000, guid: 3891a27b504947728acebcec60744ccc, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -14.6
+    - -17.01
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.04
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: land.water
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 76dac6e314714f9284d9399eab95583c, type: 3}
+    - {fileID: 8300000, guid: fb89a5e678d44bf7a273b369ed64ee35, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -12.76
+    - -10.29
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.04
+    volumeVariationDb: 1
+    priority: 210
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: ending.bell
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 3f6217b37ddf478281d7354a2701c060, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -7.97
+    layerDb: 0
+    pitch: 0.82
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 10
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: ending.rumble
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: e89722a3a11d4330be04913b80a25d05, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -17.11
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 10
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: ending.wind
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 34e4b37c1093468f89eaab43ed7acbbe, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -17
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 10
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 1
+    loopLayer: 0
+  - id: ending.stone
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 8b5b77052d9d4102bb27716e8b040b23, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -17
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 10
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 1
+    loopLayer: 0
+  - id: ending.rain
+    bus: 4
+    variants:
+    - {fileID: 8300000, guid: 3317cd4d9d91498dbde1eab5ecebf0ad, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -14
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 10
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 1
+    loopLayer: 0
+  - id: ending.far
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 36da4e1e60ab430888161f6cc76f4b45, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -18
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 10
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: ending.near
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: a561ebd7c6254795af36e8e37517a23e, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -9
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 10
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: ending.score
+    bus: 1
+    variants:
+    - {fileID: 8300000, guid: 7fabcd062f2851d18d5c64ee96ec72ba, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -12
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 10
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: ending.break
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 21b148f1a40848159bfa1e0c5ec51e0e, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -15.5
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 10
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: ending.cloud
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 7c0588852a114aeb9fe1fd3490505043, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -18.5
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 10
+    maxVoices: 1
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: lance.hit
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 0c5449d7430555288d25c6c990348b10, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -8.824
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 27
+    maxVoices: 2
+    cooldown: 0.08
+    range: 22
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: witchmark.hit
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 365143f00c695c37a7ab00dbde44aa93, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -6.816
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 27
+    maxVoices: 2
+    cooldown: 0.08
+    range: 22
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: shards.hit
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: b5dc7dd0f1eb53b18e03282313863c9e, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -5.353
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 27
+    maxVoices: 2
+    cooldown: 0.08
+    range: 22
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: sigil.frost.nova
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 2b6a1bfa1fe951978a017197dc743d3a, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -4.642
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 24
+    maxVoices: 1
+    cooldown: 0.18
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: sigil.bone.pulse
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 74c238182a8752b88dfa7312a1121f75, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - 0
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 24
+    maxVoices: 1
+    cooldown: 0.18
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: sigil.area
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 3e849ca128be5179a04fbc765663b432, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -15.577
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 24
+    maxVoices: 1
+    cooldown: 0.18
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: verdict.wave
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 4281aeb47ce05a2883cbbcf56839b046, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -13.442
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 26
+    maxVoices: 1
+    cooldown: 0.09
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: winterspear.nova
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 87921de2f1a851a78c1e5aadf4bcf72f, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -4.492
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 26
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: gravecircle.renew
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 667dc25254b75c669ff87bb078ea2180, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -14.185
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 26
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: aegis.fill
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 968b319b0c555798b963a5a844c8717d, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - 0
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 26
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: lord.iron
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: da61c9c2eb57513c9b637e82b2d7cc35, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -1.276
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 8
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: lord.frost
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 3a3b916026605824a948a2b2292c9fb1, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - 0
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 8
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: lord.hex
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 019f5912dd1c550b9890b597cf5e7078, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -7.679
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 8
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: lord.blood
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 5564ddf5662c52e7b9133dae6cc13933, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -2.324
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 8
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: lord.bone
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: d8b67a7a06ed512e882bf394410264e4, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -11.221
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 8
+    maxVoices: 1
+    cooldown: 0.15
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: sigil.orb
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 683c7f6b19005383addb2e61df36f3c9, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    variantDb:
+    - -12.153
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.032
+    volumeVariationDb: 0.45
+    priority: 24
+    maxVoices: 1
+    cooldown: 0.18
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  music:
+  - {fileID: 0}
+  - {fileID: 8300000, guid: de3894804f7b538f95ba798a87570753, type: 3}
+  - {fileID: 8300000, guid: 8f851f06347d507daf1c06eed2b19501, type: 3}
+  - {fileID: 8300000, guid: 8f851f06347d507daf1c06eed2b19501, type: 3}
+  - {fileID: 0}
+  - {fileID: 0}

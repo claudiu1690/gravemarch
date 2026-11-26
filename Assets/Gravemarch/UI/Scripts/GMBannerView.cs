@@ -1,0 +1,135 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// Gravemarch UI: the announcement banner ("AN ELITE RISES"). Banners queue; each shows for a few seconds.
+public class GMBannerView : MonoBehaviour
+{
+    public CanvasGroup group;
+    public TMP_Text title, subtitle;
+    public RectTransform body;
+    public Image background;            // tinted by tone: crimson for a threat, indigo and gold for good news
+    public Image shade;                 // a soft dark band behind the banner so it reads over snow and fire alike
+    public float hold = 2.6f, fade = 0.35f;
+
+    readonly Queue<(string, string)> queue = new Queue<(string, string)>();
+    (string title, string subtitle)? announcement;
+    bool countdown;
+    (int seconds, int wave, int waves) countdownValue;
+    float t = -1f;
+
+    /// Round 33 (Core A, owner note 3: "the info banners need to sit a bit more up, they are blocking my vision"): the band's
+    /// centre was 680 of 2160 reference units down (its 190-unit band covered 27-36% of the screen height, over the fight round
+    /// the hero). It now sits 400 down: the band covers 14-23%, under the timer and the boss bar (to about 310), inside the
+    /// top quarter at 16:9 and 16:10 (the canvas matches height, so the band keeps its share of the height at any width).
+    /// At this height the band sits beside the top-left objective plate, so it is drawn at 0.82 (1464 to 1200 units wide): at
+    /// 16:9 and 16:10 it clears the plate (round 33 shots banner_169 / banner_1610).
+    public const float BannerY = -400f, LineY = -580f, BannerScale = 0.82f;
+    void Awake() { if (body) body.anchoredPosition = new Vector2(body.anchoredPosition.x, BannerY); }
+    bool small; float subSize = -1f; Vector2 subMin, subMax;
+
+    public void Show(string titleText, string subtitleText)
+    {
+        queue.Enqueue((titleText, subtitleText));
+        if (t < 0f) Next();
+    }
+
+    void Next()
+    {
+        if (!announcement.HasValue)
+        {
+            if (queue.Count == 0) { t = -1f; if (group) group.alpha = 0f; return; }
+            announcement = queue.Dequeue();
+            if (Application.isPlaying) Gravemarch.Core.GMAudio.BannerShown(announcement.Value.title);
+        }
+        var (a, b) = announcement.Value;
+        Begin(a, b);
+    }
+
+    // round 36 (owner note 6): the clock takes the band immediately. Keep the interrupted announcement
+    // ahead of the queue so it gets a full reading afterwards without repeating its sound.
+    public void ShowCountdown(int seconds, int wave, int waves)
+    {
+        var value = (seconds, wave, waves);
+        if (countdown && countdownValue == value) return;
+        bool start = !countdown || countdownValue.seconds == 0;
+        countdown = true;
+        countdownValue = value;
+        string heading = "NEXT WAVE IN " + seconds + (seconds == 1 ? " SECOND" : " SECONDS");
+        string line = "Wave " + wave + " of " + waves;
+        if (start) Begin(heading, line);
+        else
+        {
+            if (title) title.text = heading;
+            if (subtitle) subtitle.text = line;
+        }
+    }
+
+    public void EndCountdown()
+    {
+        if (!countdown || countdownValue.seconds == 0) return;
+        countdownValue = default;
+        t = hold + 2f * fade - Mathf.Min(t, fade);   // fade from the current opacity, even on a short break
+    }
+
+    void Begin(string a, string b)
+    {
+        // round 23: Core sends the 5:00 warning as an empty title with the line in the subtitle; that is the small banner.
+        // The line is set in the readable body face, moved up to where the title sits; the blackletter title is for capitals.
+        small = string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b);
+        if (title) { title.text = a ?? ""; title.gameObject.SetActive(!small); }
+        if (subtitle)
+        {
+            var r = subtitle.rectTransform;
+            if (subSize < 0f) { subSize = subtitle.fontSize; subMin = r.anchorMin; subMax = r.anchorMax; }
+            subtitle.fontSize = small ? subSize * 1.45f : subSize;
+            r.anchorMin = small ? new Vector2(subMin.x, 0.04f) : subMin;     // alone, the line fills the band's full height, centred
+            r.anchorMax = small ? new Vector2(subMax.x, 1f) : subMax;
+        }
+        // Tone is read from the words Core sends, because the Banner event carries only text.
+        string up = (a ?? "").ToUpperInvariant();
+        bool good = up.Contains("OPEN") || up.Contains("TAKEN") || up.Contains("YOURS") || up.Contains("FALLS");
+        if (background) background.color = good ? new Color32(0x2A, 0x1E, 0x66, 0xF4) : new Color32(0x5A, 0x08, 0x12, 0xF4);
+        if (title) title.color = good ? GMUIStyle.Gold : GMUIStyle.Parchment;
+        if (subtitle) subtitle.color = good || small ? GMUIStyle.Parchment : GMUIStyle.Gold;
+        if (subtitle) { subtitle.text = b ?? ""; subtitle.gameObject.SetActive(!string.IsNullOrEmpty(b)); }
+        t = 0f;
+        Paint();
+    }
+
+    void Update() { Tick(Time.unscaledDeltaTime); }
+
+    public void Tick(float dt)
+    {
+        if (t < 0f) return;
+        if (countdown)
+        {
+            if (GameState.Flow != FlowState.Battle) { if (group) group.alpha = 0f; return; }
+            if (countdownValue.seconds > 0) { t = Mathf.Min(t + dt, fade); Paint(); return; }
+        }
+        t += dt;
+        if (t < hold + fade * 2f) { Paint(); return; }
+        if (!countdown) announcement = null;
+        countdown = false;
+        Next();
+    }
+
+    void Paint()
+    {
+        float a = t < fade ? t / fade : t > fade + hold ? 1f - (t - fade - hold) / fade : 1f;
+        if (group) group.alpha = Mathf.Clamp01(a);
+        if (body) body.localScale = Vector3.one * BannerScale * Mathf.Lerp(1.08f, 1f, Mathf.Clamp01(t / fade)) * (small ? 0.8f : 1f);
+    }
+
+    /// For the screenshot harness: jump to the fully shown state.
+    public void ShowNow(string titleText, string subtitleText)
+    {
+        Hide();
+        Show(titleText, subtitleText);
+        t = fade + 0.01f;
+        Paint();
+    }
+
+    public void Hide() { queue.Clear(); announcement = null; countdown = false; countdownValue = default; t = -1f; if (group) group.alpha = 0f; }
+}

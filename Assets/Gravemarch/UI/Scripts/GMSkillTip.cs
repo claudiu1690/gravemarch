@@ -1,0 +1,136 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// Gravemarch UI: the hover panel (round 17c restyle): the skill's Domain colour as its fill, the panel rim in its
+/// accent, 620 wide. For a skill: name, its one sentence, every number row, the Mastery sentence, runes.
+/// Over a War Belt socket it opens above the socket; over a Build Sheet tile, beside it; always kept on screen.
+/// ShowText gives the same panel with a title and plain lines (Domain banners, passives, stats).
+public class GMSkillTip : MonoBehaviour
+{
+    public static GMSkillTip Instance;
+    public RectTransform panel, area;
+    public Image fill, rim;
+    public TMP_Text title, effect, mastery, runes, body;
+    public TMP_Text[] labels = new TMP_Text[0], values = new TMP_Text[0];
+    public float width = 620f, pad = 26f, rowHeight = 50f;
+
+    void Awake() { Instance = this; }
+    void OnEnable() { Instance = this; }
+
+    static Color A(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
+
+    void Colour(Color accent, Color edge)
+    {
+        if (fill) fill.color = A(edge, 1f);   // fully opaque: in linear colour even 4% shows the text behind
+        if (rim) rim.color = A(accent, 0.7f);
+    }
+
+    static float Put(TMP_Text t, float y, float w, float pad, bool on, string text)
+    {
+        if (!t) return y;
+        t.gameObject.SetActive(on);
+        if (!on) return y;
+        t.text = text;
+        var r = t.rectTransform;
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+        float h = t.GetPreferredValues(text, w - pad * 2f, 0f).y;
+        r.sizeDelta = new Vector2(w - pad * 2f, h);
+        r.anchoredPosition = new Vector2(pad, -y);
+        return y + h + 10f;
+    }
+
+    static void Row(TMP_Text t, float x, float y, float w)
+    {
+        var r = t.rectTransform;
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+        r.anchoredPosition = new Vector2(x, -y); r.sizeDelta = new Vector2(w, 50f);
+    }
+
+    float Fill(SkillView s)
+    {
+        var rows = GMSkillStats.For(s);
+        var dc = GMUIStyle.DomainColor(s.domain);
+        Colour(dc, GMUIStyle.CardEdge(s.domain, false));
+        float y = pad;
+        y = Put(title, y, width, pad, true, s.name);
+        if (title) title.color = Color.Lerp(dc, Color.white, 0.35f);
+        string eff = GMUIStyle.NoRanks(GMUIStyle.Plain(s.effect));
+        y = Put(effect, y, width, pad, eff.Length > 0, eff);
+        if (body) body.gameObject.SetActive(false);
+        int n = Mathf.Min(rows.Count, labels.Length);
+        for (int k = 0; k < labels.Length; k++)
+        {
+            bool on = k < n;
+            if (labels[k]) labels[k].gameObject.SetActive(on);
+            if (k < values.Length && values[k]) values[k].gameObject.SetActive(on);
+            if (!on) continue;
+            Row(labels[k], pad, y, width * 0.48f - pad); labels[k].text = rows[k].label;
+            Row(values[k], width * 0.42f, y, width * 0.58f - pad); values[k].text = GMSkillStats.Value(rows[k]);
+            y += rowHeight;
+        }
+        if (n > 0) y += 6f;
+        string m = GMSkillStats.Mastery(s), me = GMSkillStats.MasteryEffect(s);
+        bool hm = GMSkillStats.HasMastery(s);
+        y = Put(mastery, y, width, pad, hm, "<color=#F2C25A>Mastery" + (m.Length > 0 ? ": " + m : "") + "</color>" + (me.Length > 0 ? "\n" + me : ""));
+        int rc = s.runes != null ? s.runes.Count : 0;
+        y = Put(runes, y, width, pad, rc > 0, rc > 0 ? (rc == 1 ? "Rune: " : "Runes: ") + string.Join(", ", s.runes) : "");
+        return y + pad - 10f;
+    }
+
+    /// Over a War Belt socket: above it.
+    public void Show(SkillView s, RectTransform socket)
+    {
+        Instance = this;
+        if (s == null || socket == null) { Hide(); return; }
+        Place(socket, Fill(s), false);
+    }
+
+    /// Over a Build Sheet tile: beside it (right, or left when there is no room).
+    public void ShowBeside(SkillView s, RectTransform tile)
+    {
+        Instance = this;
+        if (s == null || tile == null) { Hide(); return; }
+        Place(tile, Fill(s), true);
+    }
+
+    public void ShowText(string head, string text, Color accent, RectTransform target)
+    {
+        Instance = this;
+        if (target == null || panel == null || area == null) { Debug.LogWarning("[GMUI] tip: missing panel, area or target"); return; }
+        Colour(accent, new Color(0.055f, 0.03f, 0.016f, 1f));
+        foreach (var l in labels) if (l) l.gameObject.SetActive(false);
+        foreach (var v in values) if (v) v.gameObject.SetActive(false);
+        Put(effect, 0, width, pad, false, ""); Put(mastery, 0, width, pad, false, ""); Put(runes, 0, width, pad, false, "");
+        float y = pad;
+        y = Put(title, y, width, pad, head.Length > 0, head);
+        if (title) title.color = Color.Lerp(accent, Color.white, 0.35f);
+        y = Put(body, y, width, pad, text.Length > 0, text);
+        Place(target, y + pad - 10f, true);
+    }
+
+    void Place(RectTransform target, float h, bool beside)
+    {
+        panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.5f);
+        panel.pivot = new Vector2(0f, 1f);
+        panel.sizeDelta = new Vector2(width, h);
+        var corners = new Vector3[4]; target.GetWorldCorners(corners);   // bottom-left, top-left, top-right, bottom-right
+        Vector2 bl = area.InverseTransformPoint(corners[0]), tr = area.InverseTransformPoint(corners[2]);
+        var ar = area.rect;
+        Vector2 pos;
+        if (beside)
+        {
+            float x = tr.x + 24f;
+            if (x + width > ar.xMax - 30f) x = bl.x - 24f - width;
+            pos = new Vector2(x, tr.y);
+        }
+        else pos = new Vector2((bl.x + tr.x) * 0.5f - width * 0.5f, tr.y + 40f + h);
+        pos.x = Mathf.Clamp(pos.x, ar.xMin + 30f, ar.xMax - 30f - width);
+        pos.y = Mathf.Clamp(pos.y, ar.yMin + 30f + h, ar.yMax - 30f);
+        panel.anchoredPosition = pos;
+        gameObject.SetActive(true);
+        panel.gameObject.SetActive(true);
+    }
+
+    public void Hide() { if (panel) panel.gameObject.SetActive(false); }
+}

@@ -1,0 +1,372 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Gravemarch.Core
+{
+    public class OwnedSkill
+    {
+        public SkillDef def;
+        public int level = 1;
+        public readonly List<RuneDef> runes = new();
+        public bool evolved;
+        // round 17: upgrades taken per track (SkillTracks: damage, area, speed, count, extra), the Mastery and the Capstone
+        public int[] up = new int[5]; public bool mastery, capstone;
+        public int Upgrades { get { int n = 0; foreach (var u in up) n += u; return n; } }
+        /// HUD pips and effect tiers: 1 + upgrades, at most 5; the Mastery is at least tier 2.
+        public void Relevel() { level = Mathf.Clamp(1 + Upgrades, 1, 5); if (mastery && level < 2) level = 2; }
+        public float cd;            // seconds left
+        public float lastCdTotal = 1f;
+        public bool Has(string rune) => runes.Exists(r => r.id == rune);
+    }
+
+    /// One concrete card offer: what it is plus how to apply it.
+    public class Offer
+    {
+        public CardKind kind;
+        public SkillDef skill; public RuneDef rune; public EvolutionDef evo; public KeystoneDef keystone;
+        public bool filler;   // round 11: Field Dressing
+        public int track = -1; public bool capstone; public SkillTracks.Passive passive;   // round 17
+        public CardView view;
+    }
+
+    /// The hero's build for one campaign march (kept in memory between province battles).
+    /// Domain rank (POC rule, inference): each owned skill gives 1, plus 1 at skill level 3 and 1 at level 5,
+    /// plus 1 per held province of that Domain. Dominions unlock at ranks 3, 6 and 9.
+    public class Build
+    {
+        public readonly List<OwnedSkill> skills = new();
+        public readonly List<KeystoneDef> keystones = new();
+        public Func<Domain, int> provinceRanks = _ => 0;
+        public int level = 1, xp;
+        public string lastSkillId;
+        public int strikeCount;     // Knight-Marshal: every third Strike repeats
+        public const int MaxSlots = 6, MaxRunes = 3, MaxKeystones = 2;
+        static readonly string[] Keys = { "Q", "E", "R", "F", "1", "2" };
+
+        /// Round 13 (owner: Fable's reset + opening hand): every province battle starts at level 1 with no abilities;
+        /// GM then adds the opening hand at level 1.
+        public void ResetForProvince()
+        {
+            skills.Clear(); keystones.Clear();
+            level = 1; xp = 0; lastSkillId = null; strikeCount = 0;
+        }
+
+        public static Build KnightMarshal()
+        {
+            var b = new Build();
+            b.skills.Add(new OwnedSkill { def = BuildData.Skill("cleave") });
+            return b;
+        }
+
+        public int SkillRank(Domain d)
+        {
+            int r = 0;
+            foreach (var s in skills) if (s.def.domain == d) r += 1 + (s.level >= 3 ? 1 : 0) + (s.level >= 5 ? 1 : 0);
+            return r;
+        }
+        public int Rank(Domain d) => SkillRank(d) + provinceRanks(d);
+        /// Round 15: Domain rank and its Dominions (hidden bonuses at rank 3/6/9) are retired. Domain points from provinces
+        /// are the one Domain stat; the player could not see ranks any more (owner: card text "rank 0 to 1 ... at 3. NO!").
+        public bool Dominion(Domain d, int rank) => false;
+        public bool HasKeystone(string id) => keystones.Exists(k => k.id == id);
+        public OwnedSkill Owned(string id) => skills.Find(s => s.def.id == id);
+
+        public Dictionary<Domain, int> RankTable()
+        {
+            var d = new Dictionary<Domain, int>();
+            foreach (Domain x in Enum.GetValues(typeof(Domain))) { int r = Rank(x); if (r > 0) d[x] = r; }
+            return d;
+        }
+
+        // ---------------------------------------------------------------- cards
+
+        public static Domain[] AllowedDomains = { Domain.Iron, Domain.Bone };
+
+        public List<Offer> RollOffers(System.Random rng, int count = 3, CardKind? only = null)
+        {
+            if (Abilities.On && !Battle.OldThreat) return RollOffers17(rng, count, only);
+            var pool = new List<(Offer o, float w)>();
+            foreach (var s in skills)
+            {
+                var ev = s.def.evolution != null ? BuildData.Evolution(s.def.evolution) : null;
+                // round 11: an evolution is a gold card as soon as its ability reaches level 5 (no Relic, no Domain rank)
+                if (ev != null && !s.evolved && s.level >= 5 && (Abilities.On || Rank(s.def.domain) >= 6))
+                    pool.Add((new Offer { kind = CardKind.Evolution, skill = s.def, evo = ev }, 6f));
+                if (s.level < 5) pool.Add((new Offer { kind = CardKind.SkillLevel, skill = s.def }, 1.6f));
+                if (!Abilities.On && s.runes.Count < MaxRunes)   // round 11: runes are cut
+                {
+                    var fits = BuildData.Runes.Where(r => r.form == s.def.form && !s.Has(r.id)).ToList();
+                    if (fits.Count > 0) pool.Add((new Offer { kind = CardKind.Rune, skill = s.def, rune = fits[rng.Next(fits.Count)] }, 1.2f));
+                }
+            }
+            if (skills.Count < MaxSlots)
+                foreach (var d in BuildData.Skills)
+                    if (Owned(d.id) == null) pool.Add((new Offer { kind = CardKind.NewSkill, skill = d }, skills.Count < 3 ? 1.5f : 0.8f));
+            if (!Abilities.On && keystones.Count < MaxKeystones && level >= 6)   // round 11: no keystones on level-up
+                foreach (var k in BuildData.Keystones)
+                    if (!HasKeystone(k.id)) pool.Add((new Offer { kind = CardKind.Keystone, keystone = k }, 0.35f));
+            if (only.HasValue) pool = pool.Where(p => p.o.kind == only.Value).ToList();
+            // round 9 test (owner: random cards from every Domain were confusing): Iron (the Knight-Marshal) and Bone (Cold Harrow)
+            if (AllowedDomains != null) pool = pool.Where(p => p.o.skill == null || Array.IndexOf(AllowedDomains, p.o.skill.domain) >= 0).ToList();
+
+            // round 11: when everything owned is maxed, a Field Dressing filler (heal and flask fill)
+            if (pool.Count == 0 && Abilities.On) pool.Add((new Offer { kind = CardKind.Boon, filler = true }, 1f));
+            var picked = new List<Offer>();
+            while (picked.Count < count && pool.Count > 0)
+            {
+                float total = pool.Sum(p => p.w), roll = (float)rng.NextDouble() * total;
+                int i = 0;
+                for (; i < pool.Count - 1; i++) { roll -= pool[i].w; if (roll <= 0) break; }
+                var o = pool[i].o;
+                picked.Add(o);
+                // one card per skill per kind, one card per new skill
+                pool.RemoveAll(p => p.o.kind == o.kind && p.o.skill == o.skill && p.o.keystone == o.keystone && p.o.filler == o.filler);
+            }
+            foreach (var o in picked) o.view = View(o);
+            return picked;
+        }
+
+        /// Round 17 (brief D): per owned skill one upgrade on a random open track (1.6), its Mastery after 3 upgrades (4), its
+        /// Capstone after 6 (3), its Evolution after the Mastery and 6 upgrades (6); new skills as before; the passives (1.0,
+        /// a Domain passive needs a point in its Domain; at most one passive per hand until level 4). One card per skill per hand.
+        List<Offer> RollOffers17(System.Random rng, int count, CardKind? only)
+        {
+            var pool = new List<(Offer o, float w)>();
+            foreach (var s in skills)
+            {
+                var d = SkillTracks.Get(s); if (d == null) continue;
+                var ev = s.def.evolution != null ? BuildData.Evolution(s.def.evolution) : null;
+                if (ev != null && !s.evolved && s.mastery && s.Upgrades >= 6) pool.Add((new Offer { kind = CardKind.Evolution, skill = s.def, evo = ev }, 6f));
+                if (!s.mastery && s.Upgrades >= 3) pool.Add((new Offer { kind = CardKind.Mastery, skill = s.def }, 4f));
+                if (s.mastery && !s.capstone && d.capstone != null && s.Upgrades >= 6) pool.Add((new Offer { kind = CardKind.Mastery, skill = s.def, capstone = true }, 3f));
+                var open = d.tracks.Where(t => s.up[t.index] < t.cap && (!t.afterMastery || s.mastery)).ToList();
+                if (open.Count > 0) pool.Add((new Offer { kind = CardKind.SkillLevel, skill = s.def, track = open[rng.Next(open.Count)].index }, 1.6f));
+            }
+            if (skills.Count < MaxSlots)
+                foreach (var d in BuildData.Skills)
+                    if (Owned(d.id) == null) pool.Add((new Offer { kind = CardKind.NewSkill, skill = d }, skills.Count < 3 ? 1.5f : 0.8f));
+            if (AllowedDomains != null) pool = pool.Where(p => p.o.skill == null || Array.IndexOf(AllowedDomains, p.o.skill.domain) >= 0).ToList();
+            foreach (var pa in SkillTracks.Passives)
+            {
+                if (Stats.Pass(pa.id) >= pa.times) continue;
+                if (pa.domain.HasValue && Stats.Pt(pa.domain.Value) < 1) continue;
+                if (pa.domain.HasValue && AllowedDomains != null && Array.IndexOf(AllowedDomains, pa.domain.Value) < 0) continue;   // round 27: only the battle's three
+                pool.Add((new Offer { kind = CardKind.Passive, passive = pa }, 1.0f));
+            }
+            if (only.HasValue) pool = pool.Where(p => p.o.kind == only.Value).ToList();
+            if (pool.Count == 0 && Abilities.On) pool.Add((new Offer { kind = CardKind.Boon, filler = true }, 1f));
+            var picked = new List<Offer>();
+            while (picked.Count < count && pool.Count > 0)
+            {
+                float total = pool.Sum(p => p.w), roll = (float)rng.NextDouble() * total;
+                int i = 0;
+                for (; i < pool.Count - 1; i++) { roll -= pool[i].w; if (roll <= 0) break; }
+                var o = pool[i].o;
+                picked.Add(o);
+                if (o.skill != null) pool.RemoveAll(p => p.o.skill == o.skill);
+                else if (o.passive != null) pool.RemoveAll(p => p.o.passive != null && (p.o.passive == o.passive || level < 4));
+                else pool.RemoveAll(p => p.o.kind == o.kind && p.o.filler == o.filler);
+            }
+            // round 19 (the start cut): the sword alone hits 2 foes, so until a crowd skill is owned (Grave Spikes, Hoarfrost
+            // Field, Grave Circle, Red Harvest) every hand up to level 5 offers one, from the allowed Domains. Bare map-1 seed 1
+            // drew none by level 7 and fell.
+            if (!Stats.OldStart && !only.HasValue && level <= 5 && !skills.Any(sk => Crowd.Contains(sk.def.id)) && !picked.Any(o => o.kind == CardKind.NewSkill && o.skill != null && Crowd.Contains(o.skill.id)) && skills.Count < MaxSlots)
+            {
+                var c = BuildData.Skills.Where(d => Crowd.Contains(d.id) && Owned(d.id) == null && (AllowedDomains == null || Array.IndexOf(AllowedDomains, d.domain) >= 0)).ToList();
+                if (c.Count > 0)
+                {
+                    var o = new Offer { kind = CardKind.NewSkill, skill = c[rng.Next(c.Count)] };
+                    if (picked.Count >= count) picked[picked.Count - 1] = o; else picked.Add(o);
+                }
+            }
+            foreach (var o in picked) o.view = View(o);
+            return picked;
+        }
+        static readonly string[] Crowd = { "spikes", "hoarfrost", "gravecircle", "harvest" };
+
+        CardView View(Offer o)
+        {
+            if (Abilities.On && !Battle.OldThreat && o.kind != CardKind.Rune && o.kind != CardKind.Keystone) return View17(o);
+            var v = new CardView { kind = o.kind };
+            Domain dom = o.skill != null ? o.skill.domain : Domain.Blood;
+            v.domain = dom; v.form = o.skill != null ? o.skill.form : Form.Ward;
+            switch (o.kind)
+            {
+                case CardKind.NewSkill:
+                    v.title = o.skill.name; v.subtitle = "New skill";
+                    v.effect = o.skill.line; v.icon = Library.Icon(o.skill.icon);
+                    v.footer = ""; break;   // round 15 (owner): no rank numbers or "at 3" teasers on cards
+                case CardKind.SkillLevel:
+                {
+                    var s = Owned(o.skill.id);
+                    v.title = o.skill.name; v.subtitle = $"Level {s.level + 1} of 5";
+                    v.effect = Abilities.On ? Abilities.LevelLine(o.skill.id, s.level + 1) : "+25% damage and 6% faster cooldown.";
+                    v.icon = Library.Icon(o.skill.icon);
+                    v.footer = ""; break;
+                }
+                case CardKind.Rune:
+                    v.title = o.rune.name; v.subtitle = $"Rune for {o.skill.name}";
+                    v.effect = o.rune.line; v.icon = Library.Icon("rune");
+                    v.footer = $"Socket {Owned(o.skill.id).runes.Count + 1} of 3 on {o.skill.name} · {o.skill.domain} rank stays {Rank(dom)}"; break;
+                case CardKind.Evolution:
+                    v.title = o.evo.name; v.subtitle = $"Evolves {o.skill.name}";
+                    v.effect = o.evo.line; v.icon = Library.Icon("evolve");
+                    v.footer = $"Replaces {o.skill.name}"; break;
+                case CardKind.Boon:
+                    v.title = "Field Dressing"; v.subtitle = "Every ability is at its peak";
+                    v.effect = "Heal 35% of your life and fill half a flask charge."; v.icon = Library.Icon("vampiric");
+                    v.footer = ""; break;
+                case CardKind.Keystone:
+                    v.title = o.keystone.name; v.subtitle = $"Keystone ({keystones.Count + 1} of {MaxKeystones})";
+                    v.effect = o.keystone.line; v.icon = Library.Icon("keystone");
+                    v.footer = "No Domain rank needed · changes the rules for the rest of the march"; break;
+            }
+            if (v.effect.Length > 110) v.effect = v.effect.Substring(0, 107) + "...";
+            return v;
+        }
+
+        /// Round 17 (brief C): title = the skill, subtitle = what the card is in two or three words, then the stat rows.
+        CardView View17(Offer o)
+        {
+            var h = Hero.I;
+            var v = new CardView { kind = o.kind, footer = "" };
+            Domain dom = o.skill != null ? o.skill.domain : o.passive != null && o.passive.domain.HasValue ? o.passive.domain.Value : Domain.Iron;
+            v.domain = dom; v.form = o.skill != null ? o.skill.form : Form.Ward;
+            List<StatRow> Top(List<StatRow> rows) => rows.Take(3).ToList();
+            switch (o.kind)
+            {
+                case CardKind.NewSkill:
+                {
+                    var fresh = new OwnedSkill { def = o.skill };
+                    v.title = o.skill.name; v.subtitle = "New skill"; v.effect = o.skill.line; v.icon = Library.Icon(o.skill.icon);
+                    v.stats = Top(SkillTracks.Rows(fresh, h)); v.rarity = 0;
+                    break;
+                }
+                case CardKind.SkillLevel:
+                {
+                    var s = Owned(o.skill.id);
+                    var t = SkillTracks.Get(s).tracks.First(x => x.index == o.track);
+                    var after = SkillTracks.Clone(s); after.up[o.track]++; after.Relevel();
+                    v.title = o.skill.name; v.subtitle = t.sub; v.effect = ""; v.icon = Library.Icon(o.skill.icon);
+                    v.stats = Top(SkillTracks.Changed(s, after, h)); v.rarity = o.track == SkillTracks.Count ? 1 : 0;
+                    break;
+                }
+                case CardKind.Mastery:
+                {
+                    var s = Owned(o.skill.id); var d = SkillTracks.Get(s);
+                    var after = SkillTracks.Clone(s); if (o.capstone) after.capstone = true; else after.mastery = true; after.Relevel();
+                    v.title = o.skill.name; v.subtitle = o.capstone ? d.capstone : d.mastery; v.effect = o.capstone ? d.capstoneLine : d.masteryLine;
+                    v.icon = Library.Icon(o.skill.icon); v.stats = Top(SkillTracks.Changed(s, after, h)); v.rarity = 2;
+                    break;
+                }
+                case CardKind.Evolution:
+                    v.title = o.evo.name; v.subtitle = $"Evolves {o.skill.name}"; v.effect = o.evo.line; v.icon = Library.Icon("evolve"); v.rarity = 2;
+                    v.footer = $"Replaces {o.skill.name}";
+                    break;
+                case CardKind.Passive:
+                {
+                    int n = Stats.Pass(o.passive.id);
+                    var (label, now) = SkillTracks.PassiveRow(o.passive.id, n);
+                    var (_, next) = SkillTracks.PassiveRow(o.passive.id, n + 1);
+                    v.title = o.passive.name; v.subtitle = o.passive.sub; v.effect = "";
+                    v.icon = Library.Icon(o.passive.id == "vigour" || o.passive.id == "leech" ? "vampiric" : o.passive.id == "plate" ? "fortify" : "attack");
+                    // round 22 (UI): a passive not yet taken shows only what it gives ("15% faster"), like a new skill's rows
+                    v.stats = new List<StatRow> { new StatRow { label = label, now = n > 0 ? now : "", next = next } };
+                    v.noDomain = !o.passive.domain.HasValue; v.rarity = o.passive.rarity;
+                    break;
+                }
+                case CardKind.Boon:
+                    v.title = "Field Dressing"; v.subtitle = "A breather";
+                    v.effect = "Heal 35% of your life and fill half a flask charge."; v.icon = Library.Icon("vampiric"); v.noDomain = true;
+                    break;
+            }
+            if (v.effect != null && v.effect.Length > 110) v.effect = v.effect.Substring(0, 107) + "...";
+            return v;
+        }
+
+        /// Plain-language rank line for a card, e.g. "Hex rank 1 → 2 · Marked Flesh at 3" or "Starts Hex (rank 0 → 1)".
+        string RankFooter(Domain d, int add)
+        {
+            int r = Rank(d);
+            if (add == 0) return $"{d} rank stays {r}" + NextDominion(d, r);
+            int to = r + add;
+            var dom = BuildData.Dominions.Find(x => x.domain == d && x.rank > r && x.rank <= to);
+            string head = r == 0 ? $"Starts {d} (rank 0 → {to})" : $"{d} rank {r} → {to}";
+            return head + (dom != null ? $" · unlocks {dom.name}" : NextDominion(d, to));
+        }
+
+        string NextDominion(Domain d, int r)
+        {
+            var next = BuildData.Dominions.Where(x => x.domain == d && x.rank > r).OrderBy(x => x.rank).FirstOrDefault();
+            return next != null ? $" · {next.name} at {next.rank}" : "";
+        }
+
+        public string Apply(Offer o)
+        {
+            switch (o.kind)
+            {
+                case CardKind.NewSkill:
+                    if (skills.Count < MaxSlots && Owned(o.skill.id) == null) skills.Add(new OwnedSkill { def = o.skill });
+                    break;
+                case CardKind.SkillLevel:
+                {
+                    var s = Owned(o.skill.id); if (s == null) break;
+                    if (o.track >= 0) { s.up[o.track]++; s.Relevel(); }   // round 17: a named upgrade
+                    else if (s.level < 5) s.level++;
+                    break;
+                }
+                case CardKind.Mastery:
+                {
+                    var s = Owned(o.skill.id); if (s == null) break;
+                    if (o.capstone) s.capstone = true; else s.mastery = true;
+                    s.Relevel(); break;
+                }
+                case CardKind.Passive:
+                    if (o.passive != null) Stats.AddPassive(o.passive.id);
+                    break;
+                case CardKind.Rune: { var s = Owned(o.skill.id); if (s != null && s.runes.Count < MaxRunes && !s.Has(o.rune.id)) s.runes.Add(o.rune); break; }
+                case CardKind.Evolution: { var s = Owned(o.skill.id); if (s != null) s.evolved = true; break; }
+                case CardKind.Boon:
+                    if (Hero.I) { Hero.I.Heal(Hero.I.HpMax * 0.35f); Hero.I.flaskFill = Mathf.Min(Hero.FlaskKills, Hero.I.flaskFill + Hero.FlaskKills * 0.5f); }
+                    break;
+                case CardKind.Keystone: if (!HasKeystone(o.keystone.id) && keystones.Count < MaxKeystones) keystones.Add(o.keystone); break;
+            }
+            return o.view?.title;
+        }
+
+        // ---------------------------------------------------------------- numbers
+
+        public float Cooldown(OwnedSkill s) => HasKeystone("bloodprice") ? 0.35f : s.def.cooldown * Mathf.Pow(0.94f, s.level - 1);
+        public float LevelMult(OwnedSkill s) => 1f + 0.25f * (s.level - 1);
+        public string Name(OwnedSkill s) => s.evolved && s.def.evolution != null ? BuildData.Evolution(s.def.evolution).name : s.def.name;
+
+        public void FillViews(List<SkillView> list)
+        {
+            while (list.Count > skills.Count) list.RemoveAt(list.Count - 1);
+            if (Time.frameCount % 15 == 0)
+            {
+                // round 17 (build sheet): the hero's stat rows and the keystones held
+                GameState.HeroStats = Stats.HeroRows(Hero.I);
+                if (GameState.Keystones.Count != keystones.Count)
+                    GameState.Keystones = keystones.Select(k => new PassiveView { id = k.id, name = k.name, line = k.line, noDomain = true, icon = "keystone", count = 1 }).ToList();
+            }
+            for (int i = 0; i < skills.Count; i++)
+            {
+                if (list.Count <= i) list.Add(new SkillView());
+                var s = skills[i]; var v = list[i];
+                v.id = s.def.id; v.name = Name(s); v.key = GameInput.UsingGamepad ? GameInput.Glyph(Act.Skill1 + i) : Keys[i];
+                if (!v.icon) v.icon = Library.Icon(s.def.icon);
+                v.domain = s.def.domain; v.form = s.def.form; v.level = s.level; v.evolved = s.evolved;
+                if (Abilities.On && Time.frameCount % 15 == 0) v.stats = SkillTracks.Rows(s, Hero.I);   // round 17 (refreshed 4 times a second)
+                var td = SkillTracks.Get(s);
+                v.mastery = s.mastery; v.masteryEffect = s.mastery && td != null ? td.masteryLine + (s.capstone && td.capstoneLine != null ? " " + td.capstoneLine : "") : "";
+                v.masteryName = s.mastery && td != null ? td.mastery + (s.capstone && td.capstone != null ? " and " + td.capstone : "") : "";
+                v.effect = s.def.line ?? ""; v.maxLevel = 5;   // round 16 (UI)
+                v.cooldown01 = Abilities.On ? Abilities.Cooldown01(s) : s.cd <= 0 ? 0 : Mathf.Clamp01(s.cd / Mathf.Max(0.01f, s.lastCdTotal));   // round 15
+                if (v.runes.Count != s.runes.Count) { v.runes.Clear(); foreach (var r in s.runes) v.runes.Add(r.name); }
+            }
+        }
+    }
+}

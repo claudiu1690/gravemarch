@@ -1,0 +1,1189 @@
+{
+  "title": "Gravemarch: road to Early Access",
+  "updated": "2026-11-25",
+  "now": "Round 33 (2026-11-25): in Build/ (16:48): Holds back to the old rules (you rejected The Rounds), Vesper Abbey field back to full size, banners higher, altar, shrine glow, weapon grips and sword edges fixed. Build_previous/ holds round 32. From round 34 Codex shares each round with Opus.",
+  "steps": [
+    {
+      "n": 0,
+      "name": "Combat feel and look",
+      "status": "done",
+      "goal": "Moving, fighting and casting look and feel right.",
+      "items": [
+        [
+          "done",
+          "Kevin Iglesias run C, walk and roll dodge (approved)"
+        ],
+        [
+          "done",
+          "Sword combo with Sword Slashes PRO arcs, toned down 10% (approved)"
+        ],
+        [
+          "done",
+          "Off-hand spell casts (approved)"
+        ],
+        [
+          "done",
+          "Sigil spell effects for every skill, rune and burst (approved)"
+        ],
+        [
+          "done",
+          "Subtle frost on frozen skeletons; small curse rings at the feet"
+        ],
+        [
+          "done",
+          "Red warning glow on elites, captains and bosses only"
+        ],
+        [
+          "done",
+          "Title, hero creation, HUD, level-up cards, pause and result screens"
+        ],
+        [
+          "done",
+          "Conquest map B with 8 provinces; 5 battlefields built"
+        ],
+        [
+          "done",
+          "Up to 110+ enemies at 60 fps with vsync"
+        ]
+      ]
+    },
+    {
+      "n": 1,
+      "name": "New-direction test in Cold Harrow",
+      "status": "done",
+      "goal": "You play it and say the new feel is right.",
+      "items": [
+        [
+          "done",
+          "High camera by default; mouse-wheel zoom to third person"
+        ],
+        [
+          "done",
+          "Attacks fire on their own toward the mouse (manual mode kept as an option)"
+        ],
+        [
+          "done",
+          "Enemies come from every side"
+        ],
+        [
+          "done",
+          "Easier first hold (55 enemies at most, first elite at 2:00)"
+        ],
+        [
+          "done",
+          "The horde crumbles; 1v1 duel with the Lord of Cold Harrow in the open field"
+        ],
+        [
+          "done",
+          "Lord's Sigil: his bone storm becomes your spell on R / right mouse"
+        ],
+        [
+          "done",
+          "HUD: Sigil slot, boss bar at the top, no key labels on auto skills"
+        ],
+        [
+          "done",
+          "Level-up cards only from Iron and Bone"
+        ],
+        [
+          "done",
+          "Auto-aim by default: no mouse needed (move, roll, Sigil); F switches to mouse aim"
+        ],
+        [
+          "done",
+          "You played it: auto-aim feels good (approved)"
+        ]
+      ]
+    },
+    {
+      "n": 2,
+      "name": "Always-on skills",
+      "status": "done",
+      "goal": "No skill is ever wasted by firing at the wrong moment.",
+      "items": [
+        [
+          "done",
+          "Turn the 10 skills into always-on abilities (auras, periodic shots, sword-swing upgrades)"
+        ],
+        [
+          "done",
+          "Levels make each one faster, bigger or stronger; evolutions at max level"
+        ],
+        [
+          "done",
+          "Cast moves never stop your legs; auras have no animation"
+        ],
+        [
+          "done",
+          "Old ultimate (V) removed; the Lord's Sigil is the only pressed spell"
+        ],
+        [
+          "done",
+          "Battles last 8 minutes for now"
+        ],
+        [
+          "done",
+          "Flasks refill as you kill enemies (your idea; built, rate untested in real play)"
+        ],
+        [
+          "done",
+          "You approved it from the video (\"looks good\"); difficulty tuned later"
+        ]
+      ]
+    },
+    {
+      "n": 3,
+      "name": "Domain points and the conquest map",
+      "status": "done",
+      "goal": "Your route on the map is your build.",
+      "items": [
+        [
+          "done",
+          "Start with your home province (Iron for the Knight-Marshal); about 20 provinces per map, 8 to 10 per enemy faction"
+        ],
+        [
+          "done",
+          "Only bordering provinces can be attacked; the map opens one province at a time"
+        ],
+        [
+          "done",
+          "Each province gives rolled Domain points (e.g. 2+1 or 2+0), shown on the map before you attack"
+        ],
+        [
+          "done",
+          "Domain points decide which skills appear on your cards"
+        ],
+        [
+          "done",
+          "Province types: a few lord provinces (1v1 duel, his Sigil), the rest end in a treasure vault or an elite champion with loot"
+        ],
+        [
+          "done",
+          "Province battles reuse the 5 battlefields we have"
+        ],
+        [
+          "done",
+          "Sigils: you carry one at a time, chosen before a battle from those you've collected"
+        ],
+        [
+          "done",
+          "Each battle starts at level 1 with an opening hand (1 skill, 2 at 5 provinces held, 3 at 10); enemies get tougher the deeper the province (autotested 4 provinces plus a depth-4 lord)"
+        ],
+        [
+          "done",
+          "Cards also come from the province's own Domains, so the first battle has real choices"
+        ],
+        [
+          "done",
+          "Loot is kept and saved (placeholder gear pieces until step 4)"
+        ],
+        [
+          "done",
+          "Frame hitches checked: not from the game (0-1 hitches in 3 clean depth-4 runs at 110 enemies; GPU has headroom); the round-13 ones came from Windows Update and slow screenshot saves in the test"
+        ],
+        [
+          "done",
+          "You played it (2026-11-19) and gave 16 notes; fixes below"
+        ],
+        [
+          "done",
+          "Playtest fix: drag the conquest map with the mouse"
+        ],
+        [
+          "done",
+          "Playtest fix: the attack panel always on the right"
+        ],
+        [
+          "done",
+          "Playtest fix: explain rolled Domain points on the map (why one province gives 3 and another 2)"
+        ],
+        [
+          "done",
+          "Playtest fix: a clear starting-skill picker (what the options are, why 1 now)"
+        ],
+        [
+          "done",
+          "Playtest fix: cards say only what you get now; no \"rank 0 to 1\" and no \"at rank 3\" teasers"
+        ],
+        [
+          "done",
+          "Playtest fix: show the flask key"
+        ],
+        [
+          "done",
+          "Playtest fix: ability cooldowns back on the HUD"
+        ],
+        [
+          "done",
+          "Playtest fix: moving while attacking never stops you (swings play on the upper body while the legs run; clips made)"
+        ],
+        [
+          "done",
+          "Playtest fix: 2nd sword swing (a stab with a slash effect) made to match"
+        ],
+        [
+          "done",
+          "Playtest fix: textured menus instead of plain purple (texture softened; you check the colour)"
+        ],
+        [
+          "done",
+          "Playtest fix: ground with readable texture from the high camera (you approved the before/after)"
+        ],
+        [
+          "done",
+          "Playtest fix: effects visibly grow with each level, matching what the level adds"
+        ],
+        [
+          "done",
+          "Playtest fix: new Red Harvest effect"
+        ],
+        [
+          "done",
+          "Playtest fix: demons for the Cinder Host, from models we own (in game; made cheaper to draw: shadows at The Cinder Seat cut from 756 to 315)"
+        ],
+        [
+          "done",
+          "HUD: War Belt with round sockets, approved by you: what you press in a gold frame in the centre, automatic abilities in round sockets with a cooldown sweep and a flash when they fire"
+        ],
+        [
+          "done",
+          "Battles made harder again, since moving while swinging made them easy (6 battles autotested, all won, lowest health 27-89%)"
+        ],
+        [
+          "done",
+          "Domain points checked: each point still gives its stats (Iron damage and less damage taken, Frost area, Hex crits, Blood life steal, Bone projectiles)"
+        ],
+        [
+          "done",
+          "Final build checked: 4 battles won, 0 errors, 60 fps with no stutters; a warm-up for effects at battle load (about 50 ms)"
+        ],
+        [
+          "done",
+          "Full screen: the game now starts full screen at your monitor's resolution; F11 or Alt+Enter switches to a window and back, and the Options toggle remembers your choice (2026-11-19)"
+        ],
+        [
+          "done",
+          "You played round 16 (2026-11-19) and gave 12 notes"
+        ],
+        [
+          "done",
+          "Roll animation works again"
+        ],
+        [
+          "done",
+          "Auras at your feet stay still when you turn"
+        ],
+        [
+          "done",
+          "Bars: the colour stays inside the frame"
+        ],
+        [
+          "done",
+          "Level-up header: title and level badge no longer overlap; number centred"
+        ],
+        [
+          "done",
+          "Grave Spikes are real bone spikes now (tell me if you want them brighter)"
+        ],
+        [
+          "done",
+          "Card backgrounds: Domain colour with textured metal frames; Rare and Legendary cards get grander frames, and Legendary (Mastery) cards glow ember-gold (your picks: option 1, frame A)"
+        ],
+        [
+          "done",
+          "Numbers on skills: damage, area, cooldown on cards (\"Damage 52 → 65\"), on the Build Sheet and in your stats"
+        ],
+        [
+          "done",
+          "More cards: named upgrade tracks per skill, Mastery after 3 upgrades (Grave Pulse kept), evolutions, 16 passives"
+        ],
+        [
+          "done",
+          "6-minute battles in three acts: shrines, a mid-battle Warden with a chest, surges, late elites"
+        ],
+        [
+          "done",
+          "Enemies join on the timer: skeletons first, demons from 1:50; real skeleton archers (Synty bow and animations) from your 2nd battle"
+        ],
+        [
+          "done",
+          "Harder as you go: every province won at 32-37% lowest health (Graven Hollow 14%); standing still kills you by about 2:50 at every depth"
+        ],
+        [
+          "done",
+          "Build Sheet redesigned to match the cards: your hero stats, skills as small Domain cards with numbers, passives as icons (your picks: stats layout, dark oak)"
+        ],
+        [
+          "done",
+          "All menus moved to the same dark oak, with the crimson crest kept on top (approved)"
+        ],
+        [
+          "done",
+          "You played round 17 (2026-11-20) and gave 7 notes"
+        ],
+        [
+          "done",
+          "Round 17 leftovers fixed: archers' red bows, the archers' aim line, a proper shrine circle"
+        ],
+        [
+          "done",
+          "Redwater Ford: enemies can reach the whole map (no invisible wall)"
+        ],
+        [
+          "done",
+          "Enemies walk around hills and rocks instead of through them"
+        ],
+        [
+          "done",
+          "Each province fights only its own faction (no skeletons in demon lands); new enemy types of that faction join on the timer"
+        ],
+        [
+          "done",
+          "Enemies arrive where it makes sense: skeletons claw out of graves and the ground, demons step out of fire rifts or march in from the edges, mostly just off-screen"
+        ],
+        [
+          "done",
+          "Captains, elites, Wardens and champions get a small icon over their heads and a look that stands out"
+        ],
+        [
+          "done",
+          "Untextured / flashing enemies fixed: the hit flash keeps the texture, and the frost crust comes off"
+        ],
+        [
+          "done",
+          "Special enemies stand out: an icon over each, rank rings, glowing weapon edges, new Warden and champion bodies"
+        ],
+        [
+          "done",
+          "You played round 18 and reviewed it"
+        ],
+        [
+          "done",
+          "Camera no longer clips into Cold Harrow's corner walls (fixed in round 21)"
+        ]
+      ]
+    },
+    {
+      "n": 4,
+      "name": "Gear and loot",
+      "status": "done",
+      "goal": "Something you keep and can see on your hero.",
+      "items": [
+        [
+          "done",
+          "Gear design written (Fable, after a Halls of Torment study): 6 slots, 4 rarities (Worn, Tempered, Lordly, Ancient), 40 named items incl. 10 relics; gear never resets"
+        ],
+        [
+          "done",
+          "Survey: which owned Sidekick and Synty parts show on your hero per slot"
+        ],
+        [
+          "done",
+          "Gear data and drops: Warden's chest mid-battle, vaults, champions, lords and the map boss after the battle; loot shown on the map"
+        ],
+        [
+          "done",
+          "Stash of 12, salvage into Grave-iron, temper a piece up one rarity"
+        ],
+        [
+          "done",
+          "Start cut so gear matters: a sword hits 2 foes (finisher 3, heavy 4), reach 2.3 m, +7% damage per level, early crowd x0.85 (you judge it from a clip and one play)"
+        ],
+        [
+          "done",
+          "Gear shows on the hero as you equip it (helm, armour, gloves, boots, weapon; trinkets glow)"
+        ],
+        [
+          "done",
+          "Armoury screen, loot reveal and gear on the Build Sheet, in the dark oak style"
+        ],
+        [
+          "done",
+          "Weapon types: sword (fast, 2 foes, crits), axe (wide, bleeds), mace (ground rings, stagger, heavy hit-pause), greatsword (huge arcs, held in both hands, knock-back), each with its own owned animations and approved effects; 2 new weapons (ledger 42)"
+        ],
+        [
+          "done",
+          "You played the gear and weapon build (2026-11-21) and sent a review"
+        ],
+        [
+          "done",
+          "Swings now play the full Synty animations (they were short fragments before)"
+        ],
+        [
+          "done",
+          "Combat fixes: stab plays with a slash effect, jerky attacks and movement, dying at about 30 HP, cards vs real skill numbers checked"
+        ],
+        [
+          "done",
+          "Gear fixes: Gallowgate Maul and re-equip, salvage removes the piece, the start sword is a real item"
+        ],
+        [
+          "done",
+          "Chest: opens with an effect, the item drops and is picked up automatically, the chest fades out"
+        ],
+        [
+          "done",
+          "Armoury: hero not squished, no border, idles in its real gear; ledger and drop odds hidden; item type shown (one-handed, two-handed)"
+        ],
+        [
+          "done",
+          "Loot picks show the real item with a quick compare; no faded cards"
+        ],
+        [
+          "done",
+          "Arrows at the screen edge to shrines, the Warden, elites, champions and bosses"
+        ],
+        [
+          "done",
+          "Camera: mid-zoom wobble, why it can't move at full zoom-out, Cold Harrow corner walls"
+        ],
+        [
+          "done",
+          "Enemies: each skeleton type has its own weapon; specials hold weapons the right way; gaits not in step"
+        ],
+        [
+          "done",
+          "Design (Fable): a reason to explore and the level ceiling, studied across 6 games; your picks in"
+        ],
+        [
+          "done",
+          "Places on every battlefield: breakable urns with XP, 2 shrines at fixed spots, a guarded Reliquary with gear, an altar with a pact"
+        ],
+        [
+          "done",
+          "Levels: about 13 if you stand still, 16-18 if you work the field (urns, places, double XP late in the battle)"
+        ],
+        [
+          "done",
+          "The last minute: a Reaping tally that pays Grave-iron, and an optional call of the lord's guard for a better reward"
+        ],
+        [
+          "done",
+          "Q and E turn the camera when zoomed out"
+        ],
+        [
+          "done",
+          "You played round 21 (2026-11-21) and sent a review"
+        ],
+        [
+          "done",
+          "Round 22 fixes: level-up cards in place (no sinking), live 3D hero in the Armoury, gear changes mid-battle, slashes visible in the close camera, skeletons hold swords right, urns and sleeping shrines removed, captains' eyes removed"
+        ],
+        [
+          "done",
+          "Two builds kept: Build/ (newest) and Build_previous/ (the one before)"
+        ],
+        [
+          "done",
+          "You played round 22 (2026-11-22); reviews for steps 3 and 4 closed"
+        ]
+      ]
+    },
+    {
+      "n": 5,
+      "name": "Map boss, tiers and new maps",
+      "status": "doing",
+      "goal": "Finishing a map makes you want the next one.",
+      "items": [
+        [
+          "todo",
+          "A unique boss at the top of each map"
+        ],
+        [
+          "todo",
+          "Killing it unlocks the next difficulty tier (the second land, the Emberfells, moved to step 6 by you, 2026-11-23)"
+        ],
+        [
+          "todo",
+          "New map: Domain points reset; gear, Sigils, characters and tiers are kept"
+        ],
+        [
+          "todo",
+          "Lords reused across maps, with new attacks on higher tiers"
+        ],
+        [
+          "todo",
+          "Harder tiers look and play different, not just more health (ask Fable): a tier glow on every enemy (not red: red is for elites, captains, bosses and the March enrage), better weapons and armour per tier from owned Synty and Sidekick kit, a darker land, new behaviours (shield-bearers, flanking archers, casters), and a few tier modifiers"
+        ],
+        [
+          "done",
+          "New battle type, Arena: survive about 20 designed waves (each wave asks something different of your build), no 6-minute timer, 5 seconds between waves; an open courtyard, not walled in (a closed pit breaks the camera). Ask Fable: cards only between waves (levels gained in a wave are paid out as cards in the break, not sure yet); gamble cards (take a curse for better loot); wave count, rewards and which provinces get it"
+        ],
+        [
+          "done",
+          "Bring back March, with no farming: the dead grow stronger the longer you take, and after a soft clock they ENRAGE (a magical glow on them) with the \"THE DEAD CLOSE IN!\" warning (ask Fable if it's a good idea; red clashes with the red warning glow kept for elites, captains and bosses)"
+        ],
+        [
+          "todo",
+          "Conquest map shows the land and the tier: each land looks clearly its own, and a harder tier changes the map's look too (storm, eclipse)"
+        ],
+        [
+          "todo",
+          "Beating the last boss plays a reveal on the conquest map: in step 5 it reveals the next tier; in step 6 it also opens the Emberfells"
+        ],
+        [
+          "done",
+          "Main menu: Fable showed three new designs (The Muster, The War Table, The Headstone); you kept today's menu for now"
+        ],
+        [
+          "todo",
+          "Battlefield variety: today 20 provinces share 5 battlefields and every province is set to Hold (Fable to suggest more battlefields per land and how March, Hold and Arena are spread)"
+        ],
+        [
+          "done",
+          "Fix: in the close 3rd-person camera the slash effects sit too high"
+        ],
+        [
+          "done",
+          "Fix: when fully zoomed out the mouse turns the camera, the same as zoomed in (aiming then works like in 3rd person; Q/E stays)"
+        ],
+        [
+          "done",
+          "Arena wave table rewritten around the enemies the game really has (owner chose this over stand-ins, 2026-11-23)"
+        ],
+        [
+          "todo",
+          "Round 4: give the stand-in enemies (scaled brute, armoured skeleton) their own look from owned kit"
+        ],
+        [
+          "done",
+          "Debug panel (F10): play any battle without touching the campaign; unlock all provinces and difficulties in the save, with a backup and Restore"
+        ],
+        [
+          "done",
+          "Arena: waves come from all four sides, 1.6x more enemies, undead rise and demons arrive in flame; big demon packs pour through fire portals"
+        ],
+        [
+          "done",
+          "Hits no longer cancel enemy attacks; bosses, Lords, elites and captains never flinch from ordinary hits (staggers at most once per 4 s)"
+        ],
+        [
+          "done",
+          "Pale Keep made readable: banner-bearers come one at a time and fight, with marker, name bar and 'Banner-bearer coming' timer"
+        ],
+        [
+          "done",
+          "The Pale Regent: a real greatsword with a violet Hex flame and bone dust; Bone and Hex spells (spike line, bone shards, Witchmark Hexed, Grave Circle)"
+        ],
+        [
+          "done",
+          "Boss and Lord slash effects follow the real sword (no longer float above it)"
+        ],
+        [
+          "done",
+          "Province card: the Attack button always stays on screen"
+        ],
+        [
+          "done",
+          "Round 31 fixes: the Regent's arm and one-material body; enemies at all times in the Pale Keep; bosses never pushed; Sigil fires on one press; archers stay in the field; March-end elites on open ground"
+        ],
+        [
+          "done",
+          "Gallows Heath: soft grave pools, no sky seam, tree seated with ropes and chains; Pale Keep dais textured; camera never under the ground; big set pieces fade instead of vanishing"
+        ],
+        [
+          "done",
+          "Domains for this battle: click on, click off (up to three); 'Choose your Sigil' when a Lord's Sigil differs from yours"
+        ],
+        [
+          "done",
+          "Round 32 (you rejected it in round 33, now off): The Rounds on every Hold (one lit ground at a time, never a gap, captain/Warden/elites wait at their ground, +25% XP near it, repeating bonus shrines, the Lord or last surge through the far gate); level 16-17 following the grounds"
+        ],
+        [
+          "done",
+          "Gallows Heath Holds tuned (fewer, weaker enemies, slower bolts; more at depth 3); Hollowfane still lost by the bot on 2 of 3 seeds when its cards give no area skill: watch it when you play"
+        ],
+        [
+          "done",
+          "Round 33: you rejected The Rounds (2026-11-25), so Holds play by the old rules again (code kept, off); Vesper Abbey's Hold field back to round 30; banners higher; stand by the altar, not in it; shrine glow on the ground only; enemy weapons in the grip, sword edges facing the swing"
+        ],
+        [
+          "todo",
+          "Hold design: talk about it again later, when you want (The Rounds is off)"
+        ]
+      ]
+    },
+    {
+      "n": 6,
+      "name": "Factions and characters",
+      "status": "todo",
+      "goal": "A reason to replay a map as someone else.",
+      "items": [
+        [
+          "todo",
+          "Only if step 5's bosses can't be done on our humanoid animations: buy Kevin Giant Animations for big monster bosses (about $20, your yes first)"
+        ],
+        [
+          "todo",
+          "The second land, the Emberfells (moved from step 5 by you, 2026-11-23): its own conquest map and look, Garrisons, 3 new battlefields (Slagfields, the Kiln Road, Forge Terrace), 4 re-dressed ones, the Furnace King; unlocked by Harrowmark's first boss kill; playable on every tier"
+        ],
+        [
+          "todo",
+          "Play as a different faction on a new map (different starting Domain)"
+        ],
+        [
+          "todo",
+          "Characters from Sidekick Knights and Sorcerers (owned), each with a starting skill and one rule"
+        ],
+        [
+          "todo",
+          "Enemy factions hold provinces with pairs of Domains"
+        ]
+      ]
+    },
+    {
+      "n": 7,
+      "name": "Content for Early Access",
+      "status": "todo",
+      "goal": "Enough variety that two runs on the same Domains differ.",
+      "items": [
+        [
+          "todo",
+          "About 20 skills (4 per Domain) so you choose 4 of 8 per Domain pair"
+        ],
+        [
+          "todo",
+          "Decide whether to add a 6th Domain (Ash) and settle what Bone is"
+        ],
+        [
+          "todo",
+          "Enemy roster: undead (owned) and demons; 2 to 3 lords per faction"
+        ],
+        [
+          "todo",
+          "Sigil effects for every new skill and lord"
+        ],
+        [
+          "todo",
+          "Decide how many maps and tiers ship in Early Access"
+        ]
+      ]
+    },
+    {
+      "n": 8,
+      "name": "Sound",
+      "status": "todo",
+      "goal": "The game has sound and music.",
+      "items": [
+        [
+          "todo",
+          "There's no audio yet"
+        ],
+        [
+          "todo",
+          "Sound effects from the Gamemaster Audio Pro Sound Collection (bought 2026-11-24): pick and import only the sounds used, not the whole 2.4 GB pack"
+        ],
+        [
+          "todo",
+          "First set: sword swings and hits, hero hurt, enemy deaths (skeleton bone breaks, demon), Sigil and spell casts, footsteps, pickups and loot, level-up, menu clicks and hovers"
+        ],
+        [
+          "todo",
+          "Boss and story beats: the bell, the Regent's sweep, lunge and rune ring, banner falls, the Storm reveal's thunder, drum and horn"
+        ],
+        [
+          "todo",
+          "Ambience per battlefield (graveyard wind, marsh, fire, rain for Storm) and a volume mix so a 300-enemy horde doesn't turn into noise"
+        ],
+        [
+          "todo",
+          "Check whether the pack's 32 bonus music tracks fit the game before buying music"
+        ],
+        [
+          "todo",
+          "Listed buy, about $59; replace the two itch picks with Asset Store ones (your yes first)"
+        ]
+      ]
+    },
+    {
+      "n": 9,
+      "name": "Menus, settings and polish",
+      "status": "todo",
+      "goal": "Everything a Steam player expects.",
+      "items": [
+        [
+          "todo",
+          "Graphics, audio, key and camera settings; frame cap when vsync is off"
+        ],
+        [
+          "todo",
+          "Tooltips and a build screen showing your skills, points and gear"
+        ],
+        [
+          "todo",
+          "Controller and Steam Deck, if you choose them"
+        ]
+      ]
+    },
+    {
+      "n": 10,
+      "name": "Steam store page and trailer",
+      "status": "todo",
+      "goal": "Wishlists start counting.",
+      "items": [
+        [
+          "todo",
+          "Once one full map is playable: capsules, screenshots, trailer (through marketing-brain)"
+        ],
+        [
+          "todo",
+          "Steam Direct fee ($100 per product)"
+        ],
+        [
+          "todo",
+          "Your price decision"
+        ]
+      ]
+    },
+    {
+      "n": 11,
+      "name": "Demo, playtests and balance",
+      "status": "todo",
+      "goal": "Outside players finish a map and want another.",
+      "items": [
+        [
+          "todo",
+          "Demo from the first map; Steam Next Fest (check rules at the time)"
+        ],
+        [
+          "todo",
+          "5+ outside players with a session script"
+        ],
+        [
+          "todo",
+          "Balance: no dominant build; sword-only builds fair; difficulty per tier"
+        ],
+        [
+          "todo",
+          "Performance with demons and big crowds; crash reporting; save safety"
+        ]
+      ]
+    },
+    {
+      "n": 12,
+      "name": "Early Access launch",
+      "status": "todo",
+      "goal": "Ship.",
+      "items": [
+        [
+          "todo",
+          "Store text: what's in, what's planned, how the price changes"
+        ],
+        [
+          "todo",
+          "Launch trailer and posts through marketing-brain (your yes on every post)"
+        ],
+        [
+          "todo",
+          "Plan the first content update"
+        ],
+        [
+          "todo",
+          "Build the release without the debug panel (leave out GM_DEBUG)"
+        ]
+      ]
+    }
+  ],
+  "assets": [
+    [
+      "have",
+      "Heroes and visible gear",
+      "Sidekick Fantasy Knights, Fantasy Sorcerers, Fantasy Skeletons: about 470 modular parts, 6 knight and 6 sorcerer outfits"
+    ],
+    [
+      "have",
+      "Hero and lord animations",
+      "Kevin Iglesias Human Mega Pack (melee 1H/2H, polearm, shield, spellcasting, archer, movement) and Synty Locomotion, Sword Combat, Bow Combat, Idles"
+    ],
+    [
+      "have",
+      "Weapons",
+      "142 weapon models across the Synty packs"
+    ],
+    [
+      "have",
+      "Loot icons",
+      "Dark Fantasy HUD: 176 weapon icons and 141 item icons"
+    ],
+    [
+      "have",
+      "Menus and gear screen",
+      "INTERFACE Dark Fantasy HUD and Menus"
+    ],
+    [
+      "have",
+      "Undead hordes and lords",
+      "Sidekick skeletons, Dark Fortress, Dungeon Realms, Fantasy Rivals"
+    ],
+    [
+      "have",
+      "Demons (models)",
+      "Dark Fantasy demon and gargoyle, Dungeon Realms Big Demon, Fantasy Rivals Red Demon, troll, golems"
+    ],
+    [
+      "have",
+      "Places",
+      "Dark Fantasy, Dark Fortress, Dungeon Realms, Dwarf Dungeon map, Swamp Marshland"
+    ],
+    [
+      "have",
+      "Effects",
+      "Sword Slashes PRO, All In 1 Vfx Toolkit, Synty Particle FX, our own Sigil effect system"
+    ],
+    [
+      "missing",
+      "Big monster boss animations",
+      "Kevin Giant Animations, about $20 (test the free sample first); only if the humanoid animations can't carry the bosses, after step 5"
+    ],
+    [
+      "have",
+      "Sound effects",
+      "Gamemaster Audio Pro Sound Collection v1.3 (16-bit 48 kHz): about 8,000 sounds, 2.4 GB, incl. Magic Spells 395, Footsteps 581, Foley 198, Metal 177, Impacts, Punches, Whooshes, Zombie, Doors, Explosion/Fire, Ambiences, UI 152, Cinematic, Voice; 32 bonus music tracks. At E:\\Assets\\Gamemaster_Audio_Pro_Sound_Collection_v1.3_16bit_48k"
+    ],
+    [
+      "missing",
+      "Music",
+      "Battle and menu music still to buy. The sound effects are now owned; the rest of the earlier sound-and-music list is to be re-checked against them in step 8"
+    ],
+    [
+      "optional",
+      "Shambling and clawing",
+      "Kevin Zombie Animations, about $18"
+    ],
+    [
+      "optional",
+      "Wing and tail attacks",
+      "UMotion Pro, about $35"
+    ]
+  ],
+  "decisions": [
+    [
+      "4",
+      "The hero's red flash when hit stays as it is",
+      "decided"
+    ],
+    [
+      "4",
+      "The \"A shrine in 0:26\" countdown on the timer bar stays",
+      "decided"
+    ],
+    [
+      "4",
+      "Camera when fully zoomed out: Q and E turn it",
+      "decided"
+    ],
+    [
+      "4",
+      "Exploration: fixed places on every battlefield first; the road maps become a push down the road next round",
+      "decided"
+    ],
+    [
+      "4",
+      "Level ceiling: about 13 standing still, 16-18 when you work the battlefield",
+      "decided"
+    ],
+    [
+      "4",
+      "Last minute: the Reaping tally plus the optional lord's guard call",
+      "decided"
+    ],
+    [
+      "4",
+      "Skill upgrades do NOT carry: every battle starts fresh at level 1 (no Veteran skills); gear and Domain points are what carries",
+      "decided"
+    ],
+    [
+      "4",
+      "Weapon-type swing effects (sword crescent, axe ragged band, mace ground ring, greatsword long band and spin): approved, \"perfect\"",
+      "decided"
+    ],
+    [
+      "4",
+      "Weapon types: four now (sword, axe, mace, greatsword); the 2-foe limit becomes the sword's trait; the first non-sword weapon comes from normal loot; owned animations first, buy only if axe and mace look too alike in the clip",
+      "decided"
+    ],
+    [
+      "4",
+      "The 2-foes-per-swing cut is invisible (\"the player will not care\"); weapon types with their own animations and effects come instead or on top",
+      "decided"
+    ],
+    [
+      "4",
+      "Gear: the Warden's chest drops a piece mid-battle (walk over it, no pause); everything else on the result screen",
+      "decided"
+    ],
+    [
+      "4",
+      "Start cut so gear matters (2 foes per swing, shorter reach, +7% per level), judged from a clip and one play",
+      "decided"
+    ],
+    [
+      "4",
+      "Fixed named items (40, each in 4 rarities), not random stats",
+      "decided"
+    ],
+    [
+      "4",
+      "Unwanted pieces are salvaged into Grave-iron, which raises a kept piece one rarity",
+      "decided"
+    ],
+    [
+      "4",
+      "Gear changes only between battles, on the map",
+      "decided"
+    ],
+    [
+      "3",
+      "Factions: each province fights only its own faction (skeletons OR demons), variety from new types on the timer",
+      "decided"
+    ],
+    [
+      "3",
+      "Spawning: enemies come from places that make sense (graves, rifts, map edges), mostly just off-screen",
+      "decided"
+    ],
+    [
+      "3",
+      "Early game too strong too fast: answered in step 4 by the start cut, weapon types found as loot, gear across maps, and field places raising the level ceiling",
+      "decided"
+    ],
+    [
+      "7",
+      "For later: more skeleton variety. Today the Pale Court has one ranged type (the Skeleton Archer with a bow; the lich-like Grave Wraith is only a fallback). Use both: archers first, then lich casters as a second ranged type later in the battle",
+      "open"
+    ],
+    [
+      "3",
+      "Menus: all menus move to dark oak (not just the pause screen)",
+      "decided"
+    ],
+    [
+      "3",
+      "Build Sheet: the layout with your stats column (Marshal's Ledger), on dark oak instead of purple",
+      "decided"
+    ],
+    [
+      "3",
+      "Battle length: 6 minutes in three acts with an event at most every minute (option A, after the Halls of Torment study); enemy types join on the timer; archers from the 2nd battle",
+      "decided"
+    ],
+    [
+      "3",
+      "Difficulty also rises with provinces taken, not only distance from Home",
+      "decided"
+    ],
+    [
+      "3",
+      "Card backgrounds: option 1, Domain colour; you asked for new borders, texture, less empty cards and a highlight (glow, legendary border) for Mastery and very strong cards. Frame style: A, the frame grows with rarity",
+      "decided"
+    ],
+    [
+      "3",
+      "Grave Spikes as real bone spikes: kept as built (no change asked in later reviews)",
+      "decided"
+    ],
+    [
+      "3",
+      "HUD for automatic combat: War Belt with round sockets for automatic abilities (you approved it: \"perfect\"); charge lanes dropped",
+      "decided"
+    ],
+    [
+      "5",
+      "Province mix per map (how many lords vs treasure vs elite), and how many Sigils you can carry",
+      "open"
+    ],
+    [
+      "5",
+      "Late in a campaign: bring three Domains into a battle once you hold four or more (you, 2026-11-22)",
+      "decided"
+    ],
+    [
+      "5",
+      "New conquest map after the boss: new land with the same two factions (you, 2026-11-22). Fable to suggest what makes each new land different (shape, battlefields, lords, the boss's faction)",
+      "decided"
+    ],
+    [
+      "5",
+      "Add Arena battles (survive about 20 waves, no timer) for more variety (you, 2026-11-22). Open: wave count, rewards, how often it appears",
+      "decided"
+    ],
+    [
+      "5",
+      "Battlefield variety per land: more battlefields so a 20-province campaign doesn't repeat each one 3 to 5 times (you, 2026-11-22). Fable to suggest",
+      "decided"
+    ],
+    [
+      "5",
+      "Arena: level-up cards only in the breaks between waves (you, 2026-11-22)",
+      "decided"
+    ],
+    [
+      "5",
+      "March: The Pursuit. XP only from the road ahead; a host behind grows each minute and gives no XP; enrage at 6:00 in witchfire magenta (you picked it from renders). Warnings: \"THE DEAD CLOSE IN!\" (Pale Court) and \"THE DEMONS CLOSE IN!\" (Cinder Host) (you, 2026-11-22)",
+      "decided"
+    ],
+    [
+      "7",
+      "Add a 6th Domain (Ash)? What is Bone?",
+      "open"
+    ],
+    [
+      "7",
+      "Early Access: 2 lands (Harrowmark and a second land), 3 tiers; land 3 comes later (you, 2026-11-22). Mixed-faction battles in land 3: decide after Early Access",
+      "decided"
+    ],
+    [
+      "9",
+      "Controller and Steam Deck support",
+      "open"
+    ],
+    [
+      "10",
+      "Price and the store hook line",
+      "open"
+    ],
+    [
+      "0",
+      "Direction: like Halls of Torment / Vampire Survivors, not Diablo",
+      "decided"
+    ],
+    [
+      "0",
+      "Hook: Lords of the Harrowmark; 1v1 lord duels, no horde",
+      "decided"
+    ],
+    [
+      "0",
+      "Camera: high by default, wheel zoom to third person, zoom in on bosses",
+      "decided"
+    ],
+    [
+      "0",
+      "Skills become always-on abilities",
+      "decided"
+    ],
+    [
+      "0",
+      "Domain points from provinces are your stats; your route is your build",
+      "decided"
+    ],
+    [
+      "0",
+      "Map boss unlocks the next tier and a new map; Domain points reset, gear and Sigils kept",
+      "decided"
+    ],
+    [
+      "0",
+      "Spell effects look: Sigil; warning glow on elites, captains and bosses only",
+      "decided"
+    ],
+    [
+      "0",
+      "Run style C; sword-skill dodge is a free abort",
+      "decided"
+    ],
+    [
+      "0",
+      "Combat: automatic attacks with auto-aim by default; F for mouse aim",
+      "decided"
+    ],
+    [
+      "0",
+      "Old ultimate removed; battles last 8 minutes for now",
+      "decided"
+    ],
+    [
+      "0",
+      "About 20 provinces per map (8 to 10 per enemy faction); rolled Domain points shown before attacking; one Sigil carried",
+      "decided"
+    ],
+    [
+      "0",
+      "Each battle resets to level 1, with an opening hand; enemies scale with province depth; losing costs only time; loot is kept",
+      "decided"
+    ],
+    [
+      "3",
+      "Blood route: life steal capped at 3% of max life per second (round 17); no longer dominant in round 18 tests",
+      "decided"
+    ],
+    [
+      "5",
+      "Arena waves use only enemies the game has: Fable rewrites the wave table around the real roster (no Behemoth, Wraith or Brute names without a model). Not started yet",
+      "decided"
+    ],
+    [
+      "5",
+      "In step 5 round 4 (tier kit), dress the stand-in enemies (brute, armoured) with owned weapons, armour and Sidekick parts so they look like their own enemies. Not started yet",
+      "decided"
+    ],
+    [
+      "5",
+      "The second land (the Emberfells) moves from step 5 to step 6; step 5 finishes Harrowmark on Night, Storm and Eclipse",
+      "decided"
+    ],
+    [
+      "5",
+      "Round 3 Arena waves: the wave table on the real roster approved",
+      "decided"
+    ],
+    [
+      "5",
+      "Conquest map per tier: weather over the table AND the enemy's land changing (Storm palisades and shield banners, Eclipse spike rows and pyres)",
+      "decided"
+    ],
+    [
+      "5",
+      "Boss reveal: the sky turns (banner falls, storm front rolls over the table), cinematic; no \"Choose the sky\" wording anywhere, including the tier picker",
+      "decided"
+    ],
+    [
+      "5",
+      "Main menu: see all three directions (Gallowgate gate, war table, Keep Terrace) as renders before picking",
+      "decided"
+    ],
+    [
+      "5",
+      "Harrowmark's boss: the court fight as specced (three banner-bearers, 30 s duels), renamed The Pale Regent",
+      "decided"
+    ],
+    [
+      "5",
+      "Gallows Heath: the hanging hill (sunset moor, rust grass, purple heather, gibbets)",
+      "decided"
+    ],
+    [
+      "5",
+      "The reveal and the Storm map look are built in round 4 with Storm; round 3 ends the boss as today",
+      "decided"
+    ],
+    [
+      "5",
+      "Main menu: keep today's menu for now; the three designs stay on file (docs/briefs/r28_menu_designs.md)",
+      "decided"
+    ],
+    [
+      "8",
+      "Sound effects: the owner bought the Gamemaster Audio Pro Sound Collection (16-bit 48 kHz); it is used in step 8",
+      "decided"
+    ],
+    [
+      "5",
+      "Pale Keep: banner-bearers fight you one at a time (no timed wards); the Regent casts Bone and Hex spells and wields a violet-flamed greatsword",
+      "decided"
+    ],
+    [
+      "5",
+      "Holds: The Rounds: one lit ground at a time across the field (shrine, captain's post, Reliquary, Warden, altar, shrine), the next lights when you finish; the road gets a gate at each end and the Lord enters by the far gate at 6:00. Rejected after play (2026-11-25): \"like an arena.. but it's impossible\"; Holds back to the old rules, to be talked about later",
+      "decided"
+    ]
+  ],
+  "removed": [
+    "Persistent realm of 12 regions with buildings, Tribute and Regalia currencies, and a talent tree",
+    "Marches across the map in one run, counterattacks, and province site rewards (Forge, Muster, Shrine...)",
+    "Keystones, fusions, Dominions and runes in sockets",
+    "Relics and Tithes (Fable's proposal, replaced by Domain points)",
+    "Close the Ring hook",
+    "Codex of 150 challenges, Ruin Oaths, Long March, daily march (may return later as tiers or extras)"
+  ]
+}

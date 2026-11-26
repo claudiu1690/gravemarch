@@ -1,0 +1,986 @@
+[
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_18LEGL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_16HNDR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_28AHPR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_13ALWL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_22AHED_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_27AHPL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_17HIPS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_28AHPR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_07_10TORS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_30ASHR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_27AHPL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_20FOTL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_26AHPB_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_30ASHR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_18LEGL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_29ASHL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_05_22AHED_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_11AUPL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_21FOTR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_06EYER_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_08_22AHED_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_33AKNL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_11AUPL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_30ASHR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_21FOTR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_17HIPS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_15HNDL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_14ALWR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_05_24ABAC_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_33AKNL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_25AHPF_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_06_24ABAC_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_32AEBR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_31AEBL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_16HNDR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_19LEGR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_13ALWL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_28AHPR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_13ALWL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_19LEGR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_05_30ASHR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_12AUPR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_10TORS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_34AKNR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_22AHED_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_33AKNL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_24ABAC_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_22AHED_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_07_24ABAC_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_24ABAC_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_24ABAC_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_23AFAC_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_15HNDL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_14ALWR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_28AHPR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_19LEGR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_10TORS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_17HIPS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_11AUPL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_19LEGR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_21FOTR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_05_10TORS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_27AHPL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_02_36TETH_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_24ABAC_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_32AEBR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_34AKNR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_15HNDL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_34AKNR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_29ASHL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_06_12AUPR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_20FOTL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_23AFAC_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_15HNDL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_16HNDR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_10TORS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_05_12AUPR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_06_22AHED_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_30ASHR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_12AUPR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_06_10TORS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_22AHED_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_05EYEL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_17HIPS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_05_13ALWL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_29ASHL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_21FOTR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_07_22AHED_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_12AUPR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_13ALWL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_13ALWL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_18LEGL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_27AHPL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_18LEGL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_01HEAD_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_14ALWR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_06_11AUPL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_16HNDR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_05_11AUPL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_10TORS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_12AUPR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_05_33AKNL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_12AUPR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_20FOTL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_33AKNL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_14ALWR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_05_29ASHL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_36TETH_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_20FOTL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_19LEGR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_05_17HIPS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_31AEBL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_14ALWR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_18LEGL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_05_34AKNR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_11AUPL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_01_29ASHL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_03_10TORS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_04_11AUPL_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_09_22AHED_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_02_34AKNR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/FantasySkeletons/SK_FANT_SKTN_05_14ALWR_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/SidekickCharacters/Resources/Meshes/Species/Skeleton/SK_SKTN_BASE_01_17HIPS_SN01.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ }
+]

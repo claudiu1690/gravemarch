@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d880d86662dc984c9b36e80706d6849, type: 3}
+  m_Name: GMFieldPlaces
+  m_EditorClassIdentifier: Assembly-CSharp::Gravemarch.Core.FieldPlacesLib
+  urns:
+  - {fileID: 562717072424970266, guid: 150fbb7ab6ea6104f9f5830903e3d89e, type: 3}
+  - {fileID: 6899915327755000019, guid: 9ffa445051e44ed489c16e3a14360063, type: 3}
+  - {fileID: 1036591709846409182, guid: a1e1186007d175146858cb1333640d26, type: 3}
+  - {fileID: 6264131739924923367, guid: 64cea7969ede8fb49a9f2a738bc6b695, type: 3}
+  - {fileID: 3154604748102577793, guid: 73cde197553014745908fe4eaff32cf2, type: 3}
+  - {fileID: 1845420879781477738, guid: e99b7de40c6429d4a9e4f4b8239460c1, type: 3}
+  urnsBroken:
+  - {fileID: 1814751547166540809, guid: eaa14aefd705ab145a85b6510243d431, type: 3}
+  - {fileID: 7087350066052276129, guid: aa6e252601a232e45bba7b075ebbd469, type: 3}
+  - {fileID: 3702116088274768178, guid: 1b8be4162483e6e4ea3bfa5e5605d61e, type: 3}
+  reliquary: {fileID: 7455927930255760624, guid: 3c6d8e9c08c1c5b4a92e8f19cfd34286, type: 3}
+  brazier: {fileID: 3609731829187762952, guid: ff0e2c4b47fa64c4496e6c4c9745ee69, type: 3}
+  altar: {fileID: 8349058027395754203, guid: cdccc5b03f87ea8428d36edf9f45acac, type: 3}
+  ring: {fileID: 2100000, guid: 18fe92feeb53a814e846b932ea16840f, type: 2}
+  mapMark: {fileID: 2100000, guid: 8bec6a6a400d4c94f9bfac5b9b0a3c15, type: 2}

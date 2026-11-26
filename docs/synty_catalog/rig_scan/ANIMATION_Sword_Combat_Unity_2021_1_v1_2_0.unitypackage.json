@@ -1,0 +1,2557 @@
+[
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_Dodge_R_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Dodge_R_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyFlourish01/A_MOD_SWD_Attack_HeavyFlourish01_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyFlourish01_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyFlourish01_WindUp_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyFlourish01_Hit_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyFlourish01_FollowThrough_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyFlourish01/A_Attack_HeavyFlourish01_ReturnToIdle_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyFlourish_ReturnToIdle_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightCombo01/A_Attack_LightCombo01A_ReturnToIdle_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightCombo01A_ReturnToIdle_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyStab01/A_MOD_SWD_Attack_HeavyStab01_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyStab01_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyStab01_WindUp_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyStab01_Hit_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyStab01_FollowThrough_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/HitReact/A_MOD_SWD_Hit_B_React_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Hit_B_React_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyCombo01/A_Attack_HeavyCombo01B_ReturnToIdle_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyCombo01B_ReturnToIdle_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightCombo01/A_Attack_LightCombo01B_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightCombo01B_RootMotion_Sword",
+   "A_Attack_LightCombo01B_WindUp_RootMotion_Sword",
+   "A_Attack_LightCombo01B_Hit_RootMotion_Sword",
+   "A_Attack_LightCombo01B_FollowThrough_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Fidgets/A_MOD_SWD_Idle_EnergeticStance01_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_EnergeticStance01_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_Dodge_F_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Dodge_F_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Parry_F_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Parry_F_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/HitReact/A_MOD_SWD_Hit_F_React_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Hit_F_React_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyStab01/A_Attack_HeavyStab01_ReturnToIdle_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyStab01_ReturnToIdle_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_DodgeRoll_F_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_DodgeRoll_F_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Parry_R_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Parry_R_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyStab01/A_Attack_HeavyStab01_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyStab01_RootMotion_Sword",
+   "A_Attack_HeavyStab01_WindUp_RootMotion_Sword",
+   "A_Attack_HeavyStab01_Hit_RootMotion_Sword",
+   "A_Attack_HeavyStab01_FollowThrough_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Block_Loop_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Block_Loop_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Death/A_MOD_SWD_Death_F_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Death_F_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Menacing01/A_Idle_Menacing01_Begin_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Menacing01_Begin_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyCombo01/A_Attack_HeavyCombo01C_ReturnToIdle_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyCombo01C_ReturnToIdle_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightCombo01/A_Attack_LightCombo01A_ReturnToIdle_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightCombo01A_ReturnToIdle_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Fidgets/A_Idle_EnergeticStance01_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_EnergeticStance01_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Exit_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Menacing01_Exit_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Death/A_Death_B_01_Pose_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Death_B_Pose_01_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Sheathed/A_Draw_Sword_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Draw_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/HitReact/A_Hit_L_React_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Hit_L_React_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyCombo01/A_Attack_HeavyCombo01A_ReturnToIdle_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyCombo01A_ReturnToIdle_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/Stun/A_Stun_Loop_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Stunned_Loop_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightFencing01/A_MOD_SWD_Attack_LightFencing01_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightFencing01_RM_Neut",
+   "A_MOD_SWD_Attack_LightFencing01_WindUp_RM_Neut",
+   "A_MOD_SWD_Attack_LightFencing01_Hit_RM_Neut",
+   "A_MOD_SWD_Attack_LightFencing01_FollowThrough_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Sheathed/A_MOD_SWD_Idle_Sheathed_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Sheathed_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/HitStagger/A_Hit_R_Stagger_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Hit_R_Stagger_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightFencing01/A_Attack_LightFencing01_ReturnToIdle_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightFencing01_ReturnToIdle_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyCombo01/A_Attack_HeavyCombo01C_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyCombo01C_Sword",
+   "A_Attack_HeavyCombo01CWindUp_Sword",
+   "A_Attack_HeavyCombo01C_Hit_Sword",
+   "A_Attack_HeavyCombo01C_FollowThrough_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightFencing01/A_Attack_LightFencing01_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightFencing01_RootMotion_Sword",
+   "A_Attack_LightFencing01_WindUp_RootMotion_Sword",
+   "A_Attack_LightFencing01_Hit_RootMotion_Sword",
+   "A_Attack_LightFencing01_FollowThrough_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/KnockDown/A_MOD_SWD_KnockDown_Exit_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_KnockDown_Exit_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/HitStagger/A_MOD_SWD_Hit_L_Stagger_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Hit_L_Stagger_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_Dodge_L_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Dodge_L_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Parry_F_PommelStrike_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Parry_F_PommelStrike_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/HitStagger/A_Hit_B_Stagger_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Hit_B_Stagger_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Samples/Meshes/POLYGONRig_01.fbx",
+  "animationType": 3,
+  "avatarSetup": 1,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightLeaping01/A_MOD_SWD_Attack_LightLeaping01_ReturnToIdle_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightLeaping01_ReturnToIdle_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Parry_Break_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Parry_Break_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightLeaping01/A_Attack_LightLeaping01_ReturnToIdle_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightLeaping01_ReturnToIdle_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Enter_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Menacing01_Enter_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/KnockDown/A_KnockDown_Loop_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_KnockDown_Loop_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Sheathed/A_Idle_Sheathed_Sword_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Sheathed_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/HitStagger/A_MOD_SWD_Hit_B_Stagger_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Hit_B_Stagger_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_ReturnToIdle_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyCombo01B_ReturnToIdle_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Base/A_MOD_SWD_Idle_Base_ToIdle_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Base_ToIdle_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Base/A_Idle_Femn_ToBase_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Femn_ToBase_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Death/A_MOD_SWD_Death_L_Pose_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Death_L_Pose_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Death/A_MOD_SWD_Death_R_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Death_R_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_DodgeRoll_R_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_DodgeRoll_R_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightCombo01/A_MOD_SWD_Attack_LightCombo01A_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightCombo01A_RM_Neut",
+   "A_MOD_SWD_Attack_LightCombo01A_WindUp_RM_Neut",
+   "A_MOD_SWD_Attack_LightCombo01A_Hit_RM_Neut",
+   "A_MOD_SWD_Attack_LightCombo01A_FollowThrough_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/HitStagger/A_Hit_F_Stagger_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Hit_F_Stagger_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Parry_R_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Parry_R_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyFlourish01/A_Attack_HeavyFlourish01_ReturnToIdle_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyFlourish_ReturnToIdle_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_DodgeRoll_F_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_DodgeRoll_F_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Base/A_Idle_Base_Sheathed_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Base_Sheathed_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Death/A_MOD_SWD_Death_B_Pose_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Death_B_Pose_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/HitStagger/A_Hit_B_Stagger_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Hit_B_Stagger_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_DodgeRoll_R_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_DodgeRoll_R_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Sheathed/A_Draw_Sword_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Draw_Sword_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_DodgeRoll_B_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_DodgeRoll_B_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_DodgeRoll_F_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_DodgeRoll_F_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Base/A_Idle_Base_ToIdle_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Base_ToIdle_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Block_Enter_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Block_Enter_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightLeaping01/A_Attack_LightLeaping01_ReturnToIdle_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightLeaping01_ReturnToIdle_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_DodgeRoll_L_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_DodgeRoll_L_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightCombo01/A_MOD_SWD_Attack_LightCombo01C_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightCombo01C_Neut",
+   "A_MOD_SWD_Attack_LightCombo01C_WindUp_Neut",
+   "A_MOD_SWD_Attack_LightCombo01C_Hit_Neut",
+   "A_MOD_SWD_Attack_LightCombo01C_FollowThrough_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_Dodge_B_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Dodge_B_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/Stun/A_MOD_SWD_Stun_Enter_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Stun_Enter_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/KnockDown/A_MOD_SWD_KnockDown_Enter_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_KnockDown_Enter_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Sheathed/A_Idle_Sheathed_Sword_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Sheathed_Sword_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/KnockDown/A_KnockDown_Begin_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_KnockDown_Begin_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightCombo01/A_MOD_SWD_Attack_LightCombo01A_ReturnToIdle_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightCombo01A_ReturnToIdle_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyFlourish01/A_MOD_SWD_Attack_HeavyFlourish01_ReturnToIdle_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyFlourish01_ReturnToIdle_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01A_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyCombo01A_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01A_WindUp_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01A_Hit_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01A_FollowThrough_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Parry_F_CounterShove_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Parry_F_CounterShove_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Sheathed/A_MOD_SWD_Draw_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Draw_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Parry_Break_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Parry_Break_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01A_ReturnToIdle_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyCombo01A_ReturnToIdle_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightFencing01/A_MOD_SWD_Attack_LightFencing01_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightFencing01_Neut",
+   "A_MOD_SWD_Attack_LightFencing01_WindUp_Neut",
+   "A_MOD_SWD_Attack_LightFencing01_Hit_Neut",
+   "A_MOD_SWD_Attack_LightFencing01_FollowThrough_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Loop_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Menacing01_Loop_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_DodgeRoll_R_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_DodgeRoll_R_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Enter_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Menacing01_Enter_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Death/A_Death_R_01_Pose_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Death_R_01_Pose_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightLeaping01/A_MOD_SWD_Attack_LightLeaping01_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightLeaping01_RM_Neut",
+   "A_MOD_SWD_Attack_LightLeaping01_WindUp_RM_Neut",
+   "A_MOD_SWD_Attack_LightLeaping01_Hit_RM_Neut",
+   "A_MOD_SWD_Attack_LightLeaping01_FollowThrough_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightCombo01/A_MOD_SWD_Attack_LightCombo01B_ReturnToIdle_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightCombo01B_ReturnToIdle_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Sheathed/A_MOD_SWD_Draw_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Draw_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01C_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyCombo01C_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01C_RM_WindUp_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01C_Hit_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01C_FollowThrough_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightCombo01/A_MOD_SWD_Attack_LightCombo01B_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightCombo01B_Neut",
+   "A_MOD_SWD_Attack_LightCombo01B_WindUp_Neut",
+   "A_MOD_SWD_Attack_LightCombo01B_Hit_Neut",
+   "A_MOD_SWD_Attack_LightCombo01B_FollowThrough_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightCombo01/A_MOD_SWD_Attack_LightCombo01A_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightCombo01A_Neut",
+   "A_MOD_SWD_Attack_LightCombo01A_WindUp_Neut",
+   "A_MOD_SWD_Attack_LightCombo01A_Hit_Neut",
+   "A_MOD_SWD_Attack_LightCombo01A_FollowThrough_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyCombo01/A_Attack_HeavyCombo01C_ReturnToIdle_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyCombo01C_ReturnToIdle_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyFlourish01/A_MOD_SWD_Attack_HeavyFlourish01_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyFlourish01_Neut",
+   "A_MOD_SWD_Attack_HeavyFlourish01_WindUp_Neut",
+   "A_MOD_SWD_Attack_HeavyFlourish01_Hit_Neut",
+   "A_MOD_SWD_Attack_HeavyFlourish01_FollowThrough_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightLeaping01/A_MOD_SWD_Attack_LightLeaping01_RMH_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightLeaping01_RMH_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightFencing01/A_MOD_SWD_Attack_LightFencing01_ReturnToIdle_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightFencing01_ReturnToIdle_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Parry_F_ReturnToBlock_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Parry_F_ReturnToBlock_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_DodgeRoll_B_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_DodgeRoll_B_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/HitReact/A_Hit_B_React_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Hit_B_React_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Death/A_Death_L_01_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Death_L_01_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Menacing01/A_Idle_Menacing01_End_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Menacing01_End_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyFlourish01/A_Attack_HeavyFlourish01_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyFlourish_RootMotion_Sword",
+   "A_Attack_HeavyFlourish_RootMotion_WindUp_Sword",
+   "A_Attack_HeavyFlourish_RootMotion_Hit_Sword",
+   "A_Attack_HeavyFlourish_RootMotion_FollowThrough_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Samples/Meshes/BigRig_01.fbx",
+  "animationType": 3,
+  "avatarSetup": 1,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightCombo01/A_MOD_SWD_Attack_LightCombo01A_ReturnToIdle_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightCombo01A_ReturnToIdle_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Samples/Meshes/PolygonSyntyCharacter.fbx",
+  "animationType": 3,
+  "avatarSetup": 1,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Death/A_MOD_SWD_Death_R_Pose_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Death_R_Pose_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/HitStagger/A_MOD_SWD_Hit_B_Stagger_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Hit_B_Stagger_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightFencing01/A_MOD_SWD_Attack_LightFencing01_ReturnToIdle_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightFencing01_ReturnToIdle_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightCombo01/A_MOD_SWD_Attack_LightCombo01C_ReturnToIdle_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightCombo01C_ReturnToIdle_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01C_ReturnToIdle_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyCombo01C_ReturnToIdle_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightLeaping01/A_Attack_LightLeaping01_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightLeaping01_Sword",
+   "A_Attack_LightLeaping01_WindUp_Sword",
+   "A_Attack_LightLeaping01_Hit_Sword",
+   "A_Attack_LightLeaping01_FollowThrough_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01A_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyCombo01A_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01A_WindUp_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01A_Hit_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01A_FollowThrough_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightCombo01/A_Attack_LightCombo01C_ReturnToIdle_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightCombo01C_ReturnToIdle_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Parry_F_PommelStrike_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Parry_F_PommelStrike_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/Stun/A_MOD_SWD_Stun_Loop_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Stun_Loop_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Death/A_Death_L_01_Pose_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Death_L_01_Pose_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Parry_F_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Parry_F_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/KnockDown/A_KnockDown_Begin_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_KnockDown_Begin_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/HitStagger/A_Hit_L_Stagger_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Hit_L_Stagger_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_Dodge_B_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Dodge_B_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightCombo01/A_MOD_SWD_Attack_LightCombo01B_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightCombo01B_RM_Neut",
+   "A_MOD_SWD_Attack_LightCombo01B_WindUp_RM_Neut",
+   "A_MOD_SWD_Attack_LightCombo01B_Hit_RM_Neut",
+   "A_MOD_SWD_Attack_LightCombo01B_FollowThrough_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01C_ReturnToIdle_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyCombo01C_ReturnToIdle_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Samples/Meshes/SM_Generic_SkyDome.fbx",
+  "animationType": 2,
+  "avatarSetup": 1,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_DodgeRoll_L_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_DodgeRoll_L_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Base/A_MOD_SWD_Idle_Masc_ToBase_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Masc_ToBase_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_Dodge_F_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Dodge_F_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Loop_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Menacing01_Loop_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Parry_F_CounterShove_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Parry_F_CounterShove_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Samples/Animations/AnimationBaseLocomotion/A_Sprint_F_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Sprint_F_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01C_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyCombo01C_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01C_WindUp_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01C_Hit_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01C_FollowThrough_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_ReturnToIdle_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyCombo01B_ReturnToIdle_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/HitReact/A_Hit_R_React_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Hit_R_React_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Samples/Animations/AnimationBaseLocomotion/BaseLocomotionMasking.controller"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Sheathed/A_MOD_SWD_Sheathe_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Sheathe_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/KnockDown/A_KnockDown_End_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_KnockDown_End_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Base/A_MOD_SWD_Idle_Base_ToIdle_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Base_ToIdle_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Sheathed/A_Sheathe_Sword_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Sheathe_Sword_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Parry_F_PommelStrike_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Parry_F_PommelStrike_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Fidgets/A_Idle_Flourish01_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Flourish01_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Sheathed/A_MOD_SWD_Sheathe_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Sheathe_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Parry_F_CounterShove_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Parry_F_CounterShove_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Death/A_Death_F_01_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Death_F_01_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightCombo01/A_Attack_LightCombo01B_ReturnToIdle_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightCombo01B_ReturnToIdle_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_Dodge_R_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Dodge_R_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/HitStagger/A_Hit_F_Stagger_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Hit_F_Stagger_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyCombo01/A_Attack_HeavyCombo01B_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyCombo01B_Sword",
+   "A_Attack_HeavyCombo01B_WindUp_Sword",
+   "A_Attack_HeavyCombo01B_Hit_Sword",
+   "A_Attack_HeavyCombo01B_FollowThrough_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightCombo01/A_Attack_LightCombo01B_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightCombo01B_Sword",
+   "A_Attack_LightCombo01B_WindUp_Sword",
+   "A_Attack_LightCombo01B_Hit_Sword",
+   "A_Attack_LightCombo01B_FollowThrough_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_Dodge_L_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Dodge_L_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/Stun/A_MOD_SWD_Stun_Exit_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Stun_Exit_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightCombo01/A_MOD_SWD_Attack_LightCombo01C_ReturnToIdle_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightCombo01C_ReturnToIdle_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Death/A_MOD_SWD_Death_F_Pose_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Death_F_Pose_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Parry_F_ReturnToBlock_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Parry_F_ReturnToBlock_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyCombo01B_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01B_WindUp_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01B_Hit_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01B_FollowThrough_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightCombo01/A_Attack_LightCombo01B_ReturnToIdle_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightCombo01B_ReturnToIdle_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightLeaping01/A_Attack_LightLeaping01_RootMotionHorizontal_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightLeaping01_RootMotionHorizontal_Sword",
+   "A_Attack_LightLeaping01_WindUp_RootMotionHorizontal_Sword",
+   "A_Attack_LightLeaping01_Hit_RootMotionHorizontal_Sword",
+   "A_Attack_LightLeaping01_FollowThrough_RootMotionHorizontal_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightCombo01/A_Attack_LightCombo01A_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightCombo01A_Sword",
+   "A_Attack_LightCombo01A_WindUp_Sword",
+   "A_Attack_LightCombo01A_Hit_Sword",
+   "A_Attack_LightCombo01A_FollowThrough_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Death/A_Death_B_01_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Death_B_01_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_DodgeRoll_L_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_DodgeRoll_L_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightLeaping01/A_Attack_LightLeaping01_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightLeaping01_RootMotion_Sword",
+   "A_Attack_LightLeaping01_WindUp_RootMotion_Sword",
+   "A_Attack_LightLeaping01_Hit_RootMotion_Sword",
+   "A_Attack_LightLeaping01_FollowThrough_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyCombo01/A_Attack_HeavyCombo01C_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyCombo01C_RootMotion_Sword",
+   "A_Attack_HeavyCombo01C_WindUp_RootMotion_Sword",
+   "A_Attack_HeavyCombo01C_Hit_RootMotion_Sword",
+   "A_Attack_HeavyCombo01C_FollowThrough_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightCombo01/A_Attack_LightCombo01C_ReturnToIdle_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightCombo01C_ReturnToIdle_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/KnockDown/A_MOD_SWD_KnockDown_Enter_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_KnockDown_Enter_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightCombo01/A_MOD_SWD_Attack_LightCombo01C_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightCombo01C_RM_Neut",
+   "A_MOD_SWD_Attack_LightCombo01C_WindUp_RM_Neut",
+   "A_MOD_SWD_Attack_LightCombo01C_Hit_RM_Neut",
+   "A_MOD_SWD_Attack_LightCombo01C_FollowThrough_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_Dodge_L_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Dodge_L_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_Dodge_F_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Dodge_F_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Base/A_MOD_SWD_Idle_Base_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Base_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/HitReact/A_Hit_F_React_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Hit_F_React_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_Dodge_B_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Dodge_B_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/HitStagger/A_MOD_SWD_Hit_R_Stagger_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Hit_R_Stagger_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyFlourish01/A_Attack_HeavyFlourish01_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyFlourish_Sword",
+   "A_Attack_HeavyFlourish_WindUp_Sword",
+   "A_Attack_HeavyFlourish_Hit_Sword",
+   "A_Attack_HeavyFlourish_FollowThrough_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Menacing01/A_Idle_Menacing01_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Menacing01_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Menacing01/A_Idle_Menacing01_Begin_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Menacing01_Begin_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/HitStagger/A_MOD_SWD_Hit_L_Stagger_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Hit_L_Stagger_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Menacing01/A_Idle_Menacing01_End_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Menacing01_End_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Base/A_Idle_Base_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Base_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyStab01/A_Attack_HeavyStab01_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyStab01_Sword",
+   "A_Attack_HeavyStab01_WindUp_Sword",
+   "A_Attack_HeavyStab01_Hit_Sword",
+   "A_Attack_HeavyStab01_FollowThrough_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Block_Loop_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Block_Loop_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Samples/Meshes/SidekickSyntyCharacter.fbx",
+  "animationType": 3,
+  "avatarSetup": 1,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Parry_L_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Parry_L_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyFlourish01/A_MOD_SWD_Attack_HeavyFlourish01_ReturnToIdle_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyFlourish01_ReturnToIdle_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/HitStagger/A_Hit_R_Stagger_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Hit_R_Stagger_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Block_End_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Block_End_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Parry_F_PommelStrike_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Parry_F_PommelStrike_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Base/A_MOD_SWD_Idle_Femn_ToBase_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Femn_ToBase_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Fidgets/A_MOD_SWD_Idle_Flourish01_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Flourish01_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/HitReact/A_MOD_SWD_Hit_R_React_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Hit_R_React_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/HitStagger/A_MOD_SWD_Hit_F_Stagger_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Hit_F_Stagger_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_Dodge_R_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Dodge_R_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyStab01/A_MOD_SWD_Attack_HeavyStab01_ReturnToIdle_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyStab01_ReturnToIdle_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/HitStagger/A_MOD_SWD_Hit_R_Stagger_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Hit_R_Stagger_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Death/A_MOD_SWD_Death_B_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Death_B_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Base/A_MOD_SWD_Idle_Base_Sheathed_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Base_Unequipped_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightCombo01/A_Attack_LightCombo01C_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightCombo01C_Sword",
+   "A_Attack_LightCombo01C_WindUp_Sword",
+   "A_Attack_LightCombo01C_Hit_Sword",
+   "A_Attack_LightCombo01C_FollowThrough_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Death/A_MOD_SWD_Death_L_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Death_L_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyStab01/A_MOD_SWD_Attack_HeavyStab01_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyStab01_Neut",
+   "A_MOD_SWD_Attack_HeavyStab01_WindUp_Neut",
+   "A_MOD_SWD_Attack_HeavyStab01_Hit_Neut",
+   "A_MOD_SWD_Attack_HeavyStab01_FollowThrough_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightCombo01/A_Attack_LightCombo01C_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightCombo01C_RootMotion_Sword",
+   "A_Attack_LightCombo01C_WindUp_RootMotion_Sword",
+   "A_Attack_LightCombo01C_Hit_RootMotion_Sword",
+   "A_Attack_LightCombo01C_FollowThrough_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_Dodge_R_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Dodge_R_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/HitStagger/A_MOD_SWD_Hit_F_Stagger_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Hit_F_Stagger_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Block_Exit_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Block_Exit_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_DodgeRoll_L_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_DodgeRoll_L_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_DodgeRoll_R_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_DodgeRoll_R_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyCombo01/A_Attack_HeavyCombo01A_ReturnToIdle_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyCombo01A_ReturnToIdle_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Base/A_Idle_Base_ToIdle_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Base_ToIdle_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Parry_L_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Parry_L_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyStab01/A_MOD_SWD_Attack_HeavyStab01_ReturnToIdle_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyStab01_ReturnToIdle_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyCombo01/A_Attack_HeavyCombo01B_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyCombo01B_RootMotion_Sword",
+   "A_Attack_HeavyCombo01B_WindUp_RootMotion_Sword",
+   "A_Attack_HeavyCombo01B_Hit_RootMotion_Sword",
+   "A_Attack_HeavyCombo01B_FollowThrough_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightFencing01/A_Attack_LightFencing01_ReturnToIdle_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightFencing01_ReturnToIdle_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightLeaping01/A_MOD_SWD_Attack_LightLeaping01_ReturnToIdle_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightLeaping01_ReturnToIdle_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightLeaping01/A_Attack_LightLeaping01_RootMotionVertical_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightLeaping01_RootMotionVertical_Sword",
+   "A_Attack_LightLeaping01_WindUp_RootMotionVertical_Sword",
+   "A_Attack_LightLeaping01_Hit_RootMotionVertical_Sword",
+   "A_Attack_LightLeaping01_FollowThrough_RootMotionVertical_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyStab01/A_Attack_HeavyStab01_ReturnToIdle_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyStab01_ReturnToIdle_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_DodgeRoll_B_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_DodgeRoll_B_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Block_Break_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Block_Break_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Block/A_MOD_SWD_Block_Break_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Block_Break_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Parry_F_CounterShove_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Parry_F_CounterShove_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightCombo01/A_Attack_LightCombo01A_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightCombo01A_RootMotion_Sword",
+   "A_Attack_LightCombo01A_WindUp_RootMotion_Sword",
+   "A_Attack_LightCombo01A_Hit_RootMotion_Sword",
+   "A_Attack_LightCombo01A_FollowThrough_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Death/A_Death_F_01_Pose_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Death_F_01_Pose_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Dodge/A_Dodge_L_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Dodge_L_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightCombo01/A_MOD_SWD_Attack_LightCombo01B_ReturnToIdle_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightCombo01B_ReturnToIdle_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Samples/Meshes/SM_Wep_Sword_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/HitStagger/A_Hit_L_Stagger_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Hit_L_Stagger_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_Dodge_F_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Dodge_F_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightLeaping01/A_MOD_SWD_Attack_LightLeaping01_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightLeaping01_Neut",
+   "A_MOD_SWD_Attack_LightLeaping01_WindUp_Neut",
+   "A_MOD_SWD_Attack_LightLeaping01_Hit_Neut",
+   "A_MOD_SWD_Attack_LightLeaping01_FollowThrough_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/Stun/A_Stun_End_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Stun_End_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/LightLeaping01/A_MOD_SWD_Attack_LightLeaping01_RMV_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_LightLeaping01_RMV_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_RM_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyCombo01B_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01B_WindUp_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01B_Hit_RM_Neut",
+   "A_MOD_SWD_Attack_HeavyCombo01B_FollowThrough_RM_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Block/A_Block_Begin_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Block_Begin_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/LightFencing01/A_Attack_LightFencing01_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_LightFencing01_Sword",
+   "A_Attack_LightFencing01_WindUp_Sword",
+   "A_Attack_LightFencing01_Hit_Sword",
+   "A_Attack_LightFencing01_FollowThrough_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/KnockDown/A_MOD_SWD_KnockDown_Loop_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_KnockDown_Loop_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Hit/Stun/A_Stun_Begin_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Stun_Begin_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyCombo01/A_Attack_HeavyCombo01A_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyCombo01A_Sword",
+   "A_Attack_HeavyCombo01A_WindUp_Sword",
+   "A_Attack_HeavyCombo01A_Hit_Sword",
+   "A_Attack_HeavyCombo01A_FollowThrough_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Samples/Meshes/KidRig_01.fbx",
+  "animationType": 3,
+  "avatarSetup": 1,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Menacing01/A_Idle_Menacing01_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Menacing01_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Hit/HitReact/A_MOD_SWD_Hit_L_React_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Hit_L_React_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyCombo01/A_Attack_HeavyCombo01A_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyCombo01A_RootMotion_Sword",
+   "A_Attack_HeavyCombo01A_WindUp_RootMotion_Sword",
+   "A_Attack_HeavyCombo01A_Hit_RootMotion_Sword",
+   "A_Attack_HeavyCombo01A_FollowThrough_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Exit_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Menacing01_Exit_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_DodgeRoll_B_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_DodgeRoll_B_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_DodgeRoll_F_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_DodgeRoll_F_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Base/A_Idle_Masc_ToBase_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idle_Masc_ToBase_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Idle/Sheathed/A_MOD_SWD_Idle_Sheathed_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Idle_Sheathed_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Death/A_Death_R_01_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Death_R_01_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Attack/HeavyCombo01/A_Attack_HeavyCombo01B_ReturnToIdle_RootMotion_Sword.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Attack_HeavyCombo01B_ReturnToIdle_RootMotion_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Dodge/A_MOD_SWD_Dodge_B_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Dodge_B_Neut"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Polygon/Idle/Sheathed/A_Sheathe_Sword_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Sheathe_Sword"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationSwordCombat/Animations/Sidekick/Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01A_ReturnToIdle_Neut.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_SWD_Attack_HeavyCombo01A_ReturnToIdle_Neut"
+  ],
+  "importAnimation": "1"
+ }
+]

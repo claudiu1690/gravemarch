@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d156ca839b48f3947a2f763da0f159c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gravemarch.FX.GMFxWagerMarks
+  marks:
+  - {fileID: -6557282851663602759, guid: 40b3238b1bf4c3e4184037029cedfd6f, type: 3}
+  - {fileID: -4731953995914338569, guid: bb688326383cee94dbf672eefcb31782, type: 3}
+  - {fileID: -7939710140662350607, guid: f8b8db489b7aad547b0024684462526c, type: 3}
+  - {fileID: -2983990635119785546, guid: b7775f4f90115ed4bb0e50a2b4750b58, type: 3}
+  - {fileID: -840443637526895415, guid: 55992d9b6811d1349a2843459aef9555, type: 3}

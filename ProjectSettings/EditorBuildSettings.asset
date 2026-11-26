@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Gravemarch/Core/Scenes/Boot.unity
+    guid: a18cf6d19f0dcaf4f898093d72f2067f
+  - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Battle_Blackfen.unity
+    guid: ce4fe91757c6b4f4aaaca42e2b72ede2
+  - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Battle_CinderSeat.unity
+    guid: b3104c3dfd6fea9419214be7a94fa2fa
+  - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Battle_Cinderwick.unity
+    guid: 614c586b834624249af8df2e26049243
+  - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Battle_ColdHarrow.unity
+    guid: 87ec4d92b2e41404690278164056a721
+  - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Battle_GallowsHeath.unity
+    guid: d76dc95442d0bca49b6eebaaa3798727
+  - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Battle_KeepTerrace.unity
+    guid: 86b396af298b3da4c8579558769495e1
+  - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Battle_PaleKeep.unity
+    guid: bd646a3d3f3c6444198a1f80ad904421
+  - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Battle_RedwaterFord.unity
+    guid: 5f22bb5b81c3f6d4c8d5d0523ac0235d
+  - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Battle_Rimewatch.unity
+    guid: 81da0cba1f347dd49bbb71dbb48d9fac
+  - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Battle_VesperAbbey.unity
+    guid: 72391d575457f6a43968af6b3f79714b
+  - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Conquest_Harrowmark_Wide.unity
+    guid: 4eba22956f77f4742af75af51d557229
+  - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Title_WightGate.unity
+    guid: 2c4393812754e944ba209c1e1bf7bdb2
+  - enabled: 1
+    path: Assets/Gravemarch/Core/Scenes/GM_StandIn_Battle.unity
+    guid: eb091c76c6d185245beffe305136ed62
+  - enabled: 1
+    path: Assets/Gravemarch/Core/Scenes/GM_StandIn_Map.unity
+    guid: c99eff75843d7684e8a8f4ffba7c71d5
+  m_configObjects:
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

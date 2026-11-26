@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Sigil_Bone_Box_Medium_04_Ground_13
+  m_Shader: {fileID: 4800000, guid: a37558b95c44889419282aa6a33bc588, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 92b1b5e705423b8419c2a98cd059bcac, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NoiseTex:
+        m_Texture: {fileID: 2800000, guid: 0bbf8b087d7d52a408dd6774dca5a789, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Alpha: 1
+    - _BandSoft: 0.2
+    - _CoreAt: 0.6
+    - _Cut: 0.1
+    - _MidAt: 0.05
+    - _NoiseAmt: 0
+    - _NoiseScale: 1
+    - _Offset: 0
+    - _Opaque: 0.6
+    - _Soft: 0.25
+    - _Wipe: 0
+    m_Colors:
+    - _ColorCore: {r: 1.7810469, g: 1.3619665, b: 0.58421934, a: 1.3}
+    - _ColorEdge: {r: 0.26327342, g: 0.1898959, b: 0.066497386, a: 0.55}
+    - _ColorMid: {r: 1.7810469, g: 1.2781211, b: 0.414568, a: 1.3}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

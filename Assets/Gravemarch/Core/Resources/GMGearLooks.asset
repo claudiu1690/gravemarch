@@ -1,0 +1,405 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b08af1cfc2cdb74abcf0f091e670e43, type: 3}
+  m_Name: GMGearLooks
+  m_EditorClassIdentifier: Assembly-CSharp::Gravemarch.Core.GearLooks
+  families:
+  - id: helm_A
+    name: Hood
+    slot: 0
+    parts:
+    - {fileID: 919132149155446097, guid: e54a4933c89535a419bf0792c36c3f1e, type: 3}
+    lordlyParts: []
+    baseMap: {fileID: 551872533497838535}
+    closedHelm: 0
+  - id: helm_B
+    name: Bascinet
+    slot: 0
+    parts:
+    - {fileID: 919132149155446097, guid: 2dd124c4cdd75764d83f769a2bc0bcba, type: 3}
+    lordlyParts: []
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 0
+  - id: helm_C
+    name: Great helm
+    slot: 0
+    parts:
+    - {fileID: 919132149155446097, guid: ddb86ee63266b7f4c98481f50b1a9941, type: 3}
+    lordlyParts: []
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 1
+  - id: helm_D
+    name: Spired helm
+    slot: 0
+    parts:
+    - {fileID: 919132149155446097, guid: 209d75e4a57d9f24dae593cc9a780a29, type: 3}
+    lordlyParts: []
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 1
+  - id: helm_R
+    name: Crowned helm (relic)
+    slot: 0
+    parts:
+    - {fileID: 919132149155446097, guid: 029f72c78ce1315418a231c85d3e4d0f, type: 3}
+    lordlyParts: []
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 1
+  - id: armour_A
+    name: Brigandine
+    slot: 1
+    parts:
+    - {fileID: 919132149155446097, guid: 27d21f0365bae2c4a828ddd427b19c77, type: 3}
+    - {fileID: 919132149155446097, guid: 7d31b6580b398194d9fed3d2dc52eeaa, type: 3}
+    lordlyParts:
+    - {fileID: 919132149155446097, guid: 0f6db20ed40494749a70b764bd1fb7e8, type: 3}
+    - {fileID: 919132149155446097, guid: ad56169edff69af4c94874e3a33d7481, type: 3}
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 0
+  - id: armour_B
+    name: Plate and tabard
+    slot: 1
+    parts:
+    - {fileID: 919132149155446097, guid: 7561e69a14bbd14429826cc39d8b4202, type: 3}
+    - {fileID: 919132149155446097, guid: 2e939f7d8a182c84b9123efbc4f17c97, type: 3}
+    - {fileID: 919132149155446097, guid: 7e1f868bb1147f146a6718d39965a290, type: 3}
+    - {fileID: 919132149155446097, guid: c0542fa777b48b94398607681554ea5b, type: 3}
+    lordlyParts:
+    - {fileID: 919132149155446097, guid: 8016ca8d5eda2174db0a43e6552577bd, type: 3}
+    - {fileID: 919132149155446097, guid: 7f5edfe27d798274898fbcec12412cc8, type: 3}
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 0
+  - id: armour_C
+    name: Full plate
+    slot: 1
+    parts:
+    - {fileID: 919132149155446097, guid: c2c688456c5c77945a4cda851c5ef8e6, type: 3}
+    - {fileID: 919132149155446097, guid: 1857fc72b29272548919e68abba126a9, type: 3}
+    - {fileID: 919132149155446097, guid: 966fe003fd334d549b53791f944d9773, type: 3}
+    - {fileID: 919132149155446097, guid: ceca2dc65c2aca148af2ce0b6e46c7b6, type: 3}
+    lordlyParts:
+    - {fileID: 919132149155446097, guid: d3cb90dfd2f10bc40902815751425047, type: 3}
+    - {fileID: 919132149155446097, guid: 8975a26475ae4104c8b9f91f56f882ba, type: 3}
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 0
+  - id: armour_D
+    name: Black plate
+    slot: 1
+    parts:
+    - {fileID: 919132149155446097, guid: 94a2110d325444f4383b6b962091f4a6, type: 3}
+    - {fileID: 919132149155446097, guid: 85b6a92b60fc97541b120c29aa79d8d9, type: 3}
+    - {fileID: 919132149155446097, guid: fdb79477d700b8341a57e1a5e589e047, type: 3}
+    - {fileID: 919132149155446097, guid: c0542fa777b48b94398607681554ea5b, type: 3}
+    - {fileID: 919132149155446097, guid: fa2ec235d6fbe3946b50df9cf153b6c4, type: 3}
+    - {fileID: 919132149155446097, guid: 2cee94e75ec5586408ef2682c490593c, type: 3}
+    - {fileID: 919132149155446097, guid: 4f46edc5520a79249ad496ba7df0a46d, type: 3}
+    - {fileID: 919132149155446097, guid: 3366eb4648269904199931327e86a4be, type: 3}
+    lordlyParts:
+    - {fileID: 919132149155446097, guid: c8a3ed2d21fc2f249ab9a9d479a2ae84, type: 3}
+    - {fileID: 919132149155446097, guid: dced9ba3ceaec354baf204d8d4381668, type: 3}
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 0
+  - id: gloves_A
+    name: Leather bracers
+    slot: 2
+    parts:
+    - {fileID: 919132149155446097, guid: 1ca144baadd200048b927ef52c2bfb88, type: 3}
+    - {fileID: 919132149155446097, guid: 19a5e06524f5afb49b80b8ea2c99c4b6, type: 3}
+    - {fileID: 919132149155446097, guid: bb371c1c60e0f6e44837551562c654b7, type: 3}
+    - {fileID: 919132149155446097, guid: c23bc52d25f7b634487aecb5965c270e, type: 3}
+    lordlyParts: []
+    baseMap: {fileID: 551872533497838535}
+    closedHelm: 0
+  - id: gloves_B
+    name: Bracers
+    slot: 2
+    parts:
+    - {fileID: 919132149155446097, guid: 7e9a0b5da3615784d83599cb77255350, type: 3}
+    - {fileID: 919132149155446097, guid: 801791d679608b24fb76ff79c2b7f9f6, type: 3}
+    - {fileID: 919132149155446097, guid: 9bc6278cf31afde40ba86a4c32028287, type: 3}
+    - {fileID: 919132149155446097, guid: 7698579c8fabedf4cb81f7339e4ff60c, type: 3}
+    lordlyParts:
+    - {fileID: 919132149155446097, guid: 1112365d233908246a9d66404ac4ad16, type: 3}
+    - {fileID: 919132149155446097, guid: 63ad1150950ecd74c9f51891ff6721d0, type: 3}
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 0
+  - id: gloves_C
+    name: Plate gauntlets
+    slot: 2
+    parts:
+    - {fileID: 919132149155446097, guid: 99e3a799ee3ff0d42adbf6c135beb693, type: 3}
+    - {fileID: 919132149155446097, guid: 4257c60be240a744d9e75c5bb736dba8, type: 3}
+    - {fileID: 919132149155446097, guid: 00bc219d506ce9d47bdedfe8f30f682e, type: 3}
+    - {fileID: 919132149155446097, guid: 43b15224afa905849bb661e756f30daa, type: 3}
+    lordlyParts:
+    - {fileID: 919132149155446097, guid: cdbb84ca8b502144ca848f210f3338c2, type: 3}
+    - {fileID: 919132149155446097, guid: cc1cd1c6b9b668a42b5a6858a6f84bdc, type: 3}
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 0
+  - id: gloves_D
+    name: War gauntlets
+    slot: 2
+    parts:
+    - {fileID: 919132149155446097, guid: ddcd6e9f7858d724db4670f5b2da9600, type: 3}
+    - {fileID: 919132149155446097, guid: 6e655f65f4f92b44f92df5fbb7e60070, type: 3}
+    - {fileID: 919132149155446097, guid: c4069f78af4bac341a90ba1e0b92f54b, type: 3}
+    - {fileID: 919132149155446097, guid: dd3217cfde7e0eb419338bfd9d405ce2, type: 3}
+    lordlyParts:
+    - {fileID: 919132149155446097, guid: 2ec4057c59899cf4998c233f4865fa8d, type: 3}
+    - {fileID: 919132149155446097, guid: 9230a7be5ce2f9a4698b1d12e2e1c03d, type: 3}
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 0
+  - id: boots_A
+    name: Wrapped boots
+    slot: 3
+    parts:
+    - {fileID: 919132149155446097, guid: 3590ff0e1f3ac6c46958156a4c696c7e, type: 3}
+    - {fileID: 919132149155446097, guid: 7910eed3ac74c11478fdc9e370681971, type: 3}
+    - {fileID: 919132149155446097, guid: c71621a662126454093e25377f38b652, type: 3}
+    - {fileID: 919132149155446097, guid: 1c978ff0e57bd5d4b9afbe861433adf5, type: 3}
+    lordlyParts: []
+    baseMap: {fileID: 551872533497838535}
+    closedHelm: 0
+  - id: boots_B
+    name: Greaves
+    slot: 3
+    parts:
+    - {fileID: 919132149155446097, guid: 3120f4e26e9a5e3408013a15610f2e81, type: 3}
+    - {fileID: 919132149155446097, guid: bd594119e57ee9e4fa3f8413b0b605c8, type: 3}
+    - {fileID: 919132149155446097, guid: 7c0c4c971430b4140b63b46fea5e5116, type: 3}
+    - {fileID: 919132149155446097, guid: fc09434e2bf27ab46a5d5e000418e223, type: 3}
+    lordlyParts: []
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 0
+  - id: boots_C
+    name: Plate greaves
+    slot: 3
+    parts:
+    - {fileID: 919132149155446097, guid: 6e23a6e66b0fbf84d9730424954ade0c, type: 3}
+    - {fileID: 919132149155446097, guid: 446d3868e90b75444be1032954f3fa7f, type: 3}
+    - {fileID: 919132149155446097, guid: 93bba403f775a4943b2799463b1c7481, type: 3}
+    - {fileID: 919132149155446097, guid: 9b76062367baea04eb25766e94e49d8d, type: 3}
+    - {fileID: 919132149155446097, guid: 108273fe837ec0e4f9521f36acfa7046, type: 3}
+    - {fileID: 919132149155446097, guid: 76eb6dd63c188b943bd6a153b5b69e02, type: 3}
+    lordlyParts: []
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 0
+  - id: boots_D
+    name: War greaves
+    slot: 3
+    parts:
+    - {fileID: 919132149155446097, guid: bffd5edfab9a3fc42bc9d64a23db001d, type: 3}
+    - {fileID: 919132149155446097, guid: b254a12ecc097424e815751119aa2e81, type: 3}
+    - {fileID: 919132149155446097, guid: 55921a7fc20ffe6449d8c62f00c7288c, type: 3}
+    - {fileID: 919132149155446097, guid: 21b2d33bbc21eca4f840dd47ad1e5bca, type: 3}
+    - {fileID: 919132149155446097, guid: fd62f2649093623438e70d88a8b4ba93, type: 3}
+    - {fileID: 919132149155446097, guid: 2aa70de413f3fe842bbe273c661af4b6, type: 3}
+    lordlyParts: []
+    baseMap: {fileID: 3246114939789379097}
+    closedHelm: 0
+  weapons:
+  - id: sword_A
+    name: Short sword
+    kind: sword
+    prefab: {fileID: 1476564074300938, guid: 9019e898e1da2cc42b4091bad06a57ce, type: 3}
+    gripPos: {x: 0.078543544, y: 0.01685775, z: 0.0054109506}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 0.7345236
+  - id: sword_B
+    name: Arming sword
+    kind: sword
+    prefab: {fileID: 8011566013882336049, guid: 2d1b288c4815e28498d754a794475903, type: 3}
+    gripPos: {x: 0.07893248, y: 0.01573327, z: -0.0039864196}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 1.0604701
+  - id: sword_C
+    name: Black longsword
+    kind: sword
+    prefab: {fileID: 68131245699349090, guid: 9b42a44743b9a1442bfa1facacf63695, type: 3}
+    gripPos: {x: 0.07706545, y: 0.021131236, z: 0.041124754}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 1.5360447
+  - id: sword_D
+    name: Ember-veined blade
+    kind: sword
+    prefab: {fileID: 1075573239286666, guid: 902f663a0395b5c4ab8deb92eaa90c5f, type: 3}
+    gripPos: {x: 0.07809317, y: 0.018159883, z: 0.016292963}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 1.4112227
+  - id: sword_R
+    name: Oathbreaker (relic)
+    kind: sword
+    prefab: {fileID: 1496818227521236, guid: 9645f5b5d6cb3bd498cb78b75cd106a9, type: 3}
+    gripPos: {x: 0.07902896, y: 0.015454331, z: -0.0063175205}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 1.5081953
+  - id: sword_G
+    name: Greatsword
+    kind: sword
+    prefab: {fileID: 1509039940513566, guid: a17b9195bb4b49d49a41bb6598a654f4, type: 3}
+    gripPos: {x: 0.077978656, y: 0.018490966, z: 0.019059848}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 1.2544701
+  - id: axe_A
+    name: Hatchet
+    kind: axe
+    prefab: {fileID: 1718968975159752, guid: ad822561e5434c244bd3edf93a38e03f, type: 3}
+    gripPos: {x: 0.08111394, y: 0.009426211, z: -0.056694936}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 0.822971
+  - id: axe_B
+    name: Bearded axe
+    kind: axe
+    prefab: {fileID: 1704641815585625379, guid: e7f370ba4ed1de8459271d4f8d69ee7b, type: 3}
+    gripPos: {x: 0.08146702, y: 0.008405399, z: -0.06522594}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 0.97864795
+  - id: axe_C
+    name: Fortress axe
+    kind: axe
+    prefab: {fileID: 4451260639676939041, guid: e45df59537dbfef4c81d958311569334, type: 3}
+    gripPos: {x: 0.08989359, y: -0.015957553, z: -0.26882878}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 1.2187816
+  - id: axe_D
+    name: Ember axe
+    kind: axe
+    prefab: {fileID: 1048067799829240, guid: a96e5f683447c4a44a219f2964f4eb46, type: 3}
+    gripPos: {x: 0.08041241, y: 0.011454476, z: -0.039744582}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 1.0141838
+  - id: mace_A
+    name: Mace
+    kind: mace
+    prefab: {fileID: 1537944236936030, guid: b7674d281b0f162438eaf739fedb2806, type: 3}
+    gripPos: {x: 0.07751535, y: 0.019830491, z: 0.030254345}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 0.835968
+  - id: mace_B
+    name: Flanged mace
+    kind: mace
+    prefab: {fileID: 1961483329738913245, guid: 0726587a703008c40a2fd36963e35775, type: 3}
+    gripPos: {x: 0.079732485, y: 0.013420278, z: -0.023316246}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 1.1649464
+  - id: mace_C
+    name: Morning star
+    kind: mace
+    prefab: {fileID: 2463336184399640751, guid: cd6604e3c383d7f4091056ca3574b679, type: 3}
+    gripPos: {x: 0.082449645, y: 0.0055644186, z: -0.088968195}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 1.248543
+  - id: mace_D
+    name: Ember maul
+    kind: mace
+    prefab: {fileID: 1203556042648826, guid: 16e0ffc5e33b2b54da4299f7314a2dd5, type: 3}
+    gripPos: {x: 0.082017995, y: 0.006812406, z: -0.07853868}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 1.1874464
+  - id: cleaver_A
+    name: Cleaver
+    kind: cleaver
+    prefab: {fileID: 3031769140023792962, guid: 5b15c1f249fe1e14090cba428b1b95e8, type: 3}
+    gripPos: {x: 0.079123616, y: 0.015180653, z: -0.008604668}
+    gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
+    length: 0.842229
+--- !u!28 &551872533497838535
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: base_FantasySorcerers_2
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 4
+  m_Width: 32
+  m_Height: 32
+  m_CompleteImageSize: 4096
+  m_MipsStripped: 0
+  m_TextureFormat: 4
+  m_MipCount: 1
+  m_IsReadable: 1
+  m_IsPreProcessed: 0
+  m_IgnoreMipmapLimit: 1
+  m_MipmapLimitGroupName: 
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 0
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_LightmapFormat: 0
+  m_ColorSpace: 1
+  m_PlatformBlob: 
+  image data: 4096
+  _typelessdata: ff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffeab38bffeab38bff777167ff777167ffe79a9cffe79a9cffe79a9cffe79a9cffffffffffffffffffffffffffffffffff625343ff625343ff985d41ff985d41ffcdff00ffcdff00ff8c816aff8c816aff837666ff837666ff258ab4ff258ab4ffffffffffffffffffffffffffffffffffffffffffffffffff716152ff716152ffeab38bffeab38bff777167ff777167ffe79a9cffe79a9cffe79a9cffe79a9cffffffffffffffffffffffffffffffffff625343ff625343ff985d41ff985d41ffcdff00ffcdff00ff8c816aff8c816aff837666ff837666ff258ab4ff258ab4ffffffffffffffffffffffffffffffffffffffffffffffffff716152ff716152ffd09a78ffd09a78ffcd9c7dffcd9c7dffcd9c7dffcd9c7dffb5b6b5ffb5b6b5ffd0d0d0ffd0d0d0ffd0d0d0ffd0d0d0ffcaa58effcaa58effcaa58effcaa58eff6fff00ff6fff00ffa29883ffa29883ff787070ff787070ff6fff00ff6fff00ffffffffffffffffffffffffffffffffffffffffffffffffff796c8aff796c8affd09a78ffd09a78ffcd9c7dffcd9c7dffcd9c7dffcd9c7dffb5b6b5ffb5b6b5ffd0d0d0ffd0d0d0ffd0d0d0ffd0d0d0ffcaa58effcaa58effcaa58effcaa58eff6fff00ff6fff00ffa29883ffa29883ff787070ff787070ff6fff00ff6fff00ffffffffffffffffffffffffffffffffffffffffffffffffff796c8aff796c8affeab38bffeab38bff3f382cff3f382cff3f382cff3f382cffe79a9cffe79a9cffd0d0d0ffd0d0d0ffd0d0d0ffd0d0d0ff375057ff375057ff6f5744ff6f5744ff88c4c0ff88c4c0ff66696fff66696fff796b59ff796b59ff606d44ff606d44ffffffffffffffffffffffffffffffffffffffffffffffffff697d9eff697d9effeab38bffeab38bff3f382cff3f382cff3f382cff3f382cffe79a9cffe79a9cffd0d0d0ffd0d0d0ffd0d0d0ffd0d0d0ff375057ff375057ff6f5744ff6f5744ff88c4c0ff88c4c0ff66696fff66696fff796b59ff796b59ff606d44ff606d44ffffffffffffffffffffffffffffffffffffffffffffffffff697d9eff697d9effeab38bffeab38bff1b1d12ff1b1d12ff1b1d12ff1b1d12ffe5d8afffe5d8afffd0d0d0ffd0d0d0ffd0d0d0ffd0d0d0ff639a7dff639a7dff8b9797ff8b9797ff90d1e2ff90d1e2ff8e8984ff8e8984ffb19675ffb19675ff799442ff799442ffffffffffffffffffffffffffffffffffffffffffffffffff6d8080ff6d8080ffeab38bffeab38bff1b1d12ff1b1d12ff1b1d12ff1b1d12ffe5d8afffe5d8afffd0d0d0ffd0d0d0ffd0d0d0ffd0d0d0ff639a7dff639a7dff8b9797ff8b9797ff90d1e2ff90d1e2ff8e8984ff8e8984ffb19675ffb19675ff799442ff799442ffffffffffffffffffffffffffffffffffffffffffffffffff6d8080ff6d8080ff777167ff777167ff777167ff777167ff777167ff777167fffff3cefffff3ceff9a9a9aff9a9a9aff9a9a9aff9a9a9aff639a7dff639a7dff639a7dff639a7dff8c9ec7ff8c9ec7ff3b3936ff3b3936ff433c55ff433c55ff94896fff94896fffffffffffffffffffffffffffffffffffffffffffffffffff7c9067ff7c9067ff777167ff777167ff777167ff777167ff777167ff777167fffff3cefffff3ceff9a9a9aff9a9a9aff9a9a9aff9a9a9aff639a7dff639a7dff639a7dff639a7dff8c9ec7ff8c9ec7ff3b3936ff3b3936ff433c55ff433c55ff94896fff94896fffffffffffffffffffffffffffffffffffffffffffffffffff7c9067ff7c9067ff473f53ff473f53ff473f53ff473f53ff473f53ff473f53ff473f53ff473f53ff473f53ff473f53ff383838ff383838ff383838ff383838ff383838ff383838ffaeb7cfffaeb7cfff3b3936ff3b3936ff7f704eff7f704eff5d4b45ff5d4b45ffffffffffffffffffffffffffffffffffffffffffffffffffb29a5cffb29a5cff473f53ff473f53ff473f53ff473f53ff473f53ff473f53ff473f53ff473f53ff473f53ff473f53ff383838ff383838ff383838ff383838ff383838ff383838ffaeb7cfffaeb7cfff3b3936ff3b3936ff7f704eff7f704eff5d4b45ff5d4b45ffffffffffffffffffffffffffffffffffffffffffffffffffb29a5cffb29a5cff232a33ff232a33ff907151ff907151ff907151ff907151ff907151ff907151ff907151ff907151ff383838ff383838ff383838ff383838ffb86155ffb86155ff585858ff585858ff838865ff838865ff6f5c4bff6f5c4bff775e4aff775e4aff565656ff565656ffffffffffffffffffffffffffffffffffad875effad875eff232a33ff232a33ff907151ff907151ff907151ff907151ff907151ff907151ff907151ff907151ff383838ff383838ff383838ff383838ffb86155ffb86155ff585858ff585858ff838865ff838865ff6f5c4bff6f5c4bff775e4aff775e4aff565656ff565656ffffffffffffffffffffffffffffffffffad875effad875eff52706cff52706cff34395aff34395aff34395aff34395aff34395aff34395aff34395aff34395affa7aa6affa7aa6aff34395aff34395affad645affad645aff232a33ff232a33ff000000ff000000ff7d6652ff7d6652ff624b39ff624b39ff7b7879ff7b7879ffffffffffffffffffffffffffffffffffa2615cffa2615cff52706cff52706cff34395aff34395aff34395aff34395aff34395aff34395aff34395aff34395affa7aa6affa7aa6aff34395aff34395affad645affad645aff232a33ff232a33ff000000ff000000ff7d6652ff7d6652ff624b39ff624b39ff7b7879ff7b7879ffffffffffffffffffffffffffffffffffa2615cffa2615cff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff4f4f4fff4f4f4fff222222ff222222ff464f57ff464f57ff949aa2ff949aa2ff796a5aff796a5aff978f7cff978f7cff944842ff944842ffffffffffffffffffffffffffffffffff936b79ff936b79ff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff2a203aff4f4f4fff4f4f4fff222222ff222222ff464f57ff464f57ff949aa2ff949aa2ff796a5aff796a5aff978f7cff978f7cff944842ff944842ffffffffffffffffffffffffffffffffff936b79ff936b79ff34395aff34395aff34395aff34395aff34395aff34395aff625343ff625343ff625343ff625343ff34395aff34395aff2a203aff2a203aff18224fff18224fff526470ff526470ff9a9fa2ff9a9fa2ff8f7c66ff8f7c66ff97897cff97897cffb35149ffb35149ffffffffffffffffffffffffffffffffffb2ada8ffb2ada8ff34395aff34395aff34395aff34395aff34395aff34395aff625343ff625343ff625343ff625343ff34395aff34395aff2a203aff2a203aff18224fff18224fff526470ff526470ff9a9fa2ff9a9fa2ff8f7c66ff8f7c66ff97897cff97897cffb35149ffb35149ffffffffffffffffffffffffffffffffffb2ada8ffb2ada8ff383838ff383838ff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ffaaa5a0ffaaa5a0ff383838ff383838ff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ffaaa5a0ffaaa5a0ff2a203aff2a203aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff8e8984ff8e8984ff2a203aff2a203aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff8e8984ff8e8984ff52706cff52706cff585a6bff585a6bff585a6bff585a6bff473f53ff473f53ff473f53ff473f53ff52706cff52706cff52706cff52706cff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff476565ff476565ff383838ff383838ff383838ff383838ff65615cff65615cff52706cff52706cff585a6bff585a6bff585a6bff585a6bff473f53ff473f53ff473f53ff473f53ff52706cff52706cff52706cff52706cff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff476565ff476565ff383838ff383838ff383838ff383838ff65615cff65615cff34395aff34395aff34395aff34395aff34395aff34395aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff34395aff34395aff35303dff35303dff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff476565ff476565ff3a2829ff3a2829ff383838ff383838ff534e49ff534e49ff34395aff34395aff34395aff34395aff34395aff34395aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff34395aff34395aff35303dff35303dff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff476565ff476565ff3a2829ff3a2829ff383838ff383838ff534e49ff534e49ff20233aff20233aff2a203aff2a203aff2a203aff2a203aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff2a203aff2a203aff2a203aff2a203aff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff476565ff476565ff3a2829ff3a2829ff383838ff383838ff403c37ff403c37ff20233aff20233aff2a203aff2a203aff2a203aff2a203aff3c3e4aff3c3e4aff3c3e4aff3c3e4aff2a203aff2a203aff2a203aff2a203aff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff476565ff476565ff3a2829ff3a2829ff383838ff383838ff403c37ff403c37ff
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 
+--- !u!28 &3246114939789379097
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: base_FantasyKnights_1
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 4
+  m_Width: 32
+  m_Height: 32
+  m_CompleteImageSize: 4096
+  m_MipsStripped: 0
+  m_TextureFormat: 4
+  m_MipCount: 1
+  m_IsReadable: 1
+  m_IsPreProcessed: 0
+  m_IgnoreMipmapLimit: 1
+  m_MipmapLimitGroupName: 
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 0
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_LightmapFormat: 0
+  m_ColorSpace: 1
+  m_PlatformBlob: 
+  image data: 4096
+  _typelessdata: ff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffff906850ff906850ff8f644aff8f644affe79a9cffe79a9cffe79a9cffe79a9cffffffffffffffffffffffffffffffffff625343ff625343ff985d41ff985d41fff9982afff9982aff8c816aff8c816aff837666ff837666ff258ab4ff258ab4ffffffffffffffffffffffffffffffffffffffffffffffffff716152ff716152ff906850ff906850ff8f644aff8f644affe79a9cffe79a9cffe79a9cffe79a9cffffffffffffffffffffffffffffffffff625343ff625343ff985d41ff985d41fff9982afff9982aff8c816aff8c816aff837666ff837666ff258ab4ff258ab4ffffffffffffffffffffffffffffffffffffffffffffffffff716152ff716152ff976b4dff976b4dff8f644aff8f644aff8f644aff8f644affb5b6b5ffb5b6b5ff453829ff453829ff453829ff453829ffcaa58effcaa58effcaa58effcaa58efff92a42fff92a42ffa29883ffa29883ff907e66ff907e66ff41d5fdff41d5fdffffffffffffffffffffffffffffffffffffffffffffffffff796c8aff796c8aff976b4dff976b4dff8f644aff8f644aff8f644aff8f644affb5b6b5ffb5b6b5ff453829ff453829ff453829ff453829ffcaa58effcaa58effcaa58effcaa58efff92a42fff92a42ffa29883ffa29883ff907e66ff907e66ff41d5fdff41d5fdffffffffffffffffffffffffffffffffffffffffffffffffff796c8aff796c8aff906850ff906850ff8f644aff8f644aff8f644aff8f644affe79a9cffe79a9cff262626ff262626ff262626ff262626ff101010ff101010ff101010ff101010ff88c4c0ff88c4c0ff66696fff66696fff796b59ff796b59ff606d44ff606d44ffffffffffffffffffffffffffffffffffffffffffffffffff697d9eff697d9eff906850ff906850ff8f644aff8f644aff8f644aff8f644affe79a9cffe79a9cff262626ff262626ff262626ff262626ff101010ff101010ff101010ff101010ff88c4c0ff88c4c0ff66696fff66696fff796b59ff796b59ff606d44ff606d44ffffffffffffffffffffffffffffffffffffffffffffffffff697d9eff697d9eff906850ff906850ff8f644aff8f644aff8f644aff8f644affe5d8afffe5d8afff282119ff282119ff282119ff282119ff101010ff101010ff101010ff101010ff90d1e2ff90d1e2ff8e8984ff8e8984ffb19675ffb19675ff799442ff799442ffffffffffffffffffffffffffffffffffffffffffffffffff6d8080ff6d8080ff906850ff906850ff8f644aff8f644aff8f644aff8f644affe5d8afffe5d8afff282119ff282119ff282119ff282119ff101010ff101010ff101010ff101010ff90d1e2ff90d1e2ff8e8984ff8e8984ffb19675ffb19675ff799442ff799442ffffffffffffffffffffffffffffffffffffffffffffffffff6d8080ff6d8080ff8f644aff8f644aff8f644aff8f644aff8f644aff8f644afffff3cefffff3ceffd0d0d0ffd0d0d0ffd0d0d0ffd0d0d0ff181818ff181818ff101010ff101010ff8c9ec7ff8c9ec7ff3b3936ff3b3936ff685647ff685647ff94896fff94896fffffffffffffffffffffffffffffffffffffffffffffffffff7c9067ff7c9067ff8f644aff8f644aff8f644aff8f644aff8f644aff8f644afffff3cefffff3ceffd0d0d0ffd0d0d0ffd0d0d0ffd0d0d0ff181818ff181818ff101010ff101010ff8c9ec7ff8c9ec7ff3b3936ff3b3936ff685647ff685647ff94896fff94896fffffffffffffffffffffffffffffffffffffffffffffffffff7c9067ff7c9067ff483d34ff483d34ff784d49ff784d49ff784d49ff784d49ff784d49ff784d49ff784d49ff784d49ff383838ff383838ff383838ff383838ff433810ff433810ffaeb7cfffaeb7cfff3b3936ff3b3936ffbaab9dffbaab9dffafa382ffafa382ffffffffffffffffffffffffffffffffffffffffffffffffffb29a5cffb29a5cff483d34ff483d34ff784d49ff784d49ff784d49ff784d49ff784d49ff784d49ff784d49ff784d49ff383838ff383838ff383838ff383838ff433810ff433810ffaeb7cfffaeb7cfff3b3936ff3b3936ffbaab9dffbaab9dffafa382ffafa382ffffffffffffffffffffffffffffffffffffffffffffffffffb29a5cffb29a5cff907151ff907151ff907151ff907151ff907151ff907151ff907151ff907151ff907151ff907151ff383838ff383838ff383838ff383838ff9a8d5fff9a8d5fff585858ff585858ff838865ff838865ff6f5c4bff6f5c4bff775e4aff775e4aff565656ff565656ffffffffffffffffffffffffffffffffffad875effad875eff907151ff907151ff907151ff907151ff907151ff907151ff907151ff907151ff907151ff907151ff383838ff383838ff383838ff383838ff9a8d5fff9a8d5fff585858ff585858ff838865ff838865ff6f5c4bff6f5c4bff775e4aff775e4aff565656ff565656ffffffffffffffffffffffffffffffffffad875effad875eff7f5a48ff7f5a48ff363433ff363433ff363433ff363433ff363433ff363433ff363433ff363433ff8f8f8fff8f8f8fff383838ff383838ffa06565ffa06565ff9f894fff9f894fff8d997dff8d997dff7d6652ff7d6652ff624b39ff624b39ff7b7879ff7b7879ffffffffffffffffffffffffffffffffffa2615cffa2615cff7f5a48ff7f5a48ff363433ff363433ff363433ff363433ff363433ff363433ff363433ff363433ff8f8f8fff8f8f8fff383838ff383838ffa06565ffa06565ff9f894fff9f894fff8d997dff8d997dff7d6652ff7d6652ff624b39ff624b39ff7b7879ff7b7879ffffffffffffffffffffffffffffffffffa2615cffa2615cff3f556aff3f556aff50443aff50443aff50443aff50443aff50443aff50443aff50443aff50443aff4a4540ff4a4540ff383838ff383838ff242d3aff242d3aff8f8c85ff8f8c85ff949aa2ff949aa2ff796a5aff796a5affaaa5a0ffaaa5a0ff944842ff944842ffffffffffffffffffffffffffffffffff936b79ff936b79ff3f556aff3f556aff50443aff50443aff50443aff50443aff50443aff50443aff50443aff50443aff4a4540ff4a4540ff383838ff383838ff242d3aff242d3aff8f8c85ff8f8c85ff949aa2ff949aa2ff796a5aff796a5affaaa5a0ffaaa5a0ff944842ff944842ffffffffffffffffffffffffffffffffff936b79ff936b79ff875829ff875829ff625343ff625343ff625343ff625343ff625343ff625343ff625343ff625343ff7f3d33ff7f3d33ff383838ff383838ff403a5fff403a5fffb59f53ffb59f53ff9a9fa2ff9a9fa2ff8e806fff8e806fffbdb7b1ffbdb7b1ffb35149ffb35149ffffffffffffffffffffffffffffffffffb2ada8ffb2ada8ff875829ff875829ff625343ff625343ff625343ff625343ff625343ff625343ff625343ff625343ff7f3d33ff7f3d33ff383838ff383838ff403a5fff403a5fffb59f53ffb59f53ff9a9fa2ff9a9fa2ff8e806fff8e806fffbdb7b1ffbdb7b1ffb35149ffb35149ffffffffffffffffffffffffffffffffffb2ada8ffb2ada8ff363433ff363433ff363433ff363433ff363433ff363433ff363433ff363433ff363433ff363433ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ffaaa5a0ffaaa5a0ff363433ff363433ff363433ff363433ff363433ff363433ff363433ff363433ff363433ff363433ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ffaaa5a0ffaaa5a0ff3f4850ff3f4850ff3f4850ff3f4850ff3f4850ff3f4850ff3f4850ff3f4850ff3f4850ff3f4850ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff2a2a2aff2a2a2aff383838ff383838ff383838ff383838ff8e8984ff8e8984ff3f4850ff3f4850ff3f4850ff3f4850ff3f4850ff3f4850ff3f4850ff3f4850ff3f4850ff3f4850ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff2a2a2aff2a2a2aff383838ff383838ff383838ff383838ff8e8984ff8e8984ff382f2aff382f2aff382f2aff382f2aff382f2aff382f2aff363433ff363433ff363433ff363433ff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff65615cff65615cff382f2aff382f2aff382f2aff382f2aff382f2aff382f2aff363433ff363433ff363433ff363433ff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff8f8f8fff65615cff65615cff566470ff566470ff875829ff875829ff875829ff875829ff483d34ff483d34ff483d34ff483d34ff553c25ff553c25ff222130ff222130ff4a4540ff4a4540ff4a4540ff4a4540ff4a4540ff4a4540ff4a4540ff4a4540ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff534e49ff534e49ff566470ff566470ff875829ff875829ff875829ff875829ff483d34ff483d34ff483d34ff483d34ff553c25ff553c25ff222130ff222130ff4a4540ff4a4540ff4a4540ff4a4540ff4a4540ff4a4540ff4a4540ff4a4540ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff383838ff534e49ff534e49ff3f556aff3f556aff3f556aff3f556aff3f556aff3f556aff6b513bff6b513bff6b513bff6b513bff6f5135ff6f5135ff3d3c4bff3d3c4bff7f3d33ff7f3d33ff7f3d33ff7f3d33ff7f3d33ff7f3d33ff7f3d33ff7f3d33ff7f3d33ff7f3d33ff6f5841ff6f5841ff6f5841ff6f5841ff636363ff636363ff403c37ff403c37ff3f556aff3f556aff3f556aff3f556aff3f556aff3f556aff6b513bff6b513bff6b513bff6b513bff6f5135ff6f5135ff3d3c4bff3d3c4bff7f3d33ff7f3d33ff7f3d33ff7f3d33ff7f3d33ff7f3d33ff7f3d33ff7f3d33ff7f3d33ff7f3d33ff6f5841ff6f5841ff6f5841ff6f5841ff636363ff636363ff403c37ff403c37ff
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 

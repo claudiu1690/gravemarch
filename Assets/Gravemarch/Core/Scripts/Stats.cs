@@ -1,0 +1,157 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Gravemarch.Core
+{
+    /// Round 12 (roadmap step 3): Domain points are the hero's stats. Each province held on this map pays its points;
+    /// the battle reads them here. Starting numbers from the lead's table, to be tuned:
+    /// Iron +4% damage and armour, Frost +4% area and slow, Hex +3% crit and +4% curse damage, Blood +2% life steal and
+    /// +3% attack speed, Bone +1 projectile per 3 points and +4% projectile damage.
+    public static class Stats
+    {
+        public static Dictionary<Domain, int> Points = new();
+        /// Round 17: passive cards taken this battle (reset with the build), by id.
+        public static readonly Dictionary<string, int> PassiveCounts = new();
+        public static int Pass(string id) => PassiveCounts.TryGetValue(id, out var v) ? v : 0;
+        public static void ResetPassives() { PassiveCounts.Clear(); GameState.Passives = new List<string>(); GameState.PassiveViews = new List<PassiveView>(); GameState.Keystones = new List<PassiveView>(); }
+        public static void AddPassive(string id)
+        {
+            PassiveCounts[id] = Pass(id) + 1;
+            var h = Hero.I;
+            if (id == "vigour" && h) { float add = h.HpMax * 0.12f; h.HpMax += add; h.Heal(add); }
+            if (id == "secondwind" && h) { h.FlasksMax++; h.Flasks++; }
+            var lines = new List<string>(); var views = new List<PassiveView>();
+            foreach (var p in SkillTracks.Passives)
+            {
+                int n = Pass(p.id); if (n <= 0) continue;
+                lines.Add(SkillTracks.PassiveLine(p.id, n));
+                views.Add(new PassiveView { id = p.id, name = p.name, line = SkillTracks.PassiveLine(p.id, n), domain = p.domain ?? Domain.Iron, noDomain = !p.domain.HasValue, icon = SkillTracks.PassiveIcon(p.id), count = n });
+            }
+            GameState.Passives = lines; GameState.PassiveViews = views;
+        }
+
+        /// Round 17 (build sheet, layout B): the hero's stats as ready-made rows.
+        public static List<StatRow> HeroRows(Hero h)
+        {
+            string P(float f) => Mathf.RoundToInt(f * 100f) + "%";
+            string Sg(float f) => (f >= 0 ? "+" : "") + Mathf.RoundToInt(f * 100f) + "%";
+            var r = new List<StatRow>();
+            void Add(string l, string v, string dom, bool changed, params string[] parts)
+            {
+                var src = string.Join("; ", System.Linq.Enumerable.Where(parts, x => !string.IsNullOrEmpty(x)));
+                r.Add(new StatRow { label = l, now = v, next = "", domain = dom, changed = changed, atBase = !changed, source = src.Length > 0 ? src : "Your base value." });
+            }
+            string Pts(Domain d, float per) => Pt(d) > 0 ? $"{d} {Pt(d)} points: {Sg(per * Pt(d))}" : "";
+            string Pa(string id, string name, float per) => Pass(id) > 0 ? $"{name} x{Pass(id)}: {Sg(per * Pass(id))}" : "";
+            // round 19: each worn piece that gives the stat ("Rimewatch Helm: +8%")
+            string Gr(string stat) => string.Join("; ", Gear.WornPieces.Where(p => GearTable.Get(p.id).Value(stat, p.rarity) != 0)
+                .Select(p => $"{GearTable.Get(p.id).name}: {Gear.Value(stat, GearTable.Get(p.id).Value(stat, p.rarity))}"));
+            int lv = Battle.Build != null ? Battle.Build.level : 1;
+            // round 22 (UI: the map's Armoury showed "-"): without a hero, the values a battle would start with
+            Add("Damage", Mathf.RoundToInt(h ? h.BaseDamage : 20f * (1f + DamagePerLevel * (lv - 1)) * Damage).ToString(), "Iron", Damage > 1f || lv > 1,
+                lv > 1 ? $"Level {lv}: {Sg(DamagePerLevel * (lv - 1))}" : "", Pts(Domain.Iron, 0.04f), Pa("whetstone", "Whetstone", 0.10f), Gr("damage"));
+            Add("Damage taken", P(DamageTaken), "Iron", DamageTaken < 1f, Pts(Domain.Iron, -0.04f), Pa("plate", "Tempered Plate", -0.06f), Gr("taken"));
+            Add("Attack speed", P(AttackSpeed), "Blood", AttackSpeed > 1f, Pts(Domain.Blood, 0.03f), Pa("fervour", "Fervour", 0.06f), Gr("aspeed"));
+            Add("Critical hit chance", P(0.1f + Crit), "Hex", Crit > 0f, "Base 10%", Pts(Domain.Hex, 0.03f), Pa("keeneye", "Keen Eye", 0.05f), Gr("crit"));
+            Add("Life steal", P(LifeSteal), "Blood", LifeSteal > 0f, Pts(Domain.Blood, 0.02f), Pa("leech", "Leech", 0.01f), Gr("steal"));
+            Add("Area", P(Area), "Frost", Area > 1f, Pts(Domain.Frost, 0.04f), Pa("reach", "Long Winter's Reach", 0.08f), Gr("area"));
+            Add("Projectile damage", P(ProjectileDamage), "Bone", ProjectileDamage > 1f, Pts(Domain.Bone, 0.04f), Pa("marrow", "Marrow", 0.10f), Gr("proj"));
+            Add("Extra projectiles", "+" + ExtraProjectiles, "Bone", ExtraProjectiles > 0,
+                Pt(Domain.Bone) >= 3 ? $"Bone {Pt(Domain.Bone)} points: +{Pt(Domain.Bone) / 3}" : "", Pass("splinters") > 0 ? $"Splinters x{Pass("splinters")}: +{Pass("splinters")}" : "");
+            Add("Life", h ? $"{Mathf.RoundToInt(h.Hp)} / {Mathf.RoundToInt(h.HpMax)}" : Mathf.RoundToInt(320f + 12f * (lv - 1) + Gear.Sum("life")).ToString(), "", h ? h.HpMax > 320.5f : Gear.Sum("life") > 0f,
+                lv > 1 ? $"Level {lv}: +{12 * (lv - 1)}" : "", Pass("vigour") > 0 ? $"Vigour x{Pass("vigour")}" : "", Gr("life"));
+            Add("Flasks", h ? $"{h.Flasks} / {h.FlasksMax}" : (3 + Gear.SumI("flask")).ToString(), "", h ? h.FlasksMax > 3 : Gear.SumI("flask") > 0, Pass("secondwind") > 0 ? $"Second Wind x{Pass("secondwind")}: +{Pass("secondwind")}" : "", Gr("flask"));
+            // round 19: the sword's reach and foes per swing, and every Domain's points split into provinces and gear
+            if (Hero.UseTypes)
+            {
+                // round 20: the worn weapon's type
+                var k = Weapons.Kind;
+                Add("Weapon", k.name, "Iron", false, k.line, "");
+                Add("Foes per swing", OldStart ? "no limit" : $"{Weapons.Foes(k.combo[0])} (finisher {Weapons.Foes(k.combo[2])}, heavy {Weapons.Foes(k.heavy)})", "Iron", Gear.SumI("foes") > 0, OldStart ? "" : $"Base {k.combo[0].foes}", Gr("foes"));
+                Add("Reach", $"{Weapons.Reach(k.combo[0]):0.0} m", "Iron", Gear.Sum("reach") > 0, $"Base {k.combo[0].reach:0.0} m", Gr("reach"));
+            }
+            else
+            {
+                Add("Foes per swing", OldStart ? "no limit" : $"{FoesPerSwing(false, false)} (finisher {FoesPerSwing(true, false)}, heavy {FoesPerSwing(false, true)})", "Iron", Gear.SumI("foes") > 0, OldStart ? "" : "Base 2", Gr("foes"));
+                Add("Reach", $"{SwingReach(false, false):0.0} m", "Iron", Gear.Sum("reach") > 0, $"Base {(OldStart ? 2.6f : 2.3f):0.0} m", Gr("reach"));
+            }
+            var gp = Gear.DomainPoints();
+            foreach (var d in new[] { Domain.Iron, Domain.Frost, Domain.Hex, Domain.Blood, Domain.Bone })
+            {
+                int g = gp.TryGetValue(d, out var gv) ? gv : 0; if (Pt(d) <= 0) continue;
+                Add($"{d} points", g > 0 ? $"{Pt(d)} (provinces {Pt(d) - g}, gear {g})" : Pt(d).ToString(), d.ToString(), true, Gr("domain:" + d));
+            }
+            return r;
+        }
+        public static float CritDamage => 1.5f + 0.25f * Pass("cruelmark") + Gear.Pct("critdmg");
+        public static float BrittleBonus => 0.05f * Pass("fragile");
+        public static float MoveSpeed => 1f + 0.06f * Pass("fleet") + Gear.Pct("move");
+
+        // ---------------------------------------------------------------- round 19: gear and the start cut (brief r19_gear, section 4)
+        /// -oldstart: the round-18 sword (no foe limit, reach 2.6 / 2.9 / 3.2 m, +10% damage per level, today's crowd, Cleave 3.6 m).
+        public static bool OldStart => System.Environment.GetCommandLineArgs().Any(a => a == "-oldstart");
+        /// Foes one swing can hit: 2, the finisher 3, the heavy 4, plus weapons ("Foes per swing"). 0 = no limit.
+        public static int FoesPerSwing(bool finisher, bool heavy) => OldStart ? 0 : (heavy ? 4 : finisher ? 3 : 2) + Gear.SumI("foes");
+        public static float SwingReach(bool finisher, bool heavy) => (OldStart ? (heavy ? 3.2f : finisher ? 2.9f : 2.6f) : (heavy ? 2.9f : finisher ? 2.6f : 2.3f)) + Gear.Sum("reach");
+        public static float DamagePerLevel => Battle.OldThreat ? 0.06f : OldStart ? 0.10f : 0.07f;
+        /// Crown of the Pale Warden: the damage bonus window after a captain, elite or Warden dies.
+        public static float CrownUntil;
+        static float CrownBonus => UnityEngine.Time.time < CrownUntil ? Gear.Sig("crown_pale_warden") * 0.01f : 0f;
+        public static float RollRecharge => Mathf.Max(0.3f, 1f - 0.15f * Pass("quickstep"));
+        public static float ChillLonger => Pass("bitingcold");
+        public static int Pt(Domain d) => Points != null && Points.TryGetValue(d, out var v) ? v : 0;
+
+        // round 17: plus the passives (Whetstone, Tempered Plate, Long Winter's Reach, Biting Cold, Keen Eye, Leech, Fervour,
+        // Splinters, Marrow), added on top of the Domain points
+        // round 19: plus the worn gear's lines (Gear.Pct: percent lines summed over the six slots); Points include gear points
+        public static float Damage => 1f + 0.04f * Pt(Domain.Iron) + 0.10f * Pass("whetstone") + Gear.Pct("damage") + CrownBonus;
+        public static float DamageTaken => Mathf.Max(0.4f, 1f - 0.04f * Pt(Domain.Iron) - 0.06f * Pass("plate") - Gear.Pct("taken"));
+        public static float Area => 1f + 0.04f * Pt(Domain.Frost) + 0.08f * Pass("reach") + Gear.Pct("area");
+        public static float Slow => 1f + 0.04f * Pt(Domain.Frost) + 0.10f * Pass("bitingcold");
+        public static float Crit => 0.03f * Pt(Domain.Hex) + 0.05f * Pass("keeneye") + Gear.Pct("crit");
+        public static float CurseDamage => 0.04f * Pt(Domain.Hex);
+        public static float LifeSteal => 0.02f * Pt(Domain.Blood) + 0.01f * Pass("leech") + Gear.Pct("steal");
+        public static float AttackSpeed => 1f + 0.03f * Pt(Domain.Blood) + 0.06f * Pass("fervour") + Gear.Pct("aspeed");
+        public static int ExtraProjectiles => Pt(Domain.Bone) / 3 + Pass("splinters") + Gear.SumI("projcount");
+        public static float ProjectileDamage => 1f + 0.04f * Pt(Domain.Bone) + 0.10f * Pass("marrow") + Gear.Pct("proj");
+
+        /// Round 15: what `pts` points of a Domain give, in plain words (e.g. "+8% damage, take 8% less damage").
+        public static string Describe(Domain d, int pts)
+        {
+            if (pts <= 0) return "";
+            string P(float f) => Mathf.RoundToInt(f * 100f) + "%";
+            switch (d)
+            {
+                case Domain.Iron: return $"+{P(0.04f * pts)} damage, take {P(Mathf.Min(0.6f, 0.04f * pts))} less damage";
+                case Domain.Frost: return $"+{P(0.04f * pts)} area, slows {P(0.04f * pts)} stronger";
+                case Domain.Hex: return $"+{P(0.03f * pts)} critical hit chance, +{P(0.04f * pts)} damage to cursed foes";
+                case Domain.Blood: return $"heal {P(0.02f * pts)} of the damage you deal, +{P(0.03f * pts)} attack speed";
+                case Domain.Bone:
+                {
+                    int extra = pts / 3;
+                    return $"+{P(0.04f * pts)} projectile damage" + (extra > 0 ? $", +{extra} projectile{(extra > 1 ? "s" : "")}" : ", +1 projectile at 3 points");
+                }
+                default: return "no effect yet";
+            }
+        }
+
+        /// What one point of a Domain gives.
+        public static string Each(Domain d) => d switch
+        {
+            Domain.Iron => "+4% damage and take 4% less damage",
+            Domain.Frost => "+4% area and 4% stronger slows",
+            Domain.Hex => "+3% critical hit chance and +4% damage to cursed foes",
+            Domain.Blood => "heal 2% of the damage you deal and +3% attack speed",
+            Domain.Bone => "+4% projectile damage; every 3 points add a projectile",
+            _ => "no effect yet",
+        };
+
+        public static string Line()
+        {
+            var parts = new List<string>();
+            foreach (var kv in Points) if (kv.Value > 0) parts.Add($"{kv.Key} {kv.Value}");
+            return parts.Count > 0 ? string.Join(", ", parts) : "none";
+        }
+    }
+}

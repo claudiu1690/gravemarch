@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Shrine_Runes
+  m_Shader: {fileID: 4800000, guid: a37558b95c44889419282aa6a33bc588, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: dd78602723268e6489603e55d4a572e5, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NoiseTex:
+        m_Texture: {fileID: 2800000, guid: 0bbf8b087d7d52a408dd6774dca5a789, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BodyClip: 1
+    - _Alpha: 0.9
+    - _BandSoft: 0.2
+    - _CoreAt: 0.6
+    - _Cut: 0.1
+    - _MidAt: 0.05
+    - _NoiseAmt: 0
+    - _NoiseScale: 1
+    - _Offset: 0
+    - _Opaque: 0.6
+    - _Soft: 0.22
+    - _Wipe: 0
+    m_Colors:
+    - _ColorCore: {r: 1.2482072, g: 0.8695161, b: 0.32493466, a: 1.15}
+    - _ColorEdge: {r: 0.15262799, g: 0.09496821, b: 0.023452036, a: 0.45}
+    - _ColorMid: {r: 1.0991813, g: 0.66047406, b: 0.13674867, a: 1.1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

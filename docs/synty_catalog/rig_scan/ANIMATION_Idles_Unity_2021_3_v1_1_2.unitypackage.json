@@ -1,0 +1,6682 @@
+[
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Inspect/Actions/A_MOD_IDL_Inspect_Feet_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Inspect_Feet_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/OneHandLoop/A_POLY_IDL_UsePhone_OneHand_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/Base/A_POLY_IDL_Lean_R_Base_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_Base_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Actions/A_MOD_IDL_UsePhone_TwoHands_Scrolling_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Scrolling_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HeadNod/Actions/A_MOD_IDL_HeadNod_Thanks_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadNod_Thanks_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_L_ArmsFolded_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_ArmsFolded_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Actions/A_MOD_IDL_UsePhone_OneHand_Typing_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Typing_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Eat/Stances/A_MOD_IDL_Eat_Hold_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Eat_Hold_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HeadNod/Actions/A_POLY_IDL_HeadNod_Greet_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadNod_Greet_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Bored/Actions/A_POLY_IDL_Bored_SlumpBack_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Bored_SlumpBack_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Thoughtful/Stances/A_POLY_IDL_Thoughtful_L_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_L_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Look/Actions/A_MOD_IDL_Look_R_Scared_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_R_Scared_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/ArmsFolded/Stances/A_MOD_IDL_ArmsFolded_Casual_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_ArmsFolded_Casual_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Eat/Actions/A_POLY_IDL_Eat_Small_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Eat_Small_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Pray/Stances/A_MOD_IDL_Pray_Kneeling_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_Kneeling_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/Base/A_MOD_IDL_Lean_L_Base_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_Base_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Posture/Stances/A_MOD_IDL_Posture_Slumped_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Slumped_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HeadNod/Actions/A_MOD_IDL_HeadNod_Greet_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadNod_Greet_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Wave/Stances/A_MOD_IDL_Wave_Large_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Large_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HeadShake/Actions/A_MOD_IDL_HeadShake_Disappointed_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadShake_Disappointed_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HeadNod/Actions/A_MOD_IDL_HeadNod_Greet_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadNod_Greet_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Inspect/Actions/A_MOD_IDL_Inspect_Legs_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Inspect_Legs_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Pray/Stances/A_MOD_IDL_Pray_Kneeling_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_Kneeling_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_L_ArmsFolded_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_ArmsFolded_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Actions/A_MOD_IDL_UsePhone_TwoHands_Typing_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Typing_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Eat/Actions/A_POLY_IDL_Eat_Large_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Eat_Large_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Wave/Stances/A_MOD_IDL_Wave_Small_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Small_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Look/Actions/A_POLY_IDL_Look_L_Behind_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_L_Behind_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Drink/Stances/A_POLY_IDL_Drink_Hold_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Drink_Hold_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PointHand/Actions/A_MOD_IDL_PointHand_Thumb_R_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PointHand_Thumb_R_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Wave/Stances/A_POLY_IDL_Wave_Small_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Small_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/OneHandLoop/A_MOD_IDL_UsePhone_OneHand_Enter_BackPocket_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Enter_BackPocket_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PickNose/Stances/A_POLY_IDL_PickNose_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PickNose_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/ArmsFolded/Stances/A_MOD_IDL_ArmsFolded_Casual_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_ArmsFolded_Casual_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Look/Actions/A_POLY_IDL_Look_Up_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_Up_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Posture/Stances/A_POLY_IDL_Posture_Aggressive_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Aggressive_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/Base/A_POLY_IDL_Lean_R_Base_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_Base_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Actions/A_POLY_IDL_UsePhone_OneHand_Scrolling_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Scrolling_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/WeightShift/Actions/A_POLY_IDL_WeightShift_R_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_WeightShift_R_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Actions/A_MOD_IDL_UsePhone_TwoHands_Typing_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Typing_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_B_ArmsFoldedLegUp_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_ArmsFoldedLegUp_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Pray/Stances/A_POLY_IDL_Pray_Standing_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_Standing_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Stretch/Actions/A_POLY_IDL_Stretch_Arms_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Stretch_Arms_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/Video/A_MOD_IDL_UsePhone_OneHand_Video_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Video_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/Base/A_POLY_IDL_Lean_R_Base_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_Base_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PickNose/Stances/A_POLY_IDL_PickNose_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PickNose_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Actions/A_MOD_IDL_UsePhone_OneHand_Photo_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Photo_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Wave/Stances/A_MOD_IDL_Wave_Large_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Large_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Posture/Stances/A_POLY_IDL_Posture_Shy_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Shy_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/Base/A_MOD_IDL_Lean_B_Base_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_Base_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PointHand/Actions/A_POLY_IDL_PointHand_Index_F_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PointHand_Index_F_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PickNose/Stances/A_MOD_IDL_PickNose_Exit_Eat_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PickNose_Exit_Eat_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Posture/Stances/A_MOD_IDL_Posture_Dramatic_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Dramatic_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Inspect/Actions/A_POLY_IDL_Inspect_Legs_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Inspect_Legs_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_R_ArmsFolded_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_ArmsFolded_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/HandOnHip/A_POLY_IDL_Lean_R_HandOnHip_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_HandOnHip_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Actions/A_POLY_IDL_UsePhone_TwoHands_Typing_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Typing_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Pray/Stances/A_POLY_IDL_Pray_Kneeling_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_Kneeling_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_B_ArmsFolded_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_ArmsFolded_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/WeightShift/Actions/A_MOD_IDL_WeightShift_R_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_WeightShift_R_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HeadShake/Actions/A_MOD_IDL_HeadShake_Small_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadShake_Small_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Bored/Actions/A_MOD_IDL_Bored_SlumpBack_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Bored_SlumpBack_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Sway/Stances/A_MOD_IDL_Sway_Drunk_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Sway_Drunk_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Wave/Stances/A_MOD_IDL_Wave_Double_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Double_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/WeightShift/Actions/A_MOD_IDL_WeightShift_R_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_WeightShift_R_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/Base/A_POLY_IDL_Lean_B_Base_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_Base_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/TwoHandLoop/A_POLY_IDL_UsePhone_TwoHands_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Pray/Stances/A_MOD_IDL_Pray_Kneeling_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_Kneeling_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Wave/Stances/A_POLY_IDL_Wave_Small_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Small_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/Base/A_MOD_IDL_Lean_L_Base_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_Base_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Inspect/Actions/A_POLY_IDL_Inspect_Torso_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Inspect_Torso_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/Call/A_MOD_IDL_UsePhone_OneHand_Call_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Call_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Drink/Actions/A_POLY_IDL_Drink_Sip_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Drink_Sip_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Thoughtful/Actions/A_MOD_IDL_Thoughtful_R_ChinScratch_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_R_ChinScratch_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/OneHandLoop/A_POLY_IDL_UsePhone_OneHand_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Look/Actions/A_POLY_IDL_Look_L_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_L_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Eat/Stances/A_POLY_IDL_Eat_Hold_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Eat_Hold_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Stretch/Actions/A_MOD_IDL_Stretch_Quad_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Stretch_Quad_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PickNose/Stances/A_MOD_IDL_PickNose_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PickNose_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Posture/Stances/A_POLY_IDL_Posture_Slumped_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Slumped_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Bored/Actions/A_MOD_IDL_Bored_KickGround_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Bored_KickGround_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Actions/A_MOD_IDL_UsePhone_OneHand_Photo_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Photo_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/Call/A_MOD_IDL_UsePhone_OneHand_Call_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Call_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/HandOnHip/A_MOD_IDL_Lean_L_HandOnHip_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_HandOnHip_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_B_ArmsFolded_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_ArmsFolded_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Eat/Stances/A_POLY_IDL_Eat_Hold_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Eat_Hold_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Look/Actions/A_POLY_IDL_Look_L_Scared_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_L_Scared_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/Squinting/A_MOD_IDL_UsePhone_TwoHands_Squinting_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Squinting_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Sway/Stances/A_POLY_IDL_Sway_Drunk_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Sway_Drunk_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_R_ArmsFolded_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_ArmsFolded_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Eat/Stances/A_MOD_IDL_Eat_Hold_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Eat_Hold_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Posture/Stances/A_MOD_IDL_Posture_Aggressive_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Aggressive_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Wave/Stances/A_POLY_IDL_Wave_Small_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Small_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Plead/Actions/A_POLY_IDL_Plead_F_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Plead_F_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Posture/Stances/A_MOD_IDL_Posture_Slumped_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Slumped_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/HandOnHip/A_POLY_IDL_Lean_R_HandOnHip_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_HandOnHip_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/HandOnHip/A_MOD_IDL_Lean_R_HandOnHip_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_HandOnHip_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/Video/A_MOD_IDL_UsePhone_OneHand_Video_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Video_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/CheckWatch/Actions/A_POLY_IDL_CheckWatch_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_CheckWatch_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PointHand/Actions/A_POLY_IDL_PointHand_Index_F_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PointHand_Index_F_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Eat/Stances/A_POLY_IDL_Eat_Hold_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Eat_Hold_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Wave/Stances/A_MOD_IDL_Wave_Double_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Double_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/OneHandLoop/A_POLY_IDL_UsePhone_OneHand_Enter_BackPocket_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Enter_BackPocket_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PickNose/Stances/A_POLY_IDL_PickNose_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PickNose_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Stretch/Actions/A_POLY_IDL_Stretch_Quad_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Stretch_Quad_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/CheckWatch/Actions/A_POLY_IDL_CheckWatch_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_CheckWatch_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PointHand/Actions/A_MOD_IDL_PointHand_Index_F_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PointHand_Index_F_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Wave/Stances/A_POLY_IDL_Wave_Large_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Large_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/ArmsFolded/Stances/A_MOD_IDL_ArmsFolded_Grumpy_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_ArmsFolded_Grumpy_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Look/Actions/A_MOD_IDL_Look_Up_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_Up_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/Base/A_POLY_IDL_Lean_L_Base_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_Base_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/TwoHandLoop/A_POLY_IDL_UsePhone_TwoHands_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Wave/Stances/A_MOD_IDL_Wave_Large_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Large_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Thoughtful/Stances/A_POLY_IDL_Thoughtful_R_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_R_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/OneHandLoop/A_MOD_IDL_UsePhone_OneHand_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Posture/Stances/A_POLY_IDL_Posture_Dramatic_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Dramatic_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/Base/A_POLY_IDL_Lean_B_Base_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_Base_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/Base/A_MOD_IDL_Lean_B_Base_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_Base_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Inspect/Actions/A_POLY_IDL_Inspect_Hands_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Inspect_Hands_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PickNose/Stances/A_POLY_IDL_PickNose_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PickNose_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Plead/Actions/A_MOD_IDL_Plead_Turning_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Plead_Turning_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_R_ArmsFolded_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_ArmsFolded_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Eat/Stances/A_POLY_IDL_Eat_Hold_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Eat_Hold_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Thoughtful/Stances/A_POLY_IDL_Thoughtful_L_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_L_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Inspect/Actions/A_POLY_IDL_Inspect_Feet_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Inspect_Feet_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Samples/Meshes/Characters/POLYGONRig_01.fbx",
+  "animationType": 3,
+  "avatarSetup": 1,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Stretch/Actions/A_MOD_IDL_Stretch_Arms_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Stretch_Arms_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Plead/Actions/A_POLY_IDL_Plead_Turning_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Plead_Turning_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Sway/Stances/A_MOD_IDL_Sway_Drunk_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Sway_Drunk_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/HandOnHip/A_POLY_IDL_Lean_L_HandOnHip_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_HandOnHip_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Yawn/Actions/A_MOD_IDL_Yawn_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Yawn_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HandsOnHips/Stances/A_POLY_IDL_HandsOnHips_Base_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HandsOnHips_Base_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/TwoHandLoop/A_POLY_IDL_UsePhone_TwoHands_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Inspect/Actions/A_MOD_IDL_Inspect_Legs_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Inspect_Legs_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Posture/Stances/A_MOD_IDL_Posture_Aggressive_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Aggressive_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HeadNod/Actions/A_POLY_IDL_HeadNod_Small_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadNod_Small_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HandsOnHips/Stances/A_MOD_IDL_HandsOnHips_Base_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HandsOnHips_Base_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/Base/A_POLY_IDL_Lean_R_Base_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_Base_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Wave/Stances/A_POLY_IDL_Wave_Large_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Large_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Posture/Stances/A_POLY_IDL_Posture_Slumped_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Slumped_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PickNose/Actions/A_MOD_IDL_PickNose_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PickNose_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/TwoHandLoop/A_POLY_IDL_UsePhone_TwoHands_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/ArmsFolded/Stances/A_MOD_IDL_ArmsFolded_Grumpy_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_ArmsFolded_Grumpy_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Bored/Actions/A_MOD_IDL_Bored_SlumpBack_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Bored_SlumpBack_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/WeightShift/Actions/A_POLY_IDL_WeightShift_L_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_WeightShift_L_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Pray/Stances/A_MOD_IDL_Pray_Standing_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_Standing_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Plead/Actions/A_POLY_IDL_Plead_Turning_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Plead_Turning_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_B_ArmsFoldedLegUp_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_ArmsFoldedLegUp_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_L_ArmsFolded_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_ArmsFolded_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Pray/Stances/A_POLY_IDL_Pray_Standing_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_Standing_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HeadShake/Actions/A_MOD_IDL_HeadShake_Large_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadShake_Large_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Eat/Stances/A_MOD_IDL_Eat_Hold_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Eat_Hold_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PointHand/Actions/A_POLY_IDL_PointHand_Index_R_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PointHand_Index_R_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_B_ArmsFolded_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_ArmsFolded_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HandsOnHips/Stances/A_POLY_IDL_HandsOnHips_Grumpy_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HandsOnHips_Grumpy_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_B_ArmsFoldedLegUp_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_ArmsFoldedLegUp_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/HandOnHip/A_POLY_IDL_Lean_L_HandOnHip_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_HandOnHip_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/Call/A_POLY_IDL_UsePhone_OneHand_Call_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Call_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/Squinting/A_POLY_IDL_UsePhone_TwoHands_Squinting_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Squinting_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PlayWithHair/Actions/A_POLY_IDL_PlayWithHair_R_SweepBack_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PlayWithHair_R_SweepBack_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HeadShake/Actions/A_MOD_IDL_HeadShake_Small_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadShake_Small_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PickNose/Actions/A_MOD_IDL_PickNose_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PickNose_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HeadShake/Actions/A_POLY_IDL_HeadShake_Disappointed_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadShake_Disappointed_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Posture/Stances/A_POLY_IDL_Posture_Shy_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Shy_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PointHand/Actions/A_MOD_IDL_PointHand_Index_R_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PointHand_Index_R_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_B_ArmsFolded_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_ArmsFolded_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HandsOnHips/Stances/A_POLY_IDL_HandsOnHips_Grumpy_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HandsOnHips_Grumpy_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Drink/Stances/A_POLY_IDL_Drink_Hold_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Drink_Hold_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Thoughtful/Stances/A_POLY_IDL_Thoughtful_L_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_L_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Pray/Stances/A_MOD_IDL_Pray_Kneeling_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_Kneeling_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Plead/Actions/A_MOD_IDL_Plead_F_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Plead_F_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Pray/Stances/A_POLY_IDL_Pray_Kneeling_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_Kneeling_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Look/Actions/A_MOD_IDL_Look_L_Scared_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_L_Scared_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HandsOnHips/Stances/A_MOD_IDL_HandsOnHips_Grumpy_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HandsOnHips_Grumpy_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Pray/Stances/A_MOD_IDL_Pray_Kneeling_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_Kneeling_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Sway/Stances/A_MOD_IDL_Sway_Drunk_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Sway_Drunk_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Eat/Stances/A_POLY_IDL_Eat_Hold_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Eat_Hold_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Posture/Stances/A_POLY_IDL_Posture_Slumped_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Slumped_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/Selfie/A_POLY_IDL_UsePhone_OneHand_Selfie_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Selfie_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PlayWithHair/Actions/A_MOD_IDL_PlayWithHair_CombBack_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PlayWithHair_CombBack_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Yawn/Actions/A_POLY_IDL_Yawn_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Yawn_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HandsOnHips/Stances/A_POLY_IDL_HandsOnHips_Grumpy_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HandsOnHips_Grumpy_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Wave/Stances/A_MOD_IDL_Wave_Large_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Large_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Thoughtful/Actions/A_MOD_IDL_Thoughtful_L_ChinScratch_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_L_ChinScratch_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_R_ArmsFolded_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_ArmsFolded_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HandsOnHips/Stances/A_MOD_IDL_HandsOnHips_Base_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HandsOnHips_Base_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Posture/Stances/A_MOD_IDL_Posture_Shy_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Shy_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/Video/A_POLY_IDL_UsePhone_OneHand_Video_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Video_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Look/Actions/A_POLY_IDL_Look_Up_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_Up_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Wave/Stances/A_POLY_IDL_Wave_Double_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Double_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_B_ArmsFolded_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_ArmsFolded_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PlayWithHair/Actions/A_MOD_IDL_PlayWithHair_TwoHands_TuckBehindEars_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PlayWithHair_TwoHands_TuckBehindEars_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Stretch/Actions/A_POLY_IDL_Stretch_Legs_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Stretch_Legs_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Wave/Stances/A_POLY_IDL_Wave_Large_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Large_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Look/Actions/A_MOD_IDL_Look_R_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_R_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PointHand/Actions/A_POLY_IDL_PointHand_Index_F_Small_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PointHand_Index_F_Small_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Posture/Stances/A_MOD_IDL_Posture_Slumped_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Idles_Posture_Slumped_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PointHand/Actions/A_POLY_IDL_PointHand_Index_F_Small_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PointHand_Index_F_Small_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PlayWithHair/Actions/A_MOD_IDL_PlayWithHair_L_SweepBack_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PlayWithHair_L_SweepBack_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HandsOnHips/Stances/A_MOD_IDL_HandsOnHips_Grumpy_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HandsOnHips_Grumpy_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Look/Actions/A_MOD_IDL_Look_L_Behind_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_L_Behind_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Pray/Stances/A_POLY_IDL_Pray_Kneeling_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_Kneeling_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Pray/Actions/A_POLY_IDL_Pray_CrossChest_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_CrossChest_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Stretch/Actions/A_MOD_IDL_Stretch_Arms_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Stretch_Arms_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/HandOnHip/A_POLY_IDL_Lean_R_HandOnHip_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_HandOnHip_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/ArmsFolded/Stances/A_MOD_IDL_ArmsFolded_Grumpy_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_ArmsFolded_Grumpy_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/Squinting/A_POLY_IDL_UsePhone_TwoHands_Squinting_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Squinting_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/Selfie/A_POLY_IDL_UsePhone_OneHand_Selfie_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Selfie_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Thoughtful/Stances/A_POLY_IDL_Thoughtful_R_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_R_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Sway/Stances/A_POLY_IDL_Sway_Drunk_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Sway_Drunk_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Wave/Stances/A_POLY_IDL_Wave_Double_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Double_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PickNose/Stances/A_POLY_IDL_PickNose_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PickNose_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PointHand/Actions/A_POLY_IDL_PointHand_Thumb_R_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PointHand_Thumb_R_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/WeightShift/Actions/A_MOD_IDL_WeightShift_L_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_WeightShift_L_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/Selfie/A_MOD_IDL_UsePhone_OneHand_Selfie_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Selfie_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/Selfie/A_POLY_IDL_UsePhone_OneHand_Selfie_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Selfie_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/Base/A_POLY_IDL_Lean_L_Base_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_Base_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Look/Actions/A_MOD_IDL_Look_L_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_L_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HandsOnHips/Stances/A_MOD_IDL_HandsOnHips_Grumpy_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HandsOnHips_Grumpy_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Posture/Stances/A_POLY_IDL_Posture_Shy_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Shy_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Sway/Stances/A_POLY_IDL_Sway_Drunk_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Sway_Drunk_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Look/Actions/A_MOD_IDL_Look_Up_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_Up_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Look/Actions/A_MOD_IDL_Look_Down_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_Down_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/ArmsFolded/Stances/A_MOD_IDL_ArmsFolded_Casual_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_ArmsFolded_Casual_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Pray/Stances/A_MOD_IDL_Pray_Standing_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_Standing_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Wave/Stances/A_POLY_IDL_Wave_Double_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Double_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_R_ArmsFolded_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_ArmsFolded_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_B_ArmsFoldedLegUp_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_ArmsFoldedLegUp_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/Base/A_MOD_IDL_Lean_R_Base_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_Base_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/Base/A_POLY_IDL_Lean_B_Base_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_Base_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Wave/Stances/A_POLY_IDL_Wave_Large_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Large_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PointHand/Actions/A_POLY_IDL_PointHand_Index_L_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PointHand_Index_L_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Posture/Stances/A_POLY_IDL_Posture_Aggressive_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Aggressive_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/WeightShift/Actions/A_POLY_IDL_WeightShift_L_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_WeightShift_L_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Wave/Stances/A_POLY_IDL_Wave_Small_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Small_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PlayWithHair/Actions/A_MOD_IDL_PlayWithHair_OneHand_TuckBehindEar_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PlayWithHair_OneHand_TuckBehindEar_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Posture/Stances/A_POLY_IDL_Posture_Slumped_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Slumped_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Thoughtful/Stances/A_MOD_IDL_Thoughtful_R_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_R_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Look/Actions/A_MOD_IDL_Look_R_Scared_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_R_Scared_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/CheckWatch/Actions/A_MOD_IDL_CheckWatch_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_CheckWatch_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Wave/Stances/A_MOD_IDL_Wave_Double_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Double_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Look/Actions/A_POLY_IDL_Look_R_Behind_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_R_Behind_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PlayWithHair/Actions/A_POLY_IDL_PlayWithHair_OneHand_TuckBehindEar_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PlayWithHair_OneHand_TuckBehindEar_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/WeightShift/Actions/A_MOD_IDL_WeightShift_L_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_WeightShift_L_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Thoughtful/Stances/A_POLY_IDL_Thoughtful_L_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_L_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Posture/Stances/A_MOD_IDL_Posture_Shy_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Shy_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/Selfie/A_MOD_IDL_UsePhone_OneHand_Selfie_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Selfie_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/ArmsFolded/Stances/A_POLY_IDL_ArmsFolded_Casual_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_ArmsFolded_Casual_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/ArmsFolded/Stances/A_POLY_IDL_ArmsFolded_Grumpy_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_ArmsFolded_Grumpy_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HeadNod/Actions/A_POLY_IDL_HeadNod_Thanks_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadNod_Thanks_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HandsOnHips/Stances/A_MOD_IDL_HandsOnHips_Grumpy_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HandsOnHips_Grumpy_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PointHand/Actions/A_POLY_IDL_PointHand_Index_R_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PointHand_Index_R_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/ArmsFolded/Stances/A_MOD_IDL_ArmsFolded_Casual_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_ArmsFolded_Casual_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Actions/A_MOD_IDL_UsePhone_OneHand_Scrolling_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Scrolling_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HandsOnHips/Stances/A_POLY_IDL_HandsOnHips_Base_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HandsOnHips_Base_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/Video/A_POLY_IDL_UsePhone_OneHand_Video_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Video_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Thoughtful/Actions/A_POLY_IDL_Thoughtful_R_ChinScratch_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_R_ChinScratch_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/ArmsFolded/Stances/A_MOD_IDL_ArmsFolded_Casual_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_ArmsFolded_Casual_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/OneHandLoop/A_POLY_IDL_UsePhone_OneHand_Enter_BackPocket_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Enter_BackPocket_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Thoughtful/Stances/A_POLY_IDL_Thoughtful_R_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_R_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Look/Actions/A_MOD_IDL_Look_R_Behind_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_R_Behind_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PickNose/Stances/A_POLY_IDL_PickNose_Exit_Eat_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PickNose_Exit_Eat_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Stretch/Actions/A_POLY_IDL_Stretch_Arms_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Stretch_Arms_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Base/Stances/A_POLY_IDL_Base_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Base_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Thoughtful/Stances/A_MOD_IDL_Thoughtful_R_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_R_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Sway/Stances/A_MOD_IDL_Sway_Drunk_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Sway_Drunk_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Actions/A_MOD_IDL_UsePhone_TwoHands_Scrolling_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Scrolling_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Eat/Actions/A_MOD_IDL_Eat_Scoff_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Eat_Scoff_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Thoughtful/Stances/A_POLY_IDL_Thoughtful_R_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_R_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Pray/Stances/A_POLY_IDL_Pray_Standing_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_Idles_Pray_Standing_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Pray/Actions/A_POLY_IDL_Pray_CrossChest_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_CrossChest_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PointHand/Actions/A_POLY_IDL_PointHand_Thumb_R_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PointHand_Thumb_R_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/Selfie/A_POLY_IDL_UsePhone_OneHand_Selfie_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Selfie_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PlayWithHair/Actions/A_POLY_IDL_PlayWithHair_TwoHands_TuckBehindEars_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PlayWithHair_TwoHands_TuckBehindEars_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Eat/Actions/A_POLY_IDL_Eat_Scoff_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Eat_Scoff_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Wave/Stances/A_POLY_IDL_Wave_Large_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Large_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HandsOnHips/Stances/A_POLY_IDL_HandsOnHips_Grumpy_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HandsOnHips_Grumpy_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Posture/Stances/A_POLY_IDL_Posture_Dramatic_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Dramatic_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PointHand/Actions/A_POLY_IDL_PointHand_Index_L_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PointHand_Index_L_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Thoughtful/Actions/A_POLY_IDL_Thoughtful_L_ChinScratch_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_L_ChinScratch_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Wave/Stances/A_MOD_IDL_Wave_Double_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Double_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Plead/Actions/A_POLY_IDL_Plead_F_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Plead_F_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/Call/A_POLY_IDL_UsePhone_OneHand_Call_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Call_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/TwoHandLoop/A_MOD_IDL_UsePhone_TwoHands_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Samples/Meshes/Characters/BigRig_01.fbx",
+  "animationType": 3,
+  "avatarSetup": 1,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Bored/Actions/A_POLY_IDL_Bored_SlumpBack_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Bored_SlumpBack_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/Video/A_POLY_IDL_UsePhone_OneHand_Video_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Video_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/OneHandLoop/A_MOD_IDL_UsePhone_OneHand_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PointHand/Actions/A_MOD_IDL_PointHand_Thumb_R_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PointHand_Thumb_R_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/HandOnHip/A_MOD_IDL_Lean_R_HandOnHip_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_HandOnHip_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/HandOnHip/A_POLY_IDL_Lean_R_HandOnHip_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_HandOnHip_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Inspect/Actions/A_MOD_IDL_Inspect_Torso_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Inspect_Torso_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Pray/Actions/A_MOD_IDL_Pray_CrossChest_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_CrossChest_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Inspect/Actions/A_MOD_IDL_Inspect_Hips_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Inspect_Hips_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Inspect/Actions/A_POLY_IDL_Inspect_Hands_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Inspect_Hands_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/Base/A_MOD_IDL_Lean_B_Base_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_Base_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Posture/Stances/A_MOD_IDL_Posture_Dramatic_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Dramatic_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/Video/A_POLY_IDL_UsePhone_OneHand_Video_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Video_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Inspect/Actions/A_MOD_IDL_Inspect_Hips_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Inspect_Hips_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PointHand/Actions/A_MOD_IDL_PointHand_Thumb_L_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PointHand_Thumb_L_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Pray/Stances/A_POLY_IDL_Pray_Kneeling_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_Kneeling_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/OneHandLoop/A_MOD_IDL_UsePhone_OneHand_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Bored/Actions/A_POLY_IDL_Bored_FootTap_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Bored_FootTap_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/CheckWatch/Actions/A_MOD_IDL_CheckWatch_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_CheckWatch_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HeadNod/Actions/A_MOD_IDL_HeadNod_Small_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadNod_Small_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Eat/Actions/A_MOD_IDL_Eat_Scoff_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Eat_Scoff_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/ArmsFolded/Stances/A_POLY_IDL_ArmsFolded_Grumpy_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_ArmsFolded_Grumpy_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_B_ArmsFoldedLegUp_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_ArmsFoldedLegUp_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Look/Actions/A_MOD_IDL_Look_R_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_R_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Samples/Meshes/Props/SM_Prop_SmartPhone_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Wave/Stances/A_MOD_IDL_Wave_Small_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Small_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Inspect/Actions/A_MOD_IDL_Inspect_Hands_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Inspect_Hands_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/HandOnHip/A_MOD_IDL_Lean_L_HandOnHip_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_HandOnHip_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Pray/Stances/A_POLY_IDL_Pray_Standing_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_Standing_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/HandOnHip/A_MOD_IDL_Lean_R_HandOnHip_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_HandOnHip_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Wave/Stances/A_POLY_IDL_Wave_Double_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Double_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Posture/Stances/A_POLY_IDL_Posture_Aggressive_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Aggressive_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PickNose/Actions/A_MOD_IDL_PickNose_Exit_Eat_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PickNose_Exit_Eat_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/Squinting/A_MOD_IDL_UsePhone_TwoHands_Squinting_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Squinting_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Pray/Stances/A_MOD_IDL_Pray_Standing_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_Standing_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HeadNod/Actions/A_POLY_IDL_HeadNod_Greet_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadNod_Greet_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Stretch/Actions/A_MOD_IDL_Stretch_Legs_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Stretch_Legs_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Pray/Stances/A_POLY_IDL_Pray_Kneeling_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_Kneeling_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Plead/Actions/A_MOD_IDL_Plead_F_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Plead_F_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/Base/A_MOD_IDL_Lean_R_Base_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_Base_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/HandOnHip/A_MOD_IDL_Lean_L_HandOnHip_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_HandOnHip_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Stretch/Actions/A_POLY_IDL_Stretch_Shoulders_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Stretch_Shoulders_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/Base/A_MOD_IDL_Lean_B_Base_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_Base_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HeadShake/Actions/A_POLY_IDL_HeadShake_Disappointed_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadShake_Disappointed_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Stretch/Actions/A_MOD_IDL_Stretch_Legs_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Stretch_Legs_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Bored/Actions/A_MOD_IDL_Bored_SwingArms_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Bored_SwingArms_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Posture/Stances/A_POLY_IDL_Posture_Shy_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Shy_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/Selfie/A_MOD_IDL_UsePhone_OneHand_Selfie_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Selfie_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/HandOnHip/A_MOD_IDL_Lean_L_HandOnHip_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_HandOnHip_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/HandOnHip/A_MOD_IDL_Lean_R_HandOnHip_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_HandOnHip_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Look/Actions/A_POLY_IDL_Look_L_Behind_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_L_Behind_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Wave/Stances/A_MOD_IDL_Wave_Double_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Double_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PlayWithHair/Actions/A_POLY_IDL_PlayWithHair_TwoHands_FluffUp_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PlayWithHair_TwoHands_FluffUp_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Samples/Meshes/Misc/SM_Generic_SkyDome.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HandsOnHips/Stances/A_MOD_IDL_HandsOnHips_Base_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HandsOnHips_Base_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PickNose/Stances/A_POLY_IDL_PickNose_Exit_Eat_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PickNose_Exit_Eat_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Actions/A_MOD_IDL_UsePhone_OneHand_Typing_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Typing_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/Squinting/A_MOD_IDL_UsePhone_TwoHands_Squinting_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Squinting_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Posture/Stances/A_POLY_IDL_Posture_Dramatic_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Dramatic_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Stretch/Actions/A_MOD_IDL_Stretch_Squat_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Stretch_Squat_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/ArmsFolded/Stances/A_POLY_IDL_ArmsFolded_Casual_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_ArmsFolded_Casual_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/Base/A_MOD_IDL_Lean_L_Base_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_Base_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Drink/Actions/A_POLY_IDL_Drink_Shot_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Drink_Shot_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/ArmsFolded/Stances/A_POLY_IDL_ArmsFolded_Grumpy_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_ArmsFolded_Grumpy_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Stretch/Actions/A_POLY_IDL_Stretch_Calf_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Stretch_Calf_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_B_ArmsFolded_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_ArmsFolded_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Stretch/Actions/A_MOD_IDL_Stretch_Calf_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Stretch_Calf_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/Squinting/A_POLY_IDL_UsePhone_TwoHands_Squinting_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Squinting_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Posture/Stances/A_MOD_IDL_Posture_Shy_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Shy_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Bored/Actions/A_MOD_IDL_Bored_FootTap_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Bored_FootTap_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/OneHandLoop/A_MOD_IDL_UsePhone_OneHand_Exit_BackPocket_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Exit_BackPocket_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HeadNod/Actions/A_MOD_IDL_HeadNod_Small_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadNod_Small_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Look/Actions/A_POLY_IDL_Look_R_Scared_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_R_Scared_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Inspect/Actions/A_POLY_IDL_Inspect_Hips_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Inspect_Hips_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HandsOnHips/Stances/A_POLY_IDL_HandsOnHips_Base_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HandsOnHips_Base_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Sway/Stances/A_POLY_IDL_Sway_Drunk_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Sway_Drunk_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Posture/Stances/A_POLY_IDL_Posture_Dramatic_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Dramatic_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Drink/Actions/A_POLY_IDL_Drink_Swig_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Drink_Swig_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_L_ArmsFolded_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_ArmsFolded_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HandsOnHips/Stances/A_MOD_IDL_HandsOnHips_Grumpy_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HandsOnHips_Grumpy_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/Base/A_MOD_IDL_Lean_L_Base_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_Base_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HeadNod/Actions/A_MOD_IDL_HeadNod_Large_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadNod_Large_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PointHand/Actions/A_MOD_IDL_PointHand_Index_L_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PointHand_Index_L_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Posture/Stances/A_MOD_IDL_Posture_Dramatic_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Dramatic_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Pray/Stances/A_POLY_IDL_Pray_Standing_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_Standing_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Wave/Stances/A_POLY_IDL_Wave_Double_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Double_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_B_ArmsFolded_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_ArmsFolded_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Drink/Actions/A_MOD_IDL_Drink_Shot_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Drink_Shot_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Posture/Stances/A_MOD_IDL_Posture_Slumped_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Slumped_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_R_ArmsFolded_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_ArmsFolded_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/HandOnHip/A_POLY_IDL_Lean_R_HandOnHip_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_HandOnHip_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/ArmsFolded/Stances/A_POLY_IDL_ArmsFolded_Casual_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_ArmsFolded_Casual_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Drink/Actions/A_POLY_IDL_Drink_Swig_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Drink_Swig_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Thoughtful/Stances/A_MOD_IDL_Thoughtful_L_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_L_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PointHand/Actions/A_MOD_IDL_PointHand_Index_F_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PointHand_Index_F_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/TwoHandLoop/A_MOD_IDL_UsePhone_TwoHands_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HeadShake/Actions/A_POLY_IDL_HeadShake_Small_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadShake_Small_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/ArmsFolded/Stances/A_POLY_IDL_ArmsFolded_Grumpy_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_ArmsFolded_Grumpy_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/PointHand/Actions/A_POLY_IDL_PointHand_Thumb_L_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PointHand_Thumb_L_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_B_ArmsFolded_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_ArmsFolded_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Samples/Meshes/Props/SM_Prop_Comb_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Sway/Stances/A_POLY_IDL_Sway_Drunk_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Sway_Drunk_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Drink/Actions/A_POLY_IDL_Drink_Shot_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Drink_Shot_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Look/Actions/A_POLY_IDL_Look_Down_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_Down_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/Call/A_POLY_IDL_UsePhone_OneHand_Call_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Call_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Samples/Meshes/Props/SM_Prop_Cup_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Drink/Stances/A_MOD_IDL_Drink_Hold_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Drink_Hold_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Drink/Stances/A_POLY_IDL_Drink_Hold_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Drink_Hold_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/TwoHandLoop/A_MOD_IDL_UsePhone_TwoHands_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/HandOnHip/A_POLY_IDL_Lean_R_HandOnHip_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_HandOnHip_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Inspect/Actions/A_POLY_IDL_Inspect_Torso_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Inspect_Torso_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Posture/Stances/A_POLY_IDL_Posture_Aggressive_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Aggressive_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/ArmsFolded/Stances/A_POLY_IDL_ArmsFolded_Casual_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_ArmsFolded_Casual_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/Squinting/A_MOD_IDL_UsePhone_TwoHands_Squinting_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Squinting_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PointHand/Actions/A_MOD_IDL_PointHand_Index_F_Small_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PointHand_Index_F_Small_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Samples/Meshes/Props/SM_Prop_Donut_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/OneHandLoop/A_MOD_IDL_UsePhone_OneHand_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Eat/Actions/A_MOD_IDL_Eat_Large_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Eat_Large_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Thoughtful/Stances/A_MOD_IDL_Thoughtful_L_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_L_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/Call/A_MOD_IDL_UsePhone_OneHand_Call_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Call_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Thoughtful/Stances/A_POLY_IDL_Thoughtful_L_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_L_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Sway/Stances/A_MOD_IDL_Sway_Drunk_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Sway_Drunk_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/HandOnHip/A_POLY_IDL_Lean_L_HandOnHip_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_HandOnHip_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Posture/Stances/A_MOD_IDL_Posture_Aggressive_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Aggressive_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Look/Actions/A_POLY_IDL_Look_L_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_L_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HeadShake/Actions/A_POLY_IDL_HeadShake_Large_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadShake_Large_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/OneHandLoop/A_MOD_IDL_UsePhone_OneHand_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Bored/Actions/A_MOD_IDL_Bored_KickGround_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Bored_KickGround_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_L_ArmsFolded_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_ArmsFolded_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Thoughtful/Stances/A_POLY_IDL_Thoughtful_R_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_R_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/ArmsFolded/Stances/A_POLY_IDL_ArmsFolded_Casual_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_ArmsFolded_Casual_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_B_ArmsFolded_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_ArmsFolded_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Look/Actions/A_MOD_IDL_Look_Down_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_Down_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_R_ArmsFolded_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_ArmsFolded_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_L_ArmsFolded_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_ArmsFolded_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Wave/Stances/A_MOD_IDL_Wave_Small_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Small_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/Base/A_MOD_IDL_Lean_B_Base_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_Base_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Inspect/Actions/A_MOD_IDL_Inspect_Hands_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Inspect_Hands_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/OneHandLoop/A_POLY_IDL_UsePhone_OneHand_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/Selfie/A_MOD_IDL_UsePhone_OneHand_Selfie_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Selfie_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PlayWithHair/Actions/A_MOD_IDL_PlayWithHair_TwoHands_FluffUp_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PlayWithHair_TwoHands_FluffUp_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Drink/Stances/A_POLY_IDL_Drink_Hold_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Drink_Hold_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Actions/A_POLY_IDL_UsePhone_TwoHands_Scrolling_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Scrolling_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/Call/A_POLY_IDL_UsePhone_OneHand_Call_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Call_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_B_ArmsFoldedLegUp_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_ArmsFoldedLegUp_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Look/Actions/A_MOD_IDL_Look_L_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_L_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/Squinting/A_MOD_IDL_UsePhone_TwoHands_Squinting_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Squinting_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Thoughtful/Stances/A_MOD_IDL_Thoughtful_R_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_R_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Yawn/Actions/A_POLY_IDL_Yawn_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Yawn_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Pray/Stances/A_MOD_IDL_Pray_Kneeling_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_Kneeling_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Bored/Actions/A_POLY_IDL_Bored_KickGround_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Bored_KickGround_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HandsOnHips/Stances/A_POLY_IDL_HandsOnHips_Base_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HandsOnHips_Base_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Bored/Actions/A_POLY_IDL_Bored_SwingArms_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Bored_SwingArms_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Stretch/Actions/A_POLY_IDL_Stretch_Shoulders_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Stretch_Shoulders_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Inspect/Actions/A_MOD_IDL_Inspect_Torso_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Inspect_Torso_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Drink/Actions/A_MOD_IDL_Drink_Shot_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Drink_Shot_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Plead/Actions/A_MOD_IDL_Plead_Turning_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Plead_Turning_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HandsOnHips/Stances/A_MOD_IDL_HandsOnHips_Base_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HandsOnHips_Base_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/Base/A_POLY_IDL_Lean_L_Base_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_Base_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Yawn/Actions/A_MOD_IDL_Yawn_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Yawn_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Thoughtful/Stances/A_MOD_IDL_Thoughtful_L_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_L_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Eat/Actions/A_POLY_IDL_Eat_Scoff_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Eat_Scoff_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Actions/A_POLY_IDL_UsePhone_OneHand_Photo_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Photo_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HandsOnHips/Stances/A_POLY_IDL_HandsOnHips_Grumpy_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HandsOnHips_Grumpy_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HeadNod/Actions/A_POLY_IDL_HeadNod_Large_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadNod_Large_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Drink/Actions/A_MOD_IDL_Drink_Swig_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Drink_Swig_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Drink/Actions/A_MOD_IDL_Drink_Sip_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Drink_Sip_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Thoughtful/Stances/A_POLY_IDL_Thoughtful_R_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_R_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Thoughtful/Stances/A_MOD_IDL_Thoughtful_L_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_L_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HeadNod/Actions/A_POLY_IDL_HeadNod_Large_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadNod_Large_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Sway/Stances/A_MOD_IDL_Sway_Drunk_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Sway_Drunk_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/Selfie/A_MOD_IDL_UsePhone_OneHand_Selfie_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Selfie_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/Squinting/A_MOD_IDL_UsePhone_TwoHands_Squinting_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Squinting_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/Call/A_POLY_IDL_UsePhone_OneHand_Call_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Call_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Stretch/Actions/A_MOD_IDL_Stretch_Shoulders_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Stretch_Shoulders_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PlayWithHair/Actions/A_POLY_IDL_PlayWithHair_L_SweepBack_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PlayWithHair_L_SweepBack_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_L_ArmsFolded_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_ArmsFolded_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_L_ArmsFolded_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_ArmsFolded_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Posture/Stances/A_MOD_IDL_Posture_Slumped_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Idles_Posture_Slumped_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HeadShake/Actions/A_POLY_IDL_HeadShake_Small_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadShake_Small_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/OneHandLoop/A_POLY_IDL_UsePhone_OneHand_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Wave/Stances/A_POLY_IDL_Wave_Large_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Large_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Wave/Stances/A_MOD_IDL_Wave_Small_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Small_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HeadShake/Actions/A_MOD_IDL_HeadShake_Large_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadShake_Large_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Samples/Meshes/Characters/PolygonSyntyCharacter.fbx",
+  "animationType": 3,
+  "avatarSetup": 1,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PointHand/Actions/A_MOD_IDL_PointHand_Index_F_Small_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PointHand_Index_F_Small_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Wave/Stances/A_POLY_IDL_Wave_Small_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Small_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/TwoHandLoop/A_MOD_IDL_UsePhone_TwoHands_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Posture/Stances/A_POLY_IDL_Posture_Aggressive_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Aggressive_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Posture/Stances/A_POLY_IDL_Posture_Slumped_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Slumped_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Wave/Stances/A_POLY_IDL_Wave_Double_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Double_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/OneHandLoop/A_MOD_IDL_UsePhone_OneHand_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Samples/Meshes/Characters/SidekickSyntyCharacter.fbx",
+  "animationType": 3,
+  "avatarSetup": 1,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/Call/A_MOD_IDL_UsePhone_OneHand_Call_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Call_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PointHand/Actions/A_POLY_IDL_PointHand_Thumb_L_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PointHand_Thumb_L_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Drink/Stances/A_POLY_IDL_Drink_Hold_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Drink_Hold_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/Call/A_MOD_IDL_UsePhone_OneHand_Call_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Call_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Bored/Actions/A_MOD_IDL_Bored_SwingArms_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Bored_SwingArms_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Eat/Stances/A_MOD_IDL_Eat_Hold_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Eat_Hold_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Drink/Actions/A_POLY_IDL_Drink_Sip_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Drink_Sip_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Posture/Stances/A_MOD_IDL_Posture_Slumped_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Idles_Posture_Slumped_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Wave/Stances/A_MOD_IDL_Wave_Small_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Small_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/Squinting/A_POLY_IDL_UsePhone_TwoHands_Squinting_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Squinting_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HandsOnHips/Stances/A_MOD_IDL_HandsOnHips_Base_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HandsOnHips_Base_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Look/Actions/A_POLY_IDL_Look_R_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_R_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/Video/A_MOD_IDL_UsePhone_OneHand_Video_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Video_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/ArmsFolded/Stances/A_MOD_IDL_ArmsFolded_Grumpy_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_ArmsFolded_Grumpy_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Posture/Stances/A_POLY_IDL_Posture_Slumped_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Slumped_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Actions/A_POLY_IDL_UsePhone_TwoHands_Typing_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Typing_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Thoughtful/Stances/A_MOD_IDL_Thoughtful_L_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_L_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/Base/A_MOD_IDL_Lean_R_Base_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_Base_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/TwoHandLoop/A_MOD_IDL_UsePhone_TwoHands_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Pray/Stances/A_POLY_IDL_Pray_Kneeling_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_Kneeling_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/OneHandLoop/A_MOD_IDL_UsePhone_OneHand_Exit_BackPocket_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Exit_BackPocket_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PlayWithHair/Actions/A_MOD_IDL_PlayWithHair_R_SweepBack_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PlayWithHair_R_SweepBack_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HandsOnHips/Stances/A_MOD_IDL_HandsOnHips_Base_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HandsOnHips_Base_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_L_ArmsFolded_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_ArmsFolded_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Drink/Stances/A_MOD_IDL_Drink_Hold_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Drink_Hold_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Wave/Stances/A_POLY_IDL_Wave_Small_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Wave_Small_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_R_ArmsFolded_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_ArmsFolded_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/OneHandLoop/A_POLY_IDL_UsePhone_OneHand_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Stretch/Actions/A_POLY_IDL_Stretch_Legs_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Stretch_Legs_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/Call/A_POLY_IDL_UsePhone_OneHand_Call_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Call_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/HandOnHip/A_POLY_IDL_Lean_L_HandOnHip_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_HandOnHip_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Look/Actions/A_POLY_IDL_Look_R_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_R_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Wave/Stances/A_MOD_IDL_Wave_Small_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Small_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_B_ArmsFolded_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_ArmsFolded_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Eat/Actions/A_MOD_IDL_Eat_Small_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Eat_Small_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Inspect/Actions/A_POLY_IDL_Inspect_Feet_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Inspect_Feet_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Thoughtful/Stances/A_MOD_IDL_Thoughtful_R_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_R_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Look/Actions/A_POLY_IDL_Look_R_Scared_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_R_Scared_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_R_ArmsFolded_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_ArmsFolded_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Thoughtful/Actions/A_POLY_IDL_Thoughtful_L_ChinScratch_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_L_ChinScratch_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Look/Actions/A_MOD_IDL_Look_L_Scared_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_L_Scared_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/Base/A_MOD_IDL_Lean_B_Base_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_Base_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/Base/A_MOD_IDL_Lean_R_Base_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_Base_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Eat/Stances/A_MOD_IDL_Eat_Hold_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Eat_Hold_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/HandOnHip/A_MOD_IDL_Lean_L_HandOnHip_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_HandOnHip_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Pray/Stances/A_MOD_IDL_Pray_Standing_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_Standing_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Posture/Stances/A_MOD_IDL_Posture_Shy_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Shy_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Wave/Stances/A_MOD_IDL_Wave_Double_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Double_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/Selfie/A_POLY_IDL_UsePhone_OneHand_Selfie_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Selfie_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/ArmsFolded/Stances/A_MOD_IDL_ArmsFolded_Casual_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_ArmsFolded_Casual_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Actions/A_POLY_IDL_UsePhone_OneHand_Typing_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Typing_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_B_ArmsFoldedLegUp_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_ArmsFoldedLegUp_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Eat/Stances/A_MOD_IDL_Eat_Hold_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Eat_Hold_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_R_ArmsFolded_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_ArmsFolded_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/HandOnHip/A_MOD_IDL_Lean_R_HandOnHip_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_HandOnHip_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/Base/A_POLY_IDL_Lean_R_Base_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_Base_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/Base/A_MOD_IDL_Lean_R_Base_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_Base_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HeadShake/Actions/A_POLY_IDL_HeadShake_Large_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadShake_Large_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Bored/Actions/A_MOD_IDL_Bored_FootTap_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Bored_FootTap_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Stretch/Actions/A_POLY_IDL_Stretch_Squat_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Stretch_Squat_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Thoughtful/Actions/A_POLY_IDL_Thoughtful_R_ChinScratch_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_R_ChinScratch_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PickNose/Actions/A_MOD_IDL_PickNose_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PickNose_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/ArmsFolded/Stances/A_MOD_IDL_ArmsFolded_Grumpy_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_ArmsFolded_Grumpy_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Sway/Stances/A_POLY_IDL_Sway_Drunk_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Sway_Drunk_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Stretch/Actions/A_POLY_IDL_Stretch_Calf_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Stretch_Calf_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Posture/Stances/A_POLY_IDL_Posture_Aggressive_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Aggressive_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Thoughtful/Stances/A_MOD_IDL_Thoughtful_L_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_L_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PickNose/Stances/A_MOD_IDL_PickNose_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PickNose_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/HandOnHip/A_MOD_IDL_Lean_L_HandOnHip_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_HandOnHip_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/Base/A_POLY_IDL_Lean_R_Base_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_Base_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Look/Actions/A_POLY_IDL_Look_L_Scared_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_L_Scared_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Stretch/Actions/A_MOD_IDL_Stretch_Shoulders_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Stretch_Shoulders_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Base/Stances/A_POLY_IDL_Base_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Base_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/Base/A_MOD_IDL_Lean_R_Base_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_Base_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Posture/Stances/A_POLY_IDL_Posture_Shy_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Shy_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HeadNod/Actions/A_MOD_IDL_HeadNod_Thanks_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadNod_Thanks_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/Selfie/A_POLY_IDL_UsePhone_OneHand_Selfie_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Selfie_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Look/Actions/A_POLY_IDL_Look_Down_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_Down_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Inspect/Actions/A_MOD_IDL_Inspect_Feet_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Inspect_Feet_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Drink/Stances/A_MOD_IDL_Drink_Hold_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Drink_Hold_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Actions/A_POLY_IDL_UsePhone_OneHand_Photo_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Photo_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/ArmsFolded/Stances/A_POLY_IDL_ArmsFolded_Grumpy_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_ArmsFolded_Grumpy_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Stretch/Actions/A_MOD_IDL_Stretch_Calf_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Stretch_Calf_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_L_ArmsFolded_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_ArmsFolded_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Look/Actions/A_POLY_IDL_Look_R_Behind_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Look_R_Behind_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/Base/A_POLY_IDL_Lean_L_Base_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_Base_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Pray/Stances/A_MOD_IDL_Pray_Standing_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_Standing_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Inspect/Actions/A_POLY_IDL_Inspect_Hips_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Inspect_Hips_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HandsOnHips/Stances/A_POLY_IDL_HandsOnHips_Grumpy_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HandsOnHips_Grumpy_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PointHand/Actions/A_MOD_IDL_PointHand_Thumb_L_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PointHand_Thumb_L_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Look/Actions/A_MOD_IDL_Look_L_Behind_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_L_Behind_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/OneHandLoop/A_POLY_IDL_UsePhone_OneHand_Exit_BackPocket_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Exit_BackPocket_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Eat/Actions/A_POLY_IDL_Eat_Small_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Eat_Small_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HeadNod/Actions/A_POLY_IDL_HeadNod_Small_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadNod_Small_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/TwoHandLoop/A_MOD_IDL_UsePhone_TwoHands_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_TwoHands_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Base/Stances/A_MOD_IDL_Base_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Idle_Base_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Drink/Actions/A_MOD_IDL_Drink_Swig_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Drink_Swig_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Actions/A_MOD_IDL_UsePhone_OneHand_Scrolling_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Scrolling_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Thoughtful/Stances/A_MOD_IDL_Thoughtful_R_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_R_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Actions/A_POLY_IDL_UsePhone_TwoHands_Scrolling_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Scrolling_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Bored/Actions/A_POLY_IDL_Bored_SwingArms_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Bored_SwingArms_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Wave/Stances/A_MOD_IDL_Wave_Large_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Large_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Thoughtful/Stances/A_POLY_IDL_Thoughtful_L_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Thoughtful_L_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PickNose/Stances/A_MOD_IDL_PickNose_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PickNose_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Posture/Stances/A_MOD_IDL_Posture_Dramatic_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Dramatic_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_R_ArmsFolded_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_ArmsFolded_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/Video/A_MOD_IDL_UsePhone_OneHand_Video_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Video_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_B_ArmsFoldedLegUp_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_ArmsFoldedLegUp_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Eat/Stances/A_POLY_IDL_Eat_Hold_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Eat_Hold_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/Base/A_MOD_IDL_Lean_L_Base_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_Base_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Posture/Stances/A_MOD_IDL_Posture_Aggressive_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Aggressive_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Posture/Stances/A_MOD_IDL_Posture_Dramatic_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Dramatic_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/WeightShift/Actions/A_POLY_IDL_WeightShift_R_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_WeightShift_R_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/HandsOnHips/Stances/A_POLY_IDL_HandsOnHips_Base_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HandsOnHips_Base_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/Base/A_POLY_IDL_Lean_B_Base_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_Base_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HeadShake/Actions/A_MOD_IDL_HeadShake_Disappointed_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadShake_Disappointed_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Posture/Stances/A_POLY_IDL_Posture_Dramatic_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Dramatic_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_R_ArmsFolded_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_R_ArmsFolded_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Eat/Actions/A_MOD_IDL_Eat_Small_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Eat_Small_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Drink/Stances/A_MOD_IDL_Drink_Hold_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Drink_Hold_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/Selfie/A_MOD_IDL_UsePhone_OneHand_Selfie_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Selfie_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Posture/Stances/A_MOD_IDL_Posture_Aggressive_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Aggressive_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Wave/Stances/A_MOD_IDL_Wave_Large_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Wave_Large_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/UsePhone/Stances/Call/A_MOD_IDL_UsePhone_OneHand_Call_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Call_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HandsOnHips/Stances/A_POLY_IDL_HandsOnHips_Base_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HandsOnHips_Base_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/HandOnHip/A_MOD_IDL_Lean_R_HandOnHip_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_R_HandOnHip_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Eat/Actions/A_POLY_IDL_Eat_Large_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Eat_Large_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Stretch/Actions/A_MOD_IDL_Stretch_Squat_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Stretch_Squat_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Look/Actions/A_MOD_IDL_Look_R_Behind_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Look_R_Behind_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PlayWithHair/Actions/A_POLY_IDL_PlayWithHair_CombBack_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PlayWithHair_CombBack_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Pray/Stances/A_MOD_IDL_Pray_Standing_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_Standing_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Bored/Actions/A_POLY_IDL_Bored_KickGround_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Bored_KickGround_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_L_ArmsFolded_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_ArmsFolded_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/Base/A_POLY_IDL_Lean_B_Base_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_Base_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Posture/Stances/A_MOD_IDL_Posture_Shy_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Shy_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Posture/Stances/A_MOD_IDL_Posture_Shy_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Shy_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Pray/Stances/A_POLY_IDL_Pray_Standing_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Pray_Standing_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Eat/Actions/A_MOD_IDL_Eat_Large_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Eat_Large_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_B_ArmsFolded_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_ArmsFolded_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/ArmsFolded/Stances/A_POLY_IDL_ArmsFolded_Casual_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_ArmsFolded_Casual_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Inspect/Actions/A_POLY_IDL_Inspect_Legs_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Inspect_Legs_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_B_ArmsFoldedLegUp_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_ArmsFoldedLegUp_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/OneHandLoop/A_POLY_IDL_UsePhone_OneHand_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Thoughtful/Actions/A_MOD_IDL_Thoughtful_R_ChinScratch_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_R_ChinScratch_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/Base/A_POLY_IDL_Lean_L_Base_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_Base_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Thoughtful/Stances/A_MOD_IDL_Thoughtful_R_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_R_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/HandOnHip/A_POLY_IDL_Lean_L_HandOnHip_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_HandOnHip_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Lean/Stances/ArmsFolded/A_MOD_IDL_Lean_B_ArmsFoldedLegUp_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_B_ArmsFoldedLegUp_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_B_ArmsFolded_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_ArmsFolded_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/ArmsFolded/Stances/A_MOD_IDL_ArmsFolded_Grumpy_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_ArmsFolded_Grumpy_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/Base/A_POLY_IDL_Lean_L_Base_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_Base_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Actions/A_POLY_IDL_UsePhone_OneHand_Typing_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Typing_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/OneHandLoop/A_MOD_IDL_UsePhone_OneHand_Enter_BackPocket_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Enter_BackPocket_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_B_ArmsFoldedLegUp_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_ArmsFoldedLegUp_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Lean/Stances/Base/A_MOD_IDL_Lean_L_Base_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Lean_L_Base_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Samples/Meshes/Characters/KidRig_01.fbx",
+  "animationType": 3,
+  "avatarSetup": 1,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/Squinting/A_POLY_IDL_UsePhone_TwoHands_Squinting_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Squinting_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Posture/Stances/A_POLY_IDL_Posture_Shy_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Shy_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/ArmsFolded/Stances/A_POLY_IDL_ArmsFolded_Grumpy_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_ArmsFolded_Grumpy_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/HeadNod/Actions/A_POLY_IDL_HeadNod_Thanks_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_HeadNod_Thanks_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/Squinting/A_POLY_IDL_UsePhone_TwoHands_Squinting_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Squinting_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/Video/A_POLY_IDL_UsePhone_OneHand_Video_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Video_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/PointHand/Actions/A_MOD_IDL_PointHand_Index_L_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PointHand_Index_L_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/HandOnHip/A_POLY_IDL_Lean_L_HandOnHip_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_HandOnHip_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Stances/TwoHandLoop/A_POLY_IDL_UsePhone_TwoHands_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Posture/Stances/A_POLY_IDL_Posture_Dramatic_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Posture_Dramatic_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_L_ArmsFolded_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_L_ArmsFolded_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Base/Stances/A_MOD_IDL_Base_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Idle_Base_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/Base/A_POLY_IDL_Lean_B_Base_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_Base_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Bored/Actions/A_POLY_IDL_Bored_FootTap_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Bored_FootTap_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Drink/Stances/A_POLY_IDL_Drink_Hold_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Drink_Hold_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/HandsOnHips/Stances/A_MOD_IDL_HandsOnHips_Grumpy_Loop_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HandsOnHips_Grumpy_Loop_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Stretch/Actions/A_MOD_IDL_Stretch_Quad_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Stretch_Quad_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/OneHandLoop/A_POLY_IDL_UsePhone_OneHand_Exit_BackPocket_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Exit_BackPocket_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/Video/A_POLY_IDL_UsePhone_OneHand_Video_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Video_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/Lean/Stances/ArmsFolded/A_POLY_IDL_Lean_B_ArmsFoldedLegUp_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Lean_B_ArmsFoldedLegUp_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Pray/Actions/A_MOD_IDL_Pray_CrossChest_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Pray_CrossChest_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Drink/Stances/A_MOD_IDL_Drink_Hold_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Drink_Hold_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/Video/A_MOD_IDL_UsePhone_OneHand_Video_Exit_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Video_Exit_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/UsePhone/Actions/A_POLY_IDL_UsePhone_OneHand_Scrolling_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_OneHand_Scrolling_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/PointHand/Actions/A_MOD_IDL_PointHand_Index_R_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_PointHand_Index_R_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Posture/Stances/A_MOD_IDL_Posture_Dramatic_Loop_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Dramatic_Loop_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/HeadNod/Actions/A_MOD_IDL_HeadNod_Large_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_HeadNod_Large_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Drink/Actions/A_MOD_IDL_Drink_Sip_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Drink_Sip_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/PickNose/Stances/A_POLY_IDL_PickNose_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_PickNose_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Stretch/Actions/A_POLY_IDL_Stretch_Squat_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Stretch_Squat_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Feminine/UsePhone/Stances/TwoHandLoop/A_POLY_IDL_UsePhone_TwoHands_Enter_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_UsePhone_TwoHands_Enter_Femn"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Thoughtful/Actions/A_MOD_IDL_Thoughtful_L_ChinScratch_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Thoughtful_L_ChinScratch_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/UsePhone/Stances/Video/A_MOD_IDL_UsePhone_OneHand_Video_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_UsePhone_OneHand_Video_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Polygon/Masculine/Stretch/Actions/A_POLY_IDL_Stretch_Quad_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_POLY_IDL_Stretch_Quad_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Masculine/Drink/Stances/A_MOD_IDL_Drink_Hold_Enter_Masc.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Drink_Hold_Enter_Masc"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/AnimationIdles/Animations/Sidekick/Feminine/Posture/Stances/A_MOD_IDL_Posture_Aggressive_Exit_Femn.fbx",
+  "animationType": 3,
+  "avatarSetup": 2,
+  "hasHumanBones": true,
+  "clips": [
+   "A_MOD_IDL_Posture_Aggressive_Exit_Femn"
+  ],
+  "importAnimation": "1"
+ }
+]

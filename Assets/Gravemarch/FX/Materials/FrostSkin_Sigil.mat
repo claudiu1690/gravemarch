@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: FrostSkin_Sigil
+  m_Shader: {fileID: 4800000, guid: 7503a3966ce802145a5a25f0cb28717e, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Amount: 1
+    - _Cells: 0
+    - _NoiseAmt: 0.22
+    - _NoiseScale: 9
+    - _RimAt: 0.88
+    - _RimSoft: 0.03
+    - _TopAt: 0.8
+    m_Colors:
+    - _CrustColor: {r: 0.93, g: 0.97, b: 1, a: 0.9}
+    - _CrustShade: {r: 0.74, g: 0.88, b: 1, a: 1}
+    - _RimColor: {r: 0.6038274, g: 0.8480884, b: 1.1133108, a: 0.75}
+    - _WashColor: {r: 0.88, g: 0.94, b: 1, a: 0.06}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

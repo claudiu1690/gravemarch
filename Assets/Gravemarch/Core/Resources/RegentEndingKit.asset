@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1f00b6144415df4aaafde795042c825, type: 3}
+  m_Name: RegentEndingKit
+  m_EditorClassIdentifier: Assembly-CSharp::Gravemarch.Core.RegentEndingKit
+  cloud: {fileID: 2100000, guid: 572bcc059823ece4395e884dc2eaaec3, type: 2}
+  streak: {fileID: 2100000, guid: 7d7c05f2d1f2171409c1893696df2e2d, type: 2}
+  veil: {fileID: 4800000, guid: 5e613faa11df2d1488f631c496b24b5f, type: 3}
+  dustSkin: {fileID: 4800000, guid: e5a70a0178d873e428c35521d9f2bb55, type: 3}
+  shelf: {fileID: 4800000, guid: 0fa728fa89e0e97478af5c38e18cc8df, type: 3}
+  wetStone: {fileID: 4800000, guid: 0b6b6446da68ce34c9ed691066b947f8, type: 3}

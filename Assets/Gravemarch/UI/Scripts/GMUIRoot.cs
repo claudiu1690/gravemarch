@@ -1,0 +1,189 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+/// Gravemarch UI root: one prefab (Assets/Gravemarch/UI/GMUIRoot.prefab) that holds every screen and switches
+/// them on GameState.Flow / GameEvents.FlowChanged. The UI only READS GameState, listens to GameEvents and
+/// calls GameRequests. Core instantiates the prefab once in the Boot scene.
+public class GMUIRoot : MonoBehaviour
+{
+    public Canvas canvas;
+    [Header("Screens")]
+    public GameObject menuBackdrop;        // Synty plate behind Title and Create Hero
+    public GameObject titlePlate, heroPlate;
+    public GameObject dim;                 // dark veil behind LevelUp / Pause / Result
+    public GMTitleScreen title;
+    public GMCreateHeroScreen createHero;
+    public GMMapScreen map;
+    public GMBattleHud battle;
+    public GMLevelUpScreen levelUp;
+    public GMPauseScreen pause;
+    public GMResultScreen result;
+    public GMOptionsScreen options;
+    public GameObject credits;
+    public Button creditsBack;
+    public GMDamageNumbers damageNumbers;
+    public GMBannerView banner;
+    public GMObjectiveMarker objectiveMarker;
+    public GMPlaceMarkers placeMarkers;    // round 21: places on the field (Core C)
+    public GMSkillTip skillTip;            // round 17: the hover panel over War Belt sockets (paused / level-up only)
+    [Header("Round 19: gear")]
+    public GMArmoury armoury;              // the gear screen (from the map, or read-only from pause)
+    public GMSpoils spoils;                // the loot reveal over the result screen
+    public GMPickupNotice pickupNotice;    // the small notice when a piece is picked up in battle
+    public GMSigilChoice sigilChoice;      // round 31: "Choose your Sigil" after a Lord kill (owner note 17)
+    public Sprite[] slotIcons = new Sprite[6];
+    public static GMUIRoot Instance;
+    [Header("Shared art")]
+    public Sprite[] domainIcons = new Sprite[6];
+    public Sprite[] kindIcons = new Sprite[5];      // Home, Lord, Treasure, Elite, Boss
+    [Tooltip("Esc pauses in battle, resumes when paused and closes Options / Credits. Turn off if Core handles Esc itself.")]
+    public bool handleEscape = true;
+
+    FlowState shown = (FlowState)(-1);
+    bool optionsOpen, creditsOpen, armouryOpen, wired;
+    System.Delegate hookFound, hookSpoils;
+
+    void Awake()
+    {
+        Init();
+        if (EventSystem.current == null && FindAnyObjectByType<EventSystem>() == null)
+        {
+            var es = new GameObject("GMUI_EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            es.transform.SetParent(transform, false);
+        }
+        GMOptionsScreen.ApplySaved();
+    }
+
+    /// Sets the shared style and wires the buttons. Safe to call more than once (the screenshot harness calls it in edit mode).
+    public void Init()
+    {
+        GMUIStyle.DomainIcons = domainIcons;
+        GMUIStyle.KindIcons = kindIcons;
+        if (skillTip) { GMSkillTip.Instance = skillTip; skillTip.Hide(); }
+        Instance = this;
+        if (slotIcons != null && slotIcons.Length == 6) GMGear.SlotIcons = slotIcons;
+        GMGear.OnFound = (v, mid) => { if (pickupNotice) pickupNotice.ShowObject(v, mid); };
+        GMGear.OnSpoils = (v, one) => { if (spoils) spoils.ShowObjects(v, one); };
+        if (Application.isPlaying) GMRankMarkers.Ensure(canvas);
+        if (Application.isPlaying) GMGrounds.Hook();   // round 32: The Rounds' lines, heard even while the battle HUD is off
+        if (Application.isPlaying) GMUITestShots.Ensure(this);   // round 22: player-side UI screenshots, only with -uishots   // round 18 (Core, brief C): rank icons over special enemies
+        if (wired) return;
+        if (Application.isPlaying) Gravemarch.Core.GMAudioButton.Bind(transform);
+        wired = true;
+        if (title) { title.root = this; title.Wire(); }
+        if (pause) { pause.root = this; pause.Wire(); }
+        if (options) { options.root = this; options.Wire(); }
+        if (createHero) createHero.Wire();
+        if (map) map.Wire();
+        if (result) result.Wire();
+        if (creditsBack) creditsBack.onClick.AddListener(CloseOverlays);
+        ApplyOptions();
+    }
+
+    void OnEnable()
+    {
+        GameEvents.FlowChanged += OnFlow;
+        GameEvents.LevelUpOffered += OnLevelUp;
+        GameEvents.RunEnded += OnRunEnded;
+        GameEvents.Banner += OnBanner;
+        GameEvents.DamageNumber += OnDamage;
+        hookFound = GMGear.Hook("GearFound"); hookSpoils = GMGear.Hook("SpoilsOffered");   // round 19, by name until the contract lands
+        Apply(GameState.Flow);
+    }
+
+    void OnDisable()
+    {
+        GameEvents.FlowChanged -= OnFlow;
+        GameEvents.LevelUpOffered -= OnLevelUp;
+        GameEvents.RunEnded -= OnRunEnded;
+        GameEvents.Banner -= OnBanner;
+        GameEvents.DamageNumber -= OnDamage;
+        GMGear.Unhook("GearFound", hookFound); GMGear.Unhook("SpoilsOffered", hookSpoils);
+    }
+
+    void OnFlow(FlowState f) { Apply(f); }
+    void OnLevelUp(List<CardView> cards) { if (levelUp) levelUp.Show(cards); }
+    void OnRunEnded(RunResult r) { if (result) result.Show(r); }
+    void OnBanner(string a, string b) { if (banner) banner.Show(a, b); }
+    void OnDamage(Vector3 pos, float amount, bool crit) { if (damageNumbers) damageNumbers.Spawn(pos, amount, crit); }
+
+    void Update()
+    {
+        if (GameState.Flow != shown) Apply(GameState.Flow);
+        var kb = Keyboard.current;
+        // F11 or Alt+Enter switches full screen / window (Unity's own Alt+Enter is off in Player Settings so it doesn't fire twice).
+        if (kb != null && (kb.f11Key.wasPressedThisFrame || (kb.enterKey.wasPressedThisFrame && (kb.leftAltKey.isPressed || kb.rightAltKey.isPressed))))
+        {
+            GMOptionsScreen.ToggleFullscreen();
+            if (optionsOpen && options) options.Load();
+        }
+        if (!handleEscape) return;
+        if (GMSigilChoice.IsOpen) return;      // round 31: the Sigil choice is answered with its two buttons only
+        if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
+        if (optionsOpen || creditsOpen || armouryOpen) CloseOverlays();
+        else if (shown == FlowState.Battle) GameRequests.Pause?.Invoke();
+        else if (shown == FlowState.Paused) GameRequests.Resume?.Invoke();
+    }
+
+    public void OpenOptions() { optionsOpen = true; creditsOpen = false; Apply(shown); }
+    public void OpenCredits() { creditsOpen = true; optionsOpen = false; Apply(shown); }
+    public void CloseOverlays() { optionsOpen = creditsOpen = armouryOpen = false; Apply(shown); }
+
+    /// Round 19: the Armoury, from the map (gear can change) or from pause (read-only: gear changes only between battles).
+    public void OpenArmoury(bool readOnly)
+    {
+        armouryOpen = true; optionsOpen = creditsOpen = false; Apply(shown);
+        if (armoury) armoury.Open(readOnly);
+    }
+
+    public void ApplyOptions()
+    {
+        if (damageNumbers) damageNumbers.show = GMOptionsScreen.ShowDamageNumbers;
+    }
+
+    /// Shows the screens that belong to a flow state. Public so the screenshot harness can drive it.
+    public void Apply(FlowState f)
+    {
+        if (f != shown)
+        {
+            // overlays only live on the screens that opened them
+            if (!(f == FlowState.Title || f == FlowState.Paused)) optionsOpen = creditsOpen = false;
+            if (!(f == FlowState.ConquestMap || f == FlowState.Paused)) armouryOpen = false;
+            if (f != FlowState.Battle && f != FlowState.LevelUp && f != FlowState.Paused)
+            {
+                if (damageNumbers) damageNumbers.Clear();
+                if (banner) banner.Hide();
+            }
+        }
+        shown = f;
+        bool overlay = optionsOpen || creditsOpen || armouryOpen;
+        GMBattleHud.OverlayOpen = overlay;     // round 17: the War Belt sockets are not lifted over Options
+        bool inBattle = f == FlowState.Battle || f == FlowState.LevelUp || f == FlowState.Paused;
+        bool menuBack = f == FlowState.Title || f == FlowState.CreateHero;
+        Set(menuBackdrop, menuBack);
+        Set(titlePlate, f == FlowState.Title);
+        Set(heroPlate, f == FlowState.CreateHero);
+        Set(title, f == FlowState.Title && !overlay);
+        Set(createHero, f == FlowState.CreateHero);
+        Set(map, f == FlowState.ConquestMap);
+        Set(battle, inBattle);
+        Set(damageNumbers, inBattle);
+        Set(objectiveMarker, f == FlowState.Battle);
+        Set(dim, f == FlowState.LevelUp || f == FlowState.Paused || f == FlowState.Result || (overlay && f != FlowState.Title));
+        Set(levelUp, f == FlowState.LevelUp);
+        Set(pause, f == FlowState.Paused && !overlay);
+        Set(result, f == FlowState.Result);
+        Set(options, optionsOpen);
+        Set(credits, creditsOpen);
+        Set(armoury, armouryOpen);
+        if (spoils && f != FlowState.Result) Set(spoils, false);
+        if (pickupNotice && f != FlowState.Battle) Set(pickupNotice, false);
+    }
+
+    static void Set(Component c, bool on) { if (c) Set(c.gameObject, on); }
+    static void Set(GameObject go, bool on) { if (go && go.activeSelf != on) go.SetActive(on); }
+}

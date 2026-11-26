@@ -1,0 +1,4117 @@
+[
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Grass_Large_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Manhole_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Mug_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Dirt_Large_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_45_Floor_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Twig_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Background_07.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Crate_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Key_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Pillar_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Floor_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Grass_07.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Plank_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_MechanicalGolem_02.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Table_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Cap_End_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Dirt_Large_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Statue_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Grass_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Hair_08.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Background_11.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Mushroom_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Door_Large_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Ceiling_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Sidewalk_Corner_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Floor_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Twig_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Ceiling_45_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Door_Double_Large_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_08.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Mountain_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Thin_Quarter_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/Collision/SM_Bld_Base_Wall_Door_Double_01_Collision.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tyremarks_Long_Corner_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Grass_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Crate_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Straight_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Papers_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Shelf_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Plate_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Waterfall_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_Slayer_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Quarter_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/Collision/SM_Bld_Base_Stairs_02_Collision.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Vegetable_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Headset_01_alt.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Grass_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Hair_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/Collision/SM_Bld_Base_Wall_Angle_01_Collision.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Fern_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Pouch_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Stalactite_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tree_Dead_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Leaves_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_MechanicalGolem_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Sidewalk_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/Collision/SM_Bld_Base_Wall_Door_Large_01_Collision.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Cliff_Arch_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/FX/FX_LightRay_Round_01.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Dirt_Large_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Angle_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Dirt_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_SpiritDemon_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Beam_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_MutantGuy_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Leaves_Pile_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Stair_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Chair_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Half_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Grass_Large_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_EvilGod_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Hair_09_alt.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Leaves_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Stairs_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Meat_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Grass_Tall_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Grass_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Grass_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Plinth_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Aircon_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Lilypads_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Meat_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Background_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Base_Dirt_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Barrel_Wood_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Misc/Runes_Outer.anim"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/Collision/SM_Bld_Base_Wall_Door_01_Collision.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Background_Mountain_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Corner_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Button_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Vines_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Sack_Stack_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_Pebbles_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Dirt_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Slope_Grass_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_Large_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Coin_Stack_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Background_Mountain_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Ponytail_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_08.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Water_Dip_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Sack_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Hair_09.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Bread_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Fern_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Base_Dungeon_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Cardboard_Box_Preset_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Pillar_Half_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_10.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Slope_Dirt_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Thin_Half_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Pillar_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tree_Dead_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Grass_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Gravel_Straight_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Grass_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Intersection_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Hook_01.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Pipe_Cap_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Base_Grass_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Door_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Hill_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_Large_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Sidewalk_Corner_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Background_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Cliff_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Pillar_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Ceiling_Quarter_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Pipe_Cross_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Hat_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Trim_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tyremarks_Short_Corner_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Vines_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Flowers_08.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tree_Dead_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Gravel_Corner_Small_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Sack_Stack_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Hair_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Dirt_Cliff_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Window_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Cliff_Pillar_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Slope_Dirt_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Tree_02.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_ForestWitch_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Wep_Spade_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Grass_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Papers_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Destroyed_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_Mystic_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Statue_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Root_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Shelf_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Stair_Quarter_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Hill_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Dirt_Cliff_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Door_Double_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Stairs_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Half_Angle_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_Large_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Cardboard_Box_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Parking_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_TrollHelmet_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Hill_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Stalactite_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_Large_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Headset_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Vegetable_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Flowers_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_Part_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Parking_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Particle_Smoke_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Mountain_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Pillar_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/FX/FX_Sphere_Small_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Switch_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Background_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Dirt_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Beam_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Grass_Tall_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Grass_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Parking_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Plinth_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Cliff_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/FX/FX_SunShafts_01.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_07.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Dirt_Large_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_DarkElf_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Pot_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Dirt_Cliff_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Dirt_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Chops_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Cardboard_Box_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Bottle_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Keypad_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_13.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Trim_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Angle_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Grass_Tall_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Chest_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Lilypads_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Hair_10.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Bottle_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Grass_Large_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/FX/FX_LightRay_Cube_01.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Slope_Grass_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_07.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Light_Roof_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Meat_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Door_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tyremarks_Short_Corner_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Light_Roof_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Window_Half_02.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Statue_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Mushroom_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Hair_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Coin_Stack_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Statue_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Background_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Skyline_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Background_09.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Runes_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Dirt_Cliff_08.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Leaves_Pile_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Aircon_Roof_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Door_Large_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Shrub_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Barrel_Metal_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Rope_Knot_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Edge_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Vegetable_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Skull_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_Dwarf_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Twig_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Hill_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_Part_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Half_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_Pebbles_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Pillar_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Bones_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Pouch_03.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Bun_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Gravel_Corner_Large_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Quarter_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Root_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Cloud_Ring_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Cliff_Arch_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Round_Half_01.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Sidewalk_Edge_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Crate_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Barrel_Wood_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Small_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Dirt_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Floor_Round_01.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Sack_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Gravel_Corner_Small_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_ElementalGolem_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Pot_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Mystic_Arms_01.fbx",
+  "animationType": 1,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [
+   "MysticArms_Bottom",
+   "MysticArms_Top"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Corner_Out_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Warning_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Edge_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Cap_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Grass_Large_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_Troll_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Flowers_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Parking_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Sunglasses_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Gravel_Straight_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Log_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Beard_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Floor_Combined_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Light_Wall_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Grass_Large_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_BigOrk_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Edge_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Edge_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_PigButcher_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_Part_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Statue_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_45_Wall_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Beam_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Pipe_Cap_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Cap_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Backharness_01.fbx",
+  "animationType": 2,
+  "avatarSetup": 1,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_AncientWarrior_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Background_Mountain_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Gravel_Straight_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Aircon_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Pouch_02.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Cardboard_Box_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Round_01.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Pipe_Valve_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_12.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Stump_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Dirt_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Trim_Corner_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Base_Mechanical_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_Draped_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Plank_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Grass_Large_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Pillar_Half_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Wep_Pickaxe_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Cardboard_Box_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Cloud_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Ladder_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Meat_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Grass_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Background_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Trim_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Background_08.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Chain_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Beard_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Papers_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Pillar_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/Characters_BR.fbx",
+  "animationType": 3,
+  "avatarSetup": null,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Shelf_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Grass_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tree_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Rope_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/FX/FX_Plane_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Dirt_Cliff_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Moustache_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Vines_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Barrel_Metal_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Clock_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Hat_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Intersection_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Skull_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Shrub_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Half_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Cap_Angle_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/Collision/SM_Bld_Base_Stairs_01_Collision.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Fern_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_Pebbles_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Half_Angle_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Chain_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Generic_Characters.fbx",
+  "animationType": 3,
+  "avatarSetup": 1,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Meat_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Papers_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Grass_07.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_RedDemon_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Crossing_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Chest_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Window_Double_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Stump_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Medusa_Snakes_01.fbx",
+  "animationType": 1,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [
+   "Medusa_Snakes"
+  ],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_Draped_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_ForestGuardian_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tree_Pine_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Cloud_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Small_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Water_Plane_01.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Flowers_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_Part_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Grass_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Bread_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Mushroom_02.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Light_Roof_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Stairwell_Wall_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Pouch_Bag_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/Characters.fbx",
+  "animationType": 3,
+  "avatarSetup": null,
+  "hasHumanBones": true,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_11.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Skydome_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Barrel_Metal_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Aircon_Roof_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Grass_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Shrub_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tyremarks_Long_Corner_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Barrel_Wood_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_10.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Screen_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_09.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Dirt_Cliff_07.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_45_Wall_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Small_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Tree_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Bottle_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tree_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Sack_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Pipe_Straight_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Backharness_03.fbx",
+  "animationType": 2,
+  "avatarSetup": 1,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Rope_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Dirt_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Aircon_Roof_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Dirt_Cliff_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Hill_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Papers_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Dirt_Cliff_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Pipe_Corner_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Grass_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_Medusa_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Beanie_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Headset_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Background_10.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Pipe_Straight_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tree_Pine_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Dirt_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Pot_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Papers_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Log_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_AncientQueen_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Flowers_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Sack_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Parking_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Vegetable_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Cap_Angle_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_Part_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tree_Pine_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Pipe_Straight_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Cliff_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Lilypads_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Dirt_Large_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Vines_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Roof_Corner_In_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Thin_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Stalactite_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Waterfall_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Rope_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Sack_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Base_Rock_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Cliff_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Edge_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Floor_Quarter_Combined_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Sidewalk_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_45_Wall_Door_01.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Lever_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Pipe_T_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_FortGolem_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Vegetable_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Collision/SM_Gen_Beam_01_Convex.fbx",
+  "animationType": 2,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Cardboard_Box_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Window_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Grass_Tall_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Tree_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Pillar_Half_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Wep_Axe_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Mushroom_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Chain_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Pipe_Corner_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Flowers_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Dirt_07.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Button_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Twig_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Coin_Pile_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Cloud_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Coin_Pile_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Ceiling_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Rope_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Grass_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_Pebbles_04.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Meat_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Medkit_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Hair_07.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Lever_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Potion_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Coin_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_Draped_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Gravel_Corner_Large_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Food_Vegetable_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Misc/Runes_Inner.anim"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Floor_Hole_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_Pebbles_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Bld_Background_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Ramp_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Vines_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Thin_Half_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Prop_Backharness_02.fbx",
+  "animationType": 2,
+  "avatarSetup": 1,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "1"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Dirt_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Chr_Attach_Hair_11.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Chain_Anchor_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Grass_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_River_Dirt_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Pot_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Bottle_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Crate_Preset_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_45_Floor_Combined_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Ramp_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonFantasyRivals/Models/SM_Wep_BarbarianGiant_01.fbx",
+  "animationType": 0,
+  "avatarSetup": null,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Parking_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Flowers_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Mountain_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ground_Dirt_Large_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Pot_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Road_Gravel_End_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Ivy_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Pillar_Half_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/Base/SM_Bld_Base_Wall_Destroyed_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Prop_Bottle_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Flowers_07.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Stump_02.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_05.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Leaves_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Bush_Part_06.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Stalactite_01.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Mushroom_03.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ },
+ {
+  "path": "Assets/Synty/PolygonGeneric/Models/SM_Gen_Env_Rock_09.fbx",
+  "animationType": 0,
+  "avatarSetup": 0,
+  "hasHumanBones": false,
+  "clips": [],
+  "importAnimation": "0"
+ }
+]

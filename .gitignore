@@ -1,0 +1,81 @@
+# Gravemarch: public repo, the owner's own work only (owner, 2026-11-26).
+# Paid store packs and anything copied or baked from them stay out; they are restored from the
+# owner's Asset Store / store library (see THIRD_PARTY.md).
+
+# --- Unity generated / local ---
+/Library/
+/Temp/
+/Logs/
+/obj/
+/UserSettings/
+/MemoryCaptures/
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.booproj
+*.unityproj
+.vs/
+.vscode/
+.idea/
+*.log
+
+# --- Player builds and backups ---
+/Build/
+/Build_previous/
+/Builds/
+/Backups_r35_scenery_before/
+
+# --- Paid third-party packs (store licences forbid public redistribution) ---
+/Assets/Synty/
+/Assets/Synty.meta
+/Assets/Kevin Iglesias/
+/Assets/Kevin Iglesias.meta
+/Assets/Hovl Studio/
+/Assets/Hovl Studio.meta
+/Assets/Plugins/AllIn1Assets/
+/Assets/Plugins/AllIn1Assets.meta
+/Assets/Gravemarch/ThirdParty/
+/Assets/Gravemarch/ThirdParty.meta
+
+# --- Content copied or baked from store packs (keep .meta files so GUIDs survive) ---
+# Gamemaster Audio pack clips
+/Assets/Gravemarch/Audio/**/*.wav
+# Animation clips baked from store animation packs
+/Assets/Gravemarch/Core/Generated/Anim/**/*.anim
+# Meshes, textures and dressing baked from Synty kits by the editor builders
+/Assets/Gravemarch/World/Generated/**/*.asset
+/Assets/Gravemarch/World/Generated/**/*.png
+/Assets/Gravemarch/World/Generated/**/*.anim
+/Assets/Gravemarch/World/Enemies/R35/**/*.asset
+/Assets/Gravemarch/World/Enemies/R35/**/*.png
+/Assets/Gravemarch/World/Renders/**/*.png
+/Assets/Gravemarch/Core/Generated/Meshes/**/*.asset
+/Assets/Gravemarch/Core/Generated/Textures/**/*.asset
+/Assets/Gravemarch/Core/Generated/Textures/**/*.png
+/Assets/Gravemarch/Core/Generated/FX/**/*.asset
+/Assets/Gravemarch/FX/Textures/**/*.asset
+# Item renders of store models
+/Assets/Gravemarch/UI/Resources/GearRenders/**/*.png
+
+# --- docs: text only (screenshots, videos, audio, logs and zips stay local) ---
+/docs/**/*.png
+/docs/**/*.jpg
+/docs/**/*.jpeg
+/docs/**/*.gif
+/docs/**/*.mp4
+/docs/**/*.mp3
+/docs/**/*.m4a
+/docs/**/*.wav
+/docs/**/*.zip
+/docs/**/*.exe
+/docs/**/*.dll
+/docs/**/*.pdb
+/docs/**/*.txt
+/docs/**/*.csv
+/docs/shots/
+/docs/player_docs/shots/
+
+# --- local agent settings ---
+/.claude/settings.local.json
