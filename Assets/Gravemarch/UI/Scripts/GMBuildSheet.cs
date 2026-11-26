@@ -41,6 +41,7 @@ public class GMBuildSheet : MonoBehaviour
     public Medal keystoneB;
     public GMItemTile[] gearSockets = new GMItemTile[0];   // round 19: the worn gear strip
     bool gearWired;
+    GMDomainCounter[] domainCounters;
     public GameObject noPassivesB;
 
     static Domain[] Order => BuildData.Domains;
@@ -120,26 +121,33 @@ public class GMBuildSheet : MonoBehaviour
         }
         gearWired = true;
 
-        var pts = GameState.DomainPoints ?? new Dictionary<Domain, int>();
-        for (int i = Order.Length; i < medalsB.Length; i++) medalsB[i].rt.gameObject.SetActive(false);
-        for (int i = 0; i < medalsB.Length && i < Order.Length; i++)
+        if (domainCounters == null)
         {
-            var m = medalsB[i]; var d = Order[i]; pts.TryGetValue(d, out int p);
-            TL(m.rt, 80 + (i % 2) * 410, 1115 + (i / 2) * 192, 405, 185);
-            var acc = GMDomainLedger.Accent(d);
-            m.back.color = GMUIStyle.CardEdge(d, false); m.icon.sprite = GMUIStyle.DomainIcon(d); m.icon.color = acc; m.ring.color = GMUIStyle.CardMetal(d, false);
-            m.number.text = p.ToString();
-            var medal = (RectTransform)m.back.transform.parent;
-            GMBuildSheet.TL(medal, 3, 30, 102, 102);
-            GMBuildSheet.TL(m.name.rectTransform, 120, 4, 280, 168);
-            m.name.alignment = TextAlignmentOptions.MidlineLeft;
-            m.name.text = d + "\n" + GMDomainLedger.Marks(d) + "\n<size=83%>View bonuses</size>";
-            m.name.color = acc;
-            if (m.badge) m.badge.color = C(0x62452D);
-            if (m.group) m.group.alpha = 1f;
-            if (m.tip) m.tip.enabled = false;
-            GMDomainLedger.Wire(m.rt, m.name, d);
+            domainCounters = new GMDomainCounter[Mathf.Min(Order.Length, medalsB.Length)];
+            for (int i = 0; i < medalsB.Length; i++)
+            {
+                var m = medalsB[i];
+                m.rt.gameObject.SetActive(i < domainCounters.Length);
+                if (i >= domainCounters.Length) continue;
+                var d = Order[i];
+                TL(m.rt, 60, 1132 + i * 105, 878, 105);
+                TL((RectTransform)m.back.transform.parent, 2, 4, 58, 58);
+                m.back.color = new Color32(58, 37, 20, 255);
+                m.icon.sprite = GMUIStyle.DomainIcon(d); m.icon.color = GMDomainLedger.Accent(d);
+                m.icon.rectTransform.offsetMin = Vector2.one * 8; m.icon.rectTransform.offsetMax = Vector2.one * -8;
+                m.ring.color = new Color32(186, 146, 92, 255);
+                m.badge.gameObject.SetActive(false);
+                if (m.tip) m.tip.enabled = false;
+                if (m.group) { m.group.alpha = 1f; m.group.interactable = false; m.group.blocksRaycasts = false; }
+                var names = GMDomainLedger.Label(GMDomainLedger.Rect(m.rt, "Bonus names"), m.name.font, 42, Color.white, "");
+                domainCounters[i] = new GMDomainCounter(m.rt, d, m.name, names, true);
+            }
+            var heading = rootB.transform.Find("Title_YOURDOMAINPOINTS").GetComponent<TMP_Text>();
+            TL(heading.rectTransform, 98, 1065, 444, 53);
+            heading.fontSize = 42; heading.characterSpacing = 0;
+            GMDomainLedger.SectionButton(rootB.transform, heading.font, 562, 1062, 354, 64);
         }
+        foreach (var counter in domainCounters) counter.Refresh();
 
         var skills = GameState.Skills ?? new List<SkillView>();
         int ns = Mathf.Min(6, skills.Count);

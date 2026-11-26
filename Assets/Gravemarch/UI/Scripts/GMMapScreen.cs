@@ -29,6 +29,7 @@ public class GMMapScreen : MonoBehaviour
     public GameObject noSelection;
     public TMP_Text provinceName, stateLabel, kindLabel, lordLabel, factionLabel, paysLabel, hintLabel;
     TMP_Text bonusPreview;
+    Button domainBonuses;
     float previewHeight;
     float BlocksTop => blocksTopY - previewHeight;
     public GameObject lordRow;
@@ -145,7 +146,7 @@ public class GMMapScreen : MonoBehaviour
     void OnEnable() { Wire(); }
     void Update()
     {
-        if (sliding) return;
+        if (sliding || GMDomainLedger.Current) return;
         Refresh();
         // G opens the Armoury from the map (gear changes only here, between battles)
         var kb = Keyboard.current;
@@ -278,16 +279,15 @@ public class GMMapScreen : MonoBehaviour
             chipDomain.Add(vis ? pool[i] : default);
             if (!vis) continue;
             var d = pool[i]; bool picked = chosen != null && chosen.Contains(d);
-            var c = GMUIStyle.DomainColor(d);
-            // round 27 (lead): chosen = filled in the Domain's colour, bright edge, white icon and words, a clear tick;
-            // not chosen = no fill, a faint edge, greyed icon and words
-            if (i < domainChipIcons.Length && domainChipIcons[i]) { domainChipIcons[i].sprite = GMUIStyle.DomainIcon(d); domainChipIcons[i].color = picked ? Color.white : new Color(0.55f, 0.52f, 0.5f, 0.45f); }
-            if (i < domainChipLabels.Length && domainChipLabels[i]) { domainChipLabels[i].text = GMUIStyle.DomainName(d); domainChipLabels[i].color = picked ? new Color32(0xFB, 0xF4, 0xE4, 255) : new Color(0.55f, 0.52f, 0.5f, 0.6f); }
+            var c = GMDomainLedger.Accent(d);
+            // Selected chips use the Domain fill and tick. Unselected chips use warm parchment.
+            if (i < domainChipIcons.Length && domainChipIcons[i]) { domainChipIcons[i].sprite = GMUIStyle.DomainIcon(d); domainChipIcons[i].color = picked ? Color.white : new Color32(193, 157, 113, 175); }
+            if (i < domainChipLabels.Length && domainChipLabels[i]) { domainChipLabels[i].text = GMUIStyle.DomainName(d); domainChipLabels[i].color = picked ? new Color32(0xFB, 0xF4, 0xE4, 255) : new Color32(211, 178, 139, 198); }
             if (i < domainChipPlates.Length && domainChipPlates[i])
             {
                 domainChipPlates[i].color = picked ? new Color(c.r * 0.62f, c.g * 0.62f, c.b * 0.62f, 1f) : new Color(0, 0, 0, 0.18f);
                 var ol = domainChipPlates[i].GetComponent<Outline>();
-                if (ol) ol.effectColor = picked ? new Color(Mathf.Min(1f, c.r * 1.2f), Mathf.Min(1f, c.g * 1.2f), Mathf.Min(1f, c.b * 1.2f), 1f) : new Color(0.5f, 0.47f, 0.44f, 0.35f);
+                if (ol) ol.effectColor = picked ? new Color(Mathf.Min(1f, c.r * 1.2f), Mathf.Min(1f, c.g * 1.2f), Mathf.Min(1f, c.b * 1.2f), 1f) : new Color32(161, 121, 75, 110);
             }
             if (i < domainChipTicks.Length && domainChipTicks[i] && domainChipTicks[i].gameObject.activeSelf != picked) domainChipTicks[i].gameObject.SetActive(picked);
         }
@@ -342,7 +342,8 @@ public class GMMapScreen : MonoBehaviour
                            (bonus.domain == province.pointsB ? province.amountB : 0);
                 if (gain <= 0 || GMDomainLedger.On(bonus.domain, bonus.rank) ||
                     GMDomainLedger.Points(bonus.domain) + gain < bonus.rank) continue;
-                gains += (gains.Length > 0 ? "\n" : "") + $"{bonus.domain} {bonus.rank}: {bonus.name}";
+                string color = ColorUtility.ToHtmlStringRGB(GMDomainLedger.Accent(bonus.domain));
+                gains += (gains.Length > 0 ? "\n" : "") + $"<color=#{color}>{bonus.domain} {bonus.rank}: {bonus.name}</color>";
             }
         }
         if (gains.Length == 0 || !hintLabel)
@@ -351,13 +352,18 @@ public class GMMapScreen : MonoBehaviour
             if (bonusPreview && bonusPreview.gameObject.activeSelf) bonusPreview.gameObject.SetActive(false);
             return;
         }
-        string text = "Would switch on\n" + gains;
+        string text = "<b>Taking it switches on</b>\n" + gains;
         if (bonusPreview && bonusPreview.gameObject.activeSelf && bonusPreview.text == text) return;
         if (!bonusPreview)
         {
             bonusPreview = Instantiate(hintLabel, hintLabel.transform.parent);
             bonusPreview.name = "BonusPreview";
             bonusPreview.color = GMUIStyle.Parchment;
+            bonusPreview.font = stateLabel.font;
+            bonusPreview.enableAutoSizing = false; bonusPreview.fontSize = 44;
+            bonusPreview.fontSharedMaterial = bonusPreview.font.material;
+            bonusPreview.lineSpacing = 0; bonusPreview.richText = true;
+            bonusPreview.alignment = TextAlignmentOptions.TopLeft;
         }
         bonusPreview.gameObject.SetActive(true);
         bonusPreview.text = text;
@@ -453,6 +459,16 @@ public class GMMapScreen : MonoBehaviour
         var d = GameState.HeroDraft;
         if (heroName) heroName.text = d != null && !string.IsNullOrEmpty(d.name) ? d.name : "Marshal";
         if (heroLevel) heroLevel.text = "Level " + GameState.Level;
+        if (pointsColumn && !domainBonuses)
+        {
+            var column = pointsColumn.transform;
+            var oldHint = column.Find("Caption_Hint");
+            if (oldHint) oldHint.gameObject.SetActive(false);
+            var caption = column.Find("Caption").GetComponent<TMP_Text>();
+            caption.fontSize = 42; caption.color = GMUIStyle.Parchment;
+            GMBuildSheet.TL(caption.rectTransform, 24, 9, 512, 54);
+            domainBonuses = GMDomainLedger.SectionButton(column, caption.font, 33, 827, 494, 83);
+        }
         GMDomainRank.SetMapRows(points);
 
         if (!cam) cam = Camera.main;

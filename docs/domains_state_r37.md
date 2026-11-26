@@ -2,6 +2,31 @@
 
 Lane `lane/domains`, based on `8c55395`. Work and proofs are in the domains copy. The map scene was used as shipped. No World builder was run.
 
+## Review pass 1
+
+The map and Build Sheet now show a Domain icon and the live total together, for example **Frost 7**. The coloured bar fills to nine. The displayed number continues past nine. The three notches are labelled **3**, **6** and **9+** and stay lit once their bonuses are earned, including after gear removal. The map lists the active bonus names or the first bonus and its threshold. The Build Sheet fits four rows below Worn gear. Each row lists all three names and gives the next threshold beside its name. Both screens have one **Domain bonuses** button.
+
+The ledger uses the Build Sheet’s oak ground, grain, wear and bronze frame. Its buttons use the menu’s sliced button sprites. An active bonus has a Domain-coloured edge, tint, lit diamond and **On** label. Pending names and effects use parchment at 48% opacity, with the required Domain and points above them. The province card gives **Taking it switches on** its own line and colours each forecast by Domain. Its height follows the number of bonuses and the battle hint retains its own space.
+
+### Graven Hollow and combat evidence
+
+The archived attack line came from the revision before `8e5f0f8`. Its diagnostic appended the literal `Iron` when formatting the pool. The same battle’s start line recorded Bone/Frost/Hex, and the held-point dictionary recorded Bone 5 and Frost 1. Hex came from the attacked province under this lane’s pool rules. The attack line now reports the province reward and held points. The battle-start line reads the resolved pool directly from `Build.AllowedDomains`. The UI screenshot fixtures also had hard-coded retired points and gear descriptions. Those fixtures now use the four active Domains. The legacy Iron Oath Sigil retains its item name and uses Frost in the choice panel.
+
+The bot proof adds Lordly Bonewarden’s Mail (+1 Bone) to the pass 0 loadout. It starts with four Bone. Taking Cold Harrow adds two, so Brittle Bones and Ossuary are both available in the second battle. Ossuary still requires a Brittle enemy to die with another enemy in range. The wrapper extracts the actual firing lines, reports the distinct bonus names and checks both battle-start pools. Combat logging keeps the five-second limit for each bonus.
+
+### Validation and dispatcher commands
+
+Unity 6000.6.5f1’s standalone Roslyn compiler built the runtime and editor assemblies from the project’s Bee response files, with the editor compile referencing the new runtime assembly. Both exited successfully. The warning lists match pass 0 after accounting for shifted line numbers (96 runtime, 112 editor). A separate check using the shipped LT Museum glyph metrics fits all sixteen combinations of Domain and earned tier on the sheet at 14 nominal pixels at 720p. Map bonus names fit in up to two lines. The dispatcher’s captures will establish the rendered result. [Runtime compiler log](shots/r37_domains/pass1/Assembly-CSharp-compile.log) and [editor compiler log](shots/r37_domains/pass1/Assembly-CSharp-Editor-compile.log).
+
+Run these commands from `E:\Projects\Gravemarch_lanes\domains` in the licensed session.
+
+```powershell
+.\Tools\RunUnity.ps1 -Method GMDomainProof.Review -SaveDir Temp\saves_r37\domains_pass1_review -Log docs\shots\r37_domains\pass1\review.log
+.\Tools\RunUnity.ps1 -Method GMDomainProof.Bot -PlayModeProof -SaveDir Temp\saves_r37\domains_pass1_bot -Log docs\shots\r37_domains\pass1\bot.log
+```
+
+`Review` runs the threshold and migration tests, then captures the four map, Build Sheet and ledger states at both native resolutions. It exercises both entry buttons and Close, checks the displayed totals, bar fill, notch state, bonus labels and text bounds, and captures the province with the most simultaneous unlocks encountered on the route. Expect 14 images at 1920×1080 and 14 with the `_720` suffix at 1280×720. The bot writes `bot/report.txt` and `bot_bonus_log.txt` beside those captures. The pass 1 Unity review and fresh bot evidence are pending. [Pass 1 output folder](shots/r37_domains/pass1/).
+
 ## Rewards and saves
 
 The 20-province Harrowmark map pays **at least 12 Frost, 11 Hex, 11 Blood and 12 Bone** over seeds 0 through 199, before gear. The Regent pays 3 Bone and 2 Hex. Worn gear can add eight points in total. Current totals drive stats and card eligibility. The highest 3/6/9 milestone actually reached in each Domain drives its bonuses until a new conquest. Removing gear lowers the displayed points. Its earned marks stay lit. Armoury comparisons calculate hypothetical points without awarding a milestone.
@@ -66,7 +91,7 @@ Gear saves carry item IDs and rarities. `Gear.Recompute` resolves those against 
 
 `Build.LogBonus` logs the effect at its firing site, at most once per bonus per five real-time seconds. The original Iron combat branches cannot pass `Build.Dominion`. The public bonus table contains the twelve active definitions and the revised Last Rite sentence.
 
-The map and Build Sheet show four counters and the 3/6/9 marks. Select **View bonuses** beside any Domain for a ledger showing every name, threshold and effect. Earned bonuses say **On**. Pending bonuses state their required points. The province card shows both point chips when applicable and every threshold that would switch on. Already-earned bonuses are excluded from the forecast. The hint about the battle remains visible. Both existing UI prefabs and subsequently rebuilt ones use the updated layout.
+The four counters, their shared ledger and the province forecast use the pass 1 layout described above. Existing UI prefabs and subsequently rebuilt ones use the same runtime counter layout.
 
 ## Integration notes for Carry and Rules
 
@@ -74,19 +99,13 @@ The map and Build Sheet show four counters and the 3/6/9 marks. Select **View bo
 - `BuildData.cs` keeps Marshal's Cleave on the Marshal's current attack path and marks it and Bulwark as Domain-free for gating. `SkillTracks.cs` makes Whetstone and Tempered Plate general stat cards. The attack-upgrade card system is deferred. The lane copy still offers the attacked province in the existing battle pool. Carry owns the change to a held-Domain-only pool and should retain the neutral exception.
 - `Campaign.cs` changes the Domain fields in save/load, old-roll migration, standing map data, live points, the Brandholt Lord name/relic association and the shared-skill exception in `HandOptions`. Map sync can replace a smaller stand-in table while carrying forward its ownership. The Domain save update during a gear swap preserves the existing battle checkpoint.
 - `GM.cs` removes the forced Iron entry from the two battle Domain pool paths, excludes hypothetical equipment from milestone tracking, publishes the four Domains, and checkpoints gear-earned bonuses in `AfterGear`.
-- `AutoPilot.cs` removes the retired synthetic Iron entry from its diagnostic card-pool line. The bot's combat and province-choice logic is unchanged.
+- `AutoPilot.cs` removes the retired synthetic Iron entry from its diagnostic card-pool line. Pass 1 reports held points before attack and the resolved pool at battle start.
 - `GMSkillStats.cs` stops inferring an Iron Domain icon for the Marshal's base damage and protection. `GMRankMarkers.cs` actually draws enemy rank markers. Domain counters live in `GMDomainRank.cs`. The owned-skill tile in `GMSkillTile.cs` uses the neutral frame for Cleave and Bulwark and labels their roles.
 - `Abilities.cs`, `Battle.cs`, `Enemy.cs`, `Hero.cs`, `Horde.cs` and `Skills.cs` contain the firing sites and the timer / last-skill fixes. The changes follow the existing combat path.
 
-## Proof and reproduction
+## Archived pass 0 proof
 
-Work from the lane root. `Tools/RunUnity.ps1` defaults to this project, serializes launches for the resolved project path, matches complete Unity project arguments, checks protected player paths and confines the log and test save directories to the copy. Use a licensed Unity 6000.6.5f1 session. Each command also accepts an explicit `-projectPath`.
-
-```powershell
-.\Tools\RunUnity.ps1 -Method GMDomainProof.Count -Log docs\shots\r37_domains\count.log
-.\Tools\RunUnity.ps1 -Method GMDomainProof.Review -Log docs\shots\r37_domains\review_release.log
-.\Tools\RunUnity.ps1 -Method GMDomainProof.Bot -PlayModeProof -Log docs\shots\r37_domains\bot.log
-```
+The files below record the licensed pass 0 run in `docs/shots/r37_domains/`. Use the dispatcher commands above for the current review.
 
 - `Count` reads the actual serialized wide-map anchors and calls the production reward roll for every seed. It also enumerates every gear point affix and rarity. [Reach counts](shots/r37_domains/reach_count.txt) and [province and gear dump](shots/r37_domains/no_iron.txt).
 - `Review` checks the thresholds on either side of 3/6/9, retained unlocks after removing points and saving/loading, new conquest isolation, old Iron reward strings, the real map, the four zero-point cards and parked Iron. It renders the existing UI prefab over the actual map camera, progressing through connected provinces to reach each Frost band. Individual image entries are `GMDomainProof.Shoot` and `GMDomainProof.Shoot720`.
@@ -94,7 +113,7 @@ Work from the lane root. `Tools/RunUnity.ps1` defaults to this project, serializ
 - `Bot` enters Play Mode through Boot and the shipped autopilot. The wrapper passes `-battles 2 -plan bone -seed 37` and equips the existing test gear with `-gear`. Its default save override is `Temp/saves_r37/domains`. A successful run produces [the full bot log](shots/r37_domains/bot.log), [the report](shots/r37_domains/bot/report.txt) and [the firing lines](shots/r37_domains/bot_bonus_log.txt).
 - The sandbox launch logs `baseline.log` and `editor_compile.log` record local licensing exit 198. The dispatcher supplied the licensed session. The initial [licensed review log](shots/r37_domains/review.log) records the live tests and the first 1080p series. The independent runtime/editor Roslyn checks also used both Unity-generated response files and wrote their logs in the proof folder.
 
-## Evidence status
+## Pass 0 results
 
 The licensed Play Mode bot won Cold Harrow and Graven Hollow, including the Lord duel. It started with three worn Bone points and finished at seven Bone, one Frost and one Hex. The [146 rate-limited firing lines](shots/r37_domains/bot_bonus_log.txt) all come from Brittle Bones extending Brittle in combat. The bot exercised one bonus. The twelve threshold and persistence checks are separate editor tests.
 

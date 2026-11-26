@@ -685,9 +685,6 @@ public static partial class GMUIBuilder
             badge.givesLabel = gives;
             m.points[i] = badge;
         }
-        var why = Txt("Caption_Hint", dom.transform, "Select a Domain to see its bonuses. Provinces and worn gear give points.", FBody, 32, Dim, TextAlignmentOptions.TopLeft);
-        why.Wrap(); why.lineSpacing = -10; why.rectTransform.At(0f, 0f, 0f, 0f, 24, 10, 516, 96);
-
         // legend along the bottom edge: tag colours, kind icons, and the land colours on the map
         var lg = PlateImg("Legend", s, "#1A1008EE");
         lg.rectTransform.At(0f, 0f, 0f, 0f, 50, 40, 1480, 196);

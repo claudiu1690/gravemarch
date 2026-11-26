@@ -33,9 +33,9 @@ try {
     if ($Method) { $argsUnity += @('-executeMethod', $Method) }
     if (!$PlayModeProof) { $argsUnity += '-quit' }
     else {
-        $botDir = LocalPath 'docs\shots\r37_domains\bot'
+        $botDir = LocalPath 'docs\shots\r37_domains\pass1\bot'
         $argsUnity += @('-autotest', ('"' + $botDir + '"'), '-battles', '2', '-plan', 'bone', '-seed', '37',
-            '-gear', 'ossuary_mace:3,crown_pale_warden:3,gravediggers_gauntlets:3', '-screen-width', '1920', '-screen-height', '1080')
+            '-gear', 'ossuary_mace:3,crown_pale_warden:3,gravediggers_gauntlets:3,bonewardens_mail:2', '-screen-width', '1920', '-screen-height', '1080')
     }
     $p = Start-Process -FilePath $unity -ArgumentList $argsUnity -WorkingDirectory $project -WindowStyle Hidden -PassThru
     $p.WaitForExit()
@@ -43,7 +43,16 @@ try {
     if ($PlayModeProof) {
         $fires = @(Select-String -LiteralPath $logPath -Pattern '^\[Domain\]' | ForEach-Object { $_.Line })
         if (!$fires.Count) { throw 'Bot produced no Domain activation evidence.' }
-        [IO.File]::WriteAllLines((LocalPath 'docs\shots\r37_domains\bot_bonus_log.txt'), [string[]]$fires)
+        $starts = @(Select-String -LiteralPath $logPath -Pattern '^\[AutoPilot\] battle start:.*?card pool ([^,]*),')
+        if ($starts.Count -ne 2) { throw 'Expected two battle-start card pools in the fresh bot log.' }
+        foreach ($start in $starts) {
+            foreach ($domain in $start.Matches[0].Groups[1].Value.Split('/')) {
+                if ($domain -notin @('Frost','Hex','Blood','Bone')) { throw "Unexpected battle Domain: $domain" }
+            }
+        }
+        $distinct = $fires | ForEach-Object { ($_ -split ':', 2)[0] } | Sort-Object -Unique
+        Write-Output ("Combat bonuses observed: " + ($distinct -join ', '))
+        [IO.File]::WriteAllLines((LocalPath 'docs\shots\r37_domains\pass1\bot_bonus_log.txt'), [string[]]$fires)
     }
     Write-Output "Unity OK: $logPath"
 } finally {

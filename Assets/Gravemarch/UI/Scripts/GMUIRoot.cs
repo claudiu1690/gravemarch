@@ -124,7 +124,8 @@ public class GMUIRoot : MonoBehaviour
         if (!handleEscape) return;
         if (GMSigilChoice.IsOpen) return;      // round 31: the Sigil choice is answered with its two buttons only
         if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
-        if (optionsOpen || creditsOpen || armouryOpen) CloseOverlays();
+        if (GMDomainLedger.Current) GMDomainLedger.Current.Close();
+        else if (optionsOpen || creditsOpen || armouryOpen) CloseOverlays();
         else if (shown == FlowState.Battle) GameRequests.Pause?.Invoke();
         else if (shown == FlowState.Paused) GameRequests.Resume?.Invoke();
     }

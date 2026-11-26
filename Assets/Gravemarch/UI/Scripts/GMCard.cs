@@ -87,7 +87,7 @@ public class GMCard : MonoBehaviour
             bool hasDomain = !neutral && tag != "KEYSTONE" && !boon;
             var row = footerLabel.transform.parent.gameObject;
             if (row != gameObject && row.activeSelf != hasDomain) row.SetActive(hasDomain);
-            footerLabel.text = GMUIStyle.DomainName(c.domain);
+            footerLabel.text = hasDomain ? GMUIStyle.DomainName(c.domain) : "";
             footerLabel.color = Color.Lerp(accent, Color.white, 0.5f);
         }
         if (keyLabel) keyLabel.text = (i + 1).ToString();

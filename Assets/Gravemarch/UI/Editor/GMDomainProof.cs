@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 public static class GMDomainProof
 {
     public const string Map = "Assets/Gravemarch/World/Scenes/Conquest_Harrowmark_Wide.unity";
-    public const string Output = "docs/shots/r37_domains";
+    public const string Output = "docs/shots/r37_domains/pass1";
 
     static void Require(bool condition, string message)
     { if (!condition) throw new InvalidOperationException(message); }
@@ -166,6 +166,7 @@ public static class GMDomainProof
         finally { Campaign.SavePathOverride = previousPath; }
         foreach (var p in c.provinces) p.held = true;
         var points = c.DomainPoints();
+        Require(points.Keys.All(d => BuildData.Domains.Contains(d)), "Retired Domain in held points.");
         Require(BuildData.Domains.All(d => points[d] >= 9 && build.Dominion(d, 9)), "Live map below nine.");
         Require(!new Campaign().build.Dominion(Domain.Frost, 3), "New conquest inherited bonuses.");
         c.battleDomains.AddRange(new[] { "set", "Iron", "Ash" });
@@ -208,7 +209,6 @@ public static class GMDomainProof
         void Capture(string name)
         {
             if (width == 1920) { GMUIShots.Capture(cam, $"{Output}/{name}.png"); return; }
-            if (name != "map_6-8" && name != "sheet_6-8" && name != "bonuses_6-8" && name != "province_tooltip") return;
             Canvas.ForceUpdateCanvases(); cam.Render();
             var previous = RenderTexture.active;
             RenderTexture.active = rt;
@@ -220,54 +220,49 @@ public static class GMDomainProof
             }
             finally { RenderTexture.active = previous; Object.DestroyImmediate(tex); }
         }
-        bool tooltip = false;
+        int mostUnlocks = 0;
         for (int band = 0; band < 4;)
         {
             GameState.DomainPoints = campaign.DomainPoints();
             GameState.Provinces = campaign.Views();
             var open = GameState.Provinces.Where(p => p.attackable).ToList();
-            bool Switches(ProvinceView p) => BuildData.Dominions.Any(b => !GMDomainLedger.On(b.domain, b.rank)
+            int UnlockCount(ProvinceView p) => BuildData.Dominions.Count(b => !GMDomainLedger.On(b.domain, b.rank)
                 && GMDomainLedger.Points(b.domain) + (p.pointsA == b.domain ? p.amountA : 0)
                 + (p.pointsB == b.domain ? p.amountB : 0) >= b.rank);
-            var preview = open.FirstOrDefault(Switches);
-            var chosen = preview ?? open.FirstOrDefault();
+            var chosen = open.OrderByDescending(UnlockCount).FirstOrDefault();
             GameState.SelectedProvinceId = chosen?.id;
             Stats.Points = GameState.DomainPoints; GameState.Level = campaign.build.level;
             campaign.build.FillViews(GameState.Skills); GameState.HeroStats = Stats.HeroRows(null);
             GameState.Flow = FlowState.ConquestMap; root.Apply(GameState.Flow); root.map.Refresh();
-            if (!tooltip && preview != null)
+            int unlocks = chosen != null ? UnlockCount(chosen) : 0;
+            if (unlocks > mostUnlocks)
             {
-                Require(root.map.provincePanel.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains("Would switch on")), "Missing province preview");
-                Capture("province_tooltip"); tooltip = true;
+                var forecast = root.map.provincePanel.transform.Find("BonusPreview").GetComponent<TMPro.TMP_Text>();
+                Require(forecast.text.Contains("Taking it switches on") && Regex.Matches(forecast.text, "<color=").Count == unlocks,
+                    "Missing labelled province forecast.");
+                Capture("province_tooltip"); mostUnlocks = unlocks;
             }
             int frost = GMDomainLedger.Points(Domain.Frost);
             if (Math.Min(3, frost / 3) == band)
             {
                 string state = new[] { "0-2", "3-5", "6-8", "9-plus" }[band];
+                foreach (var badge in root.map.points.Where(r => r.transform.parent.gameObject.activeInHierarchy))
+                    CheckCounter((RectTransform)badge.transform.parent, badge.domain, badge.nameLabel, badge.givesLabel, false);
                 Capture("map_" + state);
                 if (band == 2)
-                {
-                    var frostCounter = root.map.points.First(r => r.domain == Domain.Frost);
-                    var mapControl = frostCounter.transform.parent.GetComponent<GMDomainLedgerLink>();
-                    Require(mapControl, "Missing map bonus control.");
-                    mapControl.OnSubmit(null);
-                    var openLedger = root.canvas.GetComponentInChildren<GMDomainLedger>();
-                    Require(openLedger, "Map bonus control did not open the ledger.");
-                    Capture("map_bonuses");
-                    Object.DestroyImmediate(openLedger.gameObject);
-                }
+                    CaptureLedger(root.map.pointsColumn, "map_bonuses", Capture);
+
                 GameState.Flow = FlowState.Paused; root.Apply(GameState.Flow); root.pause.Refresh();
-                var attack = root.pause.sheet.tilesB.First(t => t.Skill?.id == "cleave");
+                var sheet = root.pause.sheet;
+                var attack = sheet.tilesB.First(t => t.Skill?.id == "cleave");
                 Require(attack.domainLabel.text == "Marshal attack" && !attack.domainIcon.enabled, "Retired Domain on the Marshal attack.");
+                for (int i = 0; i < BuildData.Domains.Length; i++)
+                {
+                    var m = sheet.medalsB[i];
+                    CheckCounter(m.rt, BuildData.Domains[i], m.name, m.rt.Find("Bonus names").GetComponent<TMPro.TMP_Text>(), true);
+                }
                 Capture("sheet_" + state);
-                var m = root.pause.sheet.medalsB[0];
-                var control = m.rt.GetComponent<GMDomainLedgerLink>();
-                Require(control, "Missing Build Sheet bonus control.");
-                control.OnSubmit(null);
-                var ledger = root.canvas.GetComponentInChildren<GMDomainLedger>();
-                Require(ledger, "Build Sheet bonus control did not open the ledger.");
-                Capture("bonuses_" + state);
-                Object.DestroyImmediate(ledger.gameObject);
+                CaptureLedger(sheet.rootB, "bonuses_" + state, Capture);
                 band++;
                 if (band == 4) break;
             }
@@ -276,7 +271,55 @@ public static class GMDomainProof
             campaign.Find(next.id).held = true; map.Find(next.id).SetOwner(true);
         }
         cam.targetTexture = null; rt.Release(); Object.DestroyImmediate(rt);
-        Require(tooltip, "No threshold-crossing preview captured.");
+        Require(mostUnlocks > 0, "No threshold-crossing preview captured.");
+    }
+
+    static void CheckCounter(RectTransform row, Domain domain, TMPro.TMP_Text title, TMPro.TMP_Text names, bool sheet)
+    {
+        int points = GMDomainLedger.Points(domain);
+        Require(title.text == $"{domain} {points}", "Missing counter total for " + domain);
+        var fill = (RectTransform)row.Find("Point scale/Current points");
+        Require(Mathf.Approximately(fill.anchorMax.x, Mathf.Clamp01(points / 9f)), "Incorrect fill for " + domain);
+        names.ForceMeshUpdate();
+        Require(names.fontSize >= 42 && names.textInfo.lineCount <= (sheet ? 1 : 2)
+            && names.textBounds.size.x <= names.rectTransform.rect.width + 1,
+            "Bonus names exceed the space for " + domain + " at " + points);
+        bool firstOff = true;
+        foreach (var bonus in BuildData.Dominions.Where(b => b.domain == domain))
+        {
+            bool on = GMDomainLedger.On(domain, bonus.rank);
+            var mark = row.Find("Notch " + bonus.rank + "/Mark").GetComponent<Image>();
+            Require((mark.color.maxColorComponent > .5f) == on, "Incorrect notch for " + bonus.name);
+            if (sheet || on) Require(names.text.Contains(bonus.name), "Missing " + bonus.name);
+            if (firstOff && !on)
+            {
+                if (sheet || bonus.rank == 3)
+                    Require(names.text.Contains(bonus.name + " at " + bonus.rank), "Missing next threshold for " + domain);
+                firstOff = false;
+            }
+        }
+    }
+
+    static void CaptureLedger(GameObject section, string filename, Action<string> capture)
+    {
+        var button = section.GetComponentsInChildren<Button>().Single(b => b.name == "Domain bonuses");
+        button.onClick.Invoke();
+        var ledger = GMDomainLedger.Current;
+        Require(ledger && ledger.GetComponentInChildren<GMCloth>(), "Missing oak ground in the open ledger.");
+        foreach (var bonus in BuildData.Dominions)
+        {
+            var cell = ledger.transform.Find($"Ledger/{bonus.domain}/{bonus.name}");
+            bool on = GMDomainLedger.On(bonus.domain, bonus.rank);
+            var state = cell.Find("State").GetComponent<TMPro.TMP_Text>();
+            Require(state.text == (on ? $"On · {bonus.rank} points" : $"At {bonus.rank} {bonus.domain} points")
+                && (cell.Find("Lit marker") != null) == on && (cell.Find("Lit edge") != null) == on,
+                "Incorrect ledger state for " + bonus.name);
+        }
+        capture(filename);
+        var close = ledger.transform.Find("Ledger/Close").GetComponent<Button>();
+        Require(close.transform.Find("SPR_Frame").GetComponent<Image>().sprite, "Missing Close button frame.");
+        close.onClick.Invoke();
+        Require(!GMDomainLedger.Current, "Close left the ledger open.");
     }
 
     // The existing autopilot starts at Boot. In the editor Application.Quit does not terminate play mode.

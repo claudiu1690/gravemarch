@@ -81,7 +81,7 @@ public class GMSigilChoice : MonoBehaviour
         return !string.IsNullOrEmpty(s) ? s : Gravemarch.Core.Battle.SigilLine(id ?? "");
     }
     /// The Sigil ids are Core's (Battle.SigilId): frost, hex, blood, iron, bone.
-    public static Domain DomainOf(string id) => id switch { "frost" => Domain.Frost, "hex" => Domain.Hex, "blood" => Domain.Blood, "iron" => Domain.Iron, _ => Domain.Bone };
+    public static Domain DomainOf(string id) => id switch { "frost" => Domain.Frost, "hex" => Domain.Hex, "blood" => Domain.Blood, "iron" => Domain.Frost, _ => Domain.Bone };
 
     void Resolve(bool takeNew)
     {

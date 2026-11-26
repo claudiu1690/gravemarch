@@ -144,7 +144,7 @@ public static class GMUIHarness17c
 
     static void Points(params (Domain, int)[] pts)
     {
-        GameState.DomainPoints = new Dictionary<Domain, int> { { Domain.Bone, 0 }, { Domain.Frost, 0 }, { Domain.Hex, 0 }, { Domain.Ash, 0 }, { Domain.Blood, 0 }, { Domain.Iron, 0 } };
+        GameState.DomainPoints = new Dictionary<Domain, int> { { Domain.Bone, 0 }, { Domain.Frost, 0 }, { Domain.Hex, 0 }, { Domain.Blood, 0 } };
         foreach (var p in pts) GameState.DomainPoints[p.Item1] = p.Item2;
     }
 
@@ -154,15 +154,15 @@ public static class GMUIHarness17c
     static void Early()
     {
         GameState.Skills = new List<SkillView> { Cleave(), Spikes() };
-        Points((Domain.Iron, 1));
-        GameState.DomainStats = new Dictionary<Domain, string> { { Domain.Iron, "+4% damage, take 4% less damage" } };
+        Points();
+        GameState.DomainStats = new Dictionary<Domain, string>();
         GMSkillStats.FakePassiveItems = () => new List<GMSkillStats.Item>();
         GMSkillStats.FakeKeystoneItems = () => new List<GMSkillStats.Item>();
         GMSkillStats.FakeHeroStats = () => new List<GMHeroStat>
         {
             H("Life", "1100 / 1100", "Your base life.", false, Domain.Iron, true),
-            H("Damage", "+4%", "From 1 Iron point.", true, Domain.Iron),
-            H("Damage taken", "4% less", "From 1 Iron point.", true, Domain.Iron),
+            H("Damage", "+8%", "From the Marshal’s training.", false, Domain.Iron),
+            H("Damage taken", "8% less", "From the Marshal’s training.", false, Domain.Iron),
             H("Attack speed", "+0%", "", true, Domain.Blood, true),
             H("Critical hit chance", "0%", "", true, Domain.Hex, true),
             H("Life steal", "0%", "", true, Domain.Blood, true),
@@ -177,9 +177,9 @@ public static class GMUIHarness17c
     {
         var cl = Cleave(); cl.runes.Add("Echo");
         GameState.Skills = new List<SkillView> { cl, Spikes(), Lance(), Hoar(), Aegis() };
-        Points((Domain.Iron, 3), (Domain.Bone, 2), (Domain.Hex, 2));
-        GameState.DomainStats = new Dictionary<Domain, string> { { Domain.Iron, "+12% damage, take 12% less damage" }, { Domain.Bone, "+1 projectile, pierce 1 more foe" }, { Domain.Hex, "+6% critical hit chance" } };
-        GMSkillStats.FakePassiveItems = () => new List<GMSkillStats.Item> { P("Whetstone", "All damage +20%", Domain.Iron), P("Vigour", "Maximum life +12%", Domain.Iron, true), P("Quickstep", "The roll comes back 15% faster", Domain.Iron, true) };
+        Points((Domain.Bone, 2), (Domain.Hex, 2));
+        GameState.DomainStats = new Dictionary<Domain, string> { { Domain.Bone, "+1 projectile, pierce 1 more foe" }, { Domain.Hex, "+6% critical hit chance" } };
+        GMSkillStats.FakePassiveItems = () => new List<GMSkillStats.Item> { P("Whetstone", "All damage +20%", Domain.Iron, true), P("Vigour", "Maximum life +12%", Domain.Iron, true), P("Quickstep", "The roll comes back 15% faster", Domain.Iron, true) };
         GMSkillStats.FakeKeystoneItems = () => new List<GMSkillStats.Item>();
         GMSkillStats.FakeHeroStats = () => Stats(false);
     }
@@ -188,12 +188,12 @@ public static class GMUIHarness17c
     {
         var cl = Cleave(); cl.runes.Add("Echo");
         GameState.Skills = new List<SkillView> { cl, Spikes(), Lance(), Hoar(), Circle(), Aegis() };
-        Points((Domain.Iron, 3), (Domain.Bone, 2), (Domain.Hex, 2), (Domain.Frost, 1), (Domain.Blood, 2));
-        GameState.DomainStats = new Dictionary<Domain, string> { { Domain.Iron, "+12% damage, take 12% less damage" }, { Domain.Bone, "+1 projectile, pierce 1 more foe" }, { Domain.Hex, "+6% critical hit chance" }, { Domain.Frost, "+5% area, slows 4% more" }, { Domain.Blood, "+4% life steal, +6% attack speed" } };
+        Points((Domain.Bone, 2), (Domain.Hex, 2), (Domain.Frost, 1), (Domain.Blood, 2));
+        GameState.DomainStats = new Dictionary<Domain, string> { { Domain.Bone, "+1 projectile, pierce 1 more foe" }, { Domain.Hex, "+6% critical hit chance" }, { Domain.Frost, "+5% area, slows 4% more" }, { Domain.Blood, "+4% life steal, +6% attack speed" } };
         GMSkillStats.FakePassiveItems = () => new List<GMSkillStats.Item>
         {
-            P("Whetstone", "All damage +20%", Domain.Iron), P("Vigour", "Maximum life +12%", Domain.Iron, true), P("Quickstep", "The roll comes back 15% faster", Domain.Iron, true),
-            P("Tempered Plate", "Damage taken −6%", Domain.Iron), P("Keen Eye", "Critical hit chance +5%", Domain.Hex), P("Leech", "Life steal +1%", Domain.Blood),
+            P("Whetstone", "All damage +20%", Domain.Iron, true), P("Vigour", "Maximum life +12%", Domain.Iron, true), P("Quickstep", "The roll comes back 15% faster", Domain.Iron, true),
+            P("Tempered Plate", "Damage taken −6%", Domain.Iron, true), P("Keen Eye", "Critical hit chance +5%", Domain.Hex), P("Leech", "Life steal +1%", Domain.Blood),
             P("Marrow", "Projectile damage +10%", Domain.Bone), P("Long Winter’s Reach", "Area of all skills +8%", Domain.Frost), P("Fleet", "Move speed +6%", Domain.Iron, true),
         };
         GMSkillStats.FakeKeystoneItems = () => new List<GMSkillStats.Item> { P("Bloodprice", "Skills cost 3% of your health and heal 6% of the damage they deal.", Domain.Blood) };
@@ -205,8 +205,8 @@ public static class GMUIHarness17c
         return new List<GMHeroStat>
         {
             H("Life", "742 / 1100", "From your base life and Vigour.", false, Domain.Iron, false, true),
-            H("Damage", full ? "+32%" : "+32%", "From 3 Iron points and Whetstone.", true, Domain.Iron, false, true),
-            H("Damage taken", full ? "18% less" : "12% less", full ? "From 3 Iron points and Tempered Plate." : "From 3 Iron points.", true, Domain.Iron),
+            H("Damage", "+28%", "From the Marshal’s training and Whetstone.", false, Domain.Iron, false, true),
+            H("Damage taken", full ? "14% less" : "8% less", full ? "From the Marshal’s training and Tempered Plate." : "From the Marshal’s training.", false, Domain.Iron),
             H("Attack speed", full ? "+6%" : "+0%", full ? "From 2 Blood points." : "", true, Domain.Blood, !full),
             H("Critical hit chance", full ? "11%" : "6%", full ? "From 2 Hex points and Keen Eye." : "From 2 Hex points.", true, Domain.Hex, false, full),
             H("Life steal", full ? "5% of damage dealt" : "0%", full ? "From 2 Blood points and Leech." : "", true, Domain.Blood, !full),
