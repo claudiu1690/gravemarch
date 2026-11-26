@@ -29,6 +29,27 @@ Values are authored take and layer gains before variation, distance and user fad
 
 **Files.** The runtime changes are in `Audio/GMAudio.cs`, `GMAudio.Events.cs`, `GMAudioButton.cs`, `GMAudioHover.cs`, `GMSoundBank.cs`, `Resources/GMSoundBank.asset`, `Core/Camera/MapPan.cs`, `Core/Scripts/RegentEndingSound.cs`, and the UI scripts `GMHoldButton.cs`, `GMLevelUpScreen.cs` and `GMSkillSlot.cs`. Editor changes are in `GMAudioAudit.cs` and `GMAudioR37Quick.cs`. Both new C# files have Unity meta files. The lane's `Tools/RunUnity.ps1` now skips the restricted WMI query when no Unity process exists and waits on a process with an unknown project path.
 
+### A measured (dispatcher, 2026-11-26)
+
+The dispatcher ran Unity outside Codex's sandbox: `GMAudio check OK | 94 cues | 190 imported WAVs | 5 mixer groups`,
+`R37 menu audio OK | 184 controls` (every control plays exactly one `click` and one `hover`:
+`shots/round37/quick/sound/menu_controls.txt`). `run_sound.ps1` from `Builds/Player_r37_quick`, 0 exceptions in all three:
+
+| Run | Result | Peak SFX voices | Music | Effective music gain (1 s samples) |
+|---|---|---:|---|---|
+| Pale Keep, full fight | victory | 21/24 | `music.Battle` 1 start, 0 drops, playing and not virtual in all 278 samples | -11.94 to -6.94 dB |
+| Cold Harrow, 110 s | (cut at 110 s) | 17/24 | 1 start, 0 drops, 115 samples | -11.94 to -6.94 dB |
+| Sound video, Cold Harrow 50 s | – | 15/24 | 1 start, 0 drops | -11.94 to -6.94 dB |
+
+- Video with the game's own sound: `shots/round37/quick/sound/r37_sound_video.mp4` (50 s; master WAV peak -0.72 dBFS,
+  no clipping). Per-run tables of plays/drops per cue group in `shots/round37/quick/sound/<run>/summary.txt`.
+- Pale Keep drops are the hero's skill *contacts* (lance.hit 300, shards.hit 697, witchmark.hit 182) from the 80 ms
+  contact limit, as in round 36; skill casts themselves 1-9 drops; Sigils 0.
+- Kept from Codex: music under the pause / level-up / Sigil-choice screens is now 3 dB down instead of silent, so the
+  Keep's many level-ups no longer cut the score. Revert in `GMAudio.MixVoice` if the owner wants silence there.
+- Not verified: listening by ear (the owner decides the mix); the conquest-map hover by a real mouse (source and prefab
+  check only).
+
 ## B. Combat
 
 The additive body rim has been removed from gameplay and the round 36 lighting capture. The hero, horde, captains, bosses, Lords and Regent use the existing body key (0.75), top (0.45) and texture self-light (0.08). The install log now ends in `edge glow off`. The unused shader remains in Resources.
