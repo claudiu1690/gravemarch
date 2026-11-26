@@ -2,6 +2,32 @@
 
 Lane `lane/domains`, based on `8c55395`. Work and proofs are in the domains copy. The map scene was used as shipped. No World builder was run.
 
+## Final (dispatcher, 2026-11-27)
+
+- **Done:** the 12 Domain bonuses (Frost, Hex, Blood, Bone at 3/6/9) are on, driven by conquest Domain points (held
+  provinces + worn gear); a reached mark stays on for the rest of the conquest. Iron is gone from the map, Lords, gear
+  points and Home (Home pays 0); the Knight-Marshal keeps Home's old +8% damage / 8% less damage taken in his base.
+  Bulwark, Marshal's Cleave, Whetstone and Tempered Plate appear with no Domain points. Map column, province panel,
+  Build Sheet and a "Domain bonuses" panel show points, the 3/6/9 marks and which bonuses are on.
+- **Reach:** worst case over seeds 0-199, map points only: Frost 12, Hex 11, Blood 11, Bone 12 (all 12 bonuses
+  reachable without gear). `shots/r37_domains/pass3/reach_count.txt`, `no_iron.txt`.
+- **Reviews:** Codex passes 0-3; dispatcher checked the editor captures of each pass (`shots/r37_domains/pass1..pass3`).
+- **Battle proof:** editor bot, 2 provinces (Cold Harrow, Graven Hollow), both won: 146 Brittle Bones + 71 Ossuary
+  `[Domain]` lines (`shots/r37_domains/pass2/bot.log`). Player build bot, Cold Harrow won, 27 Brittle Bones lines
+  (`shots/r37_domains/player/player.log`, map shot `player/03_map.png`).
+- **Player build:** `Builds/Player_r37_domains/Gravemarch.exe` via `GMDomainBuild.Player` (prepare, gear looks,
+  generate, type check, build; GM_DEBUG on). Its generate step rewrites tracked generated materials/prefabs/scenes;
+  those were restored to the branch state and are not part of the lane (Core A regenerates on merge).
+- **Unity in Codex:** the Codex sandbox cannot license Unity (exit 198, "Access token is unavailable"); the dispatcher
+  ran every Unity step outside the sandbox.
+- **Not verified:** the Build Sheet and bonus panel in the player build (editor renders only; the player bot shoots
+  the map, not the pause screen); Shatter, Long Winter, Marked Flesh, Contagion, Last Rite, Red Thirst, Open Veins,
+  Bloodburst and Charnel Crown firing in live battle (editor threshold tests only; the bots ran Bone builds); balance
+  of the bonus numbers (untested since round 15, per the spec).
+- **For the lead:** Blood's Domain colour is the existing crimson from `GMUIStyle.DomainColor`; lines like
+  "Next: Red Thirst at 3" render bright red, which may clash with "red only for elites/captains/bosses/Lords".
+  The opening-hand picker and "Every battle starts at level 1" text on the map panel belong to lane carry.
+
 ## Review pass 3
 
 Each Build Sheet Domain row pairs its icon and total with a bar on the right. The smaller, muted **3 / 6 / 9+** labels sit above their notches. The second line keeps the bonus names at 14 nominal pixels at 720p. The full stats table saves 20 px at that resolution, about 1.4 px per stat row. Worn gear moves up with it.
