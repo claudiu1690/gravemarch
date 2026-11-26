@@ -26,6 +26,42 @@ namespace Gravemarch.Core
         /// True while a drag is under way or has just ended: the province click that ends a drag must not select.
         public static bool SwallowClick => I && I.isActiveAndEnabled && (I.dragging || Time.frameCount - I.dragEndFrame <= 2);
 
+        string hoveredProvince;
+
+        void LateUpdate()
+        {
+            string province = null;
+            if (ready && cam && !demo && !SwallowClick && Mouse.current != null &&
+                GameState.Flow == FlowState.ConquestMap && !GameState.ArmouryOpen &&
+                !(EventSystem.current && EventSystem.current.IsPointerOverGameObject()) &&
+                Physics.Raycast(cam.ScreenPointToRay(Pointer), out var hit, cam.farClipPlane, ~0, QueryTriggerInteraction.Collide))
+            {
+                var marker = hit.collider.GetComponentInParent<ProvinceAnchor>();
+                if (marker) province = marker.id;
+                else if (hit.collider is MeshCollider && GameState.Provinces != null)
+                {
+                    // ConquestBuilder.Nearest uses these two noise octaves for the painted territory edges.
+                    float x = hit.point.x, z = hit.point.z;
+                    float wx = x + BorderNoise(x,z,3,7,40,9), wz = z + BorderNoise(x,z,17,23,5,77);
+                    float nearest = float.PositiveInfinity;
+                    foreach (var site in GameState.Provinces)
+                    {
+                        float dx = wx - site.mapPosition.x, dz = wz - site.mapPosition.z;
+                        float d = dx * dx + dz * dz;
+                        if (d < nearest) { nearest = d; province = site.id; }
+                    }
+                }
+            }
+            if (province != hoveredProvince && province != null) GMAudioHover.Hover();
+            hoveredProvince = province;
+        }
+
+        static float BorderNoise(float x, float z, int ox, int oz, int fx, int fz) =>
+            (Mathf.PerlinNoise(x * .33f + 100f + ox, z * .33f + 100f + oz) - .5f) * 2.6f +
+            (Mathf.PerlinNoise(x * 1.1f + 100f + fx, z * 1.1f + 100f + fz) - .5f) * .5f;
+
+        void OnDisable() => hoveredProvince = null;
+
         void Awake() { I = this; }
         void OnDestroy() { if (I == this) I = null; }
 

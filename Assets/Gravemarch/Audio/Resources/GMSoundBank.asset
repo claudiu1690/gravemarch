@@ -24,9 +24,9 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -7.94
-    - -5.03
-    - -6.94
+    - -11.94
+    - -9.03
+    - -10.94
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -48,9 +48,9 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -6.5
-    - -6.05
-    - -6.28
+    - -10.5
+    - -10.05
+    - -10.28
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -72,10 +72,10 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -2
-    - -2
-    - -2
-    layerDb: -3.55
+    - -6
+    - -6
+    - -6
+    layerDb: -7.55
     pitch: 1
     pitchVariation: 0.055
     volumeVariationDb: 1.6
@@ -96,10 +96,10 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -7.86
-    - -8.72
-    - -8.39
-    layerDb: -16.41
+    - -11.86
+    - -12.72
+    - -12.39
+    layerDb: -20.41
     pitch: 1
     pitchVariation: 0.055
     volumeVariationDb: 1.6
@@ -120,10 +120,10 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -3.53
-    - -3.36
-    - -3.45
-    layerDb: -16.41
+    - -7.53
+    - -7.36
+    - -7.45
+    layerDb: -20.41
     pitch: 1
     pitchVariation: 0.055
     volumeVariationDb: 1.6
@@ -143,8 +143,8 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -2.08
-    - -2.72
+    - -7.08
+    - -7.72
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -167,11 +167,11 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -6.34
-    - -7.12
-    - -7.45
-    - -7.16
-    layerDb: -10.38
+    - -11.34
+    - -12.12
+    - -12.45
+    - -12.16
+    layerDb: -15.38
     pitch: 1
     pitchVariation: 0.055
     volumeVariationDb: 1.6
@@ -192,9 +192,9 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -15.25
-    - -15.54
-    - -15.53
+    - -20.25
+    - -20.54
+    - -20.53
     layerDb: 0
     pitch: 0.94
     pitchVariation: 0.055
@@ -215,8 +215,8 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -4.46
-    - -10.33
+    - -9.46
+    - -15.33
     layerDb: 0
     pitch: 1.18
     pitchVariation: 0.055
@@ -237,8 +237,8 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -15.22
-    - -14.68
+    - -20.22
+    - -19.68
     layerDb: 0
     pitch: 0.9
     pitchVariation: 0.055
@@ -259,8 +259,8 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -12.39
-    - -12.97
+    - -17.39
+    - -17.97
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -281,8 +281,8 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -5
-    - -8.97
+    - -9
+    - -12.97
     layerDb: 0
     pitch: 0.87
     pitchVariation: 0.055
@@ -302,17 +302,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 909727bce76c54539fc4675c418698b7, type: 3}
-      gainDb: -15.389
+      gainDb: -12.389
       delayMs: 13
       every: 1
     - clip: {fileID: 8300000, guid: 4b16220f017851f5a6f500059ffd7a39, type: 3}
-      gainDb: -27.389
+      gainDb: -24.389
       delayMs: 48
       every: 3
     sigilRelease: 0
     variantDb:
-    - -18.389
-    - -18.741
+    - -15.389
+    - -15.741
     layerDb: 0
     pitch: 1
     pitchVariation: 0.045
@@ -332,17 +332,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 4a113228dc18561b810296e2fbfbcc11, type: 3}
-      gainDb: -16.317
+      gainDb: -13.317
       delayMs: 9
       every: 1
     - clip: {fileID: 8300000, guid: 228b8ee125a653cf8c55e9f8c16a19e6, type: 3}
-      gainDb: -25.317
+      gainDb: -22.317
       delayMs: 55
       every: 1
     sigilRelease: 0
     variantDb:
-    - -19.317
-    - -19.317
+    - -16.317
+    - -16.317
     layerDb: 0
     pitch: 1
     pitchVariation: 0.045
@@ -362,17 +362,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 641a3417c91d5c9396f866172ec7e414, type: 3}
-      gainDb: -17.054
+      gainDb: -14.054
       delayMs: 12
       every: 1
     - clip: {fileID: 8300000, guid: 2c6b0f2eeb9f54529f84f897d0a5a565, type: 3}
-      gainDb: -29.054
+      gainDb: -26.054
       delayMs: 80
       every: 3
     sigilRelease: 0
     variantDb:
-    - -21.054
-    - -19.787
+    - -18.054
+    - -16.787
     layerDb: 0
     pitch: 1
     pitchVariation: 0.045
@@ -392,17 +392,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 05535d8f79c955cfbc868f2d8aa81140, type: 3}
-      gainDb: -15.519
+      gainDb: -12.519
       delayMs: 28
       every: 1
     - clip: {fileID: 8300000, guid: 3d90c63efb3459b7bf42a9efb876830c, type: 3}
-      gainDb: -19.519
+      gainDb: -16.519
       delayMs: 110
       every: 1
     sigilRelease: 0
     variantDb:
-    - -19.519
-    - -18.185
+    - -16.519
+    - -15.185
     layerDb: 0
     pitch: 1
     pitchVariation: 0.045
@@ -422,17 +422,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: b850f075a3b45b3b8738bc1a6e255408, type: 3}
-      gainDb: -15.184
+      gainDb: -12.184
       delayMs: 19
       every: 1
     - clip: {fileID: 8300000, guid: 5c493d1a486756c7bed44804d631e029, type: 3}
-      gainDb: -26.184
+      gainDb: -23.184
       delayMs: 58
       every: 3
     sigilRelease: 0
     variantDb:
-    - -17.184
-    - -17.184
+    - -14.184
+    - -14.184
     layerDb: 0
     pitch: 1
     pitchVariation: 0.045
@@ -452,17 +452,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 4d6628205f40578dbd995e300068d42d, type: 3}
-      gainDb: -15.442
+      gainDb: -12.442
       delayMs: 30
       every: 1
     - clip: {fileID: 8300000, guid: cc758189bec95b7ba07d8be11ff359fe, type: 3}
-      gainDb: -23.442
+      gainDb: -20.442
       delayMs: 140
       every: 1
     sigilRelease: 0
     variantDb:
-    - -18.442
-    - -20.306
+    - -15.442
+    - -17.306
     layerDb: 0
     pitch: 1
     pitchVariation: 0.045
@@ -482,17 +482,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 69a9fd147bac5d4198d0f194a026a6cb, type: 3}
-      gainDb: -17.565
+      gainDb: -14.565
       delayMs: 10
       every: 1
     - clip: {fileID: 8300000, guid: 54c7005564e85b1597afcf4bea5c8243, type: 3}
-      gainDb: -24.565
+      gainDb: -21.565
       delayMs: 39
       every: 1
     sigilRelease: 0
     variantDb:
-    - -20.565
-    - -24.149
+    - -17.565
+    - -21.149
     layerDb: 0
     pitch: 1
     pitchVariation: 0.045
@@ -512,17 +512,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 1d8d71bc68405911b44ed37b6bdc8ae5, type: 3}
-      gainDb: -17.767
+      gainDb: -14.767
       delayMs: 18
       every: 1
     - clip: {fileID: 8300000, guid: 2f8877092518532f82e406235044c3b3, type: 3}
-      gainDb: -23.767
+      gainDb: -20.767
       delayMs: 92
       every: 1
     sigilRelease: 0
     variantDb:
-    - -17.767
-    - -17.767
+    - -14.767
+    - -14.767
     layerDb: 0
     pitch: 1
     pitchVariation: 0.045
@@ -542,17 +542,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 2c94ae90355d52d8b853b1de046f72c0, type: 3}
-      gainDb: -15.285
+      gainDb: -12.285
       delayMs: 58
       every: 1
     - clip: {fileID: 8300000, guid: f38dc11c7a4e57fb859b29e73c460aeb, type: 3}
-      gainDb: -26.285
+      gainDb: -23.285
       delayMs: 124
       every: 3
     sigilRelease: 0
     variantDb:
-    - -18.285
-    - -18.285
+    - -15.285
+    - -15.285
     layerDb: 0
     pitch: 1
     pitchVariation: 0.045
@@ -572,17 +572,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 16b773787e3a54bdad998c21d7fc3b9f, type: 3}
-      gainDb: -12.159
+      gainDb: -9.159
       delayMs: 8
       every: 1
     - clip: {fileID: 8300000, guid: 5e7811d96c9e58bb80efb657b188b5ac, type: 3}
-      gainDb: -18.159
+      gainDb: -15.159
       delayMs: 50
       every: 3
     sigilRelease: 0
     variantDb:
-    - -17.159
-    - -17.159
+    - -14.159
+    - -14.159
     layerDb: 0
     pitch: 1
     pitchVariation: 0.045
@@ -602,17 +602,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: d056365a7e31590094bda6492ce6a2e3, type: 3}
-      gainDb: -25.08
+      gainDb: -22.08
       delayMs: 12
       every: 1
     - clip: {fileID: 8300000, guid: 81cc1bbb68df596e8555279180d244c3, type: 3}
-      gainDb: -30.08
+      gainDb: -27.08
       delayMs: 40
       every: 1
     sigilRelease: 0
     variantDb:
-    - -18.08
-    - -18.08
+    - -15.08
+    - -15.08
     layerDb: 0
     pitch: 1
     pitchVariation: 0.045
@@ -632,17 +632,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 370f79a6f46f5e5bb7077d37f1257e53, type: 3}
-      gainDb: -10.537
+      gainDb: -7.537
       delayMs: 55
       every: 1
     - clip: {fileID: 8300000, guid: c7fa9422e18b51b3881885f5241b2728, type: 3}
-      gainDb: -15.537
+      gainDb: -12.537
       delayMs: 400
       every: 1
     sigilRelease: 1
     variantDb:
-    - -12.537
-    - -11.696
+    - -9.537
+    - -8.696
     layerDb: 0
     pitch: 1
     pitchVariation: 0.035
@@ -662,17 +662,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 177afbe67a505bb8bf78bc868e6588fa, type: 3}
-      gainDb: -9.21
+      gainDb: -6.21
       delayMs: 24
       every: 1
     - clip: {fileID: 8300000, guid: 68473f4783685ef09b000045a03b0ced, type: 3}
-      gainDb: -15.21
+      gainDb: -12.21
       delayMs: 148
       every: 1
     sigilRelease: 1
     variantDb:
-    - -12.21
-    - -13.011
+    - -9.21
+    - -10.011
     layerDb: 0
     pitch: 1
     pitchVariation: 0.035
@@ -692,17 +692,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: b07b8652a3485e278ce25bced0bd86ad, type: 3}
-      gainDb: -10.924
+      gainDb: -7.924
       delayMs: 18
       every: 1
     - clip: {fileID: 8300000, guid: e303bb369ac05f61ae9f0c41b470c993, type: 3}
-      gainDb: -16.924
+      gainDb: -13.924
       delayMs: 145
       every: 1
     sigilRelease: 1
     variantDb:
-    - -12.924
-    - -11.088
+    - -9.924
+    - -8.088
     layerDb: 0
     pitch: 1
     pitchVariation: 0.035
@@ -722,17 +722,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 5489e5479c1459e98fe5a98a70e1ef25, type: 3}
-      gainDb: -7.601
+      gainDb: -4.601
       delayMs: 19
       every: 1
     - clip: {fileID: 8300000, guid: 813dba47c260567da0bd415b84ab8c07, type: 3}
-      gainDb: -14.601
+      gainDb: -11.601
       delayMs: 145
       every: 1
     sigilRelease: 1
     variantDb:
-    - -10.601
-    - -10.601
+    - -7.601
+    - -7.601
     layerDb: 0
     pitch: 1
     pitchVariation: 0.035
@@ -752,17 +752,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers:
     - clip: {fileID: 8300000, guid: 69418440b8dc5ae2979a52094c52b6b3, type: 3}
-      gainDb: -8.134
+      gainDb: -5.134
       delayMs: 25
       every: 1
     - clip: {fileID: 8300000, guid: 388a4e9c9f0557ea96a545d8e6d32170, type: 3}
-      gainDb: -12.134
+      gainDb: -9.134
       delayMs: 180
       every: 1
     sigilRelease: 1
     variantDb:
-    - -12.134
-    - -11.297
+    - -9.134
+    - -8.297
     layerDb: 0
     pitch: 1
     pitchVariation: 0.035
@@ -784,9 +784,9 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -6.22
-    - -11.3
-    - -6.28
+    - -12.22
+    - -17.3
+    - -12.28
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -808,9 +808,9 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -7.37
-    - -9.12
-    - -8.42
+    - -13.37
+    - -15.12
+    - -14.42
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -832,9 +832,9 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -9.95
-    - -8.75
-    - -10.98
+    - -15.95
+    - -14.75
+    - -16.98
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -856,9 +856,9 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -5.94
-    - -10.48
-    - -10.28
+    - -11.94
+    - -16.48
+    - -16.28
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -990,16 +990,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 1
     variantDb:
     - -3.48
     - -3.48
     layerDb: 0
     pitch: 1
-    pitchVariation: 0.055
-    volumeVariationDb: 1.6
-    priority: 188
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 12
     maxVoices: 1
-    cooldown: 0.08
+    cooldown: 0
     range: 0
     leadIn: 0
     loop: 0
@@ -1012,16 +1013,17 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 1
     variantDb:
     - -6.98
     - -7.11
     layerDb: 0
     pitch: 1
-    pitchVariation: 0.055
-    volumeVariationDb: 1.6
-    priority: 188
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 13
     maxVoices: 1
-    cooldown: 0.08
+    cooldown: 0.12
     range: 0
     leadIn: 0
     loop: 0
@@ -1163,8 +1165,8 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -4.69
-    - -4.36
+    - -8.69
+    - -8.36
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -1185,8 +1187,8 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -8.99
-    - -7.36
+    - -12.99
+    - -11.36
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -1207,8 +1209,8 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -11.2
-    - -10.04
+    - -15.2
+    - -14.04
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -1229,8 +1231,8 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -11.15
-    - -11.18
+    - -15.15
+    - -15.18
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -1295,9 +1297,9 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -2
-    - -2
-    layerDb: -15.04
+    - -7
+    - -7
+    layerDb: -20.04
     pitch: 1
     pitchVariation: 0.055
     volumeVariationDb: 1.6
@@ -1844,7 +1846,7 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -8.824
+    - -5.824
     layerDb: 0
     pitch: 1
     pitchVariation: 0.032
@@ -1864,7 +1866,7 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -6.816
+    - -3.816
     layerDb: 0
     pitch: 1
     pitchVariation: 0.032
@@ -1884,7 +1886,7 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -5.353
+    - -2.353
     layerDb: 0
     pitch: 1
     pitchVariation: 0.032
@@ -1904,7 +1906,7 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -4.642
+    - -1.642
     layerDb: 0
     pitch: 1
     pitchVariation: 0.032
@@ -1924,7 +1926,7 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - 0
+    - 1.5
     layerDb: 0
     pitch: 1
     pitchVariation: 0.032
@@ -1944,7 +1946,7 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -15.577
+    - -12.577
     layerDb: 0
     pitch: 1
     pitchVariation: 0.032
@@ -1964,7 +1966,7 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -13.442
+    - -10.442
     layerDb: 0
     pitch: 1
     pitchVariation: 0.032
@@ -1984,7 +1986,7 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -4.492
+    - -1.492
     layerDb: 0
     pitch: 1
     pitchVariation: 0.032
@@ -2004,7 +2006,7 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -14.185
+    - -11.185
     layerDb: 0
     pitch: 1
     pitchVariation: 0.032
@@ -2024,7 +2026,7 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - 0
+    - 3
     layerDb: 0
     pitch: 1
     pitchVariation: 0.032
@@ -2144,7 +2146,7 @@ MonoBehaviour:
     layers: []
     sigilRelease: 0
     variantDb:
-    - -12.153
+    - -9.153
     layerDb: 0
     pitch: 1
     pitchVariation: 0.032

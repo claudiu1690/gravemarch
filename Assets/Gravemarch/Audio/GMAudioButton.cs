@@ -4,25 +4,42 @@ using UnityEngine.UI;
 
 namespace Gravemarch.Core
 {
-    // Bind inactive controls as well. Their screen scripts can replace onClick listeners
-    // when cards, province tags and opening hands are rebound.
-    [DisallowMultipleComponent]
-    public sealed class GMAudioButton : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler, ISubmitHandler
+    // Screen scripts replace onClick listeners when cards and province tags are rebound.
+    public sealed class GMAudioButton : GMAudioHover, IPointerUpHandler, IPointerClickHandler, ISubmitHandler
     {
-        Selectable control;
-        bool card;
         public static void Bind(Transform root)
         {
-            foreach (var control in root.GetComponentsInChildren<Selectable>(true))
+            var controls = root.GetComponentsInChildren<MonoBehaviour>(true);
+            foreach (var c in controls)
             {
-                if (!(control is Button || control is Toggle)) continue;
-                if (!control.TryGetComponent<GMAudioButton>(out _)) control.gameObject.AddComponent<GMAudioButton>();
+                if (!(c is Button || c is Toggle || c is Slider || c is Scrollbar ||
+                      c is TMPro.TMP_InputField || c is GMItemTile)) continue;
+                if (!c.TryGetComponent<GMAudioButton>(out _)) c.gameObject.AddComponent<GMAudioButton>();
+            }
+            foreach (var c in controls)
+            {
+                if (!(c is GMHoldButton || c is GMHoverTip || c is GMSkillTile || c is GMSpoilsSlot)) continue;
+                if (!c.TryGetComponent<GMAudioHover>(out _)) c.gameObject.AddComponent<GMAudioHover>();
             }
         }
-        void Awake() { control = GetComponent<Selectable>(); card = GetComponentInParent<GMCard>(true) != null; }
-        public void OnPointerEnter(PointerEventData data) { if (control.IsInteractable()) GMAudio.Play("hover"); }
-        public void OnPointerClick(PointerEventData data) { if (data.button == PointerEventData.InputButton.Left) Click(); }
-        public void OnSubmit(BaseEventData data) => Click();
-        void Click() { if (!card && control.IsInteractable()) GMAudio.Play("click"); }
+
+        // Unity dispatches pointer-up before click. A button action can disable itself or
+        // close the screen before this component receives the same click.
+        int releasedFrame = -1;
+        bool enabledAtRelease;
+        public void OnPointerUp(PointerEventData data)
+        {
+            releasedFrame = Time.frameCount;
+            enabledAtRelease = Available;
+        }
+
+        public static void Click() => GMAudio.Play("click");
+        public void OnPointerClick(PointerEventData data)
+        {
+            bool available = releasedFrame == Time.frameCount ? enabledAtRelease : Available;
+            if (data.button == PointerEventData.InputButton.Left && available &&
+                !(MapPan.SwallowClick && GetComponentInParent<GMProvinceTag>())) Click();
+        }
+        public void OnSubmit(BaseEventData data) { if (Available) Click(); }
     }
 }

@@ -157,7 +157,7 @@ namespace Gravemarch.Core
             if (!instance || !instance.enabled) return;
             instance.Landscape("map");
             instance.Music(MusicSlot.ConquestMap);
-            foreach (var voice in instance.voices)
+            foreach (var voice in instance.voices.Append(instance.musicVoice))
             {
                 if (voice.state==null || !voice.source.loop || voice.startedFrame!=Time.frameCount) continue;
                 var bus=voice.state.cue.bus;

@@ -9,13 +9,14 @@ namespace Gravemarch.Core
     // and panned along camera right, so zoom and camera collision never change their reach.
     public sealed partial class GMAudio : MonoBehaviour
     {
-        const int PoolSize = 24;
+        public const int PoolSize = 24;
         static GMAudio instance;
         static readonly string[] BusNames = Enum.GetNames(typeof(SoundBus));
         readonly AudioMixerGroup[] groups = new AudioMixerGroup[BusNames.Length];
         readonly System.Random random = new System.Random();
         readonly Dictionary<string, CueState> cues = new Dictionary<string, CueState>(StringComparer.Ordinal);
         readonly Voice[] voices = new Voice[PoolSize];
+        Voice musicVoice;
         GMSoundBank bank;
         Camera listenerCamera;
         float hushUntil, sigilDuckUntil, pressedDuckUntil;
@@ -75,18 +76,21 @@ namespace Gravemarch.Core
                 var matches = bank.mixer.FindMatchingGroups(bus == SoundBus.Master ? "Master" : "Master/" + bus);
                 foreach (var group in matches) if (group.name == BusNames[(int)bus]) groups[(int)bus] = group;
             }
-            for (int i = 0; i < voices.Length; i++)
-            {
-                var child = new GameObject("Voice " + (i + 1));
-                child.transform.SetParent(transform, false);
-                var source = child.AddComponent<AudioSource>();
-                source.playOnAwake = false;
-                source.dopplerLevel = 0;
-                source.spatialBlend = 0;
-                voices[i] = new Voice { source = source };
-            }
+            for (int i = 0; i < voices.Length; i++) voices[i] = CreateVoice("Voice " + (i + 1));
+            musicVoice = CreateVoice("Music");
             overlay = Array.IndexOf(Environment.GetCommandLineArgs(), "-sounddebug") >= 0;
             HookEvents();
+        }
+
+        Voice CreateVoice(string label)
+        {
+            var child = new GameObject(label);
+            child.transform.SetParent(transform, false);
+            var source = child.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.dopplerLevel = 0;
+            source.spatialBlend = 0;
+            return new Voice { source = source };
         }
 
         void Start()
@@ -115,8 +119,14 @@ namespace Gravemarch.Core
 
         static float Gain(float db) => Mathf.Pow(10f, db * 0.05f);
         float Vary(float amount) => ((float)random.NextDouble() * 2f - 1f) * amount;
+#if UNITY_EDITOR
+        public static event Action<string> EditorCueRequested;
+#endif
         public static void Play(string id, Vector3 position = default, float boostDb = 0f, bool pressed = false)
         {
+#if UNITY_EDITOR
+            if (!Application.isPlaying) EditorCueRequested?.Invoke(id);
+#endif
             if (instance && instance.enabled && id != null && instance.cues.TryGetValue(id, out var state))
                 instance.Trigger(state, position, boostDb, pressed);
         }
@@ -165,6 +175,7 @@ namespace Gravemarch.Core
             // A quick click can arrive while the same control's hover is still audible.
             if (cue.id == "click" && cues.TryGetValue("hover", out var hover) && hover.active > 0)
                 StopCue("hover");
+            if (cue.id == "click" && state.active > 0) StopCue("click");
             if (now < state.next || (cue.priority == 174 && storyVoices > 0) || Attenuation(cue, position, out _) <= 0f)
             { Drop(state); return; }
             // A new release replaces the previous release of this Domain, including its tail.
@@ -183,7 +194,7 @@ namespace Gravemarch.Core
             var slot = Acquire(cue.priority);
             if (slot == null) { Drop(state); return; }
             int count = cue.variants.Length;
-            int index = count <= 1 ? 0 : state.previous < 0 ? random.Next(count) : (state.previous + 1 + random.Next(count - 1)) % count;
+            int index = cue.fixedTake || count <= 1 ? 0 : state.previous < 0 ? random.Next(count) : (state.previous + 1 + random.Next(count - 1)) % count;
             state.previous = index;
             float pitch = cue.pitch + Vary(cue.pitchVariation);
             float variation = Vary(cue.volumeVariationDb) + boostDb + (pressed ? 4.5f : 0f);
@@ -264,15 +275,22 @@ namespace Gravemarch.Core
             v.source.clip = clip;
             v.source.pitch = pitch;
             v.source.priority = cue.priority;
-            MixVoice(v);
             delay += cue.leadIn;
+            // AudioSource.volume stops at unity. Keep the authored positive trim on immediate
+            // one-shots while leaving the source fader available for ducking and distance.
+            float oneShotScale = !loop && delay == 0f ? Mathf.Max(1f, v.baseGain) : 1f;
+            v.baseGain /= oneShotScale;
+            MixVoice(v);
             v.startsAt = Now + delay;
-            if (delay > 0f) v.source.PlayDelayed(delay); else v.source.Play();
-            voicesAtPriority[cue.priority]++;
-            if (cue.priority == 10) storyVoices++;
+            if (oneShotScale > 1f) v.source.PlayOneShot(clip, oneShotScale);
+            else if (delay > 0f) v.source.PlayDelayed(delay);
+            else v.source.Play();
             state.active++;
             state.peak = Mathf.Max(state.peak, state.active);
             state.sessionPeak = Mathf.Max(state.sessionPeak, state.active);
+            if (v == musicVoice) return;
+            voicesAtPriority[cue.priority]++;
+            if (cue.priority == 10) storyVoices++;
             active++;
             peak = Mathf.Max(peak, active);
         }
@@ -295,22 +313,30 @@ namespace Gravemarch.Core
         {
             var cue = v.state.cue;
             float gain = Attenuation(cue, v.position, out float pan);
-            if (cue.bus == SoundBus.Music && GameState.Flow == FlowState.Battle && Horde.I && Horde.I.Alive < 10)
-                gain *= 1.4125375f;
-            if (Now < hushUntil && cue.priority > 10) gain *= 0.12f;
-            else if (storyVoices > 0 && (cue.priority == 144 || cue.bus == SoundBus.Ambience || cue.bus == SoundBus.Music)) gain *= 0.66f;
-            if (cue.priority == 174 && storyVoices > 0) gain = 0f;
-            // Keep story/tells, hero skills and their contacts clear of the world duck.
-            if ((sigilDuckUntil > 0f || Now < pressedDuckUntil) &&
-                (cue.bus == SoundBus.Music || (cue.bus == SoundBus.SFX && cue.priority >= 30)))
+            if (v == musicVoice)
             {
-                float recovery = Mathf.Clamp01((Now - sigilDuckUntil) / 0.6f);
-                float sigilGain = sigilDuckUntil > 0f ? Mathf.Lerp(0.5011872f, 1f, recovery) : 1f;
-                gain *= Mathf.Min(sigilGain, Now < pressedDuckUntil ? 0.7079458f : 1f);
+                // Boss tells can occupy the story bus throughout the Keep. Give the score
+                // a bounded dip even when a tell, a bell lead-in and a Sigil overlap.
+                if (GameState.Flow == FlowState.Battle && Horde.I && Horde.I.Alive < 10) gain *= Gain(3f);
+                float duck = Now < hushUntil || storyVoices > 0 ? Gain(-1.5f) : 1f;
+                if (sigilDuckUntil > 0f)
+                    duck = Mathf.Min(duck, Mathf.Lerp(Gain(-2f), 1f, Mathf.Clamp01((Now - sigilDuckUntil) / 0.6f)));
+                if (Now < pressedDuckUntil) duck = Mathf.Min(duck, Gain(-1f));
+                gain *= duck;
+                if (GameState.Flow == FlowState.Paused || GameState.Flow == FlowState.LevelUp || GameState.SigilChoiceOpen)
+                    gain *= Gain(-3f);
             }
-            // Keep the battle loop's playhead while a menu covers the field.
-            if (cue.bus == SoundBus.Music && (GameState.Flow == FlowState.Paused ||
-                GameState.Flow == FlowState.LevelUp || GameState.SigilChoiceOpen)) gain = 0f;
+            else
+            {
+                if (Now < hushUntil && cue.priority > 10) gain *= 0.12f;
+                else if (storyVoices > 0 && (cue.priority == 144 || cue.bus == SoundBus.Ambience)) gain *= 0.66f;
+                if (cue.priority == 174 && storyVoices > 0) gain = 0f;
+                if (cue.bus == SoundBus.SFX && cue.priority >= 30)
+                {
+                    float sigil = sigilDuckUntil > 0f ? Mathf.Lerp(0.5011872f, 1f, Mathf.Clamp01((Now - sigilDuckUntil) / 0.6f)) : 1f;
+                    gain *= Mathf.Min(sigil, Now < pressedDuckUntil ? 0.7079458f : 1f);
+                }
+            }
             v.source.panStereo = pan;
             v.source.volume = Mathf.Clamp01(v.baseGain * gain) * RegentEnding.BattleGain;
         }
@@ -320,11 +346,14 @@ namespace Gravemarch.Core
             if (RegentEnding.Active) RegentEnding.SoundLog("battle stop", v.source);
             v.source.Stop();
             v.source.clip = null;
-            voicesAtPriority[v.state.cue.priority]--;
-            if (v.state.cue.priority == 10) storyVoices--;
+            if (v != musicVoice)
+            {
+                voicesAtPriority[v.state.cue.priority]--;
+                if (v.state.cue.priority == 10) storyVoices--;
+                active--;
+            }
             v.state.active--;
             v.state = null;
-            active--;
         }
 
         static bool Finished(Voice v) =>
@@ -335,13 +364,16 @@ namespace Gravemarch.Core
         {
             if (sigilDuckUntil > 0f && Now >= sigilDuckUntil + 0.6f) sigilDuckUntil = 0f;
             if (!RegentEnding.Active) { FlushContacts(); TickBattleAudio(); }
-            foreach (var v in voices)
-            {
-                if (v.state == null) continue;
-                if (RegentEnding.Active && RegentEnding.BattleGain <= 0f) { Release(v); continue; }
-                if (Finished(v)) Release(v);
-                else MixVoice(v);
-            }
+            foreach (var v in voices) UpdateVoice(v);
+            UpdateVoice(musicVoice);
+            SampleMusic();
+        }
+
+        void UpdateVoice(Voice v)
+        {
+            if (v.state == null) return;
+            if ((RegentEnding.Active && RegentEnding.BattleGain <= 0f) || Finished(v)) Release(v);
+            else MixVoice(v);
         }
 
         void OnGUI()

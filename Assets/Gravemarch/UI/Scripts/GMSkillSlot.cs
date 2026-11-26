@@ -15,6 +15,7 @@ public class GMSkillSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
     {
         if (Current == null || GMSkillTip.Instance == null) return;
         if (GameState.Flow != FlowState.Paused && GameState.Flow != FlowState.LevelUp) return;
+        Gravemarch.Core.GMAudioHover.Hover();
         GMSkillTip.Instance.Show(Current, (RectTransform)transform);
         SetHighlight(true);
         GMBuildSheet.LightTile(Current.id, true);

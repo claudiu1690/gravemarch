@@ -17,6 +17,9 @@ namespace Gravemarch.Core
         Vector3 nearestBody;
         bool nearestDemon;
         Enemy runeCaster;
+        readonly bool traceMusic = Array.IndexOf(Environment.GetCommandLineArgs(), "-soundlog") >= 0;
+        readonly StringBuilder musicSamples = new StringBuilder();
+        float battleStart, nextMusicSample;
 
         void HookEvents()
         {
@@ -34,9 +37,15 @@ namespace Gravemarch.Core
                 int i = (int)slot;
                 if (bank.music == null || i >= bank.music.Length || !bank.music[i]) continue;
                 string id = "music." + slot;
+                float db = slot switch
+                {
+                    MusicSlot.ConquestMap => -22f,
+                    MusicSlot.Battle or MusicSlot.LordDuel => -8f,
+                    _ => -16f
+                };
                 cues.Add(id, new CueState { cue = new SoundCue { id = id, bus = SoundBus.Music,
-                    variants = new[] { bank.music[i] }, variantDb = new[] { slot == MusicSlot.ConquestMap ? -22f : -16f }, pitch = 1,
-                    priority = 130, loop = i < (int)MusicSlot.Victory, maxVoices = 1 } });
+                    variants = new[] { bank.music[i] }, variantDb = new[] { db }, pitch = 1,
+                    priority = 0, loop = i < (int)MusicSlot.Victory, maxVoices = 1 } });
             }
             Music(MusicSlot.Menu);
         }
@@ -56,14 +65,30 @@ namespace Gravemarch.Core
         void Music(MusicSlot slot)
         {
             cues.TryGetValue("music." + slot, out var track);
-            if (track != null && track.active > 0) return;
-            // A shared battle loop keeps its playhead through the Lord's entrance hush.
-            if (track != null && track.cue.loop)
-                foreach (var voice in voices)
-                    if (voice.state?.cue.bus == SoundBus.Music && voice.source.loop &&
-                        voice.source.clip == track.cue.variants[0]) return;
-            StopBus(SoundBus.Music);
-            if (track != null) Trigger(track, default, 0f);
+            if (track != null && musicVoice.state != null && musicVoice.source.loop &&
+                musicVoice.source.clip == track.cue.variants[0]) return;
+            if (musicVoice.state != null) Release(musicVoice);
+            if (track == null || RegentEnding.Active) return;
+            var cue = track.cue;
+            StartVoice(musicVoice, track, default, cue.variants[0], cue.pitch, cue.variantDb[0], cue.loop);
+            track.played++;
+            track.sessionPlayed++;
+#if GM_DEBUG
+            CueStarted?.Invoke(cue.id, 0f);
+#endif
+        }
+
+        void SampleMusic()
+        {
+            if (!traceMusic || battleName == null || Now < nextMusicSample) return;
+            nextMusicSample = battleStart + Mathf.Floor(Now - battleStart) + 1f;
+            var src = musicVoice.source;
+            bank.mixer.GetFloat("MusicVolume", out float musicDb);
+            bank.mixer.GetFloat("MasterVolume", out float masterDb);
+            float linear = src.isPlaying && !src.isVirtual && !src.mute && !AudioListener.pause
+                ? src.volume * Gain(musicDb + masterDb) * AudioListener.volume : 0f;
+            musicSamples.AppendLine(FormattableString.Invariant(
+                $"music t={Now-battleStart:F2} cue={musicVoice.state?.cue.id ?? "none"} playhead={src.time:F2} playing={src.isPlaying} virtual={src.isVirtual} source={src.volume:F4} musicDb={musicDb:F2} masterDb={masterDb:F2} effectiveDb={(linear > 0 ? 20f*Mathf.Log10(linear) : float.NegativeInfinity):F2} sfx={active} alive={(Horde.I ? Horde.I.Alive : 0)} story={storyVoices} hush={Now < hushUntil} sigil={sigilDuckUntil > 0} pressed={Now < pressedDuckUntil} flow={GameState.Flow} ending={RegentEnding.Active}"));
         }
 
         void StopBus(SoundBus bus)
@@ -85,7 +110,7 @@ namespace Gravemarch.Core
             bool picked = previousFlow == FlowState.LevelUp && flow == cardOrigin &&
                           (flow == FlowState.Battle || flow == FlowState.ConquestMap);
             previousFlow = flow;
-            if (picked) { Play("card"); return; }
+            if (picked) return; // The picker already sounded the control that accepted the choice.
             if (flow == FlowState.ConquestMap)
             {
                 CloseBattle("left for map");
@@ -222,11 +247,11 @@ namespace Gravemarch.Core
             sparse = null;
             if (land == null) return;
             string bed = land switch { "rimewatch" => "harrow", "keep" => "heath", "terrace" => "abbey", _ => land };
-            Play("amb." + bed);
+            Play("amb." + bed, boostDb: land == "keep" ? -3f : 0f);
             switch (land)
             {
                 case "rimewatch": step = "step.gravel"; sparse = "land.chain"; Play("amb.cinderWind"); break;
-                case "keep": step = "step.gravel"; sparse = "land.bell"; Play("amb.mapDrone"); break;
+                case "keep": step = "step.gravel"; sparse = "land.bell"; Play("amb.mapDrone", boostDb: -6f); break;
                 case "terrace": step = "step.gravel"; sparse = "land.chain"; break;
                 case "heath": step = "step.grass"; sparse = "land.chain"; break;
                 case "abbey": step = "step.gravel"; sparse = "land.bell"; Play("amb.abbeyInsects"); break;
@@ -247,6 +272,9 @@ namespace Gravemarch.Core
         void Begin(string province)
         {
             CloseBattle("restarted");
+            if (musicVoice.state != null) Release(musicVoice);
+            battleStart = nextMusicSample = Now;
+            musicSamples.Clear();
             foreach (var voice in voices) if (voice.state != null) Release(voice);
             foreach (var s in cues.Values)
             {
@@ -325,13 +353,14 @@ namespace Gravemarch.Core
             runeCaster = null;
             var report = new StringBuilder();
             report.AppendLine("[GMAudio] " + battleName + " / " + reason);
-            report.AppendLine($"Peak voices: {peak}/{PoolSize}; nearby deaths folded into a shared cue: {clusteredDeaths}");
+            report.AppendLine($"Peak voices: {peak}/{PoolSize} (SFX pool, music reserved separately); nearby deaths folded into a shared cue: {clusteredDeaths}");
             report.AppendLine("cue | plays | peak voices | budget / distance drops");
             foreach (var entry in cues)
             {
                 var s = entry.Value;
                 report.AppendLine($"{entry.Key} | {s.played} | {s.peak} | {s.dropped}");
             }
+            if (traceMusic) report.Append(musicSamples);
             LastBattleLog = report.ToString();
             battleName = null;
             string root = LogRoot();
