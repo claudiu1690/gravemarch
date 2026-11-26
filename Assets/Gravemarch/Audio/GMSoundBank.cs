@@ -24,6 +24,7 @@ namespace Gravemarch.Core
         public AudioClip layer;
         public SoundLayer[] layers;
         public bool sigilRelease;
+        public bool fixedTake; // Always use the first authored take for consistent control feedback.
         public float[] variantDb;
         public float layerDb, pitch = 1f, pitchVariation, volumeVariationDb;
         public int priority, maxVoices = 1;

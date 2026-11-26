@@ -123,7 +123,11 @@ namespace Gravemarch.Core
                 if (errors.Count < 40) errors.Add($"[{type}] {msg.Split('\n')[0]} {(stack ?? "").Split('\n').FirstOrDefault()}");
         }
 
-        void Start() { StartCoroutine(Run()); }
+        void Start()
+        {
+            if (Environment.GetCommandLineArgs().Contains("-autoaim")) Hero.AutoAim = true;
+            StartCoroutine(Run());
+        }
 
         IEnumerator WaitFlow(FlowState f, float timeout = 30f)
         {
@@ -206,6 +210,7 @@ namespace Gravemarch.Core
                 GameRequests.AttackProvince?.Invoke(target.id);
                 yield return WaitFlow(FlowState.Battle, 60f);
                 yield return Fight();
+                FlushAimSecond();
                 {
                     var ms = battleMs.OrderBy(x => x).ToList();
                     string kind = Battle.I && Battle.I.arena ? "ARENA" : Battle.I && Battle.I.march ? "MARCH" : "HOLD";
@@ -861,6 +866,39 @@ namespace Gravemarch.Core
             RenderTexture.active = prev;
             File.WriteAllBytes(Path.Combine(dir, name + ".png"), t.EncodeToPNG());
             Destroy(t);
+        }
+
+        // One row per battle second containing an aim decision while the Regent can take damage.
+        // Any missed eligible choice makes the second "other", even if another attack chose him.
+        int aimSecond = -1, aimEligible, aimRegent;
+        string aimAttack;
+        float aimDist, aimReach;
+        internal void AimChoice(Enemy target, float reach, string attack)
+        {
+            var bt = Battle.I;
+            var regent = bt ? bt.ExposedRegent : null;
+            if (!regent || !Hero.I) return;
+            int second = Mathf.FloorToInt(bt.time);
+            if (second != aimSecond) { FlushAimSecond(); aimSecond = second; }
+            Vector3 delta = regent.Pos - Hero.I.transform.position;
+            delta.y = 0;
+            float dist = delta.magnitude;
+            bool eligible = dist <= reach;
+            if (aimAttack == null || eligible && (aimEligible == 0 || target != regent))
+            {
+                aimAttack = attack; aimDist = dist; aimReach = reach;
+            }
+            if (!eligible) return;
+            aimEligible++;
+            if (target == regent) aimRegent++;
+        }
+
+        void FlushAimSecond()
+        {
+            if (aimSecond < 0) return;
+            string choice = aimEligible > 0 && aimEligible == aimRegent ? "Regent" : "other";
+            Debug.Log($"[AutoAim] t={aimSecond} target={choice} dist={aimDist:F2} attack={aimAttack} reach={aimReach:F2} eligibleChoices={aimEligible} regentChoices={aimRegent}");
+            aimSecond = -1; aimEligible = aimRegent = 0; aimAttack = null;
         }
 
         void Note(string s) { log.Add($"{Time.realtimeSinceStartup - t0,7:0.0}s {s}"); Debug.Log("[AutoPilot] " + s); }

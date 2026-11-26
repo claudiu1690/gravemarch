@@ -30,7 +30,11 @@ namespace Gravemarch.Core
         float nextBearerAt = -1f; int bearersSent;
         Gravemarch.FX.GMFxRegentBlade regentBlade; Transform regentHand;
         public const float CourtEvery = 20f, DuelTime = 30f, DuelCap = 0.20f, CourtXpUntil = 190f;   // round 30: level 13 by about the third banner (was 5:15)
-        public const float RegentHpLords = 4.2f;   // round 31: 4.2 (round 30: 5.2): with the court never letting up, 5.2 ran the battle to 6:38 / 7:40 (final fight 234 / 290 s)
+        const float RegentNightHp = 72000f; // r37 quick: fixed per tier, independent of conquest progress.
+        internal Enemy Regent => regent ? regentE : null; // r37 quick: the hero targets the encounter's actual knight.
+        // r37 quick: match Enemy.Hurt's spawn protection and the encounter's ward and death states.
+        internal Enemy ExposedRegent => Regent && regentE.Alive && regentE.hp > 0f && !regentE.warded && !regentE.held &&
+            !regentE.inTell && !(regentE.state == Enemy.State.Rising && regentE.timer < 0.25f) ? regentE : null;
         Enemy regentE; readonly Enemy[] bearers = new Enemy[3]; readonly bool[] bearerOpen = new bool[3], bearerDown = new bool[3];
         public int bannersBroken; int duelsOwed; float duelStartAt = -1f, duelEndAt = -1f, duelFloorHp, nextCourt; int courtWave;
         bool regentAlone, regentWon;
@@ -76,8 +80,8 @@ namespace Gravemarch.Core
             kRegent.models = new[] { "PaleRegent" }; kRegent.fallback = new[] { "PaleRegentColossus", "Colossus" }; kRegent.attackClip = "l_sweep";
             kBearer = EnemyKind.Captain.With("oathbearer", "Banner-bearer", EnemyKind.Captain.models, EnemyKind.Captain.scale * 1.2f, EnemyKind.Captain.fallback);
             kBearer.hp = EnemyKind.Captain.hp * 1.5f; kBearer.xp = 0;
-            // the Regent, warded on his dais (2.4 times a Lord's health)
-            regentE = horde.Spawn(kRegent, bossSeat, Look(bossSeat), true, LordHp() * RegentHpLords / kRegent.hp, DuelDmg());
+            // r37 quick: tier affects health only. His physical blows use the DK 4 duel multiplier.
+            regentE = horde.Spawn(kRegent, bossSeat, Look(bossSeat), true, RegentNightHp * TierHp / kRegent.hp, 1.6f * PactDmg);
             if (regentE) { regentE.held = true; regentE.warded = true; regentE.xpWorth = 0; boss = regentE; regentWard = Gravemarch.FX.GMFxRegent.Ward(regentE, true); }
             // round 30: no bearers at the start; the first comes up a stair at 0:30 (SendBearer)
             for (int i = 0; i < 3; i++) { bearers[i] = null; bearerOpen[i] = bearerDown[i] = false; bearerWard[i] = null; }

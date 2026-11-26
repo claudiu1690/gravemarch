@@ -27,8 +27,8 @@ namespace Gravemarch.Core
             switch (s.def.form)
             {
                 case Form.Strike: Strike(h, s, origin, aim, power, repeat); break;
-                case Form.Projectile: Projectile(h, s, origin, aim, power); break;
-                case Form.Zone: Zone(h, s, origin, aim, power); break;
+                case Form.Projectile: Projectile(h, s, origin, aim, power, repeat); break;
+                case Form.Zone: Zone(h, s, origin, aim, power, repeat); break;
                 case Form.Ward: Ward(h, s, power); break;
             }
             if (!repeat && h) b.lastSkillId = s.def.id;
@@ -109,6 +109,23 @@ namespace Gravemarch.Core
         /// Round 19: kills of the last Arc call (the autotest's "first swing that kills 3").
         public static int LastArcKills;
         static readonly List<Enemy> arcPick = new();
+        // The Regent must already be inside the actual hit shape. Keep all other contacts in their original order.
+        internal static void PreferContact(List<Enemy> contacts, Enemy preferred)
+        {
+            if (!preferred || contacts.Count < 2) return;
+            int index = contacts.IndexOf(preferred);
+            if (index <= 0) return;
+            contacts.RemoveAt(index);
+            contacts.Insert(0, preferred);
+        }
+
+        static void LimitSwingContacts(int maxHits)
+        {
+            if (WeaponBlow && Hero.I)
+                PreferContact(arcPick, Hero.I.RegentInRange(Hero.I.transform.position, Hero.SwordAimReach));
+            if (maxHits > 0 && arcPick.Count > maxHits) arcPick.RemoveRange(maxHits, arcPick.Count - maxHits);
+        }
+
         /// maxHits (round 19, the start cut): the sword hits at most that many foes, the nearest first; 0 = no limit.
         public static int Arc(Vector3 origin, Vector3 aim, float range, float angle, float dmg, OwnedSkill s, bool stagger, float knock, float bleed = 0f, int chill = 0, float curse = 0f, int maxHits = 0)
         {
@@ -125,7 +142,7 @@ namespace Gravemarch.Core
             }
             // nearest first (round 19: the limit; round 20: the VFX lane marks only the first 6 struck)
             if (arcPick.Count > 1) arcPick.Sort((a, b) => (a.Pos - origin).sqrMagnitude.CompareTo((b.Pos - origin).sqrMagnitude));
-            if (maxHits > 0 && arcPick.Count > maxHits) arcPick.RemoveRange(maxHits, arcPick.Count - maxHits);
+            LimitSwingContacts(maxHits);
             return Strike(arcPick, origin, aim, dmg, s, stagger, knock, bleed, chill, curse);
         }
 
@@ -179,7 +196,7 @@ namespace Gravemarch.Core
                 arcPick.Add(e);
             }
             arcPick.Sort((a, b) => Vector3.Dot(a.Pos - origin, aim).CompareTo(Vector3.Dot(b.Pos - origin, aim)));
-            if (maxHits > 0 && arcPick.Count > maxHits) arcPick.RemoveRange(maxHits, arcPick.Count - maxHits);
+            LimitSwingContacts(maxHits);
             return Strike(arcPick, origin, aim, dmg, null, true, knock, bleed, 0, 0f);
         }
 
@@ -238,22 +255,28 @@ namespace Gravemarch.Core
 
         // ------------------------------------------------------------------ Projectile
 
-        static void Projectile(Hero h, OwnedSkill s, Vector3 origin, Vector3 aim, float power)
+        static void Projectile(Hero h, OwnedSkill s, Vector3 origin, Vector3 aim, float power, bool repeat)
         {
+            var regent = h && !repeat ? h.RegentInRange(origin, Hero.ProjectileAimReach) : null;
+            if (regent)
+            {
+                var to = regent.Pos - origin; to.y = 0f;
+                if (to.sqrMagnitude > 0.0001f) aim = to.normalized;
+            }
             Vector3 start = origin + Vector3.up * 1.25f + aim * 0.8f;
             if (s.def.id == "shards")
             {
                 int n = s.Has("volley") ? 9 : 5;
-                for (int i = 0; i < n; i++) Missile.Fire(s, start, Quaternion.Euler(0, Mathf.Lerp(-24f, 24f, i / (float)(n - 1)), 0) * aim, power * (s.Has("volley") ? 0.6f : 1f), true);
+                for (int i = 0; i < n; i++) Missile.Fire(s, start, Quaternion.Euler(0, Mathf.Lerp(-24f, 24f, i / (float)(n - 1)), 0) * aim, power * (s.Has("volley") ? 0.6f : 1f), true, preferredRegent: regent);
             }
             else if (s.Has("volley"))
-                for (int i = -1; i <= 1; i++) Missile.Fire(s, start, Quaternion.Euler(0, i * 14f, 0) * aim, power * 0.6f, true);
-            else Missile.Fire(s, start, aim, power, true);
+                for (int i = -1; i <= 1; i++) Missile.Fire(s, start, Quaternion.Euler(0, i * 14f, 0) * aim, power * 0.6f, true, preferredRegent: regent);
+            else Missile.Fire(s, start, aim, power, true, preferredRegent: regent);
         }
 
         // ------------------------------------------------------------------ Zone
 
-        static void Zone(Hero h, OwnedSkill s, Vector3 origin, Vector3 aim, float power)
+        static void Zone(Hero h, OwnedSkill s, Vector3 origin, Vector3 aim, float power, bool repeat)
         {
             bool drift = s.Has("drifting");
             Vector3 c;
@@ -261,6 +284,7 @@ namespace Gravemarch.Core
             else
             {
                 var lt = h ? h.LockTarget : null;
+                if (h && !repeat) lt = h.RegentInRange(origin, Hero.ZoneAimReach) ?? lt;
                 if (lt) c = lt.Pos;
                 else if (h && h.hasAimPoint) { Vector3 d = h.aimPoint - origin; d.y = 0; c = origin + Vector3.ClampMagnitude(d, 12f); }   // round 9: at the cursor
                 else c = origin + aim * 7f;
@@ -461,9 +485,9 @@ namespace Gravemarch.Core
         public static readonly List<Missile> Live = new();
         Vector3 pos, dir; float speed, travelled, range, power; int pierce; OwnedSkill s; bool forks, returning, homing, enemy, arrow;
         readonly HashSet<Enemy> struck = new();
-        GameObject fx; bool back;
+        GameObject fx; bool back; Enemy preferredRegent;
 
-        public static void Fire(OwnedSkill s, Vector3 from, Vector3 dir, float power, bool canFork, int pierceOverride = -1)
+        public static void Fire(OwnedSkill s, Vector3 from, Vector3 dir, float power, bool canFork, int pierceOverride = -1, Enemy preferredRegent = null)
         {
             bool lance = s.def.id == "lance", bone = s.def.id == "shards";
             var m = new Missile
@@ -471,6 +495,8 @@ namespace Gravemarch.Core
                 pos = from, dir = dir.normalized, s = s, power = power * Stats.ProjectileDamage, speed = lance ? 28f : bone ? 24f : 20f, range = lance ? 22f : bone ? 12f : 24f,
                 pierce = lance ? 3 : 1, forks = canFork && s.Has("fork"), returning = s.Has("returning"), homing = !lance && !bone,
             };
+            m.preferredRegent = preferredRegent;
+            if (bone && preferredRegent) m.range = Hero.ProjectileAimReach;
             if (pierceOverride > 0) m.pierce = pierceOverride;
             m.fx = FxPool.Play(lance ? FxPool.FxKey("missile_frost", s.level, s.evolved) : bone ? "missile_bone" : FxPool.FxKey("missile_hex", s.level, s.evolved), from, Quaternion.LookRotation(dir), lance ? 1.0f : 0.9f, 4f, BuildData.DomainColour(s.def.domain));
             Live.Add(m);
@@ -514,7 +540,8 @@ namespace Gravemarch.Core
         {
             if (homing && !enemy && Horde.I)
             {
-                var t = Horde.I.Nearest(pos + dir * 4f, 7f);
+                var t = preferredRegent && Battle.I && Battle.I.ExposedRegent == preferredRegent && !struck.Contains(preferredRegent)
+                    ? preferredRegent : Horde.I.Nearest(pos + dir * 4f, 7f, Hero.I ? Hero.I.RegentForAutoAim : null);
                 if (t && !struck.Contains(t)) { Vector3 want = (t.Pos + Vector3.up - pos).normalized; dir = Vector3.RotateTowards(dir, want, dt * 4f, 0f); }
             }
             if (back && Hero.I) dir = (Hero.I.transform.position + Vector3.up * 1.2f - pos).normalized;
@@ -539,9 +566,11 @@ namespace Gravemarch.Core
             if (Horde.I)
             {
                 Horde.I.Query(pos, 0.6f, near);
+                if (preferredRegent && Battle.I && Battle.I.ExposedRegent == preferredRegent) Skills.PreferContact(near, preferredRegent);
                 foreach (var e in near)
                 {
                     if (struck.Contains(e)) continue;
+                    if (preferredRegent && s.def.id == "shards" && travelled - step.magnitude >= 12f && e != preferredRegent) continue;
                     struck.Add(e);
                     bool lance = s.def.id == "lance", bone = s.def.id == "shards";
                     GMAudio.PlayNearest(lance ? "lance.hit" : bone ? "shards.hit" : "witchmark.hit", e.Pos);

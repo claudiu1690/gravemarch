@@ -26,6 +26,8 @@ namespace Gravemarch.Core.Editor
                 Require(bank.mixer.GetFloat(bus + "Volume", out _), "Missing mixer fader " + bus);
             }
 
+            Require(AudioSettings.GetConfiguration().numRealVoices >= GMAudio.PoolSize + 1,
+                "The 24 SFX sources and dedicated music source require at least 25 real voices");
             var ids = new HashSet<string>(StringComparer.Ordinal);
             var clips = new HashSet<string>(StringComparer.Ordinal);
             Require(bank.music != null && bank.music.Length == Enum.GetValues(typeof(GMAudio.MusicSlot)).Length,
@@ -47,6 +49,9 @@ namespace Gravemarch.Core.Editor
                 Require(cue.maxVoices > 0 && cue.priority >= 0 && cue.priority <= 255, "Invalid voice budget " + cue.id);
                 Require(cue.pitch > cue.pitchVariation && cue.cooldown >= 0, "Invalid timing " + cue.id);
                 Require(!cue.loopLayer || (cue.layer && cue.maxVoices >= 2), "Sustain layer needs a clip and a second voice: " + cue.id);
+                if (cue.id == "click" || cue.id == "hover")
+                    Require(cue.fixedTake && cue.pitchVariation == 0 && cue.volumeVariationDb == 0 &&
+                        (cue.id != "hover" || cue.cooldown >= 0.1f), "Inconsistent control cue " + cue.id);
                 if (cue.id == "regent.runes")
                     Require(!cue.loop && cue.loopLayer, "Regent rune warning requires a one-shot charge and a sustained layer");
                 foreach (var clip in cue.variants) ValidateClip(clip, cue.id, clips, spatial: cue.range > 0);

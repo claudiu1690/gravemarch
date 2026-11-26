@@ -12,7 +12,7 @@ public class GMHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
     public bool interactable = true;
     float t; bool down;
 
-    public void OnPointerDown(PointerEventData e) { if (interactable) { down = true; t = 0f; } }
+    public void OnPointerDown(PointerEventData e) { if (interactable && e.button == PointerEventData.InputButton.Left) { down = true; t = 0f; } }
     public void OnPointerUp(PointerEventData e) { down = false; t = 0f; SetFill(0f); }
     public void OnPointerExit(PointerEventData e) { down = false; t = 0f; SetFill(0f); }
 
@@ -21,7 +21,7 @@ public class GMHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
         if (!down) return;
         t += Time.unscaledDeltaTime;
         SetFill(t / seconds);
-        if (t >= seconds) { down = false; SetFill(0f); Gravemarch.Core.GMAudio.Play("click"); onHeld?.Invoke(); }
+        if (t >= seconds) { down = false; SetFill(0f); Gravemarch.Core.GMAudioButton.Click(); onHeld?.Invoke(); }
     }
 
     public void SetFill(float k) { if (fill) fill.fillAmount = Mathf.Clamp01(k); }

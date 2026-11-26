@@ -115,14 +115,20 @@ public class GMLevelUpScreen : MonoBehaviour
         if (q != shownQueued) Queued();
     }
 
+    static void ChooseShortcut(int index)
+    {
+        Gravemarch.Core.GMAudioButton.Click();
+        GameRequests.ChooseCard?.Invoke(index);
+    }
+
     void Update()
     {
         if (t < 2f) Evaluate(t + Time.unscaledDeltaTime);
         if (t < 0.4f) return;      // no accidental pick while the cards are still rising
         var kb = Keyboard.current;
         if (kb == null) return;
-        if (count > 0 && kb.digit1Key.wasPressedThisFrame) GameRequests.ChooseCard?.Invoke(0);
-        else if (count > 1 && kb.digit2Key.wasPressedThisFrame) GameRequests.ChooseCard?.Invoke(1);
-        else if (count > 2 && kb.digit3Key.wasPressedThisFrame) GameRequests.ChooseCard?.Invoke(2);
+        if (count > 0 && kb.digit1Key.wasPressedThisFrame) ChooseShortcut(0);
+        else if (count > 1 && kb.digit2Key.wasPressedThisFrame) ChooseShortcut(1);
+        else if (count > 2 && kb.digit3Key.wasPressedThisFrame) ChooseShortcut(2);
     }
 }
