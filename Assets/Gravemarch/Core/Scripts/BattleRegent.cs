@@ -239,7 +239,6 @@ namespace Gravemarch.Core
                     // round 35 (Ending): a campaign victory settles on the blow, before the camera moves.
                     // over suppresses XP, gear, skill procs and kill credit for the court's collective fall.
                     over = true;
-                    pendingLevels = 0;
                     if (regentBlade) regentBlade.gameObject.SetActive(false);
                     horde.KillAll(false);
                     // round 35 (Ending): retire the queued spike, ward, missile and follow-up visuals on impact.
@@ -473,10 +472,9 @@ namespace Gravemarch.Core
         /// less what the living court already carries, so the trickle and the waves together keep the round-30 curve.
         float CourtBudget(float ahead)
         {
-            float lv = 1f + 12.5f * Mathf.Clamp01((time + ahead) / CourtXpUntil);   // 12.5: a body or two always gets away
-            float earned = Build != null ? CumXp(Build.level) + Build.xp : 0f;
+            float progress = Mathf.Clamp01((time + ahead) / CourtXpUntil);
             float carried = 0f; foreach (var e in Enemy.All) if (e && e.Alive && !e.noXp && e.xpWorth > 0) carried += e.xpWorth;
-            return Mathf.Max(0f, CumXp(lv) - earned - carried);
+            return Mathf.Max(0f, RemainingBudget(progress * (12.5f / 12f)) - carried);
         }
 
         // ------------------------------------------------------------------ round 31 (owner notes 3/4: "after the first wave

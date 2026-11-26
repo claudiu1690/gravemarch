@@ -116,9 +116,36 @@ namespace Gravemarch.Core
             _ => new Color(0.85f, 0.9f, 0.75f),
         };
 
-        /// XP to go from level n to n+1. About 5x slower than the rune test: ~6 levels in the first 3.5-minute province
-        /// battle (~1,000 kills), fewer in later ones. Autotest 1 with 20 + 22n reached level 10 in one battle: too fast.
-        // round 17 (option A, 6-minute battles): 40 + 40 per level (was 50 + 50) so rank 4 still comes around 3:30
-        public static int XpToNext(int level) => Battle.OldThreat ? 50 + 50 * (level - 1) : 40 + 40 * (level - 1);
+        // Bands end at the conquest's target levels. A normal Hold pays XP for kills throughout.
+        static readonly (int end, int cost)[] Bands = { (21, 550), (28, 700), (40, 930), (55, 1280), (79, 1820) };
+        const int LateCost = 2640;
+
+        public static int XpToNext(int level)
+        {
+            if (Battle.OldThreat) return 50 * level;
+            if (level < 13) return 45 * level;
+            foreach (var band in Bands) if (level < band.end) return band.cost;
+            return LateCost;
+        }
+
+        // Fractional levels interpolate within a step for the Arena waves and Regent's court.
+        public static float CumXp(float level)
+        {
+            int whole = Mathf.Max(1, Mathf.FloorToInt(level));
+            int rising = Battle.OldThreat ? whole : Mathf.Min(whole, 13);
+            float total = (Battle.OldThreat ? 25f : 22.5f) * rising * (rising - 1);
+            int start = rising;
+            foreach (var band in Bands)
+            {
+                int steps = Mathf.Max(0, Mathf.Min(whole, band.end) - start);
+                total += steps * band.cost;
+                start += steps;
+            }
+            return total + (whole - start) * LateCost + Mathf.Max(0f, level - whole) * XpToNext(whole);
+        }
+
+        public static int BattlePicks(int won) => won switch {
+            0 => 12, 1 => 8, 2 => 7, < 5 => 6, < 8 => 5, < 14 => 4, _ => 3
+        };
     }
 }

@@ -123,7 +123,13 @@ namespace Gravemarch.Core
                 if (errors.Count < 40) errors.Add($"[{type}] {msg.Split('\n')[0]} {(stack ?? "").Split('\n').FirstOrDefault()}");
         }
 
-        void Start() { StartCoroutine(Run()); }
+        void Start()
+        {
+#if GM_DEBUG
+            if (Arg("-carrytest") != null) { StartCoroutine(RunCarryProof()); return; }
+#endif
+            StartCoroutine(Run());
+        }
 
         IEnumerator WaitFlow(FlowState f, float timeout = 30f)
         {
@@ -194,15 +200,7 @@ namespace Gravemarch.Core
                     Note($"Domains for this battle: pool {string.Join("/", GameState.BattleDomainPool)}; chosen {string.Join("/", GameState.BattleDomains)}");
                 }
                 else Note($"Domains for this battle: no row (pool {GameState.BattleDomainPool.Count})");
-                // round 13: the opening hand, by Domain points (the most points first; the option order breaks ties)
-                {
-                    var pts = GameState.DomainPoints;
-                    var hand = GameState.HandOptions.Select((s, i) => (s, i)).OrderByDescending(x => pts.TryGetValue(x.s.domain, out var v) ? v : 0).ThenBy(x => x.i)
-                        .Take(GameState.HandSize).Select(x => x.s.id).ToList();
-                    GameRequests.ChooseHand?.Invoke(hand);
-                    GameRequests.SelectProvince?.Invoke(target.id);
-                }
-                Note($"attacking {target.name}: {target.kind}, pays {target.amountA} {target.pointsA} + {target.amountB} {target.pointsB}; card pool {string.Join("/", GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key.ToString()).Append("Iron").Distinct())}; Domain points before {string.Join(", ", GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key + " " + kv.Value))}");
+                Note($"attacking {target.name}: {target.kind}, pays {target.amountA} {target.pointsA} + {target.amountB} {target.pointsB}; card pool {string.Join("/", GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key.ToString()).Distinct())}; Domain points before {string.Join(", ", GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key + " " + kv.Value))}");
                 GameRequests.AttackProvince?.Invoke(target.id);
                 yield return WaitFlow(FlowState.Battle, 60f);
                 yield return Fight();
@@ -281,7 +279,7 @@ namespace Gravemarch.Core
                 }
             // round 17: -startmax gives the starting skills 4 damage upgrades and their Mastery (tier-3 effects from the start: fps check)
             if (Environment.GetCommandLineArgs().Any(a => a == "-startmax") && Battle.Build != null)
-                foreach (var sk in Battle.Build.skills) { sk.up[SkillTracks.Dmg] = 4; sk.mastery = true; sk.Relevel(); }
+                foreach (var sk in Battle.Build.AllAbilities) { sk.up[SkillTracks.Dmg] = 4; sk.mastery = true; sk.Relevel(); }
             if (Seed >= 0) UnityEngine.Random.InitState(Seed);
             if (marks.Count == 0) StartMarkers();
             // measure uncapped by default (the UI's options apply the saved vsync setting, on by default).
@@ -299,7 +297,7 @@ namespace Gravemarch.Core
             float battleStart = Time.time;
             bool endNoted = false; float battleMin = 1f;
             if (Battle.I && Battle.Build != null)
-                Note($"battle start: threat {Battle.I.threat}, plan {plan}, depth {Battle.I.depth}, hand {string.Join(", ", Battle.Build.skills.Select(s => s.def.name + " L" + s.level))} (hand size {GameState.HandSize}), card pool {string.Join("/", (Build.AllowedDomains ?? new Domain[0]).Select(d => d.ToString()))}, level {Battle.Build.level}");
+                Note($"battle start: threat {Battle.I.threat}, plan {plan}, depth {Battle.I.depth}, skills {string.Join(", ", Battle.Build.skills.Select(s => s.def.name + " L" + s.level))}, card pool {string.Join("/", (Build.AllowedDomains ?? new Domain[0]).Select(d => d.ToString()))}, level {Battle.Build.level}");
             while (GameState.Flow == FlowState.Battle || GameState.Flow == FlowState.LevelUp)
             {
                 if (Time.realtimeSinceStartup - startReal > (Battle.I && Battle.I.arena ? 1500f : Mathf.Max(420f, (Battle.I ? Battle.I.duration : 210f) + 360f))) { Note("battle wall-clock timeout"); break; }   // round 12: 8-minute battles

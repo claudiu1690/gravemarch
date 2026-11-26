@@ -14,7 +14,7 @@ namespace Gravemarch.CoreEditor
         /// Core's library (GMR21C, gear looks, GMCoreBuild.Generate) -> R36Regent.Build (Generate rebuilds the old Colossus under
         /// the Regent's key, so the blackened king must be re-applied after every Generate) -> RegentEndingSetup (kit + ten cues)
         /// -> the GMAudio audit -> the UI type check. The battle scenes are packaged as the lanes saved them (no World builders).
-        static void Prepare()
+        internal static void Prepare()
         {
             GMR21C.Prepare();
             GMGearLooksBuild.Generate();

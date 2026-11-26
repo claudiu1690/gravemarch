@@ -784,7 +784,7 @@ public static partial class GMUIBuilder
             int k = i; UnityEditor.Events.UnityEventTools.AddIntPersistentListener(bt.onClick, m.ToggleDomain, k);
             m.domainChips[i] = bt; m.domainChipPlates[i] = cp; m.domainChipIcons[i] = ci; m.domainChipLabels[i] = cl; m.domainChipTicks[i] = ck;
         }
-        var dh = Txt("Label_Hint", db.transform, "Your cards and opening hand come only from these three.", FBody, 28, Dim, TextAlignmentOptions.TopLeft);
+        var dh = Txt("Label_Hint", db.transform, "Choose which Domains can offer new skills and stat cards.", FBody, 28, Dim, TextAlignmentOptions.TopLeft);
         dh.Wrap(); dh.rectTransform.At(0f, 0f, 0f, 0f, 20, 6, 572, 40); m.domainHint = dh;
         // round 31 (owner note 15): the warning line under the chips ("Three Domains at most. Switch one off first.")
         var dw = Txt("Label_Warn", db.transform, GMMapScreen.AtMostLine, FBody, 30, Hex("#FFC75A"), TextAlignmentOptions.TopLeft);

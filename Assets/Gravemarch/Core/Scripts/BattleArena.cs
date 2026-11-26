@@ -193,7 +193,6 @@ namespace Gravemarch.Core
 
         /// Fixed XP budget: the level reached at the end of wave w (fractional), and the XP between two levels.
         static float LevelAt(int w) => w <= 0 ? 1f : w <= 5 ? 1f + w : 6f + (w - 5) * (10f / 15f);
-        static float CumXp(float lv) => 20f * lv * (lv - 1f);   // BuildData.XpToNext(l) = 40 l
         static float Weight(EnemyKind k) => k.boss || k.behaviour == "boss" ? 10f : k.elite || k.captain || k.warden ? 6f : k.id == "brute" || k.id == "fiend" || k.id == "gargoyle" || k.id == "armoured" ? 1.6f : 1f;
 
         void StartWave(int w)
@@ -207,8 +206,7 @@ namespace Gravemarch.Core
             // the wave's XP budget, shared by weight (the dead a necromancer raises again give none)
             // self-correcting: what is still owed to reach the table's level after this wave (a body lost to the crowd cap, a
             // raised corpse or rounding never leaves the hero a level short; first test: level 5 after wave 5, 15 at wave 20)
-            float earned = Build != null ? CumXp(Build.level) + Build.xp : 0f;
-            float budget = Mathf.Max(0f, CumXp(LevelAt(w)) - earned);
+            float budget = RemainingBudget((LevelAt(w) - 1f) / (LevelAt(ArenaWaveCount) - 1f));
             float wsum = groups.Sum(g => Weight(g.k) * g.n);
             int paid = 0; float acc = 0f;
             float tt = (w - 1) / (float)(ArenaWaveCount - 1);
@@ -242,6 +240,7 @@ namespace Gravemarch.Core
             {
                 float share = budget * Weight(k) / Mathf.Max(1f, wsum);
                 acc += share; int worth = Mathf.FloorToInt(acc); acc -= worth;   // the remainder rolls on: the wave pays its whole budget
+                if (idx == plan.Count - 1) worth = Mathf.Max(0, Mathf.RoundToInt(budget) - paid);
                 var key = (OldArena ? 0 : side, at, k); groupSideIdx.TryGetValue(key, out int j); groupSideIdx[key] = j + 1;
                 int nInGroupSide = groupSideN[key];
                 Vector3 p; float delay; int portal = -1;

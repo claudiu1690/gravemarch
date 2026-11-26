@@ -358441,7 +358441,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Your cards and opening hand come only from these three.
+  m_text: Choose which Domains can offer new skills and stat cards.
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d817c4306817c8145b0a7269de4c343c, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 4f01caa639f86d94581148757fe6b07d, type: 2}

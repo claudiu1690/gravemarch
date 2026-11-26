@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "look": { "name": "Legacy Marshal", "masculine01": 1, "heavy01": 0.4, "muscular01": 0.6 },
+  "level": 15,
+  "xp": 87,
+  "taken": 1,
+  "strikeCount": 9,
+  "regionTaken": false,
+  "lastProvince": "cold_harrow",
+  "skills": [
+    { "id": "cleave", "level": 5, "runes": ["echo"], "evolved": true },
+    { "id": "lance", "level": 3, "runes": [], "evolved": false }
+  ],
+  "keystones": ["unmoved"],
+  "held": ["gallowgate", "cold_harrow"],
+  "armoury": [],
+  "sigils": ["frost"],
+  "rolls": [],
+  "carried": "frost",
+  "mapSeed": 12345,
+  "hand": ["lance"],
+  "loot": [],
+  "battleDomains": [],
+  "unlockAll": false,
+  "lootRolls": []
+}

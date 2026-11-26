@@ -11,16 +11,22 @@ namespace Gravemarch.Core
     public static class Stats
     {
         public static Dictionary<Domain, int> Points = new();
-        /// Round 17: passive cards taken this battle (reset with the build), by id.
-        public static readonly Dictionary<string, int> PassiveCounts = new();
-        public static int Pass(string id) => PassiveCounts.TryGetValue(id, out var v) ? v : 0;
-        public static void ResetPassives() { PassiveCounts.Clear(); GameState.Passives = new List<string>(); GameState.PassiveViews = new List<PassiveView>(); GameState.Keystones = new List<PassiveView>(); }
-        public static void AddPassive(string id)
+        static Build CurrentBuild => GM.I?.campaign?.build ?? Battle.Build;
+        public static int Pass(string id) => CurrentBuild?.PassiveCount(id) ?? 0;
+        public static float StartingLife(int level) =>
+            (320f + 12f * (level - 1) + Gear.Sum("life")) * Mathf.Pow(1.12f, Pass("vigour"));
+        public static int StartingFlasks => 3 + Gear.SumI("flask") + Pass("secondwind");
+
+        public static void ApplyPassive(string id)
         {
-            PassiveCounts[id] = Pass(id) + 1;
             var h = Hero.I;
             if (id == "vigour" && h) { float add = h.HpMax * 0.12f; h.HpMax += add; h.Heal(add); }
             if (id == "secondwind" && h) { h.FlasksMax++; h.Flasks++; }
+            PublishPassives();
+        }
+
+        public static void PublishPassives()
+        {
             var lines = new List<string>(); var views = new List<PassiveView>();
             foreach (var p in SkillTracks.Passives)
             {
@@ -47,7 +53,7 @@ namespace Gravemarch.Core
             // round 19: each worn piece that gives the stat ("Rimewatch Helm: +8%")
             string Gr(string stat) => string.Join("; ", Gear.WornPieces.Where(p => GearTable.Get(p.id).Value(stat, p.rarity) != 0)
                 .Select(p => $"{GearTable.Get(p.id).name}: {Gear.Value(stat, GearTable.Get(p.id).Value(stat, p.rarity))}"));
-            int lv = Battle.Build != null ? Battle.Build.level : 1;
+            int lv = CurrentBuild?.level ?? 1;
             // round 22 (UI: the map's Armoury showed "-"): without a hero, the values a battle would start with
             Add("Damage", Mathf.RoundToInt(h ? h.BaseDamage : 20f * (1f + DamagePerLevel * (lv - 1)) * Damage).ToString(), "Iron", Damage > 1f || lv > 1,
                 lv > 1 ? $"Level {lv}: {Sg(DamagePerLevel * (lv - 1))}" : "", Pts(Domain.Iron, 0.04f), Pa("whetstone", "Whetstone", 0.10f), Gr("damage"));
@@ -59,9 +65,9 @@ namespace Gravemarch.Core
             Add("Projectile damage", P(ProjectileDamage), "Bone", ProjectileDamage > 1f, Pts(Domain.Bone, 0.04f), Pa("marrow", "Marrow", 0.10f), Gr("proj"));
             Add("Extra projectiles", "+" + ExtraProjectiles, "Bone", ExtraProjectiles > 0,
                 Pt(Domain.Bone) >= 3 ? $"Bone {Pt(Domain.Bone)} points: +{Pt(Domain.Bone) / 3}" : "", Pass("splinters") > 0 ? $"Splinters x{Pass("splinters")}: +{Pass("splinters")}" : "");
-            Add("Life", h ? $"{Mathf.RoundToInt(h.Hp)} / {Mathf.RoundToInt(h.HpMax)}" : Mathf.RoundToInt(320f + 12f * (lv - 1) + Gear.Sum("life")).ToString(), "", h ? h.HpMax > 320.5f : Gear.Sum("life") > 0f,
+            Add("Life", h ? $"{Mathf.RoundToInt(h.Hp)} / {Mathf.RoundToInt(h.HpMax)}" : Mathf.RoundToInt(StartingLife(lv)).ToString(), "", h ? h.HpMax > 320.5f : StartingLife(lv) > 320.5f,
                 lv > 1 ? $"Level {lv}: +{12 * (lv - 1)}" : "", Pass("vigour") > 0 ? $"Vigour x{Pass("vigour")}" : "", Gr("life"));
-            Add("Flasks", h ? $"{h.Flasks} / {h.FlasksMax}" : (3 + Gear.SumI("flask")).ToString(), "", h ? h.FlasksMax > 3 : Gear.SumI("flask") > 0, Pass("secondwind") > 0 ? $"Second Wind x{Pass("secondwind")}: +{Pass("secondwind")}" : "", Gr("flask"));
+            Add("Flasks", h ? $"{h.Flasks} / {h.FlasksMax}" : StartingFlasks.ToString(), "", h ? h.FlasksMax > 3 : StartingFlasks > 3, Pass("secondwind") > 0 ? $"Second Wind x{Pass("secondwind")}: +{Pass("secondwind")}" : "", Gr("flask"));
             // round 19: the sword's reach and foes per swing, and every Domain's points split into provinces and gear
             if (Hero.UseTypes)
             {

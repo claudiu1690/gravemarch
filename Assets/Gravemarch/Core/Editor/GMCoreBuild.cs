@@ -139,6 +139,12 @@ namespace Gravemarch.CoreEditor
         public static void PlayerR33Final() { GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }   // round 33: only after the lead's go
         /// Round 34 final (lead's GO): as round 33's final (GM_DEBUG on) with the GMAudio audit first, into Build/ (KeepPrevious mirrors r33's Build/ into Build_previous/ first).
         public static void PlayerR34Final() { Gravemarch.Core.Editor.GMAudioAudit.Check(); GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }   // round 34: only after the lead's go
+        public static void PlayerR37CarryTest()
+        {
+            GMCoreBuildR36.Prepare();
+            BuildExe(false, "Builds/Player_r37_carry_test/Gravemarch.exe");
+        }
+
         /// Round 34 (Core A): the combined test player (Codex Sound + Codex Fixes) with the sound bank audit first. Never Build/.
         public static void PlayerR34Test() { Gravemarch.Core.Editor.GMAudioAudit.Check(); GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); BuildExe(false, "Builds/Player_r34_test/Gravemarch.exe"); }
         public static void PlayerR36Anim()

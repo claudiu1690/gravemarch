@@ -51,7 +51,7 @@ namespace Gravemarch.Core
         {
             reaping?.OnKill();
             if (arena || regent) return e.noXp ? 0 : Mathf.Max(0, e.xpWorth);   // round 27: the Regent's court on its budget   // round 26: the Arena's fixed budget; the raised give none
-            if (march) return e.noXp ? 0 : e.xpWorth >= 0 ? e.xpWorth : e.kind.xp;   // round 23: the road's fixed budget; pursuers and the raised give none
+            if (march) return e.noXp ? 0 : MarchAward(e.xpWorth >= 0 ? e.xpWorth : e.kind.xp);   // round 23: the road's fixed budget; pursuers and the raised give none
             return places ? places.KillXp(e) : e.kind.xp;
         }
 
@@ -70,6 +70,31 @@ namespace Gravemarch.Core
         /// ActsDirectorFrame hook: camp bodies are reserved out of the crowd cap while the camp stands (brief: "the 9 camp
         /// bodies are reserved out of the 110 cap"), so they neither fill the horde's target nor push it over the cap.
         int CampReserved => places ? places.CampAlive : 0;
+
+        float entryXp, fixedXpBudget;
+        int depthRemainder;
+        internal int HoldKillXp { get; private set; }
+        internal int DepthBonusXp { get; private set; }
+        void SetEntryXpBudget()
+        {
+            int level = Build?.level ?? 1;
+            entryXp = BuildData.CumXp(level) + (Build?.xp ?? 0);
+            fixedXpBudget = BuildData.CumXp(level + BuildData.BattlePicks(taken)) - BuildData.CumXp(level);
+        }
+
+        // Accumulate fifths. Even a 1-XP soldier earns the full depth premium over five kills.
+        int HoldDepthXp(int gain)
+        {
+            depthRemainder += gain * Mathf.Max(0, depth - 1);
+            int bonus = depthRemainder / 5;
+            depthRemainder %= 5;
+            HoldKillXp += gain;
+            DepthBonusXp += bonus;
+            return gain + bonus;
+        }
+
+        float RemainingBudget(float progress) => Mathf.Max(0f, entryXp + fixedXpBudget * progress
+            - (BuildData.CumXp(Build.level) + Build.xp));
 
         /// XP from a place (urns, the Reliquary): through the same level loop as kills.
         public void GiveXp(int xp)

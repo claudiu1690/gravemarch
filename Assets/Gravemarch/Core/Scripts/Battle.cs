@@ -116,6 +116,7 @@ namespace Gravemarch.Core
 
         public void Begin(Horde h)
         {
+            SetEntryXpBudget();
             horde = h; horde.centre = centre; horde.radius = fieldRadius + 1.5f;
             // round 18 (owner: "mobs hit an invisible wall", "they go through hills"): the horde walks the hero's ground
             {
@@ -319,13 +320,13 @@ namespace Gravemarch.Core
                 if (warden.Alive) GameState.Boss01 = Mathf.Clamp01(warden.hp / warden.maxHp);
                 else
                 {
-                    // his chest: one free card pick and a full flask (round 19: and a piece of gear when he carries one)
+                    // His chest refills a flask and may carry gear.
                     Vector3 c = warden.Pos; warden = null;
                     GameState.Boss01 = -1f; GameState.BossName = null;
                     bool piece = chestReady;
                     WardenChest(c, Flat(hp0 - c));   // round 21 (Core B): opens, drops the piece to the hero, fades
                     if (Hero.I) Hero.I.Flasks = Hero.I.FlasksMax;
-                    GameEvents.Banner?.Invoke("THE WARDEN FALLS", piece ? "His chest: gear, a free pick and a full flask" : "His chest: a free pick and a full flask");
+                    GameEvents.Banner?.Invoke("THE WARDEN FALLS", piece ? "Gear and a full flask" : "A full flask");
                 }
             }
             if (!surgeDone && time >= 240f)
@@ -435,7 +436,7 @@ namespace Gravemarch.Core
         /// GMFxLoot runs the chest (docs/vfx_state_r21.md): the lid bursts open at 0.12 s, the piece rises out and lands
         /// 1.6 m toward the hero at 1.1 s in its rarity beam, flies to him at 1.75 s and is taken at 2.03 s (the pickup
         /// notice, the hero's look if the slot was empty), the chest dissolves from 2.3 s to 3.75 s. No walking needed.
-        /// With no piece the chest still opens (its pick and flask) and fades. The card pick waits until the piece is taken.
+        /// With no piece the chest still opens and fades.
         /// Round 21 (lead, after the clips): the chest comes 1.0 s after the Warden falls, so his death burst does not cover the
         /// lid; level-up cards that would pop meanwhile wait (queued, not dropped) until the piece is taken.
         public const float ChestDelay = 1.0f;
@@ -455,7 +456,6 @@ namespace Gravemarch.Core
                     if (vfx) { var ch = Gravemarch.FX.GMFxLoot.Open(c, rot, 0, null, ChestScale); After(Gravemarch.FX.GMFxLoot.FadeAt, () => Gravemarch.FX.GMFxLoot.Fade(ch, 0, null)); }
                     else FxPool.Play("chest", c, rot, 1.4f, 4f);
                     FxPool.Play("lord_sigil_take", c + Vector3.up * 0.6f, Quaternion.identity, 1f, 2f);
-                    GrantPick();
                 });
                 return;
             }
@@ -548,13 +548,12 @@ namespace Gravemarch.Core
             return best;
         }
 
-        /// The Warden's piece reaches the hero: kept (GM: equipped if the slot is empty, the pickup notice), then the free pick.
+        /// The Warden's piece reaches the hero: kept (GM: equipped if the slot is empty, the pickup notice).
         void TakeChestPiece()
         {
             if (!PickupActive) return;
             PickupActive = false; cardHoldUntil = -1f;
             GearPickup?.Invoke();
-            if (!over) GrantPick();
         }
 
         /// The model that drops out of the chest: the weapon's own look, a gear family's first part, nothing for a trinket
@@ -863,17 +862,11 @@ namespace Gravemarch.Core
                 }
                 if (b.over) return;
                 b.ShrineKill(e);   // round 17
-                int gain = b.RoundsXp(e, b.KillXp(e));   // round 32: +25% near the main lit ground   // round 21 (Core C): Act III kills pay x2, the Reaping counts (BattlePlaces.cs)
-                build.xp += gain;
+                int gain = b.RoundsXp(e, b.KillXp(e));
+                if (!b.march && !b.arena && !b.regent) gain = b.HoldDepthXp(gain);
                 if (gain > 0) GMAudio.Play("pickup");
-                if (b.march) { if (e.pursuer) PursuerXp += gain; else if (e.noXp) RaisedXp += gain; else RoadXp += gain; }   // round 23: the autotest's XP split
-                while (build.xp >= BuildData.XpToNext(build.level))
-                {
-                    build.xp -= BuildData.XpToNext(build.level);
-                    build.level++;
-                    b.pendingLevels++;
-                    b.ArmLevelUp();
-                }
+                if (b.march) { if (e.pursuer) PursuerXp += gain; else if (e.noXp) RaisedXp += gain; else RoadXp += gain; }
+                b.GiveXp(gain);
             }
         }
 
@@ -888,7 +881,7 @@ namespace Gravemarch.Core
             land = Mathf.Min(land, now + 1.6f);
             if (levelUpAt < 0) levelUpAt = land;
             FxPool.Play("levelup", Hero.I ? Hero.I.transform.position : centre, Quaternion.identity, 1f, 2f, default, Hero.I ? Hero.I.transform : null);
-            if (Hero.I) { Hero.I.HpMax += 12f; Hero.I.Heal(12f); }
+            if (Hero.I) { float gain = 12f * Mathf.Pow(1.12f, Stats.Pass("vigour")); Hero.I.HpMax += gain; Hero.I.Heal(gain); }
         }
 
         void LevelUpGate()
@@ -1197,6 +1190,12 @@ namespace Gravemarch.Core
         void End(bool won)
         {
             over = true;
+            if (won && pendingLevels > 0 && GM.I)
+            {
+                pendingLevels--;
+                GM.I.OfferCards(null, () => End(true));
+                return;
+            }
             CameraRig.BossArena = false; CameraRig.Duel = false; Hero.RingActive = false;
             if (ringFx) { FxPool.Stop(ringFx, 0f); ringFx = null; }
             if (orbFx) { FxPool.Stop(orbFx, 0f); orbFx = null; }
