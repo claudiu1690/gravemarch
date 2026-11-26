@@ -22,3 +22,7 @@ Played `Build/` (round 36, 17:30). Owner: "don't start on it yet". "Pale knight"
 8. "No. redwater ford.. let's have another map.. this one is bad, water is bad, other decorations are bad everything
    is bad"
    Redwater Ford is rejected outright. Replace it with a different battlefield (new design, not a fix of this one).
+
+## Owner's pick (2026-11-26)
+- Note 8: **Option A, Redwater Gate (the breach)** from `r37_battlefield_options.md`. Lead's defaults (owner may
+  change): the province is renamed "Redwater Gate" on the map; The Sanguine Stair shares the new field for now.
