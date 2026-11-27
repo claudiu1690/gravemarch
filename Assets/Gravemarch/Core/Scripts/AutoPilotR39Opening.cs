@@ -40,7 +40,7 @@ namespace Gravemarch.Core
 
         static Vector3 OpeningFlat(Vector3 d) { d.y = 0; return d; }
 
-        void LateUpdate()
+        void OpeningLateUpdate()
         {
             if (!openingInitialized)
             {

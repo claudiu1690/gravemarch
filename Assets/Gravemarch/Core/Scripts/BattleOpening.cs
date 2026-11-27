@@ -302,9 +302,8 @@ namespace Gravemarch.Core
             if (summonPending)
             {
                 summonPending = false;
-                // BeginPlaces allocates a live Reliquary camp. Run the deferred Hold initialisation
-                // once, after wake, with the same ordering as Battle.Begin.
-                if (!places && reaping == null) { BeginPlaces(); RoundsStart(); }
+                // The places (the Reliquary camp) and The Rounds start on the director's first frame after wake
+                // (Battle.ActsDirector / Director, round 39 Plan merge), through the plan's place filter.
                 OpenGrave();
             }
             return WakeAge >= 0 && wakeFrame != Time.frameCount;

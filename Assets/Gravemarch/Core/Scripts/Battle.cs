@@ -21,7 +21,6 @@ namespace Gravemarch.Core
         public EnemyKind kHorde = EnemyKind.Skeleton, kHeavy = EnemyKind.PaleBrute, kCaptain = EnemyKind.Captain, kElite = EnemyKind.Necromancer, kChampion = EnemyKind.Champion;
         public EnemyKind kArcher = EnemyKind.GraveWraith;   // round 17
         public int peakAlive; public float peakTarget;      // round 17: is the crowd reaching its target (Blackfen)?
-        bool captain2;
         public string faction = "Pale Court";
         // round 18 (owner, 2026-11-20: OWN FACTION ONLY): the round-17 "other faction joins at 1:50" mix and the skeleton
         // archer in every province are gone. Variety on the timer comes from the faction's own kinds (brief r18 B).
@@ -33,7 +32,7 @@ namespace Gravemarch.Core
             bool host = faction.Contains("Cinder");
             kHorde = host ? EnemyKind.CinderThrall : EnemyKind.Skeleton;
             kHeavy = host ? EnemyKind.CinderBrute : EnemyKind.PaleBrute;   // round 17: both factions
-            kArcher = host ? EnemyKind.CinderHurler : Library.GetModel("SkeletonArcher") != null ? EnemyKind.SkeletonArcher : EnemyKind.GraveWraith;
+            kArcher = host ? EnemyKind.CinderHurler : EnemyKind.SkeletonArcher;
             kArcher2 = host ? EnemyKind.CinderHurler : EnemyKind.GraveWraith;   // 4:30 second ranged type (the Host owns none: a second hurler pack)
             kRunner = host ? EnemyKind.CinderRunner : EnemyKind.PaleRunner;
             if (Library.GetModel(kRunner.models[0]) == null) kRunner = null;   // no body built: no runners
@@ -47,11 +46,21 @@ namespace Gravemarch.Core
         /// the walk grid (sampled each second), the hero's farthest point from his start.
         public int wrongFaction, offGridMax, offGridSamples; public float heroFarthest;
         public readonly Dictionary<string, int> spawnedByKind = new();
+        int spawnTotal;
+        internal bool spawningAmbient;
         float nextNavSample;
         public void CountSpawn(Enemy e)
         {
             if (!e || e.kind == null) return;
+            spawnTotal++;
             spawnedByKind.TryGetValue(e.kind.name, out var n); spawnedByKind[e.kind.name] = n + 1;
+            AutoPilot.I?.PlanSpawn(this, e);
+            if ((march || arena) && !broughtGuard && e.kind == kCaptain && BattlePlan.Current.Event == BattlePlan.CaptainsGuard)
+            {
+                broughtGuard = true;
+                Vector3 p = e.Pos;
+                After(0f, () => { if (!over) { MakeRoom(8); SpawnWedge(p, 8); } });
+            }
             if (!e.kind.boss && e.kind.behaviour != "lord" && IsHostBody(e) != Host) wrongFaction++;
         }
         void SampleNav()
@@ -62,23 +71,8 @@ namespace Gravemarch.Core
             int off = 0; foreach (var e in Enemy.All) if (e && e.Alive && !e.inTell && !nav.IsWalk(e.Pos)) off++;
             offGridMax = Mathf.Max(offGridMax, off); offGridSamples += off;
         }
-        public static bool IsHostBody(Enemy e) => e && e.model != null && e.model.key.StartsWith("CH_") || e && e.model != null && (e.model.key == "EmberCaptain" || e.model.key == "AshWitch" || e.model.key == "CinderTyrant" || e.model.key == "CinderWarden");
-        // round 17 (pacing brief): brutes from 30% of the battle, 12% of spawns (15% at depth 3+); round 15: Cinder only, 12% throughout
-        EnemyKind HordeKind() => BattlePlan.Current.HordeKind(this, HordeKindToday());   // round 39 seam: the plan's table (BattlePlan.cs)
-        EnemyKind HordeKindToday()
-        {
-            if (OldThreat) return faction.Contains("Cinder") && UnityEngine.Random.value < 0.12f ? EnemyKind.CinderBrute : kHorde;
-            float r = UnityEngine.Random.value;
-            // brutes from 2:30 (option A table), 12% of spawns (15% at depth 3+)
-            if (kHeavy != null && time >= 150f && r < (depth >= 3 ? 0.15f : 0.12f)) return kHeavy;
-            // round 18 (brief B): the faction's fast runners from 1:50, 0% rising to 25% by 3:00. Without a runner body the
-            // brutes come earlier instead (from 1:50 at half their share).
-            // round 18 tune (owner: "first map was pretty hard"; a depth-1 loss in the final run): 15% at threat step 0, 25% deeper
-            float run = time < 110f ? 0f : Mathf.Lerp(0f, DK < 0.5f ? 0.15f : 0.25f, (time - 110f) / 70f);
-            if (kRunner != null) return UnityEngine.Random.value < run ? kRunner : kHorde;
-            if (kHeavy != null && time >= 110f && r < (depth >= 3 ? 0.075f : 0.06f)) return kHeavy;
-            return kHorde;
-        }
+        public static bool IsHostBody(Enemy e) => e && e.model != null && e.model.key.StartsWith("CH_") || e && e.model != null && (e.model.key == "CinderHurler" || e.model.key == "CinderLegionary" || e.model.key == "EmberCaptain" || e.model.key == "AshWitch" || e.model.key == "CinderTyrant" || e.model.key == "CinderWarden");
+        EnemyKind HordeKind() => BattlePlan.Current.HordeKind(this);
         public int tier;                         // provinces already taken: enemies get tougher
         public int crowdCap = 110;
         public Vector3[] edge = new Vector3[0], graves = new Vector3[0];
@@ -115,7 +109,7 @@ namespace Gravemarch.Core
         void Awake() { I = this; }
         void OnDestroy() { if (I == this) I = null; if (NavGrid.I == nav) NavGrid.I = null; ZoneFx.Clear(); Missile.Clear(); foreach (var wb in wallBlock) if (wb) Destroy(wb); }
 
-        public void Begin(Horde h)
+        public void Begin(Horde h, Campaign.Province province = null)
         {
             SetEntryXpBudget();
             horde = h; horde.centre = centre; horde.radius = fieldRadius + 1.5f;
@@ -132,6 +126,8 @@ namespace Gravemarch.Core
             // round 9 test: -holdtime N shortens the hold (to reach the lord duel quickly)
             var av = Environment.GetCommandLineArgs(); int hi = Array.IndexOf(av, "-holdtime");
             if (hi >= 0 && hi < av.Length - 1 && float.TryParse(av[hi + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ht)) duration = ht;
+            BattlePlan.Current = BattlePlan.For(taken + 1, province, skulls, duration, lordDuel, WardenArg >= 0 ? WardenArg : BattlePlan.Act2);
+            if (march && (taken < 2 || BattlePlan.Current.Army == BattlePlan.Flood)) kArcher = null;
             forcedLossAt = ProgressionDebug.LoseAt;
             time = 0; kills = 0; over = false; share.Clear();
             GameState.SigilChoiceOpen = false; SigilLog.Clear(); SpotLog.Clear(); CourtLog.Clear();   // round 31
@@ -146,9 +142,9 @@ namespace Gravemarch.Core
             GameState.BearerAlive = false; GameState.NextBearerIn = 0f; GameState.Hexed = false; GameState.HexedLeft = 0f; Hero.HexedUntil = 0f;   // round 30
             GameState.ShrineActive = false;
             if (Quiet) return;
-            if (arena) { BeginArena(); return; }   // round 26
+            if (arena) { BeginArena(); PublishPlan(); return; }   // round 26
             if (regent) { BeginRegent(); return; }   // round 27: the Pale Regent
-            if (march) { BeginMarch(); return; }
+            if (march) { BeginMarch(); PublishPlan(); return; }
             bool willRound = ActsOn && !NoRounds && !stronghold && !FieldPlaces.Off && FindAnyObjectByType<BattleMarkers>() is BattleMarkers bmk && bmk.placeSlots.Count(t => t) >= 6;   // round 32: The Rounds' opening line (spec section 5)
             GameEvents.Banner?.Invoke(provinceName.ToUpperInvariant(), stronghold ? "The Pale Regent holds the Keep. Break his three banners, then kill him."
                 : willRound ? (lordDuel ? "Hold the field until the Lord comes. Fight at the lit ground." : "Hold the field for six minutes. Fight at the lit ground.")
@@ -156,9 +152,8 @@ namespace Gravemarch.Core
             OpeningBegin();   // round 39 seam: the Opening lane's quiet start (BattleOpening.cs)
             openField = !NoOpenTune && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Battle_GallowsHeath";   // round 32 (Gallows Heath tune)
             RoundsPrepare();   // round 32: The Rounds' order and slots (BattleRounds.cs), before the places are laid out
-            if (OpeningPlacesPending) return;   // round 39: the places (the Reliquary camp) wait for wake (BattleOpening.cs)
-            BeginPlaces();   // round 21 (Core C): places on the field and the Reaping (BattlePlaces.cs)
-            RoundsStart();
+            // Places creates its camp bodies. Wait for the first accepted opening tick.
+            PublishPlan();
         }
 
         public static void After(float seconds, Action a) { if (I) I.timers.Add((Time.time + seconds, a)); }
@@ -167,6 +162,7 @@ namespace Gravemarch.Core
         {
             float dt = Time.deltaTime;
             if (dt <= 0) return;
+            RestoreHeraldFrameLimit();
             FxPool.Tick();
             ZoneFx.TickAll();
             Missile.TickAll(dt);
@@ -176,8 +172,19 @@ namespace Gravemarch.Core
             if (!OpeningTick(dt)) { Publish(); return; }   // round 39 seam: before wake the clock waits (BattleOpening.cs)
             time += dt;
             if (forcedLossAt >= 0 && time >= forcedLossAt) { End(false); return; }
-            SkullReinforcements();
+            if (march || regent || OldThreat) SkullReinforcements();
             if (Quiet) { Publish(); return; }
+            if ((arena || march) && !regent)
+            {
+                GameState.ActIndex = time < BattlePlan.Act2 ? 1 : time < BattlePlan.Act3 ? 2 : 3;
+                PlanEvents();
+                if (march && time < surgeUntil && time >= roadSurgeNext && !InClimax && LiveBodies() < PlannedLimit)
+                {
+                    roadSurgeNext = time + 1f;
+                    RiseAt(kHorde, EventPointOnRoad(roadSurgeForward), unpaid: true);
+                }
+                if (GameState.SurgeActive && time >= surgeUntil) GameState.SurgeActive = false;
+            }
             if (arena) ArenaDirector(dt); else if (regent) RegentDirector(dt); else if (march) MarchDirector(dt); else Director(dt);
             if (over) { Publish(); return; }   // the Regent can open the final banked picker on this frame
             SampleNav();
@@ -215,50 +222,31 @@ namespace Gravemarch.Core
         public static bool OldThreat { get; } = Environment.GetCommandLineArgs().Any(a => a == "-oldthreat");   // round-15 numbers, for comparison
         float TT => Mathf.Clamp01(time / Mathf.Max(1f, duration));
 
-        float TargetAlive() => BattlePlan.Current.TargetAlive(this, TargetAliveToday());   // round 39 seam: the plan's peak and curve (BattlePlan.cs)
-        float TargetAliveToday()
-        {
-            float t = time / duration;
-            float k = 1.4f + 0.2f * DK;   // round 15: peak 105, then the 110 cap (round 13b: 1.25)
-            float target = k * (t < 0.15f ? Mathf.Lerp(10, 24, t / 0.15f) : t < 0.55f ? Mathf.Lerp(24, 52, (t - 0.15f) / 0.4f) : Mathf.Lerp(52, 75, Mathf.Clamp01((t - 0.55f) / 0.35f)));
-            if (bossOut || champion || (warden && warden.Alive && !WardenStanding)) target *= 0.6f;   // round 32: from when the Warden wakes
-            if (!OldThreat && time < surgeUntil) target *= 1.3f;
-            if (openField) target *= depth >= 3 ? OpenFieldCrowdDeep : OpenFieldCrowd;   // round 32: Gallows Heath has no cover (lead: x0.65 at depth 3+)
-            // round 17 tuning: six minutes squeeze the crowd ramp a third faster than the hero levels; act 1 holds 75% -> 100% by 3:20
-            if (ActsOn) target *= Mathf.Lerp(0.75f, 1f, Mathf.Clamp01(time / 200f));
-            // round 19 (the start cut): x0.85 at threat steps 0 and 1; x0.8 at step 0 (bare map-1 seed 1 lost at level 6 with x0.85)
-            if (!OldThreat && !Stats.OldStart && DK < 1.5f) target *= DK < 0.5f ? 0.8f : 0.85f;
-            return Mathf.Min(target, crowdCap);
-        }
-
-        // ------------------------------------------------------------------ round 17: option A (owner approved), 6:00 in three acts
-
+        int PlannedLimit => arena || regent || march && BattlePlan.Current.Army == BattlePlan.Muster
+            ? crowdCap : Mathf.Min(crowdCap, BattlePlan.Current.Peak);
+        int TargetAlive() => BattlePlan.Current.TargetAlive(time);
         public bool ActsOn => !OldThreat && !march;
         public int act;
-        bool shrine1Done, shrine2Done, wardenDone, surgeDone, act3Done, captain1, archerStart1, archerStart2; int archerPacks;
-        float surgeUntil = -1f; Vector3 surgeDir; Enemy warden;
-        public bool shrineActive; public Vector3 shrinePos; float shrineUntil; int shrineKills, shrineNeed; GameObject shrineFx;
+        bool wardenDone, captain1, act3Done, placesStarted, broughtGuard;
+        float surgeUntil = -1f, roadSurgeNext;
+        bool roadSurgeForward;
+        Vector3 surgeDir, announcedSurgeDir;
+        Enemy warden;
+        public bool shrineActive; public Vector3 shrinePos; float shrineUntil; int shrineKills, shrineNeed;
+        GameObject shrineFx;
         const float ShrineRadius = 6f;
 
-        static readonly (float t, string name)[] Timeline =
-        {
-            (60f, "Captain"), (105f, "Shrine"), (150f, "Archers"), (180f, "Warden"), (240f, "Surge"), (270f, "Shrine"), (300f, "Reaping"), (315f, "Elites"), (360f, "Ending"),   // round 21 (Core C): the Reaping at 5:00
-        };
-
-        /// A free card pick waits for the same safe moment as an earned level.
         public void GrantPick() { pendingLevels++; if (levelUpAt < 0) levelUpAt = Time.time + 0.4f; }
 
-        void PublishActs()
+        void PublishPlan()
         {
-            GameState.ActIndex = act;
-            if (GameState.EventTimes.Count == 0 && ActsOn)
-                foreach (var (t, name) in Timeline)
-                {
-                    if (name == "Archers" && taken < 1) continue;
-                    if (rounds && (name == "Captain" || name == "Shrine" || name == "Warden" || name == "Elites")) continue;   // round 32: The Rounds lights those by the grounds, not the clock
-                    GameState.EventTimes.Add(t * duration / 360f); GameState.EventNames.Add(name);
-                }
-            PublishShrine();
+            GameState.EventTimes.Clear(); GameState.EventNames.Clear();
+            foreach (var beat in BattlePlan.Current.beats)
+            {
+                GameState.EventTimes.Add(beat.at);
+                GameState.EventNames.Add(beat.Name);
+            }
+            GameState.SurgeActive = false;
         }
 
         void PublishShrine()
@@ -270,122 +258,246 @@ namespace Gravemarch.Core
 
         void ActsDirector()
         {
-            Vector3 hp0 = Hero.I ? Hero.I.transform.position : centre;
-            Enemy Rise(EnemyKind k, float hpX, string banner, string sub = null)
+            var plan = BattlePlan.Current;
+            if (!placesStarted)
             {
-                Vector3 p = RingPoint(hp0, out var rp) ? rp : captainSpot;
-                Horde.NextTell = 0.8f;
-                var e = horde.Spawn(k, p, Look(p), true, HpMul() * hpX, DmgMul());
-                if (banner != null) GameEvents.Banner?.Invoke(banner, sub ?? k.name);
-                return e;
+                placesStarted = true;
+                FieldPlaces.PlanHook += plan.FilterPlaces;
+                // Camping guards rise before heavy spawns unlock at 1:00/2:30.
+                var heavy = kHeavy;
+                kHeavy = null;
+                try { BeginPlaces(); }
+                finally { kHeavy = heavy; FieldPlaces.PlanHook -= plan.FilterPlaces; }
+                RoundsStart();
+                if (reaping != null && !plan.GuardChoice) reaping.guardOffered = true;
             }
-            // round 18 (brief B): the 4:30 pack is the faction's second ranged type (Pale: Grave Wraiths; the Host: hurlers again)
-            void Archers(int n, EnemyKind k = null) { for (int i = 0; i < n; i++) Rise(k ?? kArcher, 1f, null); archerPacks++; }
-
-            var plan = BattlePlan.Current;   // round 39 seam: event times from the plan (BattlePlan.cs)
-            int newAct = time < plan.act2At ? 1 : time < plan.act3At ? 2 : 3;
-            if (newAct != act)
+            int nextAct = time < BattlePlan.Act2 ? 1 : time < BattlePlan.Act3 ? 2 : 3;
+            if (act != nextAct)
             {
-                act = newAct;
-                if (act == 2) GameEvents.Banner?.Invoke("ACT II", "The Warden comes");
+                act = GameState.ActIndex = nextAct;
+                if (act == 2) GameEvents.Banner?.Invoke("ACT II", plan.beats.Any(b => b.kind == "warden") ? "The Warden comes" : "Hold the field");
                 if (act == 3) GameEvents.Banner?.Invoke("ACT III", "Hold until the end");
             }
-            if (rounds) RoundsTick();   // round 32: The Rounds lights the captain, the shrines, the Warden and the late elites
-            if (!rounds && !captain1 && time >= plan.captainAt) { captain1 = true; captainOut = true; Rise(kCaptain, 1f, "THE CAPTAIN RISES"); }
-            if (!rounds && !shrine1Done && time >= plan.shrine1At) { shrine1Done = true; OpenShrine(); }
-            if (!rounds && !shrine2Done && time >= plan.shrine2At) { shrine2Done = true; OpenShrine(); }
-            // archers (owner): none in the first battle of a map; from the 2nd battle a pack at 2:30; from the 3rd a few from the start
-            if (taken >= 2 && !archerStart1 && time >= 20f) { archerStart1 = true; Archers(2); }
-            if (taken >= 2 && !archerStart2 && time >= 75f) { archerStart2 = true; Archers(2); }
-            if (taken >= 1)
-            {
-                int n = 2 + Mathf.RoundToInt(DK);   // tuned: 2 + threat step (brief 4 +; arrows were the top damage source in battle 2)
-                if (archerPacks < 1 + (taken >= 2 ? 2 : 0) && time >= plan.archersAt) Archers(n);
-                else if (archerPacks < 2 + (taken >= 2 ? 2 : 0) && time >= 270f) Archers(n, kArcher2);
-                else if (archerPacks < 3 + (taken >= 2 ? 2 : 0) && time >= 315f) Archers(n);
-            }
-            if (!rounds && !wardenDone && time >= (WardenArg >= 0f ? WardenArg : plan.wardenAt))
-            {
-                wardenDone = true; eliteOut = true;
-                // round 18 (brief A, D): the Warden is his own body; he comes through one large source about 20 m out, his
-                // guard first in a wedge before him, and walks (half speed) for his first 3 s
-                Vector3 wp; if (!OffScreenPoint(hp0, -2f, 2f, out wp) && !RingPoint(hp0, out wp)) wp = captainSpot;
-                Vector3 toHero = hp0 - wp; toHero.y = 0; toHero = toHero.sqrMagnitude > 0.01f ? toHero.normalized : Vector3.forward;
-                Horde.NextEntrance = Host ? 2 : 1;   // VFX's great rift / bone eruption (the Warden's own entrance)
-                { string bk = Host && Library.Fx("spawn_edge_banner_cinder") ? "spawn_edge_banner_cinder" : "spawn_edge_banner"; if (Library.Fx(bk)) FxPool.Play(bk, wp - toHero * 3f + Vector3.up * 0.05f, Quaternion.LookRotation(toHero), 1f, 4.2f); }
-                Horde.NextTell = 0.8f;
-                warden = horde.Spawn(kWarden, wp, Quaternion.LookRotation(toHero), true, HpMul() * 2.0f, DmgMul());   // tuned: 2x health, 8 guards (brief 2.5x, 12)
-                GameEvents.Banner?.Invoke("THE WARDEN RISES", "His guard comes with him");
-                if (warden)
-                {
-                    warden.specialAt = float.MaxValue;   // tuned: the Warden does not raise the dead (his guard is his host); bolts and slam stay
-                    warden.walkUntil = Time.time + 4.8f;   // walks (half speed) for 3 s after his 1.7-2.2 s entrance
-                    Vector3 side = Vector3.Cross(Vector3.up, toHero);
-                    int guards = DK < 0.5f || openField && depth >= 3 ? 6 : 8;   // round 18 tune: 6 guards at threat step 0; round 33: the Gallows Heath tune's 6 at depth 3+ (lead, round 32) kept with The Rounds off
-                    for (int i = 0; i < guards; i++)
-                    {
-                        int row = i / 3 + 1, col = i % 3 - 1;   // a wedge: 3 rows, point toward the hero
-                        Vector3 g = wp + toHero * (1.2f + 1.6f * (3 - row)) + side * (col * 1.5f * row * 0.6f);
-                        if (nav != null && !nav.Snap(g, 2f, out g)) continue;
-                        horde.Spawn(kHorde, g, Look(g), true, HpMul(), DmgMul());
-                    }
-                    GameState.BossName = "The Warden"; GameState.Boss01 = 1f;
-                }
-            }
+            if (rounds) RoundsTick();
+            PlanEvents();
+            // Reaping offers its optional guard on the picker. Leave two real slots before it can open.
+            if (reaping != null && !reaping.guardOffered && time >= Reaping.From) MakeRoom(2);
+            if (plan.Army == BattlePlan.Flood && time >= BattlePlan.Act2) wardenDone = true;
             if (warden)
             {
                 if (warden.Alive) GameState.Boss01 = Mathf.Clamp01(warden.hp / warden.maxHp);
                 else
                 {
-                    // His chest refills a flask and may carry gear.
                     Vector3 c = warden.Pos; warden = null;
                     GameState.Boss01 = -1f; GameState.BossName = null;
                     bool piece = chestReady;
-                    WardenChest(c, Flat(hp0 - c));   // round 21 (Core B): opens, drops the piece to the hero, fades
+                    WardenChest(c, Flat((Hero.I ? Hero.I.transform.position : centre) - c));
                     if (Hero.I) Hero.I.RefillFlask(Hero.I.FlasksMax);
                     GameEvents.Banner?.Invoke("THE WARDEN FALLS", piece ? "Gear and a full flask" : "A full flask");
                 }
             }
-            if (!surgeDone && time >= plan.surgeAt)
-            {
-                surgeDone = true; surgeUntil = time + 30f;
-                // round 18 (brief A): one edge, one visible group: the edge behind the hero (he faces it least), turned to the
-                // way with the most walkable room
-                Vector3 back = Hero.I ? -Hero.I.transform.forward : Vector3.back; back.y = 0; back = back.sqrMagnitude > 0.01f ? back.normalized : Vector3.back;
-                surgeDir = back; float bestRoom = -1f;
-                for (int k = -3; k <= 3; k++)
-                {
-                    var d = Quaternion.Euler(0, k * 30f, 0) * back; float room = 0;
-                    for (float r = 4f; r <= 30f; r += 2f) { if (nav != null ? nav.IsWalk(hp0 + d * r) : true) room += 1f - Mathf.Abs(k) * 0.08f; else break; }
-                    if (room > bestRoom) { bestRoom = room; surgeDir = d; }
-                }
-                GameState.SurgeActive = true; GameState.SurgeFrom = hp0 + surgeDir * 24f;
-                // VFX's edge banner (a 16 m dust wall / line of low flames) where the surge comes in, +Z into the field
-                if (OffScreenPoint(hp0, 4f, 6f, out var big, surgeDir, 0.2f))
-                {
-                    string bk = Host && Library.Fx("spawn_edge_banner_cinder") ? "spawn_edge_banner_cinder" : "spawn_edge_banner";
-                    if (Library.Fx(bk)) for (int k = 0; k < 7; k++) After(k * 4f, () => { if (!over) FxPool.Play(bk, big + Vector3.up * 0.05f, Quaternion.LookRotation(Flat(hp0 - big)), 1f, 4.2f); });
-                    else FxPool.Play(Host ? "spawn_rift" : "spawn_grave", big + Vector3.up * 0.05f, Quaternion.identity, 2.6f, 30f, default);
-                }
-                GameEvents.Banner?.Invoke(Host ? "THE DEMONS CHARGE" : "THE DEAD CHARGE", "Hold them back");
-            }
-            if (!rounds && !act3Done && time >= plan.elitesAt)
-            {
-                act3Done = true;
-                int n = depth >= 2 || DK >= 1f ? 2 : 1;
-                for (int i = 0; i < n; i++) Rise(kElite, 1f, i == 0 ? (n > 1 ? "TWO ELITES RISE" : "AN ELITE RISES") : null);
-            }
-            if (!captain2 && DK >= 3f && time >= plan.captain2At) { captain2 = true; Rise(kCaptain, 1f, "THE CAPTAIN RISES"); }
             if (GameState.SurgeActive && time >= surgeUntil) GameState.SurgeActive = false;
             ShrineTick();
-            PublishActs();
+            PublishShrine();
         }
 
-        void OpenShrine()
+        void PlanEvents()
+        {
+            foreach (var beat in BattlePlan.Current.beats)
+            {
+                if (beat.complete || time < beat.at - BattlePlan.HeraldLead) continue;
+                if (rounds && beat.source == "table" && beat.kind is ("captain" or "shrine" or "warden" or "elites"))
+                { beat.complete = true; continue; }
+                if (beat.HasHerald && beat.heraldAt < 0)
+                {
+                    if (beat.kind == "captain" && CaptainSlotsUsed() >= 4) continue;
+                    beat.where = EventPoint(beat);
+                    beat.heraldAt = time;
+                    GameEvents.Herald?.Invoke(beat.kind, beat.where);
+                    AutoPilot.I?.PlanHerald(this, beat);
+                }
+                if (beat.HasHerald ? WaitingForArrival(beat.heraldAt + BattlePlan.HeraldLead) : time < beat.at) continue;
+                if (beat.kind == "lord") continue; // the duel owns the entrance
+                beat.complete = true;
+                int before = spawnTotal;
+                RunBeat(beat);
+                AutoPilot.I?.PlanEvent(this, beat, spawnTotal - before);
+            }
+        }
+
+        // A long render frame can otherwise step straight over an announced arrival.
+        // Limit only the incoming simulation frame that could cross it. All actors and
+        // the proof observe the same Unity delta, including after a pause or a hitch.
+        float savedHeraldFrameLimit;
+        bool WaitingForArrival(float arrival)
+        {
+            float remaining = arrival - time;
+            if (remaining <= 0f) return false;
+            float limit = Mathf.Max(remaining, Mathf.Max(Time.fixedDeltaTime, .1f));
+            if (limit < Time.maximumDeltaTime)
+            {
+                if (savedHeraldFrameLimit == 0f) savedHeraldFrameLimit = Time.maximumDeltaTime;
+                Time.maximumDeltaTime = limit;
+            }
+            return true;
+        }
+
+        void RestoreHeraldFrameLimit()
+        {
+            if (savedHeraldFrameLimit == 0f) return;
+            Time.maximumDeltaTime = savedHeraldFrameLimit;
+            savedHeraldFrameLimit = 0f;
+        }
+
+        void OnDisable() => RestoreHeraldFrameLimit();
+
+        int CaptainSlotsUsed()
+        {
+            int used = 0;
+            foreach (var e in Enemy.All) if (e && e.Alive && e.kind == kCaptain) used++;
+            foreach (var b in BattlePlan.Current.beats)
+                if (!b.complete && b.kind == "captain" && b.heraldAt >= 0) used++;
+            return used;
+        }
+
+        Vector3 EventPoint(BattlePlan.Beat beat)
+        {
+            Vector3 hp = Hero.I ? Hero.I.transform.position : heroStart;
+            if (march)
+            {
+                if (beat.kind == "surge") roadSurgeForward = surgeDir == default;
+                return EventPointOnRoad(beat.kind != "surge" || roadSurgeForward);
+            }
+            if (beat.kind == "shrine") return ShrinePoint(beat.source == BattlePlan.RestlessShrine);
+            if (beat.kind == "lord")
+            {
+                duelCentre = OpenCentre();
+                Vector3 away = FlatV(duelCentre - hp);
+                return duelCentre + away * 5f;
+            }
+            if (beat.kind == "surge")
+            {
+                announcedSurgeDir = surgeDir == default ? (BattlePlan.Current.TwoSides ? Vector3.right : FlatV(heroStart - centre)) : -surgeDir;
+                return hp + announcedSurgeDir * 24f;
+            }
+            return RingPoint(hp, out var p) ? p : captainSpot;
+        }
+
+        Vector3 EventPointOnRoad(bool ahead)
+        {
+            Vector3 p = PointAt(Mathf.Clamp(heroS + (ahead ? 13f : -13f), 0, routeLen), out _);
+            if (nav != null && nav.Snap(p, 4f, out var walk)) return walk;
+            return p;
+        }
+
+        Enemy RiseAt(EnemyKind kind, Vector3 p, float hp = 1f, bool unpaid = false)
+        {
+            Horde.NextTell = .8f;
+            var e = horde.Spawn(kind, p, Look(p), true, HpMul() * hp, DmgMul());
+            if (e && unpaid)
+            {
+                e.xpWorth = 0;
+                if (e.kind == kCaptain) AutoPilot.I?.PlanUnpaidCaptain(this, e);
+            }
+            return e;
+        }
+
+        int LiveBodies()
+        {
+            int n = 0;
+            foreach (var e in Enemy.All) if (e && e.Alive) n++;
+            return n;
+        }
+
+        // Keep the peak inclusive of camps, timed packs, captains and summons. If the
+        // player killed nothing during a herald, retire distant ordinary bodies without kill credit.
+        void MakeRoom(int count)
+        {
+            int excess = LiveBodies() + count - PlannedLimit;
+            if (excess <= 0) return;
+            Vector3 hp = Hero.I ? Hero.I.transform.position : centre;
+            foreach (var e in Enemy.All.Where(e => e && e.Alive && !e.kind.captain && !e.kind.elite && !e.kind.boss && !e.kind.warden && !PlaceDormant(e, float.MaxValue))
+                .OrderByDescending(e => e.kind == kHorde).ThenByDescending(e => (e.Pos - hp).sqrMagnitude).Take(excess).ToArray()) horde.Despawn(e);
+        }
+
+        void RunBeat(BattlePlan.Beat beat)
+        {
+            var plan = BattlePlan.Current;
+            switch (beat.kind)
+            {
+                case "captain":
+                    bool wedge = !broughtGuard && plan.Event == BattlePlan.CaptainsGuard;
+                    MakeRoom(wedge ? 9 : 1);
+                    if (wedge) broughtGuard = true; // the planned captain owns this wedge, including on a March
+                    if (RiseAt(kCaptain, beat.where, unpaid: beat.source == "skull" || beat.source == BattlePlan.TwoCaptains))
+                    {
+                        captainOut = captain1 = true;
+                        GameEvents.Banner?.Invoke("THE CAPTAIN RISES", kCaptain.name);
+                        if (wedge) SpawnWedge(beat.where, 8);
+                    }
+                    else if (wedge) broughtGuard = false;
+                    break;
+                case "shrine": OpenShrineAt(beat.where); break;
+                case "warden":
+                    wardenDone = eliteOut = true;
+                    int guards = openField && depth >= 3 ? 6 : 8;
+                    MakeRoom(guards + 1);
+                    Horde.NextEntrance = Host ? 2 : 1;
+                    warden = RiseAt(kWarden, beat.where, 2f);
+                    if (warden)
+                    {
+                        warden.specialAt = float.MaxValue; warden.walkUntil = Time.time + 4.8f;
+                        SpawnWedge(beat.where, guards);
+                        GameState.BossName = "The Warden"; GameState.Boss01 = 1f;
+                    }
+                    GameEvents.Banner?.Invoke("THE WARDEN RISES", "His guard comes with him");
+                    break;
+                case "surge":
+                    surgeDir = march ? FlatV(beat.where - (Hero.I ? Hero.I.transform.position : heroStart)) : announcedSurgeDir;
+                    surgeUntil = time + 30f;
+                    GameState.SurgeFrom = beat.where; GameState.SurgeActive = true;
+                    string fx = Host && Library.Fx("spawn_edge_banner_cinder") ? "spawn_edge_banner_cinder" : "spawn_edge_banner";
+                    if (Library.Fx(fx)) for (int i = 0; i < 7; i++) After(i * 4f, () => { if (!over) FxPool.Play(fx, beat.where, Look(beat.where), 1f, 4.2f); });
+                    GameEvents.Banner?.Invoke(Host ? "THE DEMONS CHARGE" : "THE DEAD CHARGE", "Hold them back");
+                    break;
+                case "heavy": case "elites": case "runners": case "rangers": case "wraiths":
+                    var k = beat.kind switch { "elites" => kElite, "runners" => kRunner, "heavy" => ArenaBigBruteLook(Host, kHeavy),
+                        "wraiths" => kArcher2, _ => kArcher };
+                    if (k == null) break;
+                    MakeRoom(beat.count);
+                    if (!beat.HasHerald) beat.where = EventPoint(beat);
+                    var pos = beat.where;
+                    for (int i = 0; i < beat.count; i++)
+                    {
+                        var offset = Quaternion.Euler(0, i * 137f, 0) * Vector3.forward * (i == 0 ? 0 : 1f + i * .25f);
+                        var q = pos + offset;
+                        if (nav != null && !nav.Snap(q, 2f, out q)) q = pos;
+                        RiseAt(k, q, unpaid: beat.source == "skull" || arena || march);
+                    }
+                    if (beat.kind == "elites") GameEvents.Banner?.Invoke(beat.count == 1 ? "AN ELITE RISES" : "TWO ELITES RISE", k.name);
+                    break;
+            }
+        }
+
+        void SpawnWedge(Vector3 p, int count)
+        {
+            Vector3 toward = FlatV((Hero.I ? Hero.I.transform.position : centre) - p);
+            Vector3 side = Vector3.Cross(Vector3.up, toward);
+            for (int i = 0; i < count; i++)
+            {
+                int row = i / 3 + 1, col = i % 3 - 1;
+                Vector3 q = p + toward * (1.2f + 1.6f * (3 - row)) + side * (col * .9f * row);
+                if (nav != null && !nav.Snap(q, 2f, out q)) q = p;
+                RiseAt(kHorde, q, unpaid: arena || march);
+            }
+        }
+
+        Vector3 ShrinePoint(bool extra)
         {
             Vector3 hp0 = Hero.I ? Hero.I.transform.position : centre;
             Vector3 best = centre; float bestScore = float.MinValue;
-            bool atSpot = FixedShrine(out var spot);
+            Vector3 spot = centre;
+            bool atSpot = !extra && FixedShrine(out spot);
             if (atSpot) best = spot;   // round 21 (Core C): the shrine wakes at its fixed spot
             for (int i = 0; !atSpot && i < 24; i++)
             {
@@ -395,6 +507,7 @@ namespace Gravemarch.Core
                 if (nav != null)
                 {
                     if (!nav.Snap(p, 2f, out p) || !nav.Reached(p)) continue;
+                    if (extra && places && places.shrines.Any(s => (s.pos - p).sqrMagnitude < 64f)) continue;
                     int open = 0; for (int k = 0; k < 12; k++) { float b = k / 12f * Mathf.PI * 2f; if (nav.IsWalk(p + new Vector3(Mathf.Sin(b), 0, Mathf.Cos(b)) * ShrineRadius * 0.8f)) open++; }
                     float sc = -Mathf.Abs((p - hp0).magnitude - 22f) + open;
                     if (sc > bestScore) { bestScore = sc; best = p; }
@@ -407,12 +520,24 @@ namespace Gravemarch.Core
                 float score = -Mathf.Abs((hit.point - hp0).magnitude - 22f);
                 if (score > bestScore) { bestScore = score; best = hit.point; }
             }
+            if (extra && places)
+            {
+                var shrine = new FieldPlaces.Place();
+                shrine.view.id = places.all.Count == 0 ? 1 : places.all.Max(p => p.view.id) + 1;
+                shrine.view.kind = "shrine"; shrine.view.state = "dark"; shrine.view.label = "Shrine"; shrine.view.pos = best;
+                places.shrines.Add(shrine); places.all.Add(shrine);
+            }
+            return best;
+        }
+
+        void OpenShrineAt(Vector3 best)
+        {
             shrinePos = best; shrineActive = true; shrineUntil = time + 45f; shrineKills = 0; shrineNeed = depth >= 3 ? 30 : 25;
             // round 18: VFX's shrine circle (authored at the 6 m radius) when it exists; the duel ring stands in until then
             Vector3 camFwd = Camera.main ? Camera.main.transform.forward : Vector3.forward; camFwd.y = 0; if (camFwd.sqrMagnitude < 0.01f) camFwd = Vector3.forward;
             shrineFx = Library.Fx("shrine_circle") ? FxPool.Play("shrine_circle", shrinePos + Vector3.up * 0.03f, Quaternion.LookRotation(camFwd.normalized), 1f, 47f)
                 : FxPool.Play("duel_ring", shrinePos + Vector3.up * 0.03f, Quaternion.identity, ShrineRadius / 14f, 47f);
-            GameEvents.Banner?.Invoke("A SHRINE WAKES", $"Kill {shrineNeed} inside its circle for a gift");
+            GameEvents.Banner?.Invoke("A SHRINE WAKES", gifts.Held.Count < 2 ? $"Kill {shrineNeed} inside its circle for a gift" : $"Kill {shrineNeed} inside its circle to refill your flasks");
         }
 
         void ShrineTick()
@@ -424,8 +549,9 @@ namespace Gravemarch.Core
                 shrineActive = false; GameState.HasObjectivePoint = false;
                 if (shrineFx) { var rot = shrineFx.transform.rotation; FxPool.Stop(shrineFx, 0f); if (Library.Fx("shrine_circle_end")) FxPool.Play("shrine_circle_end", shrinePos + Vector3.up * 0.03f, rot, 1f, 1.5f); }
                 FxPool.Play("lord_sigil_take", shrinePos + Vector3.up * 0.6f, Quaternion.identity, 1f, 2f);
-                giftPending = true;
-                GameEvents.Banner?.Invoke("THE SHRINE IS YOURS", "Choose a gift");
+                giftPending = gifts.Held.Count < 2;
+                if (!giftPending && Hero.I) Hero.I.RefillFlask(Hero.I.FlasksMax);
+                GameEvents.Banner?.Invoke("THE SHRINE IS YOURS", giftPending ? "Choose a gift" : "Your flasks are full");
             }
             else if (time >= shrineUntil)
             {
@@ -595,18 +721,72 @@ namespace Gravemarch.Core
 
         void Director(float dt)
         {
-            if (!horde || duelPhase > 0) return;
-            if (ActsOn) ActsDirectorFrame(dt); else OldDirector(dt);
+            if (!horde || duelPhase > 0 || endPhase > 0 && (endKind != "Elite" || endPhase > 1)) return;
+            if (ActsOn) ActsDirectorFrame(dt);
+            else
+            {
+                if (!placesStarted) { placesStarted = true; BeginPlaces(); RoundsStart(); }
+                OldDirector(dt);
+            }
         }
 
         void ActsDirectorFrame(float dt)
         {
-            int camp = CampReserved + RoundsReserved;   // round 32: The Rounds' standing guards too   // round 21 (Core C): the Reliquary's standing camp is reserved out of the cap, not part of the horde's target
-            float target = Mathf.Min(TargetAlive(), crowdCap - camp);
-            float rate = (time < 30f ? 3f : 10f) * (1f + 0.2f * DK) * (time < surgeUntil ? 2f : 1f);
-            if (horde.Alive - camp < target) { spawnAcc += rate * dt; while (spawnAcc >= 1f && horde.Alive - camp < target) { spawnAcc -= 1f; SpawnOne(UnityEngine.Random.value < 0.4f); } }
             ActsDirector();
-            peakAlive = Mathf.Max(peakAlive, horde.Alive); peakTarget = Mathf.Max(peakTarget, target);
+            int alive = LiveBodies();
+            int target = Mathf.Min(crowdCap, TargetAlive());
+            if (reaping != null && !reaping.guardOffered && time >= Reaping.From) target = Mathf.Min(target, PlannedLimit - 2);
+            if (BattlePlan.Current.TwoSides)
+            {
+                if (!firstGroup || alive <= target - 3)
+                {
+                    int room = firstGroup ? Mathf.Min(PlannedLimit, target + 3) - alive : PlannedLimit - alive;
+                    if (room >= 5)
+                    {
+                        if (SpawnGroup(Mathf.Min(UnityEngine.Random.Range(5, 9), room))) firstGroup = true;
+                    }
+                }
+            }
+            else
+            {
+                float rate = (time < 30f ? 6f : 15f) * (1f + .2f * DK) * (time < surgeUntil ? 2f : 1f);
+                spawnAcc = alive < target ? Mathf.Min(8f, spawnAcc + rate * dt) : 0f;
+                while (spawnAcc >= 1f && alive < target)
+                {
+                    spawnAcc--;
+                    spawningAmbient = true;
+                    try { SpawnOne(UnityEngine.Random.value < .4f); }
+                    finally { spawningAmbient = false; }
+                    alive = LiveBodies();
+                }
+            }
+            peakAlive = Mathf.Max(peakAlive, LiveBodies());
+            peakTarget = Mathf.Max(peakTarget, target);
+        }
+
+        bool firstGroup;
+        int groupSide;
+        bool SpawnGroup(int n)
+        {
+            Vector3 hp = Hero.I ? Hero.I.transform.position : heroStart;
+            Vector3 dir = time < surgeUntil ? surgeDir : (++groupSide % 2 == 0 ? Vector3.left : Vector3.right);
+            Vector3 side = Vector3.Cross(Vector3.up, dir);
+            // Both approach sectors stay fixed in world space. Try the opposite sector if a wall closes this one.
+            for (int attempt = 0; attempt < (time < surgeUntil ? 1 : 2); attempt++, dir = -dir)
+                for (int j = 0; j < 18; j++)
+                {
+                    float r = UnityEngine.Random.Range(14f, 25f);
+                    Vector3 p = hp + dir * r + side * UnityEngine.Random.Range(-6f, 6f);
+                    if (!Usable(hp, ref p, r)) continue;
+                    for (int i = 0; i < n; i++)
+                    {
+                        Vector3 q = p + side * (i % 3 - 1) * 1.1f + dir * (i / 3) * 1.2f;
+                        if (!Usable(hp, ref q, (q - hp).magnitude)) q = p;
+                        RiseAt(kHorde, q);
+                    }
+                    return true;
+                }
+            return false;
         }
 
         void OldDirector(float dt)
@@ -765,7 +945,7 @@ namespace Gravemarch.Core
                 {
                     Vector3 back = fp - hp; back.y = 0; back.Normalize();
                     Vector3 side = Vector3.Cross(Vector3.up, back);
-                    int n = Mathf.Min(UnityEngine.Random.Range(4, 7), Mathf.Max(1, crowdCap - horde.Alive));
+                    int n = Mathf.Min(UnityEngine.Random.Range(4, 7), Mathf.Max(0, Mathf.Min(TargetAlive(), crowdCap) - LiveBodies()));
                     for (int i = 0; i < n; i++)
                     {
                         var q = fp + back * (1.4f * i) + side * (i % 2 == 0 ? 0.35f : -0.35f);
@@ -795,6 +975,19 @@ namespace Gravemarch.Core
             {
                 horde.Spawn(HordeKind(), rp, Look(rp), tellRoom, HpMul(), DmgMul());
                 ringSpawns++;
+                return;
+            }
+            if (surge)
+            {
+                // Narrow roads may have no offscreen point on the announced side. Keep that sector.
+                for (int i = 0; i < 8; i++)
+                {
+                    var d = Quaternion.Euler(0, UnityEngine.Random.Range(-28f, 28f), 0) * surgeDir;
+                    float r = UnityEngine.Random.Range(14f, 23f); var p = hp + d * r;
+                    if (!Usable(hp, ref p, r)) continue;
+                    horde.Spawn(HordeKind(), p, Look(p), true, HpMul(), DmgMul());
+                    break;
+                }
                 return;
             }
             if (nav != null && nav.RandomReached(hp, 18f, 32f, out var fb) && (fb - hp).magnitude >= MinSpawnDist)
@@ -828,7 +1021,7 @@ namespace Gravemarch.Core
         /// Necromancer's summon: n skeletons claw out of the ground round a point.
         public void Raise(Vector3 at, int n, float r)
         {
-            if (!OldThreat) n = Mathf.Min(n, Mathf.Max(0, crowdCap - horde.Alive));   // round 17: raises respect the crowd cap (249 alive seen)
+            if (!OldThreat) n = Mathf.Min(n, Mathf.Max(0, PlannedLimit - LiveBodies()));   // round 17: raises respect the crowd cap (249 alive seen)
             for (int i = 0; i < n; i++)
             {
                 float a = (i / (float)n) * Mathf.PI * 2 + UnityEngine.Random.value;
@@ -945,7 +1138,10 @@ namespace Gravemarch.Core
                 Crumble();
                 // round 9c: the duel takes the most open spot near the field centre; the hero is carried there by a Sigil step
                 bool viaGate = RoundsLordGate(out var gateRing, out roundsLordAt);   // round 32: the ring just inside the open gate
-                duelCentre = viaGate ? gateRing : OpenCentre(); roundsLordGate = viaGate;
+                var lordBeat = BattlePlan.Current.beats.Find(b => b.kind == "lord");
+                if (viaGate) duelCentre = gateRing;
+                else if (lordBeat == null || lordBeat.heraldAt < 0) duelCentre = OpenCentre();
+                roundsLordGate = viaGate;
                 var hh = Hero.I;
                 if (hh)
                 {
@@ -956,8 +1152,11 @@ namespace Gravemarch.Core
                 ringFx = FxPool.Play("duel_ring", duelCentre, Quaternion.identity, 1f, 900f);
                 return;
             }
-            if (duelPhase == 1 && time >= duelStart + 2.2f)
+            if (duelPhase == 1)
             {
+                var lordBeat = BattlePlan.Current.beats.Find(b => b.kind == "lord");
+                float arrival = lordBeat?.heraldAt >= 0 ? lordBeat.heraldAt + BattlePlan.HeraldLead : duelStart + BattlePlan.LordEntrance;
+                if (WaitingForArrival(arrival)) return;
                 duelPhase = 2;
                 foreach (var e in Enemy.All.ToArray()) if (e.Alive && !e.kind.boss && horde) horde.Despawn(e);   // nothing may join the duel
                 var h = Hero.I;
@@ -965,6 +1164,7 @@ namespace Gravemarch.Core
                 // the lord rises on the far side of the ring's centre from the hero, 5 m past it
                 Vector3 away = duelCentre - hp; away.y = 0; away = away.sqrMagnitude > 0.25f ? away.normalized : Vector3.forward;
                 Vector3 lp = duelCentre + away * 5f;
+                if (lordBeat?.heraldAt >= 0) lp = lordBeat.where;
                 if (roundsLordGate) lp = roundsLordAt;   // round 32: he walks in through the gate
                 lp.y = Horde.GroundY(lp, duelCentre.y);
                 horde.centre = duelCentre; horde.radius = Hero.RingRadius; horde.clampToDisc = true;   // the lord stays inside the ring too
@@ -974,6 +1174,7 @@ namespace Gravemarch.Core
                 lord = horde.Spawn(lk, lp, Look(lp), true, LordHp() * (endKind == "Boss" ? 1.6f : 1f) / lk.hp, DuelDmg());
                 if (lord) { Debug.Log($"[Rules] Lord held {taken}, expected {Progression.ExpectedLevel(taken)}, hero {Build.level}, hp {lord.maxHp:F0}, blow {lk.damage * lord.dmgMult:F2}"); GMAudio.LordEntrance(); }
                 lordSpawnAt = time;
+                if (lordBeat != null) { lordBeat.complete = true; AutoPilot.I?.PlanEvent(this, lordBeat, lord ? 1 : 0); }
                 GameState.BossName = lk.name; GameState.Boss01 = 1f;
                 GameState.ObjectiveText = ("DEFEAT " + lk.name).ToUpperInvariant();
                 GameEvents.Banner?.Invoke(lk.name.ToUpperInvariant(), "Face him alone.");
@@ -1099,6 +1300,7 @@ namespace Gravemarch.Core
                 if (nav != null ? !nav.IsWalk(p) : off.magnitude > fieldRadius * 0.9f) p = hp - fwd * 9f;
                 if (nav != null && nav.Snap(p, 6f, out var cp)) p = cp;
                 p.y = Horde.GroundY(p, hp.y);
+                MakeRoom(1);
                 champion = horde.Spawn(kChampion, p, Look(p), true, LordHp() * 0.45f / kChampion.hp, DuelDmg());
                 GameState.BossName = kChampion.name + " of " + provinceName; GameState.Boss01 = 1f;
                 GameState.ObjectiveText = "SLAY THE CHAMPION";
@@ -1211,7 +1413,6 @@ namespace Gravemarch.Core
         void End(bool won)
         {
             if (resultSent) return;
-            resultSent = true;
             over = true;
             if (won && pendingLevels > 0 && GM.I)
             {
@@ -1219,6 +1420,7 @@ namespace Gravemarch.Core
                 GM.I.OfferCards(null, () => End(true));
                 return;
             }
+            resultSent = true;
             CameraRig.BossArena = false; CameraRig.Duel = false; Hero.RingActive = false;
             if (ringFx) { FxPool.Stop(ringFx, 0f); ringFx = null; }
             if (orbFx) { FxPool.Stop(orbFx, 0f); orbFx = null; }
@@ -1239,6 +1441,7 @@ namespace Gravemarch.Core
             if (regent) LogRegentResult(won ? "win" : "loss");
             if (march) LogMarchResult(r);
             gifts.End();
+            AutoPilot.I?.PlanResult(this, r);
             Finished?.Invoke(r);
         }
 

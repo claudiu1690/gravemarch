@@ -68,7 +68,9 @@ namespace Gravemarch.Core
         void FinishMapRules()
         {
             LoadLoot();
+            RollApproaches();
             Debug.Log(ResolveHomeEncounters());
+            RollProvincePlans();
             RestoreSkulls();
             RollLoot();
             Debug.Log("[Campaign] kinds: " + string.Join(", ", provinces.Select(x => x.id + "=" + x.kind + (x.endKind.Length > 0 ? "/" + x.endKind : ""))) + "; Lord " + provinces.Count(x => x.kind == "Lord") + ", Elite " + provinces.Count(x => x.kind == "Elite") + ", Treasure " + provinces.Count(x => x.kind == "Treasure"));
@@ -90,6 +92,7 @@ namespace Gravemarch.Core
 
             var home = provinces.FirstOrDefault(p => p.start);
             var frontier = home == null ? new HashSet<Province>() : Borders(home).ToHashSet();
+            if (!legacyRoads && !OldBattles) MoveShallowEncounters();
             foreach (var p in frontier.OrderBy(p => p.id, StringComparer.Ordinal))
             {
                 if (p.endClaimed || (p.kind != "Lord" && p.kind != "Elite" && p.battle != "Arena")) continue;
@@ -107,6 +110,40 @@ namespace Gravemarch.Core
             // A Lord keeps his province's terrain. The battle director already supports a Hold on a road field.
             foreach (var p in provinces.Where(p => p.kind == "Lord" && !p.endClaimed && !p.forcedMarch)) p.battle = "Hold";
             return $"[Rules] seed {mapSeed} Home borders {string.Join(", ", frontier.Select(p => $"{p.id} {p.kind}/{p.battle}"))}; totals {string.Join(", ", provinces.GroupBy(p => p.kind).Select(g => g.Key + "=" + g.Count()))}, Arena={provinces.Count(p => p.battle == "Arena")}";
+        }
+
+        void MoveShallowEncounters()
+        {
+            var depth = provinces.ToDictionary(p => p, Depth);
+            // Place Arenas first, so a displaced Lord can still take any legal depth-four site.
+            foreach (bool arena in new[] { true, false })
+            {
+                int min = arena ? 6 : 4;
+                var early = provinces.Where(p => !p.held && !p.endClaimed && depth[p] < min &&
+                    (arena ? p.battle == "Arena" : p.kind == "Lord")).OrderBy(p => p.id, StringComparer.Ordinal).ToList();
+                foreach (var p in early)
+                {
+                    var q = provinces.Where(s => !s.held && !s.endClaimed && !s.stronghold && depth[s] >= min &&
+                        s.battle != "Arena" && (s.kind != "Lord" || arena))
+                        .OrderByDescending(s => s.faction == p.faction).ThenBy(s => depth[s])
+                        .ThenBy(s => s.kind == "Lord").ThenBy(s => s.id, StringComparer.Ordinal).FirstOrDefault();
+                    if (q == null)
+                    {
+                        Debug.LogWarning($"[Plan] No unclaimed destination at depth {min} for {p.id}");
+                        continue;
+                    }
+                    (p.kind, q.kind) = (q.kind, p.kind);
+                    (p.battle, q.battle) = (q.battle, p.battle);
+                    (p.battleScene, q.battleScene) = (q.battleScene, p.battleScene);
+                    (p.amountB, q.amountB) = (q.amountB, p.amountB);
+                    foreach (var site in new[] { p, q })
+                    {
+                        site.lordName = site.kind == "Lord" ? LordName(site, new System.Random(mapSeed ^ Hash(site.id))) : "";
+                        if (site.kind == "Lord" || depth[site] == 1) site.battle = "Hold";
+                        RememberEncounter(site);
+                    }
+                }
+            }
         }
 
         void RestoreSkulls()
