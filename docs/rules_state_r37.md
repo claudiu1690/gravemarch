@@ -1,5 +1,25 @@
 # Gravemarch round 37 rules lane
 
+## Dispatcher final results (Claude, 2026-11-27)
+
+Commits on `lane/rules`: `00cb4b0` (pass 1), `bc9897f` (review 1), `ce5b590` (review 2), `723300c` (carried Regent number), plus this doc.
+Final player: `Builds/Player_r37_rules/Gravemarch.exe` (built from `723300c`). `Tools/RunUnity.ps1` is lane-local and not committed.
+
+| Case (final or noted build) | Result |
+|---|---|
+| Hold (final) | Cold Harrow won 365.6 s, level 1 -> 15 (13 and 14 on earlier runs; table 12; the XP curve is Carry's). Two gifts applied and expired at battle end. Gift layout PASS at 1600x900 and 1920x1080, 0 exceptions. First vault: chest slot -1, 1 of 3 (cuirass, Rimecleaver, Frostbitten Grips). |
+| Loss (final-1 build) | Lost at 200 s: entry 1, peak 6, restored 1. Graven Hollow (unheld, Bone) 0 -> 1; Blackfen (Hex), Emberford (Blood), Home: 0. Sequence shots `Loss/37_loss_seq_1..3.png`, `37_loss_map.png`. |
+| QuickPlay (review-1 build) | Win, loss and voluntary exit restore campaign and gear; voluntary exit gives no skulls. |
+| Skull1 / Skull2 | 1 skull: extra Bone Captain at 120 s. 2 skulls: captain at 120 s + two rank-2 elites (Necromancer of the Pale Court) at 315 s. Rollback 29 -> 28 and 66 -> 63. |
+| Lord3 / Lord10 | 3 held: Lord 48,931 HP, blow 95.9, hero L34 at the duel, duel 25.0 s, won. 10 held: 93,110 HP, blow 155.4, hero L67, duel 23.0 s, won (final-1 build). |
+| Arena (final-1 build) | Rimewatch, L40 / 5 held: won 327.2 s, level 40 -> 45 (table 5). |
+| March (review-2 build) | Redwater, L40 / 5 held, enemies x4.9 HP / x1.975 blows: won 111.5 s, 40 -> 45 (table 5) but **0 damage, 0 flasks; the pursuit never reached the bot**. Pressure target NOT met (see open items). |
+| Regent, ordinary | Night 72,000 (RegentBaseline, held 4) / Storm 115,200; blows 67.2 / 87.36. Unchanged by held count. |
+| Regent, carried (final) | `RegentNightHpCarried` = **1,900,000**. Level 79 / 14 held: won, total 169.5 s, duels 20% / 20%, final fight **51.0 s** (target 45-60), DPS 22,215. How it was set: 100 x D with D measured over a 3.4 s window (1,070,000) was far too low; D over the whole final fight = 25,227 -> 2,520,000 gave a 66.3 s final fight; x 50 / 66.3 once -> 1,900,000. |
+| Regent, weak hero | At 1,070,000: L34 / 5 held won after 378 s (final 223 s); Storm 1,712,000 L34 won after 540 s (final 393 s). At 1,900,000 (final): L34 / 5 held won after **586 s** (duels 6.0% / 5.1%, final fight 440 s, DPS 3,833): arriving early is a long, slow fight, as designed. |
+
+Open items for the lead: March is still trivial for a bot with a level-40 card build (ranged skills clear the road before contact; scaling alone does not create pressure; pursuit speed/spawn timing would be the next lever, or this resolves once Carry's 6-slot limit lands). The level-79 build is simulated by `-startlevel` with today's card pools (no 6-slot limit), so every carried number (Lords, Arena, March, Regent 1.9M) must be re-measured after Carry merges. Pause-menu exit mid-battle restores the entry build without skulls.
+
 Working copy `E:\Projects\Gravemarch_lanes\rules` on `lane/rules`. The dispatcher committed the initial implementation as `00cb4b0` and review pass 1 as `bc9897f`. Review pass 2 is in the working tree. The dispatcher owns Unity validation, builds, player runs and Git.
 
 ## Dispatcher evidence
@@ -31,7 +51,7 @@ These are the dispatcher’s runs **before** increasing carried HP. Duel shares 
 | Night, L34 / 5 held | 72,000 / 67.20 | 20% / 20% | 43,200 | 16.664 | 2,592.48 | 118.7 |
 | Storm, L79 / 14 held | 115,200 / 87.36 | 20% / 20% | 61,995 | 5.067 | 12,236.24 | 90.2 |
 
-Fable's 100 × 10,677.86 gives 1,067,786 HP. The requested rounded `RegentNightHpCarried` is **1,070,000**. Storm uses 1,712,000 and Eclipse 2,568,000. A debug starting level, debug held count or `Progression.CarriedLevels` selects the carried values. Ordinary play with the flag false uses `RegentNightHp` of 72,000, then 115,200 and 172,800 on Storm and Eclipse. Blows use the DK-4 base through the fixed tier factors, giving 67.20, 87.36 and 114.24.
+Superseded: see "Dispatcher final results" (carried Night health is now **1,900,000**; Storm 3,040,000, Eclipse 4,560,000). A debug starting level, debug held count or `Progression.CarriedLevels` selects the carried values. Ordinary play with the flag false uses `RegentNightHp` of 72,000, then 115,200 and 172,800 on Storm and Eclipse. Blows use the DK-4 base through the fixed tier factors, giving 67.20, 87.36 and 114.24.
 
 The new `[Rules] Regent result` line records outcome, total simulated battle seconds, banners, each duel's share, last-banner timestamp, final seconds, HP at the final opening, net HP damage, DPS and remaining HP. A partial duel reports its share on loss. An unreached duel says `unstarted`. Last banner `-1` and final seconds `0` mean the final phase never began. On a win the damage window closes on death, before the victory delay. A loss closes the window at battle end. `Battle.Update` sends the Keep through `RegentDirector` and returns before the Hold duration check. The bot has a 1,500-second **wall-clock** watchdog in `AutoPilot.Fight`. A timeout emits a partial summary and fails the wrapper. New L79 final duration (target 45–60 s), L34 survival and Storm times await the dispatcher.
 
@@ -39,7 +59,7 @@ The new `[Rules] Regent result` line records outcome, total simulated battle sec
 
 - **Gift HUD.** The failing player instruction at offset `0x00178` called `rootCanvas` on a detached TMP label's null `canvas`. Drawing now checks the label, canvas and components, hides gifts during teardown and clears hover. Slots align vertically with the health bar, immediately left of the full level label rectangle, growing leftwards. The socket and glyph are 122 and 104 design units. The proof logs both screen-space slot rectangles, the nearby HUD rectangles and any intersections once both gifts are held. The Hold wrappers require a PASS at their requested resolution and fail on an overlap, missing evidence or a player exception.
 - **March.** Let `L = Progression.ExpectedLevel(held)`. Road HP gains the multiplier `1 + 0.10 × (L − 1)` and blows gain `1 + 0.025 × (L − 1)`. Both equal 1 on battle one. At five held they are **4.900× HP and 1.975× blows**. Common road functions apply the multipliers once to road groups, ambushes, site guards, the pursuit and March skull spawns. Distance, tier and pursuit enrage still use their existing factors. This pass changes enemy strength only. Longer-lived enemies at walls give the pursuing front time to close. The result logs total damage divided by entry max life, minimum life fraction, flask use and first contact (`-1` means never). The target is a win with five picks and about 20–50% of entry life taken, with a flask used or life coming close to the flask threshold. A damage-free run fails. The wrapper flags other departures from the pressure target for review.
-- **Elite pack.** The ordinary 5:15 Hold event uses `kElite` via `Rise`. Two skulls also spawn two `kElite` at 315 s, with zero XP. `UseFaction` selects `EnemyKind.Necromancer` or `EnemyKind.CinderWitch`. Both set `elite = true` and resolve to rank 2 and `rank_ring_elite` in `Horde`. The existing canonical material and generator were violet. The four-diamond ring and motes now share a scarlet palette. The editor check resolves the registered prefab and verifies its ring material. `Skull2` now requires two rank-2 spawn lines at 315 s.
+- **Elite pack.** The ordinary 5:15 Hold event uses `kElite` via `Rise`. Two skulls also spawn two `kElite` at 315 s, with zero XP. `UseFaction` selects `EnemyKind.Necromancer` or `EnemyKind.CinderWitch`. Both set `elite = true` and resolve to rank 2 and `rank_ring_elite` in `Horde`. The elite ring keeps its existing violet colour: Codex's scarlet recolour of `GMFxRanks.cs` and the two `Rank_elite` materials was reverted by the dispatcher (not requested; a global look change belongs to the owner). The editor check only verifies the ring prefab exists. `Skull2` now requires two rank-2 spawn lines at 315 s.
 - **Icon generation.** `GMCoreBuild.Generate` now calls the idempotent rules icon binder after the Core library has been regenerated and saved. The prebuild and Play Mode callbacks also cover code-only builds.
 
 The following files changed in pass 2.
@@ -49,12 +69,11 @@ The following files changed in pass 2.
 | `Assets/Gravemarch/UI/Scripts` | `GMRuleMarkers.cs` |
 | `Assets/Gravemarch/Core/Scripts` | `AutoPilot.cs`, `Battle.cs`, `BattleMarch.cs`, `BattleRegent.cs`, `BattleRules.cs`, `Progression.cs` |
 | `Assets/Gravemarch/Core/Editor` | `GMCoreBuild.cs`, `RulesR37Build.cs` |
-| `Assets/Gravemarch/FX` | `Editor/GMFxRanks.cs`, `Materials/Rank_elite.mat`, `Materials/Rank_elite_Mote.mat` |
 | Proof and handoff | `Tools/ProveRulesR37.ps1`, `docs/rules_state_r37.md` |
 
 ## Integration
 
-1. Merge the rules sources and the two elite materials. For a full regeneration run `Gravemarch.CoreEditor.GMCoreBuild.Generate`. It calls `Gravemarch.CoreEditor.RulesR37GiftIcons.Bind` after rebuilding the library. Core A may rerun `Bind` independently on the generated resource. It resolves the owned Synty assets by path, updates six `gift.*` and two `rules.*` keys, and saves the library. The rank materials can be reproduced by `Gravemarch.FXEditor.GMFxSpawn.BuildOnly`, which calls `BuildAll` and `Ranks`.
+1. Merge the rules sources (no FX files). For a full regeneration run `Gravemarch.CoreEditor.GMCoreBuild.Generate`. It calls `Gravemarch.CoreEditor.RulesR37GiftIcons.Bind` after rebuilding the library. Core A may rerun `Bind` independently on the generated resource. It resolves the owned Synty assets by path, updates six `gift.*` and two `rules.*` keys, and saves the library.
 2. Run `Gravemarch.CoreEditor.RulesR37Build.SaveChecks`, then `Gravemarch.CoreEditor.RulesR37Build.Player`. The latter calls `GMCoreBuild.BuildExe(false, "Builds/Player_r37_rules/Gravemarch.exe")`. The wrapper below invokes these entry points through the lane's `RunUnity.ps1`.
 3. After Carry's level/card save is integrated, enable `Progression.CarriedLevels` for normal carried conquests. Preserve the single `RegentNightHp` baseline used by Quick and the separate measured-hero constant. Rerun the two Night references with the integrated build.
 
@@ -110,4 +129,4 @@ foreach ($case in 'SaveChecks','Build','Hold','Hold1080','Skull2','March','Regen
 - For the previous proofs use the same wrapper with `Loss`, `QuickPlay`, `Skull1`, `Lord3`, `Lord10` or `Arena`. The `Loss` directory contains `37_loss_seq_1.png`, `_2.png`, `_3.png` and the framed `37_loss_map.png`. The [managed checks](../Tools/VerifyRulesR37.py) exercise the real-map seeds and legacy migration.
 - `-startlevel N` deals N−1 picks with normal bot scoring. `-heldcount N` supplies tuning and simulates seed-based provincial gear unless explicitly overridden. Historical Sigil choices are unsimulated. `-startskulls 0|1|2` and `-loseat <seconds>` set up reinforcement and loss proofs. These four options apply in autotest or Quick Play. `-giftpause`, `-lossseq` and `-quickproof` select player proof actions.
 
-Local review found zero Roslyn errors in the edited runtime, editor and Windows player scripts and zero PowerShell parser errors. Reading the serialized HUD at 1600×900 put the two 50.8 px sockets at x=225.0 and 166.7, y=20.4 from the bottom. At 1920×1080 the 61 px sockets start at x=270 and 200, y=24.5. Both layouts cleared the 40 inspected health, level, flask, skill and pip rectangles. Both red material GUIDs resolve from the registered elite prefab. Updated Unity SaveChecks, rendered HUD geometry, red ring appearance, March pressure and both longer Regent fights await dispatcher runs. The under-levelled Arena difficulty and integrated Carry build also remain unmeasured.
+Local review found zero Roslyn errors in the edited runtime, editor and Windows player scripts and zero PowerShell parser errors. Reading the serialized HUD at 1600×900 put the two 50.8 px sockets at x=225.0 and 166.7, y=20.4 from the bottom. At 1920×1080 the 61 px sockets start at x=270 and 200, y=24.5. Both layouts cleared the 40 inspected health, level, flask, skill and pip rectangles. See the dispatcher's final results at the top of this file. The under-levelled Arena difficulty and integrated Carry build also remain unmeasured.
