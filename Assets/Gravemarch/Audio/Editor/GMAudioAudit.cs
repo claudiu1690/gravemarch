@@ -89,7 +89,7 @@ namespace Gravemarch.Core.Editor
                 Require(ids.Contains(id), "Missing game cue " + id);
             foreach (string path in Directory.GetFiles(AudioRoot, "*.wav", SearchOption.AllDirectories))
                 Require(clips.Contains(path.Replace('\\', '/')), "Unused copied WAV " + path);
-            Require(ids.Count == 104 && clips.Count == 209 && groups.Count == 5, "Expected 104 cues, 209 WAVs and 5 mixer groups for round 38");
+            Require(ids.Count == 106 && clips.Count == 218 && groups.Count == 5, "Expected 106 cues, 218 WAVs and 5 mixer groups for round 39");
             Debug.Log($"GMAudio check OK | {ids.Count} cues | {clips.Count} imported WAVs | {groups.Count} mixer groups");
         }
 

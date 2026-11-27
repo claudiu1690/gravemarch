@@ -109,7 +109,8 @@ public class GMBattleHud : MonoBehaviour
         if (objectivePlate) objectivePlate.color = ambush ? PlateDanger : PlateCalm;
         if (objectiveLabel) objectiveLabel.color = ambush ? GMUIStyle.Parchment : GMUIStyle.Gold;
         if (objectiveIcon) { objectiveIcon.sprite = ambush ? ambushIcon : marchIcon; }
-        if (objectiveIconPlate) objectiveIconPlate.color = ambush ? Danger : new Color32(0xBE, 0x30, 0x30, 255);
+        if (objectiveIconPlate) objectiveIconPlate.color = Gravemarch.Core.BattleSky.IsHold ? PlateCalm :
+            ambush ? Danger : new Color32(0xBE, 0x30, 0x30, 255);
         if (roadFill) roadFill.color = ambush ? Danger : GMUIStyle.Gold;
         SetPulse(Application.isPlaying ? Time.unscaledTime - changedAt : 99f, ambush);
     }
@@ -223,8 +224,10 @@ public class GMBattleHud : MonoBehaviour
         float o01 = Mathf.Clamp01(GameState.Objective01);
         if (objectiveFill) objectiveFill.fillAmount = o01;
         bool march = GameState.BattleKind == "March";
+        bool hold = Gravemarch.Core.BattleSky.IsHold;
         ObjectiveFeedback(march);
-        if (holdBar && holdBar.activeSelf == march) holdBar.SetActive(!march);
+        bool showBar = !march && !hold;
+        if (holdBar && holdBar.activeSelf != showBar) holdBar.SetActive(showBar);
         if (roadBar && roadBar.activeSelf != march) roadBar.SetActive(march);
         if (march)
         {
@@ -235,8 +238,8 @@ public class GMBattleHud : MonoBehaviour
         RoadSiteArrow(march);
         // round 23: no clock in a March (spec section 2); the road says how far
         // round 26: no clock in an Arena either (spec section 3); "Wave 7 of 20" stands in its place
-        bool arena = GMArena.IsArena, noClock = march || arena;
-        if (objectiveTimeLabel) objectiveTimeLabel.text = march ? Mathf.RoundToInt(o01 * 100f) + "%" : arena ? "Wave " + Mathf.Clamp(GMArena.Break ? GMArena.Wave + 1 : GMArena.Wave, 1, GMArena.Waves) + " of " + GMArena.Waves :   /* round 36 Core A: in the break the plate names the coming wave, as the countdown banner does */ GameState.ObjectiveTimeLeft > 0f ? GMUIStyle.Clock(GameState.ObjectiveTimeLeft) + " left" : "";
+        bool arena = GMArena.IsArena, noClock = march || arena || hold;
+        if (objectiveTimeLabel) objectiveTimeLabel.text = hold ? "" : march ? Mathf.RoundToInt(o01 * 100f) + "%" : arena ? "Wave " + Mathf.Clamp(GMArena.Break ? GMArena.Wave + 1 : GMArena.Wave, 1, GMArena.Waves) + " of " + GMArena.Waves :   /* round 36 Core A: in the break the plate names the coming wave, as the countdown banner does */ GameState.ObjectiveTimeLeft > 0f ? GMUIStyle.Clock(GameState.ObjectiveTimeLeft) + " left" : "";
         if (timerLabel && timerLabel.gameObject.activeSelf == noClock) timerLabel.gameObject.SetActive(!noClock);
         if (timerIcon && timerIcon.activeSelf == noClock) timerIcon.SetActive(!noClock);
         if (killsLabel) killsLabel.text = GameState.Kills.ToString("N0");
@@ -266,7 +269,7 @@ public class GMBattleHud : MonoBehaviour
         var times = GameState.EventTimes; var names = GameState.EventNames;
         int n = !march && times != null ? Mathf.Min(times.Count, eventPipFills.Length) : 0;
         float extra = n > 0 ? 40f : 0f;
-        if (objectivePlate) objectivePlate.rectTransform.sizeDelta = new Vector2(objectivePlate.rectTransform.sizeDelta.x, 180f + extra);
+        if (objectivePlate) objectivePlate.rectTransform.sizeDelta = new Vector2(objectivePlate.rectTransform.sizeDelta.x, (Gravemarch.Core.BattleSky.IsHold ? 106f : 180f) + extra);
         if (objectiveBarRT) objectiveBarRT.anchoredPosition = new Vector2(objectiveBarRT.anchoredPosition.x, 26f + extra);
         if (roadRT) roadRT.anchoredPosition = new Vector2(roadRT.anchoredPosition.x, 26f + extra);
         if (objectiveTimeLabel) objectiveTimeLabel.rectTransform.anchoredPosition = new Vector2(objectiveTimeLabel.rectTransform.anchoredPosition.x, 20f + extra);
@@ -446,14 +449,14 @@ public class GMBattleHud : MonoBehaviour
         if (!on || !reapingPlate) return;   // an older prefab has no plate: never throw
         // under the shrine line when a shrine is open at the same time
         var rt = (RectTransform)reapingPlate.transform;
-        rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, GameState.ShrineActive ? -675f : -575f);
+        rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, GameState.ShrineActive && !Gravemarch.Core.BattleSky.IsHold ? -675f : -575f);
         if (reapingLabel) reapingLabel.text = "Reaping: " + GameState.ReapingKills.ToString("N0") + " kills, " + GameState.ReapingIron + " Grave-iron";
         if (reapingTimeLabel) reapingTimeLabel.text = GMUIStyle.Clock(GameState.ReapingTimeLeft) + " left";
     }
 
     void RefreshShrine()
     {
-        bool on = GameState.ShrineActive;
+        bool on = GameState.ShrineActive && !Gravemarch.Core.BattleSky.IsHold;
         if (shrinePlate && shrinePlate.activeSelf != on) shrinePlate.SetActive(on);
         if (!on) return;
         if (shrineLabel) shrineLabel.text = "Shrine: " + GameState.ShrineKills + " / " + GameState.ShrineNeed + " kills";

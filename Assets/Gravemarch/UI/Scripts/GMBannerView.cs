@@ -27,10 +27,86 @@ public class GMBannerView : MonoBehaviour
     /// 16:9 and 16:10 it clears the plate (round 33 shots banner_169 / banner_1610).
     public const float BannerY = -400f, LineY = -580f, BannerScale = 0.82f;
     void Awake() { if (body) body.anchoredPosition = new Vector2(body.anchoredPosition.x, BannerY); }
-    bool small; float subSize = -1f; Vector2 subMin, subMax;
+    bool small, subAutoSize; float subSize = -1f; Vector2 subMin, subMax;
+
+    // The plan can announce a captain together with a shrine or the late elites.
+    // Each row keeps its own three seconds on the same strip.
+    readonly List<(string text, float until)> heralds = new();
+    void OnEnable() => GameEvents.Herald += Herald;
+    void OnDisable() => GameEvents.Herald -= Herald;
+
+    static bool Replaced(string heading, string line)
+    {
+        switch (heading)
+        {
+            case "THE CAPTAIN RISES": case "A SHRINE WAKES": case "THE WARDEN RISES":
+            case "THE DEAD CHARGE": case "THE DEMONS CHARGE": case "AN ELITE RISES":
+            case "TWO ELITES RISE": case "ACT II": case "ACT III": return true;
+            case "THE DEAD FALL BACK": case "THE DEMONS FALL BACK": return line == "Their lord comes for you.";
+            default: return line == "Face him alone.";
+        }
+    }
+
+    static string Direction(Vector3 origin, Vector3 target)
+    {
+        Vector3 delta = target - origin;
+        var cam = Camera.main;
+        // Project a short step in the bearing, so even a place behind the camera gives a stable direction.
+        Vector2 screen = cam ? (Vector2)(cam.WorldToScreenPoint(origin + delta.normalized) -
+            cam.WorldToScreenPoint(origin)) : new Vector2(delta.x, delta.z);
+        if (Mathf.Abs(screen.x) > Mathf.Abs(screen.y)) return screen.x > 0 ? "east" : "west";
+        return screen.y < 0 ? "south" : "north";
+    }
+
+    void Herald(string kind, Vector3 where)
+    {
+        var battle = Gravemarch.Core.Battle.I;
+        if (!Gravemarch.Core.BattleSky.IsHold || !Gravemarch.Core.Hero.I) return;
+        var dir = Direction(Gravemarch.Core.Hero.I.transform.position, where);
+        string captain = battle.kCaptain.name;
+        string article = "AEIOUaeiou".IndexOf(captain[0]) >= 0 ? "An" : "A";
+        string line = kind switch
+        {
+            "captain" => $"{article} {captain} rises to the {dir}.",
+            "shrine" => $"A shrine stirs to the {dir}.",
+            "warden" => $"The Warden comes from the {dir}.",
+            "surge" => (battle.Host ? "Demons surge from the " : "The dead surge from the ") + dir + ".",
+            "elites" => "Elites rise.",
+            "lord" => "The Lord comes.",
+            _ => null
+        };
+        if (line == null) return;
+        // Interrupt the strip immediately. Next() resumes any retained result or province announcement.
+        bool first = heralds.Count == 0;
+        heralds.Add((line, battle.time + 3f));
+        if (first)
+        {
+            Begin("", line);
+            t = fade;
+            if (background) background.color = new Color32(0x2A, 0x1E, 0x50, 0xF4);
+            Paint();
+        }
+        SetHeraldText();
+    }
+
+    void SetHeraldText()
+    {
+        if (!subtitle) return;
+        subtitle.text = heralds.Count == 1 ? heralds[0].text :
+            string.Join("\n", heralds.ConvertAll(h => h.text));
+        // Use the full quest strip. Fit long names and simultaneous warnings in the authored rect.
+        subtitle.enableAutoSizing = false;
+        float size = subSize * 2.05f;
+        subtitle.fontSize = size;
+        var rect = subtitle.rectTransform.rect;
+        Vector2 preferred = subtitle.GetPreferredValues(subtitle.text);
+        if (rect.width > 0 && rect.height > 0 && preferred.x > 0 && preferred.y > 0)
+            subtitle.fontSize = size * Mathf.Min(1f, (rect.width - 16f) / preferred.x, rect.height / preferred.y);
+    }
 
     public void Show(string titleText, string subtitleText)
     {
+        if (Gravemarch.Core.BattleSky.IsHold && Replaced(titleText, subtitleText)) return;
         queue.Enqueue((titleText, subtitleText));
         if (t < 0f) Next();
     }
@@ -82,7 +158,13 @@ public class GMBannerView : MonoBehaviour
         if (subtitle)
         {
             var r = subtitle.rectTransform;
-            if (subSize < 0f) { subSize = subtitle.fontSize; subMin = r.anchorMin; subMax = r.anchorMax; }
+            if (subSize < 0f)
+            {
+                subSize = subtitle.fontSize;
+                subAutoSize = subtitle.enableAutoSizing;
+                subMin = r.anchorMin; subMax = r.anchorMax;
+            }
+            subtitle.enableAutoSizing = subAutoSize;
             subtitle.fontSize = small ? subSize * 1.45f : subSize;
             r.anchorMin = small ? new Vector2(subMin.x, 0.04f) : subMin;     // alone, the line fills the band's full height, centred
             r.anchorMax = small ? new Vector2(subMax.x, 1f) : subMax;
@@ -103,6 +185,17 @@ public class GMBannerView : MonoBehaviour
     public void Tick(float dt)
     {
         if (t < 0f) return;
+        if (heralds.Count > 0)
+        {
+            float clock = Gravemarch.Core.Battle.I ? Gravemarch.Core.Battle.I.time : float.MaxValue;
+            int expired = 0;
+            while (expired < heralds.Count && heralds[expired].until <= clock) expired++;
+            if (expired == 0) return;
+            heralds.RemoveRange(0, expired);
+            if (heralds.Count > 0) SetHeraldText();
+            else Next();
+            return;
+        }
         if (countdown)
         {
             if (GameState.Flow != FlowState.Battle) { if (group) group.alpha = 0f; return; }
@@ -119,7 +212,7 @@ public class GMBannerView : MonoBehaviour
     {
         float a = t < fade ? t / fade : t > fade + hold ? 1f - (t - fade - hold) / fade : 1f;
         if (group) group.alpha = Mathf.Clamp01(a);
-        if (body) body.localScale = Vector3.one * BannerScale * Mathf.Lerp(1.08f, 1f, Mathf.Clamp01(t / fade)) * (small ? 0.8f : 1f);
+        if (body) body.localScale = Vector3.one * BannerScale * Mathf.Lerp(1.08f, 1f, Mathf.Clamp01(t / fade)) * (small && heralds.Count == 0 ? 0.8f : 1f);
     }
 
     /// For the screenshot harness: jump to the fully shown state.
@@ -131,5 +224,5 @@ public class GMBannerView : MonoBehaviour
         Paint();
     }
 
-    public void Hide() { queue.Clear(); announcement = null; countdown = false; countdownValue = default; t = -1f; if (group) group.alpha = 0f; }
+    public void Hide() { heralds.Clear(); queue.Clear(); announcement = null; countdown = false; countdownValue = default; t = -1f; if (group) group.alpha = 0f; }
 }

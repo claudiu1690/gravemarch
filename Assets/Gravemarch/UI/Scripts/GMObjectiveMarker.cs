@@ -19,6 +19,13 @@ public class GMObjectiveMarker : MonoBehaviour
     // safe box in canvas units, measured in from each edge (the bottom keeps clear of the skill bar, the top of the objective plate)
     public float left = 200f, right = 200f, top = 700f, bottom = 640f;   // the top also clears the announcement banner
     Camera cam;
+    Image markerBack;
+    Color authoredBack;
+    void Awake()
+    {
+        if (marker) markerBack = marker.Find("SPR_Background")?.GetComponent<Image>();
+        if (markerBack) authoredBack = markerBack.color;
+    }
     // round 24 (owner note 3): in a March the pointer never sits on the field (it read as a mark over the enemies on the
     // road); the road bar's flag carries the arrow instead (GMBattleHud reads these two). Holds and shrines are unchanged.
     public static bool SiteOffscreen; public static Vector2 SiteDir = Vector2.up;
@@ -28,12 +35,23 @@ public class GMObjectiveMarker : MonoBehaviour
 
     public void Refresh()
     {
-        bool on = GameState.HasObjectivePoint && !(GMGrounds.RoundsOn && GameState.BattleKind == "Hold");   // round 32: The Rounds' own markers point at the main ground (one arrow per place)
+        bool holdShrine = GameState.ShrineActive && Gravemarch.Core.BattleSky.IsHold;
+        // Battle publishes the shrine position, then its general objective pass clears HasObjectivePoint.
+        bool on = holdShrine || (GameState.HasObjectivePoint && !(GMGrounds.RoundsOn && GameState.BattleKind == "Hold"));   // round 32: The Rounds' own markers point at the main ground (one arrow per place)
         SiteOffscreen = false;
         if (group) group.alpha = on ? 1f : 0f;
         if (!on || !area || !marker) return;
         bool shrine = GameState.ShrineActive;
-        if (captionLabel) captionLabel.text = shrine ? "SHRINE" : "SITE";
+        if (markerBack) markerBack.color = holdShrine ? (Color)new Color32(0x32, 0x25, 0x42, 255) : authoredBack;
+        if (holdShrine && group)
+        {
+            float left = GameState.ShrineTimeLeft;
+            float fading = Mathf.Clamp01(1f - left / 10f);
+            float flicker = .5f + .5f * Mathf.Cos(left * Mathf.PI * 3f);
+            group.alpha = 1f - fading * (.50f + .34f * flicker);
+        }
+        if (captionLabel) captionLabel.text = holdShrine ? GameState.ShrineKills + " / " + GameState.ShrineNeed :
+            shrine ? "SHRINE" : "SITE";
         if (icon && siteIcon && shrineIcon) icon.sprite = shrine ? shrineIcon : siteIcon;
         if (!cam) cam = Camera.main;
         Vector2 local; bool behind = false;
@@ -79,6 +97,7 @@ public class GMObjectiveMarker : MonoBehaviour
                 arrow.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(n.y, n.x) * Mathf.Rad2Deg);
             }
         }
-        if (caption && caption.activeSelf != inside) caption.SetActive(inside);
+        bool showCaption = inside || holdShrine;
+        if (caption && caption.activeSelf != showCaption) caption.SetActive(showCaption);
     }
 }

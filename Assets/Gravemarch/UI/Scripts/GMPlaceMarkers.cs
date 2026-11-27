@@ -75,6 +75,8 @@ public class GMPlaceMarkers : MonoBehaviour
             foreach (var p in GameState.Places)
             {
                 if (p == null || !p.edge) continue;
+                // The objective diamond owns the active Hold shrine, including its off-screen arrow.
+                if (p.kind == "shrine" && GameState.ShrineActive && Gravemarch.Core.BattleSky.IsHold) continue;
                 if (rounds && p.kind != "urn") continue;   // round 31: shrines, the Reliquary and the altar are grounds now
                 if (p.kind == "altar" && GameState.AltarStanding) continue;   // the ring shows instead
                 Vector2 local; bool behind;
@@ -152,6 +154,8 @@ public class GMPlaceMarkers : MonoBehaviour
         int n = 0;
         foreach (var g in GMGrounds.Lit())
         {
+            if (GameState.ShrineActive && Gravemarch.Core.BattleSky.IsHold && g.kind != null &&
+                g.kind.StartsWith("shrine") && (g.pos - GameState.ObjectivePoint).sqrMagnitude < 1f) continue;
             Vector2 local; bool behind;
             Project(g.pos + Vector3.up * 2f, out local, out behind);
             bool onScreen = !behind && local.x > r.xMin + 40 && local.x < r.xMax - 40 && local.y > r.yMin + 40 && local.y < r.yMax - 40;
