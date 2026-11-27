@@ -66,7 +66,7 @@ namespace Gravemarch.CoreEditor
             if (!Mathf.Approximately(Progression.MarchHealth(0), 1f) || !Mathf.Approximately(Progression.MarchBlows(0), 1f) ||
                 !Mathf.Approximately(Progression.MarchHealth(5), 4.9f) || !Mathf.Approximately(Progression.MarchBlows(5), 1.975f))
                 throw new InvalidOperationException("March held-count scaling changed.");
-            float[] legacy = { 72000f, 115200f, 172800f }, carried = { 1070000f, 1712000f, 2568000f };
+            float[] legacy = { 72000f, 115200f, 172800f }, carried = { 1900000f, 3040000f, 4560000f };
             for (int tier = 1; tier <= 3; tier++)
                 if (!Mathf.Approximately(Battle.RegentHealth(tier, false), legacy[tier - 1]) ||
                     !Mathf.Approximately(Battle.RegentHealth(tier, true), carried[tier - 1]))

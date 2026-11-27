@@ -31,8 +31,7 @@ namespace Gravemarch.Core
         Gravemarch.FX.GMFxRegentBlade regentBlade; Transform regentHand;
         public const float CourtEvery = 20f, DuelTime = 30f, DuelCap = 0.20f, CourtXpUntil = 190f;   // round 30: level 13 by about the third banner (was 5:15)
         public const float RegentNightHp = 72000f;
-        // 100 seconds of the reference L79 hero's measured 10,678 DPS, rounded for the next proof.
-        public const float RegentNightHpCarried = 1_070_000f;
+        public const float RegentNightHpCarried = 1_900_000f;   // dispatcher r37: Fable: 100 x D (D = 25,227 DPS over a 25.2 s final fight of a level-79 / 14-held bot) gave 2,520,000 and a 66.3 s final fight; x 50 / 66.3 once -> 1,900,000
         public static float RegentHealth(int tier, bool carried) =>
             (carried ? RegentNightHpCarried : RegentNightHp) * Progression.TierHp(tier);
         public static float RegentBlows(int tier) => 1.6f * Progression.TierDamage(tier);

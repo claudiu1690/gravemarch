@@ -103,10 +103,10 @@ $need = switch ($Case) {
     'Arena'    { 'Arena at .*held 5, level 40->45, table 5, .*won True' }
     'March'    { 'March at .*held 5, level 40->45, table 5, .*won True' }
     'RegentBaseline' { 'Regent tier 1, held \d+, hero \d+, hp 72000, blow 67\.20', 'Regent result loss' }
-    'Regent79' { 'Regent tier 1, held 14, hero 79, hp 1070000, blow 67\.20', 'Regent result win, .*banners 3/3, duel 1 .*duel 2 .*final seconds [1-9].* DPS ' }
-    'Regent34' { 'Regent tier 1, held 5, hero 34, hp 1070000, blow 67\.20', 'Regent result (win|loss), .*duel 1 .*duel 2 .*final seconds .* DPS ' }
-    'Storm79'  { 'Regent tier 2, held 14, hero 79, hp 1712000, blow 87\.36', 'Regent result (win|loss), .*duel 1 .*duel 2 .*final seconds .* DPS ' }
-    'Storm34'  { 'Regent tier 2, held 5, hero 34, hp 1712000, blow 87\.36', 'Regent result (win|loss), .*duel 1 .*duel 2 .*final seconds .* DPS ' }
+    'Regent79' { 'Regent tier 1, held 14, hero 79, hp 1900000, blow 67\.20', 'Regent result win, .*banners 3/3, duel 1 .*duel 2 .*final seconds [1-9].* DPS ' }
+    'Regent34' { 'Regent tier 1, held 5, hero 34, hp 1900000, blow 67\.20', 'Regent result (win|loss), .*duel 1 .*duel 2 .*final seconds .* DPS ' }
+    'Storm79'  { 'Regent tier 2, held 14, hero 79, hp 3040000, blow 87\.36', 'Regent result (win|loss), .*duel 1 .*duel 2 .*final seconds .* DPS ' }
+    'Storm34'  { 'Regent tier 2, held 5, hero 34, hp 3040000, blow 87\.36', 'Regent result (win|loss), .*duel 1 .*duel 2 .*final seconds .* DPS ' }
 }
 foreach ($pattern in $need) {
     if (-not (Select-String -LiteralPath $log -Pattern $pattern -Quiet)) {
