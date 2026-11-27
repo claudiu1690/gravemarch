@@ -129,6 +129,11 @@ public class ProvinceView
     public List<string> loot = new();
     public bool lootChest;                // a Warden's chest is waiting (the map's chest mark)
     public string lootEnd = "";           // "vault", "champion", "lord", "boss" or "" (the ending's reward mark)
+    // (Core A, additive 2026-11-27, round 39, step 7) written by the Plan lane, shown by the Map lane. army: "The Muster",
+    // "The Flood", "The Rangers", "The Guard" ("" in battles 1-2); armyLine its map line; eventName / eventLine the battle's
+    // event ("" for none); risks: the opt-in risks this province offers ("No Shrine", "Two Captains"; empty when none)
+    public string army = "", armyLine = "", eventName = "", eventLine = "";
+    public List<string> risks = new();
 }
 
 /// (Core A, additive 2026-11-24, round 31, The Rounds, as agreed with UI through the lead) one ground of a Hold: kind
@@ -313,6 +318,8 @@ public static class GameState
     public static HeroLookLimits HeroLimits = new();
     // (Core, additive 2026-11-17) true when a saved march exists (JSON in Application.persistentDataPath)
     public static bool HasSave;
+    // (Core A, additive 2026-11-27, round 39, step 7) the battle has woken (first startle or 0:30); written by the Opening lane
+    public static bool BattleWoke;
 }
 
 /// Events Core raises for the UI.
@@ -331,6 +338,10 @@ public static class GameEvents
     // warden, altar, shrine2, shrine_extra, gate, gate_open, captain_ignored, warden_ignored, elites_ignored, shrine_failed,
     // opening), text (empty = UI uses the spec's line)
     public static Action<string, string> GroundLit;
+    // (Core A, additive 2026-11-27, round 39, step 7) Startled: a wanderer saw the hero (where), raised by the Opening lane.
+    // Herald: kind ("captain", "shrine", "warden", "surge", "elites", "lord") and where, raised by the Plan lane 4 s before it.
+    public static Action<Vector3> Startled;
+    public static Action<string, Vector3> Herald;
     public static Action<string, Vector3, string> PlaceEvent; // (Core C, additive 2026-11-21, round 21) kind ("urn", "shrine", "reliquary", "altar", "reaping", "guard"), where, short text ("+40 XP", "+1 flask", "+2 Grave-iron")               // (Core, additive 2026-11-19) an always-on ability fired (its id), for the socket flash
 }
 
@@ -352,7 +363,8 @@ public static class GameRequests
     public static Action<string> Equip, Salvage, Temper;   // Equip moves the worn piece of that slot to the stash (or the waiting list)
     public static Action<GearSlot> TakeOff;                // to the stash (refused when it is full)
     public static Action<string> ToStash;                  // the Spoils "To the stash" button: takes a just-worn piece off; a stash piece stays
-    public static Action<int> ChooseSpoil;                 // the vault / boss offer: keep GameState.SpoilsChoice[i]
+    public static Action<int> ChooseSpoil;
+    public static Action<List<string>> ChooseRisks;        // (Core A, additive 2026-11-27, round 39, step 7) the risks taken for the selected province (Map -> Plan)                 // the vault / boss offer: keep GameState.SpoilsChoice[i]
 }
 
 /// The player's chosen look at hero creation (Sidekick base body, no gear).

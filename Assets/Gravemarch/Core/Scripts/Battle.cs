@@ -64,7 +64,8 @@ namespace Gravemarch.Core
         }
         public static bool IsHostBody(Enemy e) => e && e.model != null && e.model.key.StartsWith("CH_") || e && e.model != null && (e.model.key == "EmberCaptain" || e.model.key == "AshWitch" || e.model.key == "CinderTyrant" || e.model.key == "CinderWarden");
         // round 17 (pacing brief): brutes from 30% of the battle, 12% of spawns (15% at depth 3+); round 15: Cinder only, 12% throughout
-        EnemyKind HordeKind()
+        EnemyKind HordeKind() => BattlePlan.Current.HordeKind(this, HordeKindToday());   // round 39 seam: the plan's table (BattlePlan.cs)
+        EnemyKind HordeKindToday()
         {
             if (OldThreat) return faction.Contains("Cinder") && UnityEngine.Random.value < 0.12f ? EnemyKind.CinderBrute : kHorde;
             float r = UnityEngine.Random.value;
@@ -152,7 +153,7 @@ namespace Gravemarch.Core
             GameEvents.Banner?.Invoke(provinceName.ToUpperInvariant(), stronghold ? "The Pale Regent holds the Keep. Break his three banners, then kill him."
                 : willRound ? (lordDuel ? "Hold the field until the Lord comes. Fight at the lit ground." : "Hold the field for six minutes. Fight at the lit ground.")
                 : "Hold the field until the " + (Host ? "demons stop coming." : "dead stop rising."));
-            for (int i = 0; i < 14; i++) SpawnOne(false);
+            OpeningBegin();   // round 39 seam: the Opening lane's quiet start (BattleOpening.cs)
             openField = !NoOpenTune && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Battle_GallowsHeath";   // round 32 (Gallows Heath tune)
             RoundsPrepare();   // round 32: The Rounds' order and slots (BattleRounds.cs), before the places are laid out
             BeginPlaces();   // round 21 (Core C): places on the field and the Reaping (BattlePlaces.cs)
@@ -171,6 +172,7 @@ namespace Gravemarch.Core
             for (int i = timers.Count - 1; i >= 0; i--) if (Time.time >= timers[i].at) { var a = timers[i].a; timers.RemoveAt(i); try { a(); } catch (Exception e) { Debug.LogException(e); } }
             if (over) { Publish(); return; }
 
+            if (!OpeningTick(dt)) { Publish(); return; }   // round 39 seam: before wake the clock waits (BattleOpening.cs)
             time += dt;
             if (forcedLossAt >= 0 && time >= forcedLossAt) { End(false); return; }
             SkullReinforcements();
@@ -212,7 +214,8 @@ namespace Gravemarch.Core
         public static bool OldThreat { get; } = Environment.GetCommandLineArgs().Any(a => a == "-oldthreat");   // round-15 numbers, for comparison
         float TT => Mathf.Clamp01(time / Mathf.Max(1f, duration));
 
-        float TargetAlive()
+        float TargetAlive() => BattlePlan.Current.TargetAlive(this, TargetAliveToday());   // round 39 seam: the plan's peak and curve (BattlePlan.cs)
+        float TargetAliveToday()
         {
             float t = time / duration;
             float k = 1.4f + 0.2f * DK;   // round 15: peak 105, then the 110 cap (round 13b: 1.25)
@@ -278,7 +281,8 @@ namespace Gravemarch.Core
             // round 18 (brief B): the 4:30 pack is the faction's second ranged type (Pale: Grave Wraiths; the Host: hurlers again)
             void Archers(int n, EnemyKind k = null) { for (int i = 0; i < n; i++) Rise(k ?? kArcher, 1f, null); archerPacks++; }
 
-            int newAct = time < 180f ? 1 : time < 315f ? 2 : 3;
+            var plan = BattlePlan.Current;   // round 39 seam: event times from the plan (BattlePlan.cs)
+            int newAct = time < plan.act2At ? 1 : time < plan.act3At ? 2 : 3;
             if (newAct != act)
             {
                 act = newAct;
@@ -286,20 +290,20 @@ namespace Gravemarch.Core
                 if (act == 3) GameEvents.Banner?.Invoke("ACT III", "Hold until the end");
             }
             if (rounds) RoundsTick();   // round 32: The Rounds lights the captain, the shrines, the Warden and the late elites
-            if (!rounds && !captain1 && time >= 60f) { captain1 = true; captainOut = true; Rise(kCaptain, 1f, "THE CAPTAIN RISES"); }
-            if (!rounds && !shrine1Done && time >= 105f) { shrine1Done = true; OpenShrine(); }
-            if (!rounds && !shrine2Done && time >= 270f) { shrine2Done = true; OpenShrine(); }
+            if (!rounds && !captain1 && time >= plan.captainAt) { captain1 = true; captainOut = true; Rise(kCaptain, 1f, "THE CAPTAIN RISES"); }
+            if (!rounds && !shrine1Done && time >= plan.shrine1At) { shrine1Done = true; OpenShrine(); }
+            if (!rounds && !shrine2Done && time >= plan.shrine2At) { shrine2Done = true; OpenShrine(); }
             // archers (owner): none in the first battle of a map; from the 2nd battle a pack at 2:30; from the 3rd a few from the start
             if (taken >= 2 && !archerStart1 && time >= 20f) { archerStart1 = true; Archers(2); }
             if (taken >= 2 && !archerStart2 && time >= 75f) { archerStart2 = true; Archers(2); }
             if (taken >= 1)
             {
                 int n = 2 + Mathf.RoundToInt(DK);   // tuned: 2 + threat step (brief 4 +; arrows were the top damage source in battle 2)
-                if (archerPacks < 1 + (taken >= 2 ? 2 : 0) && time >= 150f) Archers(n);
+                if (archerPacks < 1 + (taken >= 2 ? 2 : 0) && time >= plan.archersAt) Archers(n);
                 else if (archerPacks < 2 + (taken >= 2 ? 2 : 0) && time >= 270f) Archers(n, kArcher2);
                 else if (archerPacks < 3 + (taken >= 2 ? 2 : 0) && time >= 315f) Archers(n);
             }
-            if (!rounds && !wardenDone && time >= WardenAt)
+            if (!rounds && !wardenDone && time >= (WardenArg >= 0f ? WardenArg : plan.wardenAt))
             {
                 wardenDone = true; eliteOut = true;
                 // round 18 (brief A, D): the Warden is his own body; he comes through one large source about 20 m out, his
@@ -341,7 +345,7 @@ namespace Gravemarch.Core
                     GameEvents.Banner?.Invoke("THE WARDEN FALLS", piece ? "Gear and a full flask" : "A full flask");
                 }
             }
-            if (!surgeDone && time >= 240f)
+            if (!surgeDone && time >= plan.surgeAt)
             {
                 surgeDone = true; surgeUntil = time + 30f;
                 // round 18 (brief A): one edge, one visible group: the edge behind the hero (he faces it least), turned to the
@@ -364,13 +368,13 @@ namespace Gravemarch.Core
                 }
                 GameEvents.Banner?.Invoke(Host ? "THE DEMONS CHARGE" : "THE DEAD CHARGE", "Hold them back");
             }
-            if (!rounds && !act3Done && time >= 315f)
+            if (!rounds && !act3Done && time >= plan.elitesAt)
             {
                 act3Done = true;
                 int n = depth >= 2 || DK >= 1f ? 2 : 1;
                 for (int i = 0; i < n; i++) Rise(kElite, 1f, i == 0 ? (n > 1 ? "TWO ELITES RISE" : "AN ELITE RISES") : null);
             }
-            if (!captain2 && DK >= 3f && time >= 225f) { captain2 = true; Rise(kCaptain, 1f, "THE CAPTAIN RISES"); }
+            if (!captain2 && DK >= 3f && time >= plan.captain2At) { captain2 = true; Rise(kCaptain, 1f, "THE CAPTAIN RISES"); }
             if (GameState.SurgeActive && time >= surgeUntil) GameState.SurgeActive = false;
             ShrineTick();
             PublishActs();
@@ -441,7 +445,7 @@ namespace Gravemarch.Core
         // vault's best offer, for the colour of the light in its chest
         public string chestItem = ""; public int chestRarity, vaultRarity; public Domain? chestDomain;
         /// Round 21 test: -wardenat S brings the Warden (and his chest) at S seconds instead of 3:00.
-        static readonly float WardenAt = float.TryParse(ArgOf("-wardenat") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var wa) ? wa : 180f;
+        static readonly float WardenArg = float.TryParse(ArgOf("-wardenat") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var wa) ? wa : -1f;   // round 39 seam: the plan holds the time; -wardenat overrides it
         static string ArgOf(string n) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i < a.Length - 1 ? a[i + 1] : null; }
 
         /// Round 21 (owner: "the chest needs to open with an effect, the item drops down and it will automatically be picked
