@@ -396,14 +396,18 @@ public class GMMapScreen : MonoBehaviour
 
     public void Refresh()
     {
-        ShowPendingDefeat();
-        if (Application.isPlaying && GMMapArt.Current)
+        if (B2Map)
         {
             if (!conquest) conquest = GMConquestUI.Create(this);
             conquest.Sync();
+            // r38 Core A: the defeat report is made after the B2 map exists (Create switches off the screen's older
+            // children) and stays its last sibling, on its own canvas above the map, the rail, the card and the tips.
+            ShowPendingDefeat();
+            if (defeatShade && defeatShade.GetSiblingIndex() != transform.childCount - 1) defeatShade.SetAsLastSibling();
             if (defeatLayoutDirty && DefeatClose) FitDefeat();
             return;
         }
+        ShowPendingDefeat();
         var list = GameState.Provinces;
         int held = 0, total = list != null ? list.Count : 0;
         ProvinceView sel = null;
@@ -536,9 +540,11 @@ public class GMMapScreen : MonoBehaviour
 
     }
 
+    bool B2Map => Application.isPlaying && GMMapArt.Current;
+
     void ShowPendingDefeat()
     {
-        if (GameState.Flow != FlowState.ConquestMap || defeatShade) return;
+        if (GameState.Flow != FlowState.ConquestMap || defeatShade || B2Map && !conquest) return;
         var map = GM.I?.campaign;
         if (string.IsNullOrEmpty(map?.pendingDefeat) || !provinceName) return;
         var lost = map.Find(map.pendingDefeat);
@@ -555,6 +561,11 @@ public class GMMapScreen : MonoBehaviour
 
         defeatShade = GMDomainLedger.Rect(transform, "Defeat result");
         GMDomainLedger.Paint(defeatShade, new Color(.085f, .042f, .018f, .30f)).raycastTarget = true;
+        if (B2Map)
+        {
+            conquest.Overlay(defeatShade, 3);   // above the B2 tips (1) and the proof cursor (2)
+            defeatShade.gameObject.AddComponent<GraphicRaycaster>();
+        }
         if (GMSkillTip.Instance) GMSkillTip.Instance.Hide();
         var panel = GMDomainLedger.Rect(defeatShade, "Report", 0, 0, 0, 0);
         panel.pivot = Vector2.zero;
@@ -603,6 +614,18 @@ public class GMMapScreen : MonoBehaviour
     System.Collections.Generic.List<Rect> MapHudRects()
     {
         var hud = new System.Collections.Generic.List<Rect>();
+        if (B2Map && conquest && conquest.PanelLayer)
+        {
+            // B2: the rail, the province card, the buttons, the key and any drawer are the panel layer's children.
+            var screen = defeatShade.rect;
+            foreach (Transform child in conquest.PanelLayer)
+                if (child is RectTransform r && r.gameObject.activeInHierarchy)
+                {
+                    var b = BoundsIn(r, defeatShade);
+                    if (b.width * b.height < screen.width * screen.height * .5f) hud.Add(b);
+                }
+            return hud;
+        }
         foreach (Transform child in transform)
             if (child is RectTransform r && r != tagArea && r != defeatShade && r.gameObject.activeSelf)
                 hud.Add(BoundsIn(r, defeatShade));
@@ -622,6 +645,9 @@ public class GMMapScreen : MonoBehaviour
         var plates = new System.Collections.Generic.List<Rect>();
         foreach (var tag in tags)
             if (tag && tag.isActiveAndEnabled) plates.Add(BoundsIn((RectTransform)tag.transform, defeatShade));
+        if (B2Map && conquest && conquest.TagLayer)
+            foreach (Transform child in conquest.TagLayer)
+                if (child is RectTransform r && r.gameObject.activeInHierarchy && r.rect.width < 600) plates.Add(BoundsIn(r, defeatShade));
         // The oak rails occupy about 48 design units inside the nominal panel edge.
         const float rail = 48, innerPadding = 28, pad = rail + innerPadding, gap = 22;
         // Match the rendered size of the ordinary map button, including its prefab scale.

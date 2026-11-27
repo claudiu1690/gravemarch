@@ -62,8 +62,8 @@ namespace Gravemarch.Core
 
         IEnumerator RunCombatProof()
         {
-            if (GameState.Flow != FlowState.ConquestMap || Screen.width != 1600 || Screen.height != 900)
-            { RejectProof($"Expected the conquest map at 1600x900, got {GameState.Flow} at {Screen.width}x{Screen.height}."); yield break; }
+            if (GameState.Flow != FlowState.ConquestMap || Screen.width < 1280 || Screen.height < 720)   // r38 Core A: 1280x720 and up (was 1600x900 only)
+            { RejectProof($"Expected the conquest map at 1280x720 or larger, got {GameState.Flow} at {Screen.width}x{Screen.height}."); yield break; }
             var map = GM.I.campaign;
             if (map.taken != 0 || map.build.level != 1 || map.provinces.Any(p => p.held && !p.start))
             { RejectProof("Expected a new conquest."); yield break; }
@@ -250,6 +250,27 @@ namespace Gravemarch.Core
         {
             var screen = FindAnyObjectByType<GMMapScreen>();
             if (!screen) return;
+            if (screen.conquest)   // r38 Core A: the B2 map draws its own skull tokens ("skull/<province>/<n>" hits)
+            {
+                foreach (var p in map.provinces.Where(q => q.skulls > 0))
+                {
+                    var tokens = screen.conquest.hits.Where(h => h.Key.StartsWith("skull/" + p.id + "/") && h.Value && h.Value.gameObject.activeInHierarchy)
+                        .Select(h => (RectTransform)h.Value.transform).ToList();
+                    foreach (var t in tokens)
+                    {
+                        var c = new Vector3[4]; t.GetWorldCorners(c);
+                        var cv = t.GetComponentInParent<Canvas>().rootCanvas;
+                        var cm = cv.renderMode == RenderMode.ScreenSpaceOverlay ? null : cv.worldCamera;
+                        Vector2 lo = RectTransformUtility.WorldToScreenPoint(cm, c[0]), hi = RectTransformUtility.WorldToScreenPoint(cm, c[2]);
+                        if (Mathf.Min(hi.x - lo.x, hi.y - lo.y) < 16f) { RejectProof("Unreadable skull token at " + p.id); return; }
+                        if (map.skullGains.Contains(p.id) && !new Rect(0, 0, Screen.width, Screen.height).Contains((lo + hi) * .5f))
+                        { RejectProof("New skull outside the returned map view at " + p.id); return; }
+                        Note($"R38 B2 skull token at 15s {p.id} pixels={lo:F1}..{hi:F1}");
+                    }
+                    if (tokens.Count != p.skulls) { RejectProof("Badge count disagrees with skulls at " + p.id); return; }
+                }
+                return;
+            }
             var corners = new Vector3[4];
             for (int i = 0; i < Mathf.Min(screen.tags.Length, GameState.Provinces.Count); i++)
             {
@@ -278,6 +299,42 @@ namespace Gravemarch.Core
             }
         }
 
+        // r38 Core A: on the B2 map, hover the province's skull token through the real raycaster and read B2's own tip.
+        IEnumerator CaptureB2Skull(GMConquestUI ui, Campaign.Province province)
+        {
+            string id = province.id;
+            GMMapHit token = null;
+            foreach (var h in ui.hits) if (h.Key.StartsWith("skull/" + id + "/") && h.Value && h.Value.gameObject.activeInHierarchy) { token = h.Value; break; }
+            if (province.skulls == 0 || !token)
+            {
+                yield return new WaitForEndOfFrame();
+                WriteProofFrame("loss_tag_" + id);
+                if (province.skulls > 0) RejectProof("Missing B2 skull token for " + id);
+                yield break;
+            }
+            var aim = (RectTransform)token.transform;
+            var canvas = aim.GetComponentInParent<Canvas>().rootCanvas;
+            var uiCam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            var data = new PointerEventData(EventSystem.current) {
+                position = RectTransformUtility.WorldToScreenPoint(uiCam, aim.TransformPoint(aim.rect.center))
+            };
+            var raycasts = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(data, raycasts);
+            var hit = raycasts.Count != 0 ? raycasts[0].gameObject : null;
+            if (hit) for (var t = hit.transform; t; t = t.parent)
+                ExecuteEvents.Execute(t.gameObject, data, ExecuteEvents.pointerEnterHandler);
+            for (int f = 0; f < 30 && !(ui.TipPanel && ui.TipPanel.gameObject.activeInHierarchy); f++) yield return null;
+            yield return new WaitForEndOfFrame();
+            WriteProofFrame("loss_tag_" + id);
+            string text = ui.TipPanel ? string.Join(" ", ui.TipPanel.GetComponentsInChildren<TMPro.TMP_Text>(true).Select(x => x.text)) : "";
+            Note($"R38 B2 skull tip {id} raycast={(hit ? hit.name : "-")} onToken={(hit && hit.transform.IsChildOf(aim))} tipOpen={(ui.TipPanel && ui.TipPanel.gameObject.activeInHierarchy)} text={text}");
+            if (!hit || !hit.transform.IsChildOf(aim) || !ui.TipPanel || !ui.TipPanel.gameObject.activeInHierarchy ||
+                text.IndexOf("captain", System.StringComparison.OrdinalIgnoreCase) < 0)
+            { RejectProof("Missing B2 skull explanation for " + id); yield break; }
+            if (hit) for (var t = hit.transform; t; t = t.parent)
+                ExecuteEvents.Execute(t.gameObject, data, ExecuteEvents.pointerExitHandler);
+        }
+
         IEnumerator CaptureProvinceTag(string id)
         {
             var province = GM.I.campaign.Find(id);
@@ -285,6 +342,7 @@ namespace Gravemarch.Core
             MapPan.I.FrameProvinceForProof(province.mapPos);
             yield return null;
             var screen = FindAnyObjectByType<GMMapScreen>();
+            if (screen && screen.conquest) { yield return CaptureB2Skull(screen.conquest, province); yield break; }
             int index = GameState.Provinces.FindIndex(p => p.id == id);
             if (!screen || index < 0 || index >= screen.tags.Length || !screen.tags[index] || !screen.tags[index].button || !EventSystem.current)
             { RejectProof("Missing map tag or event system for " + id); yield break; }
