@@ -1,7 +1,7 @@
 {
  "title": "Gravemarch: road to Early Access",
- "updated": "2026-11-26",
- "now": "Step 5 closed (2026-11-26). Round 36 is in Build/; your round 36 review notes moved to step 7. The progression design is agreed (docs/briefs/progression_design.md) and is steps 6 to 9. Next: round 37, starting with the cheapest progression test (the first five battles carry the level).",
+ "updated": "2026-11-27",
+ "now": "Round 37 done (2026-11-27), on branch round37 (main stays at round 36). Build/ holds step 6 (Progression that carries) plus your 8 round-36 review fixes; Build_previous/ holds the quick-fix build. Waiting on your play-through. Open: carried Pale Regent final fight 25 s (target 45-65 s, health kept at 1.9M because you found it too high); Blood text still red; a weak carried hero (level 34, 5 provinces) took 440 s on the Regent.",
  "steps": [
   {
    "n": 0,
@@ -654,48 +654,52 @@
   {
    "n": 6,
    "name": "Progression that carries",
-   "status": "todo",
+   "status": "done",
    "goal": "Levels matter: what you pick stays for the whole conquest, and each battle builds on the last.",
    "items": [
     [
-     "todo",
-     "First, the cheapest test: the first five battles with the level carried, the quiet opening, the battle 1 to 5 introductions, no Hold timer, two Domains' bonuses on; lose once to see the skulls. Is battle 5 more fun than battle 1?"
+     "done",
+     "The cheapest test: skipped on your word; the whole step was built in round 37 instead"
     ],
     [
-     "todo",
+     "done",
      "Level and every card picked carry through the conquest (no reset each battle); the opening-hand screen goes away"
     ],
     [
-     "todo",
+     "done",
      "Picks per battle front-loaded: 12, 8, 7, 6, 6, then 5, 4 and 3 (96 in a conquest); deeper enemies give more XP"
     ],
     [
-     "todo",
+     "done",
      "Six skill slots, no replacing; new skills only from Domains you hold points in"
     ],
     [
-     "todo",
+     "done",
      "Domain bonuses at 3, 6 and 9 points switched back on and shown on the map and the Build Sheet; all 12 reachable"
     ],
     [
-     "todo",
+     "done",
      "Iron becomes the Knight-Marshal's own kit: four Domains on the map (Frost, Hex, Blood, Bone); Iron provinces, Lords and gear points re-assigned"
     ],
     [
-     "todo",
+     "done",
      "Shrines give a gift for this battle only (1 of 3 from about 8), shown as an icon by the health bar; no build card"
     ],
     [
-     "todo",
+     "done",
      "Losing: back to the map, keep none of that battle's levels; bordering provinces of the same Domain gain a skull (1 = one more captain, 2 = also elites at 5:15), from battle 1; the map animates it"
     ],
     [
-     "todo",
+     "done",
      "The Pale Regent's strength fixed per tier; provinces next to Home are never Lords or Arenas; the first gear piece comes from the vault"
     ],
     [
-     "todo",
+     "done",
      "Lords tuned by provinces held; Arena wave table and March XP re-tuned for a carried level"
+    ],
+    [
+     "done",
+     "Round 37 (2026-11-27): built and merged on branch round37; new skills come from held Domains plus the attacked province's Domains (lead default, your call); picks per battle measured 12/8/7/6/7"
     ]
    ]
   },
@@ -742,24 +746,24 @@
      "From step 5: Tomb-bearer and Slag Golem have no wave slot yet, and the Cinder Hurler never shows in the Cinder Seat; Redwater Ford keeps red banners near its captain (your call)"
     ],
     [
-     "todo",
+     "done",
      "From step 5: Your round 36 review (not started): one click and one hover sound for all menus and the map"
     ],
     [
-     "todo",
+     "done",
      "From step 5: Sound mix: Pale Keep music inaudible; grunts, footsteps and weapons too loud; spells too quiet"
     ],
     [
-     "todo",
+     "done",
      "From step 5: Remove the edge glow on bodies (keep the body light)"
     ],
     [
-     "todo",
+     "done",
      "From step 5: Pale Regent: auto-attacks prefer other enemies over him; his health is far too high"
     ],
     [
-     "todo",
-     "From step 5: Redwater Ford rejected: replace it with a different battlefield"
+     "done",
+     "From step 5: Redwater Ford rejected: replaced by Redwater Gate (the breach), round 37"
     ]
    ]
   },
@@ -1479,6 +1483,16 @@
    "9",
    "Off-hand slot yes; Domain sets yes; tempering and Grave-iron stay (you, 2026-11-26)",
    "decided"
+  ],
+  [
+   "10",
+   "Redwater Ford replaced by Redwater Gate (the breach); The Sanguine Stair shares it for now (you, 2026-11-26)",
+   "decided"
+  ],
+  [
+   "11",
+   "New skills come from held Domains plus the attacked province's Domains; carried Pale Regent kept at 1.9M health (lead defaults, 2026-11-27; your call)",
+   "open"
   ]
  ],
  "removed": [
