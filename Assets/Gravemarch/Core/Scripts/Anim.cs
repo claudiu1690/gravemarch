@@ -186,7 +186,7 @@ namespace Gravemarch.Core
         internal float GaitPlaybackRate(int gait) => LocoClipSpeed(gait);
 
         // A manual, exact pose for player stills. Keep the production graph and retargeting path.
-        internal AnimationClip SampleEnemyPose(int gait, AnimationClip clip, float seconds)
+        public AnimationClip SampleEnemyPose(int gait, AnimationClip clip, float seconds)
         {
             enabled = false; graph.SetTimeUpdateMode(DirectorUpdateMode.Manual); graph.Play();
             for (int i = 0; i < root.GetInputCount(); i++) root.SetInputWeight(i, 0);
@@ -335,6 +335,15 @@ namespace Gravemarch.Core
             speed = playSpeed;
             fadeRate = fade <= 0.001f ? 1000f : 1f / fade;
             ApplySpeed();
+        }
+
+        // An authored excerpt uses a stopped action playable. The opening clock seeks this slot,
+        // so a late frame or a fade back to walk cannot expose frames outside the approved cut.
+        internal void SeekAction(float seconds)
+        {
+            if (current == null) return;
+            current.p.SetTime(seconds);
+            if (current.up.IsValid()) current.up.SetTime(seconds);
         }
 
         public void SetSpeed(float s) { speed = s; ApplySpeed(); }

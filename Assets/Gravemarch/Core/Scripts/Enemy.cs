@@ -144,7 +144,7 @@ namespace Gravemarch.Core
         };
         public static readonly EnemyKind CinderWitch = new()
         {
-            id = "necromancer", name = "Cinder Ash Witch", models = new[] { "AshWitch" }, fallback = new[] { "CH_Witch" }, elite = true,
+            id = "necromancer", name = "Ash Witch", models = new[] { "AshWitch" }, fallback = new[] { "CH_Witch" }, elite = true,
             hp = Necromancer.hp, damage = Necromancer.damage, speed = Necromancer.speed, range = Necromancer.range, tell = Necromancer.tell,
             cooldown = Necromancer.cooldown, radius = Necromancer.radius, scale = 1.3f, xp = Necromancer.xp, poise = Necromancer.poise,
             attackClip = "e_cast", behaviour = "necro",
@@ -183,7 +183,12 @@ namespace Gravemarch.Core
     /// One enemy. Ticked by Horde (no per-enemy Update). Chase, tell, strike, flinch, die, fall, fade.
     public class Enemy : MonoBehaviour
     {
-        public enum State { Rising, Chase, Tell, Recover, Flinch, Dead }
+        public enum State { Rising, Chase, Tell, Recover, Flinch, Dead, Wander, Startle }
+        internal int openingGroup;
+        internal Vector3 wanderHome, wanderGoal;
+        internal float pauseUntil, alarmAt, alarmSent, alarmRange, leftoverAt, startleAt, clipFrom;
+        internal int alarmSource;
+        internal Quaternion startleFacing;
 
         public static readonly List<Enemy> All = new();     // alive and dying
         public EnemyKind kind;
@@ -344,6 +349,8 @@ namespace Gravemarch.Core
             maxHp = hp = k.hp * hpMul;
             dmgMult = dmgMul;
             state = State.Chase;
+            openingGroup = -1;
+            alarmAt = leftoverAt = float.PositiveInfinity;
             chill = 0; chillUntil = frozenUntil = curseUntil = bleedUntil = staggerUntil = brittleUntil = 0; poiseDmg = 0;
             vel = knock = Vector3.zero; hasToken = false; fadeT = 0;
             slotAngleSeed = Random.Range(0, 360);
@@ -456,11 +463,13 @@ namespace Gravemarch.Core
                 if (marked) Battle.Build.LogBonus(Domain.Hex, 3, "amplified a hit");
             }
             amount *= mult * Relics.FrozenTaken(this);   // round 19: Winter's Last Breath
+            if (amount > 0 && state == State.Wander) Battle.I?.OpeningHit(this);
             hp -= amount;
             Battle.ReportDamage(source, amount);
             GameEvents.DamageNumber?.Invoke(Pos + Vector3.up * (1.9f * scaleMul), amount, crit);
             flashUntil = Time.time + 0.06f;   // round 6: shorter, and the flash material is now a low cold white
             if (hp <= 0) { Die(from); return true; }
+            if (state == State.Startle) return false;
 
             Vector3 away = Pos - from; away.y = 0; away = away.sqrMagnitude > 0.01f ? away.normalized : -transform.forward;
             lastHitFrom = -away;
@@ -546,7 +555,8 @@ namespace Gravemarch.Core
         internal float nextDrip;                   // round 20: the Bleed drip effect, twice a second at most
         public void Stagger(float sec)
         {
-            if (!Alive || state == State.Rising || state == State.Dead) return;
+            if (Alive && state == State.Wander) Battle.I?.OpeningHit(this);
+            if (!Alive || state == State.Rising || state == State.Startle || state == State.Dead) return;
             // round 29: the mace's blow is an ordinary hit: it never breaks a wind-up, and stops a body at most once per 1.5 s
             if (!OldFlinch && (Unflinching || state == State.Tell || Time.time < flinchFreeAt)) return;
             if (!OldFlinch) flinchFreeAt = Time.time + Mathf.Max(HordeFlinchGap, sec);
