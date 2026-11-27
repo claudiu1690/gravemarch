@@ -317,7 +317,7 @@ namespace Gravemarch.WorldEditor
                         f.notes.Add($"{row.name}: {placed.Count(go=>go.transform.IsChildOf(row))} placed pieces.");
                 var centres=placed.Select(go=>BoundsOf(go).center).ToArray();
                 f.notes.Add("Dressing density by 40 m from HeroStart (prefab centres; west = -X, east = +X; near = within 25 m; verge = 6 to 15.5 m inclusive).");
-                for (int start=-40;start<RoadEnd+40;start+=40)
+                for (int start=-120;start<360;start+=40)
                 {
                     var band=centres.Where(p=>p.z>=start && p.z<start+40).ToArray();
                     int west=band.Count(p=>p.x<-.01f), east=band.Count(p=>p.x>.01f);

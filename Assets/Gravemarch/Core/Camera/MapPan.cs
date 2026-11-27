@@ -186,7 +186,14 @@ namespace Gravemarch.Core
             if (!ready || !cam || !AutoPilot.I) return;
             zoom = zoomGoal = .72f;
             Apply();
-            if (!Ground(cam.pixelRect.center, out var centre)) return;
+            CentreOn(province);
+        }
+
+        internal void CentreOn(Vector3 province, float viewportX=.5f)
+        {
+            if (!ready || !cam) return;
+            var pixel = cam.pixelRect;
+            if (!Ground(new Vector2(pixel.xMin + pixel.width * viewportX, pixel.center.y), out var centre)) return;
             pan.x += province.x - centre.x;
             pan.z += province.z - centre.z;
             Clamp(); Apply();

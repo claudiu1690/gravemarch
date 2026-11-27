@@ -228,9 +228,20 @@ namespace Gravemarch.Core
             ToMap();
         }
 
-        bool CanSaveCampaign => !QuickPlayActive && !ClipCapture.Active && (!AutoPilot.I || AutoPilot.QuickSaveProof);
+        bool CanSaveCampaign => !QuickPlayActive && !ClipCapture.Active && (!AutoPilot.I || AutoPilot.QuickSaveProof
+#if GM_DEBUG
+            || AutoPilot.I.PersistLossProof
+#endif
+        );
 
-        void ToMap() => LoadConquestMap(null, true);
+        void ToMap() => LoadConquestMap(campaign?.pendingDefeat, true);
+
+        internal void CloseDefeat()
+        {
+            if (GameState.Flow != FlowState.ConquestMap || string.IsNullOrEmpty(campaign?.pendingDefeat)) return;
+            campaign.pendingDefeat = null;
+            if (CanSaveCampaign) campaign.Save();
+        }
 
         void LoadConquestMap(string selection, bool save)
         {
@@ -245,6 +256,14 @@ namespace Gravemarch.Core
                 GameState.SelectedProvinceId = first;
                 if (first != null) SelectProvince(first);
                 UseMapCamera(true);
+                var lost = campaign.Find(campaign.pendingDefeat ?? "");
+                if (lost != null && MapPan.I)
+                {
+                    var centre = new Bounds(lost.mapPos, Vector3.zero);
+                    foreach (var id in campaign.skullGains)
+                        if (campaign.Find(id) is Campaign.Province site) centre.Encapsulate(site.mapPos);
+                    MapPan.I.CentreOn(centre.center, .36f);
+                }
                 if (save && CanSaveCampaign) { campaign.Save(); GameState.HasSave = true; }
                 if (EndingMapReady(map)) return; // round 35 (Ending)
                 SetFlow(FlowState.ConquestMap);
@@ -590,8 +609,11 @@ namespace Gravemarch.Core
             var root = new GameObject("[Battle]");
             horde = root.AddComponent<Horde>();
             battle = root.AddComponent<Battle>();
-            campaign.lastLoss = null;
-            campaign.skullGains.Clear();
+            if (!QuickPlayActive && !ClipCapture.Active)
+            {
+                campaign.lastLoss = campaign.pendingDefeat = null;
+                campaign.skullGains.Clear();
+            }
             // r37 Core A: the rollback is carry's checkpoint (campaign.BeginBattleCarry below), not a rules snapshot.
             Battle.Build = campaign.build;
             battle.provinceName = attacking?.name ?? "Cold Harrow";

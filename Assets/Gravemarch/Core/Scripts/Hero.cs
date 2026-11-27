@@ -319,10 +319,16 @@ namespace Gravemarch.Core
             if ((!autopilot || SigilInputTest) && (Manual ? GameInput.SigilManualDown : GameInput.Down(Act.Sigil))) SigilPress();
             if (Stepping) { StepTick(); Publish(); return; }
             if (!autopilot) ReadPlayer();
-            if (!Manual && !LegacyAnim) { AutoFire(); faceAim = !AutoAimOn; }
+#if GM_DEBUG
+            bool allowAutomatic = !autopilot || !AutoPilot.I || !AutoPilot.I.PassiveForLoss;
+            if (!allowAutomatic) intent.Clear();
+#else
+            const bool allowAutomatic = true;
+#endif
+            if (allowAutomatic && !Manual && !LegacyAnim) { AutoFire(); faceAim = !AutoAimOn; }
             GameState.AutoAim = AutoAimOn;
             if (sigilCd > 0) sigilCd -= dt;
-            if (!LegacyAnim) Abilities.Tick(this, dt);
+            if (allowAutomatic && !LegacyAnim) Abilities.Tick(this, dt);
             if (spinT >= 0f && body)
             {
                 spinT += dt; float k = Mathf.Clamp01(spinT / spinDur);
@@ -711,6 +717,9 @@ namespace Gravemarch.Core
             string key = Library.Clip(m.clip) != null ? m.clip : st == State.Heavy ? HeavyKey : ComboKeys[Mathf.Clamp(combo - 1, 0, 2)];
             float baseT = st == State.Heavy ? 0.36f : m.name == "finisher" ? 0.32f : 0.26f;
             StartAttack(st, key, m.hitAfter, m.hitAfter / baseT);
+#if GM_DEBUG
+            if (state == st && AutoPilot.I) AutoPilot.I.ObserveSwingStart(m.name, key);
+#endif
         }
 
         /// Plays a combined clip so the hit frame lands `hitAfter` seconds from now; afterwards plays a little faster.
@@ -964,8 +973,12 @@ namespace Gravemarch.Core
                 width = width, dir = dir, ringAt = ringAt, ring = ringR, roll = curClip != null ? curClip.slashRoll : 0f,
                 rarity = Weapons.Rarity, domain = wd == null || wd.noDomain ? (Domain?)null : wd.domain, hits = n, hero = transform,
             };
-            if (!(WeaponFx.Swing?.Invoke(call) ?? false)) SwingFallback(call, heavy || finisher);
-            if (state == State.Attack) Abilities.OnSwing(this, o, aim);   // Cleave rides the combo; its form follows the type
+            bool drewSwing = WeaponFx.Swing?.Invoke(call) ?? false;
+            if (!drewSwing) SwingFallback(call, heavy || finisher);
+            bool cleave = state == State.Attack && Abilities.OnSwing(this, o, aim);   // Cleave rides the combo
+#if GM_DEBUG
+            if (AutoPilot.I) AutoPilot.I.ObserveSwingHit(call, drewSwing, cleave);
+#endif
 
             if (n > 0)
             {

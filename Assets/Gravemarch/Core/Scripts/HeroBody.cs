@@ -42,6 +42,7 @@ namespace Gravemarch.Core
         Material bodyMat, clothMat; Texture2D bodyTex;
         readonly Dictionary<Library.Gear, Material> gearMats = new();
         MaterialPropertyBlock mpb; float flashUntil; bool flashing;
+        readonly List<(SkinnedMeshRenderer renderer, MaterialPropertyBlock block)> beforeFlash = new();
         GameObject sword;
 
         static readonly Regex CodeRx = new(@"_\d\d([A-Z]{4})_", RegexOptions.Compiled);
@@ -431,8 +432,28 @@ namespace Gravemarch.Core
             if (want == flashing) return;
             flashing = want;
             mpb ??= new MaterialPropertyBlock();
-            mpb.SetColor("_EmissionColor", want ? new Color(0.9f, 0.08f, 0.04f) : Color.black);
-            foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>()) r.SetPropertyBlock(mpb);
+            if (want)
+            {
+                foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    r.GetPropertyBlock(mpb);
+                    MaterialPropertyBlock previous = null;
+                    if (!mpb.isEmpty)
+                    {
+                        previous = new MaterialPropertyBlock();
+                        r.GetPropertyBlock(previous);
+                    }
+                    beforeFlash.Add((r, previous));
+                    mpb.SetColor("_EmissionColor", new Color(0.9f, 0.08f, 0.04f));
+                    r.SetPropertyBlock(mpb);
+                }
+            }
+            else
+            {
+                foreach (var (renderer, previous) in beforeFlash)
+                    if (renderer) renderer.SetPropertyBlock(previous);
+                beforeFlash.Clear();
+            }
         }
     }
 }

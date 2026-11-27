@@ -122,12 +122,17 @@ namespace Gravemarch.Core
         {
             if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
                 if (errors.Count < 40) errors.Add($"[{type}] {msg.Split('\n')[0]} {(stack ?? "").Split('\n').FirstOrDefault()}");
+#if GM_DEBUG
+            // An unhandled exception in a capture coroutine stops it before it can finish its receipt.
+            if (combatProof != null && type == LogType.Exception) Application.Quit(1);
+#endif
         }
 
         void Start()
         {
             if (Environment.GetCommandLineArgs().Contains("-autoaim")) Hero.AutoAim = true;
 #if GM_DEBUG
+            if (!PrepareCombatProof()) return;
             if (Arg("-carrytest") != null) { StartCoroutine(RunCarryProof()); return; }
 #endif
             StartCoroutine(Run());
@@ -162,6 +167,16 @@ namespace Gravemarch.Core
             yield return WaitFlow(FlowState.ConquestMap);
             yield return new WaitForSecondsRealtime(2f);
             Shot("03_map");
+#if GM_DEBUG
+            if (combatProof != null)
+            {
+                yield return RunCombatProof();
+                Report();
+                if (errors.Count == 0 && proofComplete) Note("R38 PASS " + combatProof);
+                Application.Quit(errors.Count == 0 && proofComplete ? 0 : 1);
+                yield break;
+            }
+#endif
             if (QuickSaveProof)
             {
                 yield return QuickPlayProof();
@@ -597,6 +612,10 @@ namespace Gravemarch.Core
             foreach (var c in cards) if (!c.noDomain && c.kind != CardKind.Boon) { offeredDomains.TryGetValue(c.domain, out var nn); offeredDomains[c.domain] = nn + 1; }   // round 27
             int best = StartingPick(cards, GameState.Level, rng);
             cardLog.Add($"L{GameState.Level}: {string.Join(" | ", cards.Select(c => c.kind + ":" + c.title))} -> {cards[best].title}");
+#if GM_DEBUG
+            if (waitForLossCard && Battle.Build.level > lossEntry)
+                lossCard = cards[best].title;
+#endif
             GameRequests.ChooseCard?.Invoke(best);
         }
 
@@ -802,6 +821,9 @@ namespace Gravemarch.Core
         void Drive(Hero h)
         {
             var it = h.intent; it.Clear();
+#if GM_DEBUG
+            if (StayForLoss(h)) return;
+#endif
             if (camPassActive) return;   // round 34: the camera pass moves the hero itself
             if (h.Dead || Horde.I == null) return;
             if (plan == "idle" && Battle.I && Battle.I.time >= 120f) return;   // round 17 (pacing brief): from 2:00 stand still; no move, roll or flask

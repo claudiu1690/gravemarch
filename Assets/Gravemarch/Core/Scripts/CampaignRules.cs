@@ -10,6 +10,7 @@ namespace Gravemarch.Core
         List<string> pendingSkulls;
         readonly Dictionary<string, string> encounterOverrides = new();
         public string lastLoss;
+        public string pendingDefeat;
         public readonly List<string> skullGains = new();
 
         // r37 Core A: build rollback on a loss or exit is carry's (Carry.cs BeginBattleCarry / RevertBattleCarry).
@@ -27,7 +28,7 @@ namespace Gravemarch.Core
 
         public string LoseProvince(Province lost)
         {
-            lastLoss = lost.id;
+            pendingDefeat = lastLoss = lost.id;
             skullGains.Clear();
             var details = new List<string>();
             foreach (var p in Borders(lost))

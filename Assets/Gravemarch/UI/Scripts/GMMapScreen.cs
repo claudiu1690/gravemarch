@@ -80,6 +80,11 @@ public class GMMapScreen : MonoBehaviour
     Camera cam;
     string attackId;
     bool wired;
+    RectTransform defeatShade;
+    bool defeatLayoutDirty;
+    internal Button DefeatClose { get; private set; }
+    internal TMP_Text DefeatMessage { get; private set; }
+    internal TMP_Text DefeatTitle { get; private set; }
 
     internal const float EndingSlideSeconds=.44f;
     readonly System.Collections.Generic.List<(RectTransform panel, Vector2 rest, Vector2 offset)> endingPanels=new();
@@ -131,7 +136,14 @@ public class GMMapScreen : MonoBehaviour
         sliding=false;
     }
 
-    void OnDisable() => EndEndingSlide();
+    void OnDisable()
+    {
+        EndEndingSlide();
+        if (defeatShade) Destroy(defeatShade.gameObject);
+        defeatShade = null;
+        DefeatClose = null;
+        DefeatTitle = DefeatMessage = null;
+    }
 
     public void Wire()
     {
@@ -143,11 +155,12 @@ public class GMMapScreen : MonoBehaviour
         if (armouryButton) armouryButton.onClick.AddListener(() => { if (GMUIRoot.Instance) GMUIRoot.Instance.OpenArmoury(false); });
     }
 
-    void OnEnable() { Wire(); }
+    void OnEnable() { Wire(); ShowPendingDefeat(); }
     void Update()
     {
         if (sliding || GMDomainLedger.Current) return;
         Refresh();
+        if (defeatShade) return;
         // G opens the Armoury from the map (gear changes only here, between battles)
         var kb = Keyboard.current;
         if (kb != null && kb.gKey.wasPressedThisFrame && GMUIRoot.Instance && GameState.Flow == FlowState.ConquestMap) GMUIRoot.Instance.OpenArmoury(false);
@@ -375,6 +388,7 @@ public class GMMapScreen : MonoBehaviour
 
     public void Refresh()
     {
+        ShowPendingDefeat();
         var list = GameState.Provinces;
         int held = 0, total = list != null ? list.Count : 0;
         ProvinceView sel = null;
@@ -498,5 +512,177 @@ public class GMMapScreen : MonoBehaviour
         }
         // the owner asked for the panel to stay on the right, always
         if (pointsColumn && !pointsColumn.activeSelf) pointsColumn.SetActive(true);
+        if (defeatLayoutDirty && DefeatClose) FitDefeat();
     }
+
+    void ShowPendingDefeat()
+    {
+        if (GameState.Flow != FlowState.ConquestMap || defeatShade) return;
+        var map = GM.I?.campaign;
+        if (string.IsNullOrEmpty(map?.pendingDefeat) || !provinceName) return;
+        var lost = map.Find(map.pendingDefeat);
+        if (lost == null) return;
+        var font = stateLabel.font;
+        var rows = new System.Collections.Generic.List<string> { $"Level back to {map.build.level}." };
+        foreach (var id in map.skullGains)
+        {
+            var p = map.Find(id);
+            if (p != null) rows.Add($"{p.name} gained a skull (now {p.skulls}/2): {GMRuleMarkers.SkullEffect(p.skulls)}");
+        }
+        if (rows.Count == 1)
+            rows.Add($"No bordering {lost.domain} province qualified, so no province gained a skull.");
+
+        defeatShade = GMDomainLedger.Rect(transform, "Defeat result");
+        GMDomainLedger.Paint(defeatShade, new Color(.085f, .042f, .018f, .30f)).raycastTarget = true;
+        if (GMSkillTip.Instance) GMSkillTip.Instance.Hide();
+        var panel = GMDomainLedger.Rect(defeatShade, "Report", 0, 0, 0, 0);
+        panel.pivot = Vector2.zero;
+        DefeatTitle = GMDomainLedger.Label(GMDomainLedger.Rect(panel, "Province"), provinceName.font, 54,
+            GMUIStyle.Parchment, $"Defeat at {lost.name}.");
+        DefeatMessage = GMDomainLedger.Label(GMDomainLedger.Rect(panel, "Consequences"), font, 44,
+            GMUIStyle.Parchment, string.Join("\n", rows));
+        var source = GetComponentInParent<GMUIRoot>().pause.sheet.ground;
+        var oak = Instantiate(source.transform.parent.gameObject, panel, false);
+        oak.transform.SetAsFirstSibling();
+        var cloth = oak.GetComponentInChildren<GMCloth>(true);
+        cloth.Set(new Color32(97, 68, 42, 255), new Color32(54, 34, 23, 255),
+            new Color32(35, 21, 15, 255), new Color32(184, 144, 90, 255));
+        var glow = cloth.lit.rectTransform;
+        glow.anchorMin = Vector2.zero; glow.anchorMax = Vector2.one;
+        glow.offsetMin = glow.offsetMax = Vector2.zero;
+        DefeatClose = GMDomainLedger.MenuButton(panel, "Close", font);
+        defeatLayoutDirty = true;
+        FitDefeat(); // first visible frame; Refresh positions the map tags and sheet next
+        defeatLayoutDirty = true;
+        DefeatClose.navigation = new Navigation { mode = Navigation.Mode.None };
+        DefeatClose.onClick.AddListener(() => {
+            GM.I.CloseDefeat();
+            defeatShade.gameObject.SetActive(false);
+            Destroy(defeatShade.gameObject);
+            defeatShade = null;
+            DefeatClose = null;
+            DefeatTitle = DefeatMessage = null;
+            if (attack && attack.interactable) attack.Select();
+        });
+        DefeatClose.Select();
+    }
+    void OnRectTransformDimensionsChange()
+    {
+        defeatLayoutDirty = true;
+    }
+
+    static Rect BoundsIn(RectTransform child, RectTransform area)
+    {
+        var corners = new Vector3[4];
+        child.GetWorldCorners(corners);
+        Vector2 lo = area.InverseTransformPoint(corners[0]), hi = area.InverseTransformPoint(corners[2]);
+        return Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y);
+    }
+
+    System.Collections.Generic.List<Rect> MapHudRects()
+    {
+        var hud = new System.Collections.Generic.List<Rect>();
+        foreach (Transform child in transform)
+            if (child is RectTransform r && r != tagArea && r != defeatShade && r.gameObject.activeSelf)
+                hud.Add(BoundsIn(r, defeatShade));
+        return hud;
+    }
+
+    void FitDefeat()
+    {
+        const float screenMargin = 32f;
+        var viewport = defeatShade.rect;
+        var area = Rect.MinMaxRect(viewport.xMin + screenMargin, viewport.yMin + screenMargin,
+                                   viewport.xMax - screenMargin, viewport.yMax - screenMargin);
+        if (area.width <= 0 || area.height <= 0) return;
+        defeatLayoutDirty = false;
+        var panel = (RectTransform)DefeatTitle.transform.parent;
+        var hud = MapHudRects();
+        var plates = new System.Collections.Generic.List<Rect>();
+        foreach (var tag in tags)
+            if (tag && tag.isActiveAndEnabled) plates.Add(BoundsIn((RectTransform)tag.transform, defeatShade));
+        // The oak rails occupy about 48 design units inside the nominal panel edge.
+        const float rail = 48, innerPadding = 28, pad = rail + innerPadding, gap = 22;
+        // Match the rendered size of the ordinary map button, including its prefab scale.
+        var buttonSize = armouryButton ? BoundsIn((RectTransform)armouryButton.transform, defeatShade).size : Vector2.zero;
+        float buttonW = buttonSize.x > 0 ? buttonSize.x : 494;
+        float buttonH = buttonSize.y > 0 ? buttonSize.y : 83;
+        float desired = Mathf.Max(DefeatMessage.preferredWidth, DefeatTitle.preferredWidth + gap + buttonW) + 2 * pad;
+        float w = Mathf.Clamp(desired, 920, Mathf.Max(920, Mathf.Min(1560, area.width * .40f)));
+        float textW = w - 2 * pad;
+        float titleW = textW - gap - buttonW;
+        float headerH = Mathf.Max(buttonH, DefeatTitle.GetPreferredValues(DefeatTitle.text, titleW, 0).y);
+        float bodyH = DefeatMessage.GetPreferredValues(DefeatMessage.text, textW, 0).y + 8;
+        float h = 2 * pad + headerH + gap + bodyH;
+        panel.sizeDelta = new Vector2(w, h);
+        GMBuildSheet.TL(DefeatTitle.rectTransform, pad, pad, titleW, headerH);
+        GMBuildSheet.TL((RectTransform)DefeatClose.transform, w-pad-buttonW, pad+(headerH-buttonH)*.5f, buttonW, buttonH);
+        GMBuildSheet.TL(DefeatMessage.rectTransform, pad, pad+headerH+gap, textW, bodyH);
+
+        // The first child is the oak backdrop. Its stretched frame and shadow extend
+        // beyond the panel on different sides. Place their full footprint on the map.
+        Vector2 frameMin = Vector2.zero, frameMax = Vector2.zero;
+        foreach (RectTransform layer in panel.GetChild(0))
+        {
+            frameMin = Vector2.Min(frameMin, layer.offsetMin);
+            frameMax = Vector2.Max(frameMax, layer.offsetMax);
+        }
+        Vector2 footprint = panel.sizeDelta + frameMax - frameMin;
+        float scale = Mathf.Min(1, area.height / footprint.y, area.width / footprint.x);
+        Vector2 best = area.min;
+        for (; scale > .05f; scale *= .88f)
+        {
+            float width = footprint.x*scale, height = footprint.y*scale;
+            var xs = new System.Collections.Generic.List<float> { area.center.x-width*.5f, area.xMin, area.xMax-width };
+            var ys = new System.Collections.Generic.List<float> { area.yMin, area.yMax-height };
+            foreach (var rect in hud)
+            {
+                xs.Add(rect.xMax+gap); xs.Add(rect.xMin-width-gap);
+                ys.Add(rect.yMax+gap); ys.Add(rect.yMin-height-gap);
+            }
+            foreach (var tag in plates)
+            {
+                xs.Add(tag.xMax+gap); xs.Add(tag.xMin-width-gap);
+                ys.Add(tag.yMax+gap); ys.Add(tag.yMin-height-gap);
+            }
+            int fewestTags = int.MaxValue;
+            float bestScore = float.PositiveInfinity;
+            foreach (float x in xs)
+                foreach (float y in ys)
+                {
+                    var candidate = new Rect(x, y, width, height);
+                    if (candidate.xMin < area.xMin || candidate.yMin < area.yMin ||
+                        candidate.xMax > area.xMax || candidate.yMax > area.yMax) continue;
+                    bool blocked = false;
+                    foreach (var rect in hud) if (candidate.Overlaps(rect)) { blocked = true; break; }
+                    if (blocked) continue;
+                    float score = (y-area.yMin)*.01f + Mathf.Abs(candidate.center.x-area.center.x)*.001f;
+                    int count = 0;
+                    foreach (var tag in plates)
+                    {
+                        if (!candidate.Overlaps(tag)) continue;
+                        count++;
+                        score += (Mathf.Min(candidate.xMax,tag.xMax)-Mathf.Max(candidate.xMin,tag.xMin)) *
+                                 (Mathf.Min(candidate.yMax,tag.yMax)-Mathf.Max(candidate.yMin,tag.yMin));
+                    }
+                    if (count < fewestTags || count == fewestTags && score < bestScore)
+                    {
+                        fewestTags = count; bestScore = score; best = candidate.min;
+                    }
+                }
+            if (float.IsFinite(bestScore)) break;
+        }
+        panel.localScale = Vector3.one * scale;
+        panel.anchoredPosition = best - viewport.min - frameMin * scale;
+    }
+
+#if GM_DEBUG
+    internal bool DefeatClearOfHud()
+    {
+        var box = BoundsIn((RectTransform)DefeatTitle.transform.parent, defeatShade);
+        foreach (var r in MapHudRects()) if (r.Overlaps(box)) return false;
+        return box.xMin >= defeatShade.rect.xMin && box.xMax <= defeatShade.rect.xMax &&
+               box.yMin >= defeatShade.rect.yMin && box.yMax <= defeatShade.rect.yMax;
+    }
+#endif
 }

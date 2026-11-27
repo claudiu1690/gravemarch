@@ -118,7 +118,18 @@ public class GMSkillTip : MonoBehaviour
         Vector2 bl = area.InverseTransformPoint(corners[0]), tr = area.InverseTransformPoint(corners[2]);
         var ar = area.rect;
         Vector2 pos;
-        if (beside)
+        var province = target.GetComponentInParent<GMProvinceTag>();
+        if (province)
+        {
+            // A skull socket sits inside the province plate. Clear the whole name and the
+            // protruding badge, choosing the opposite side vertically near the top edge.
+            ((RectTransform)province.transform).GetWorldCorners(corners);
+            Vector2 tagLo = area.InverseTransformPoint(corners[0]), tagHi = area.InverseTransformPoint(corners[2]);
+            bl = Vector2.Min(bl, tagLo); tr = Vector2.Max(tr, tagHi);
+            float top = tr.y + 24f + h;
+            pos = new Vector2((bl.x+tr.x-width)*.5f, top <= ar.yMax-30f ? top : bl.y-24f);
+        }
+        else if (beside)
         {
             float x = tr.x + 24f;
             if (x + width > ar.xMax - 30f) x = bl.x - 24f - width;
