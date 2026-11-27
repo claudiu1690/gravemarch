@@ -113,7 +113,9 @@ namespace Gravemarch.Core
         /// A piece put on mid-battle (the Warden's chest): its life, flasks and roll charges count at once.
         public void ResetGearLive()
         {
-            float l = Gear.Sum("life"); HpMax += l - gearLife; Hp += Mathf.Max(0f, l - gearLife); gearLife = l;
+            float l = Gear.Sum("life");
+            float add = (l - gearLife) * Mathf.Pow(1.12f, Stats.Pass("vigour"));
+            HpMax += add; Hp += Mathf.Max(0f, add); gearLife = l;
             int f = Gear.SumI("flask"); FlasksMax += f - gearFlasks; Flasks += Mathf.Max(0, f - gearFlasks); gearFlasks = f;
             int r = Gear.SumI("roll"); DodgesMax += r - gearRolls; Dodges += Mathf.Max(0, r - gearRolls); gearRolls = r;
         }
@@ -291,8 +293,8 @@ namespace Gravemarch.Core
         public void ResetForBattle(int level)
         {
             DamageBy.Clear(); LastHits.Clear(); DeathLog = "";
-            HpMax = 320f + 12f * (level - 1) + Gear.Sum("life");                 // round 19: gear life
-            FlasksMax = 3 + Gear.SumI("flask"); DodgesMax = 2 + Gear.SumI("roll"); // round 19: gear flasks and roll charges (passives add in battle)
+            HpMax = Stats.StartingLife(level);                 // round 19: gear life
+            FlasksMax = Stats.StartingFlasks; DodgesMax = 2 + Gear.SumI("roll"); // round 19: gear flasks and roll charges (passives add in battle)
             gearLife = Gear.Sum("life"); gearFlasks = Gear.SumI("flask"); gearRolls = Gear.SumI("roll");
             oathSwings = 0; ironoathReady = false;
             TypeSwings = TypeFoes = TypeKills = 0; WardenSwingDmg = 0f; stanceOf = null;   // round 20

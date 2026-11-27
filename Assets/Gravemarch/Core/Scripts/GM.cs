@@ -55,7 +55,6 @@ namespace Gravemarch.Core
             GameRequests.ChooseCard = ChooseCard;
             GameRequests.ChooseBattleDomains = ChooseBattleDomains;   // round 27
             GameRequests.ChooseSigil = ChooseSigil;
-            GameRequests.ChooseHand = ChooseHand;
             Battle.SigilGranted = id => { if (campaign != null && !campaign.sigils.Contains(id)) campaign.sigils.Add(id); if (campaign != null && string.IsNullOrEmpty(campaign.carried)) campaign.carried = id; PublishMap(); };
             Battle.SigilCarry = id => { if (campaign == null || string.IsNullOrEmpty(id)) return; if (!campaign.sigils.Contains(id)) campaign.sigils.Add(id); campaign.carried = id; PublishMap(); };   // round 31: "Take <Sigil>"
             GameRequests.StartNewGame = StartNewGame;
@@ -179,6 +178,7 @@ namespace Gravemarch.Core
         void Title()
         {
             campaign = null;
+            Battle.Build = null;
             if (preview) Destroy(preview.gameObject);
             GameState.Skills.Clear(); GameState.Ranks = new Dictionary<Domain, int>(); GameState.Boss01 = -1;
             bool titleOk = !string.IsNullOrEmpty(titleScene) && Application.CanStreamedLevelBeLoaded(titleScene);
@@ -232,6 +232,7 @@ namespace Gravemarch.Core
             {
                 var map = FindAnyObjectByType<ConquestMap>();
                 campaign.SyncFromMap(map);
+                PublishSkills(); // Continue and rollback must be visible on the first map frame.
                 GameState.Provinces = campaign.Views();
                 PublishMap();
                 var first = GameState.Provinces.FirstOrDefault(p => p.attackable)?.id;
@@ -311,19 +312,12 @@ namespace Gravemarch.Core
             foreach (var d in pool.OrderByDescending(x => pts.TryGetValue(x, out var v) ? v : 0).ThenBy(x => (int)x)) { if (pick.Count >= 3) break; if (!pick.Contains(d)) pick.Add(d); }
             return pick.ToArray();
         }
-        void PublishBattleDomains(bool republishHand = true)
+        void PublishBattleDomains()
         {
             var p = campaign?.Find(GameState.SelectedProvinceId ?? "");
             var chosen = ChosenDomains(p);
             GameState.BattleDomainPool = chosen == null || p == null ? new List<Domain>() : AllowedDomains(campaign.DomainPoints(), p).OrderBy(x => (int)x).ToList();
             GameState.BattleDomains = chosen == null ? new List<Domain>() : chosen.ToList();
-            if (campaign != null) campaign.HandFilter = chosen;
-            if (republishHand && campaign != null)
-            {
-                campaign.NormaliseHand();
-                GameState.HandOptions = campaign.HandOptions().Select(s => new SkillView { id = s.id, name = s.name, domain = s.domain, form = s.form, level = 1, icon = Library.Icon(s.icon), effect = s.line ?? "" }).ToList();
-                GameState.HandPicks = campaign.hand.ToList();
-            }
         }
         void ChooseBattleDomains(List<Domain> three)
         {
@@ -336,17 +330,18 @@ namespace Gravemarch.Core
             PublishBattleDomains();
         }
 
-        static Domain[] AllowedDomains(Dictionary<Domain, int> points, Campaign.Province p)
+        // r37 lead default: attacked province's Domains also open new skills; owner may change.
+        static Domain[] AllowedDomains(Dictionary<Domain, int> points, Campaign.Province attacked = null)
         {
             var allowed = points.Where(kv => kv.Value > 0).Select(kv => kv.Key).ToList();
-            // r37 domains: shared skills and the Marshal attack bypass this filter in Build.
-            if (p != null)
+            if (attacked != null)
             {
-                if (!allowed.Contains(p.pointsA)) allowed.Add(p.pointsA);
-                if (p.amountB > 0 && !allowed.Contains(p.pointsB)) allowed.Add(p.pointsB);
+                if (attacked.amountA > 0 && !allowed.Contains(attacked.pointsA)) allowed.Add(attacked.pointsA);
+                if (attacked.amountB > 0 && !allowed.Contains(attacked.pointsB)) allowed.Add(attacked.pointsB);
             }
             return allowed.ToArray();
         }
+
         readonly List<Gear.Piece> spoilChoice = new();
         string spoilSource = "";
 
@@ -543,25 +538,14 @@ namespace Gravemarch.Core
             GameState.CarriedSigilId = campaign.carried ?? "";
             GameState.MapProvincesHeld = campaign.provinces.Count(p => p.held);
             GameState.MapProvincesTotal = campaign.provinces.Count;
-            // round 13: the opening hand and the loot kept
-            PublishBattleDomains(false);   // round 27: the hand comes only from the three chosen for the selected province
-            campaign.NormaliseHand();
-            GameState.HandOptions = campaign.HandOptions().Select(s => new SkillView { id = s.id, name = s.name, domain = s.domain, form = s.form, level = 1, icon = Library.Icon(s.icon), effect = s.line ?? "" }).ToList();
-            GameState.HandSize = campaign.HandSize();
-            GameState.HandPicks = campaign.hand.ToList();
+            PublishBattleDomains();
+            GameState.HandOptions.Clear();
+            GameState.HandPicks.Clear();
+            GameState.HandSize = 0;
+            Stats.PublishPassives();
             GameState.Loot = campaign.loot.ToList();
             var sel = campaign.Find(GameState.SelectedProvinceId ?? "");
             if (sel != null) GameState.ProvinceDepth = campaign.Depth(sel);
-        }
-
-        /// Round 13: the abilities to start the next battle with (at most HandSize, from HandOptions; missing picks are
-        /// filled with the first options until the UI's picker exists).
-        void ChooseHand(List<string> ids)
-        {
-            if (campaign == null || ids == null) return;
-            campaign.hand.Clear(); campaign.hand.AddRange(ids);
-            PublishMap();
-            if (!AutoPilot.I && !ClipCapture.Active && !QuickPlayActive && !ConsumeQuickSaveSkip()) campaign.Save();
         }
 
         void ChooseSigil(string id)
@@ -624,30 +608,15 @@ namespace Gravemarch.Core
             battleFound.Clear(); Hero.ResetSwingStats();
             GameState.GearLocked = true;
             Stats.Points = campaign.DomainPoints();
-            Stats.ResetPassives();   // round 17: passives reset each battle like the rest of the card build
-            var allowed = Stats.Points.Where(kv => kv.Value > 0).Select(kv => kv.Key).ToList();
-            // r37 domains: shared skills and the Marshal attack bypass this filter in Build.
-            // round 13: plus the attacked province's Domains (fight in Frost lands, find Frost skills)
-            if (attacking != null)
-            {
-                if (!allowed.Contains(attacking.pointsA)) allowed.Add(attacking.pointsA);
-                if (attacking.amountB > 0 && !allowed.Contains(attacking.pointsB)) allowed.Add(attacking.pointsB);
-            }
-            Build.AllowedDomains = allowed.ToArray();
-            // round 27 (bring three Domains; UI lane's test found Iron cards still offered): the battle's three, for the cards,
-            // the passives and the opening hand; GameState.BattleDomains shows the battle's own three while it runs
+            campaign.BeginBattleCarry();
+            Build.AllowedDomains = AllowedDomains(Stats.Points, attacking);
             {
                 var c3 = ChosenDomains(attacking);
                 if (c3 != null && c3.Length == 0) c3 = ChosenDomains(attacking, true);   // round 31: none on (the map blocks Attack then; safety only)
                 if (c3 != null) Build.AllowedDomains = c3;
-                campaign.HandFilter = c3;
                 GameState.BattleDomains = c3 != null ? c3.ToList() : new List<Domain>();
                 Debug.Log($"[GM] Domains for this battle: {(c3 != null ? string.Join("/", c3) : "no row (" + string.Join("/", Build.AllowedDomains) + ")")}");
             }
-            // round 13 (owner: Fable's reset + opening hand): level 1, no abilities, then the hand at level 1
-            campaign.NormaliseHand();
-            campaign.build.ResetForProvince();
-            foreach (var id in campaign.hand) { var def = BuildData.Skill(id); if (def != null && campaign.build.Owned(id) == null) campaign.build.skills.Add(new OwnedSkill { def = def }); }
             int depth = campaign.Depth(attacking);
             var av = Environment.GetCommandLineArgs(); int di = Array.IndexOf(av, "-depth");
             if (di >= 0 && di < av.Length - 1 && int.TryParse(av[di + 1], out var dOv)) depth = dOv;   // test override
@@ -786,8 +755,8 @@ namespace Gravemarch.Core
             if (battle.arena) { GameState.ArenaWave = 0; GameState.ArenaWaves = Battle.ArenaWaveCount; GameState.ArenaBreak = true; GameState.ArenaBreakLeft = 0f; GameState.ArenaQueuedPicks = 0; GameState.ArenaWagers = new List<string>(); }
             GameState.HasObjectivePoint = false;
             SetFlow(FlowState.Battle);
+            if (QuickPlayActive) QuickStartLevel();   // budget the encounter from the granted level
             battle.Begin(horde);
-            if (QuickPlayActive) QuickStartLevel();   // round 28: the debug panel's start level
         }
 
         /// A stand-in march on an arena: from the hero start, weaving through the field, to the gate (the site).
@@ -882,17 +851,25 @@ namespace Gravemarch.Core
 
         void OnBattleFinished(RunResult r)
         {
+            if (!r.won || QuickPlayActive || ClipCapture.Active)
+            {
+                campaign.RevertBattleCarry();
+                PublishSkills(); // The defeat verdict reads the retained level as soon as the result opens.
+                Stats.PublishPassives();
+            }
             LastResult = r;
             r.gearFound.AddRange(battleFound);   // round 19: the Warden's chest piece is kept win or lose
             GameState.GearLocked = false;
             // round 19: a chest piece that dropped but was not walked over, or a Warden still standing at a win: the piece is paid
             if (attacking != null && attacking.chestSlot >= 0 && !attacking.chestClaimed && (r.won || (battle && battle.PickupActive))) { int n0 = battleFound.Count; OnGearPickup(); for (int i = n0; i < battleFound.Count; i++) r.gearFound.Add(battleFound[i]); }
-            if (r.won && attacking != null && !QuickPlayActive) PayEnding(r);   // round 28: quick play takes nothing
-            if (r.won && attacking != null && !QuickPlayActive)
+            if (r.won && attacking != null && !QuickPlayActive && !ClipCapture.Active)
             {
+                PayEnding(r);
                 attacking.held = true;
                 campaign.taken++;
                 if (attacking.stronghold || attacking.kind == "Boss") campaign.regionTaken = true; // round 35 (Ending)
+                // A chest paid during settlement can save above. Until the province is held, it must save entry carry.
+                campaign.CommitBattleCarry();
                 // round 12: provinces pay Domain points (no more site cards); a Treasure province gives a placeholder spoil
                 pendingSite = null;
                 lastLoot = "";
@@ -923,6 +900,7 @@ namespace Gravemarch.Core
             if (GameState.Flow != FlowState.Result && GameState.Flow != FlowState.Paused) return;
             if (QuickPlayActive) { EndQuickPlay(); return; }   // round 28
             if (campaign == null) { Title(); return; }
+            if (GameState.Flow == FlowState.Paused) AbandonBattleCarry();
             if (ReturnFromEndingResult()) return; // round 35 (Ending): already on the navigable map
             Time.timeScale = 1f;
             ToMap();
@@ -992,16 +970,18 @@ namespace Gravemarch.Core
         {
             var b = campaign?.build; if (b == null || battle == null) return;
             if (qpSeed >= 0) UnityEngine.Random.InitState(qpSeed);
-            for (int l = 1; l < qpStartLevel; l++) { b.level++; if (Hero.I) { Hero.I.HpMax += 12f; Hero.I.Heal(12f); } battle.GrantPick(); }
+            battle.GiveLevels(qpStartLevel - b.level);
         }
 
-        void EndQuickPlay()
+        void EndQuickPlay(bool toTitle = false)
         {
+            AbandonBattleCarry();
             QuickPlayActive = false; QuickArgs.Clear(); Time.timeScale = 1f; qpSkipSave = true;   // the map after quick play writes nothing either
             campaign = qpHadCampaign && qpSnapshot != null ? Campaign.FromJson(qpSnapshot) : null;
+            Battle.Build = campaign?.build;
             Gear.NoPersist = false; Gear.Unload(); Gear.EnsureLoaded();
             attacking = null;
-            if (qpFrom == FlowState.Title || campaign == null) { qpSkipSave = false; Title(); } else { GameState.Skills.Clear(); ToMap(); }
+            if (toTitle || qpFrom == FlowState.Title || campaign == null) { qpSkipSave = false; Title(); } else { GameState.Skills.Clear(); ToMap(); }
             QuickPlayEnded?.Invoke();
         }
 
@@ -1052,9 +1032,32 @@ namespace Gravemarch.Core
             foreach (var a in FindObjectsByType<ProvinceAnchor>(FindObjectsSortMode.None)) a.SetSelected(a.id == id);
         }
 
-        void Pause() { if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return; beforePause = GameState.Flow; SetFlow(FlowState.Paused); }
+        void Pause()
+        {
+            if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
+            beforePause = GameState.Flow;
+            campaign?.build.FillViews(GameState.Skills, true);
+            SetFlow(FlowState.Paused);
+        }
         void Resume() { if (GameState.Flow != FlowState.Paused) return; SetFlow(beforePause); }
-        void QuitToTitle() { Time.timeScale = 1f; Title(); }
+        void AbandonBattleCarry()
+        {
+            if (battle)
+            {
+                if (battle.arena) { Battle.TwoCardPicks = 0; Hero.HealMul = 1f; }
+                battle.over = true;
+                battle.enabled = false;
+            }
+            campaign?.RevertBattleCarry();
+        }
+
+        void QuitToTitle()
+        {
+            if (QuickPlayActive) { EndQuickPlay(true); return; }
+            AbandonBattleCarry();
+            Time.timeScale = 1f;
+            Title();
+        }
 
         // ------------------------------------------------------------------ cards
 
@@ -1068,6 +1071,7 @@ namespace Gravemarch.Core
             if (offers.Count == 0) { offers = null; after?.Invoke(); return; }
             afterCards = after;
             beforeCards = GameState.Flow == FlowState.LevelUp ? beforeCards : GameState.Flow;
+            GameState.Level = b.level; // The picker reads this synchronously when offered, including the final banked choice.
             SetFlow(FlowState.LevelUp);
             GameEvents.LevelUpOffered?.Invoke(offers.Select(o => o.view).ToList());
         }

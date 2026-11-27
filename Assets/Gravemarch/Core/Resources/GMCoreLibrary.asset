@@ -715309,6 +715309,10 @@ MonoBehaviour:
   icons:
   - key: attack
     sprite: {fileID: 21300000, guid: 8b41168531590804185e355247a1bda9, type: 3}
+  - key: speed
+    sprite: {fileID: 21300000, guid: cb0adf2d30704c7439c9db274718879a, type: 3}
+  - key: flask
+    sprite: {fileID: 21300000, guid: fa9fe9be65643db42a1605c57590679a, type: 3}
   - key: fortify
     sprite: {fileID: 21300000, guid: b1f4652e35b9db84e8b02fd278f78955, type: 3}
   - key: ice
@@ -715431,11 +715435,11 @@ MonoBehaviour:
   - Battle_KeepTerrace
   - Battle_PaleKeep
   - Battle_RedwaterFord
+  - Battle_RedwaterGate
   - Battle_Rimewatch
   - Battle_VesperAbbey
   - Conquest_Harrowmark_Wide
   - Title_WightGate
-  - Battle_RedwaterGate
   wardCurtain: {fileID: 2100000, guid: a007d9d13416c0748979920428941fa8, type: 2}
   wardGlyph: {fileID: 2100000, guid: 3d130da9806b7a94aa610f6b26597cfe, type: 2}
   wardGlyphs:

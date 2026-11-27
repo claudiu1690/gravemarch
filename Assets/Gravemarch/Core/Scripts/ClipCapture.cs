@@ -375,10 +375,11 @@ namespace Gravemarch.Core
             bool verdict = Arg("-clipset") == "verdict";
             if (verdict)
             {
-                var def = BuildData.Skills.FirstOrDefault(d => d.id == "cleave");
-                var bv = Battle.Build; bv.skills.Clear(); bv.skills.Add(new OwnedSkill { def = def, evolved = true });
+                Battle.Build.skills.Clear();
+                Battle.Build.attack.evolved = true;
+                Abilities.Reset();
                 Dummies(h, fwd, 8, 4.5f);
-                yield return Clip("skill_cleave_verdict", 3.2f, "game", t => { var it = Intent(Vector3.zero, fwd); it.skill[0] = t > 0.3f && t < 0.6f; return it; });
+                yield return Clip("skill_cleave_verdict", 3.2f, "game", t => { var it = Intent(Vector3.zero, fwd); it.attack = t > 0.3f; return it; });
                 Clear(); Isolate(h);
             }
             if (runOnly || enemyOnly || crowd || verdict || zoomClip || abilClip || moveAtk || thralls || rollClip || archerClip) skillsOnly = true;
@@ -420,9 +421,15 @@ namespace Gravemarch.Core
             if (!Hero.LegacyAnim && !comboOnly && !runOnly && !enemyOnly && !crowd && !verdict && !zoomClip && !abilClip && !moveAtk && !thralls && !rollClip && !archerClip)
                 foreach (var def in BuildData.Skills)
                 {
-                    var b = Battle.Build; b.skills.Clear(); b.skills.Add(new OwnedSkill { def = def });
+                    var b = Battle.Build; b.skills.Clear();
+                    SetClipAbility(new OwnedSkill { def = def });
                     Dummies(h, fwd, 6, 5.5f);
-                    yield return Clip($"skill_{def.id}", 3.2f, "game", t => { var it = Intent(Vector3.zero, fwd); it.skill[0] = t > 0.3f && t < 0.35f; return it; });
+                    yield return Clip($"skill_{def.id}", 3.2f, "game", t => {
+                        var it = Intent(Vector3.zero, fwd);
+                        if (def.id == "cleave") it.attack = t > 0.3f;
+                        else it.skill[0] = t > 0.3f && t < 0.35f;
+                        return it;
+                    });
                     Clear(); Isolate(h);
                     yield return new WaitForSecondsRealtime(0.4f);
                 }
@@ -466,6 +473,12 @@ namespace Gravemarch.Core
             HeroIntent Intent(Vector3 move, Vector3 aim) { var it = h.intent; it.Clear(); it.move = move; it.aim = aim; return it; }
         }
 
+        static void SetClipAbility(OwnedSkill skill)
+        {
+            if (skill.def.id == "cleave") Battle.Build.attack = skill;
+            else Battle.Build.skills.Add(skill);
+        }
+
         IEnumerator AbilityClips(Hero h)
         {
             Hero.Manual = false; Hero.AutoAim = true;
@@ -491,7 +504,8 @@ namespace Gravemarch.Core
             string[] ids = { "cleave", "bulwark", "lance", "hoarfrost", "witchmark", "gravecircle", "harvest", "aegis", "spikes", "shards" };
             foreach (var id in ids)
             {
-                var b = Battle.Build; b.skills.Clear(); b.skills.Add(new OwnedSkill { def = BuildData.Skill(id), level = 3 });
+                var b = Battle.Build; b.skills.Clear();
+                SetClipAbility(new OwnedSkill { def = BuildData.Skill(id), level = 3 });
                 Abilities.Reset();
                 Crowd(45, 2f);
                 bool heal = id == "aegis";
@@ -502,8 +516,8 @@ namespace Gravemarch.Core
             // a full build at level 6 to 7
             {
                 var b = Battle.Build; b.skills.Clear();
-                foreach (var (id, lv) in new[] { ("cleave", 5), ("bulwark", 4), ("spikes", 4), ("shards", 4), ("lance", 3), ("hoarfrost", 3) })
-                    b.skills.Add(new OwnedSkill { def = BuildData.Skill(id), level = lv });
+                foreach (var (id, lv) in new[] { ("cleave", 5), ("bulwark", 4), ("spikes", 4), ("shards", 4), ("lance", 3), ("hoarfrost", 3), ("witchmark", 3) })
+                    SetClipAbility(new OwnedSkill { def = BuildData.Skill(id), level = lv });
                 Abilities.Reset();
                 Crowd(60, 3f);
                 yield return Clip("ability_fullbuild", 8f, "game", t => Circle(t, false));
@@ -512,7 +526,7 @@ namespace Gravemarch.Core
             // a flask refill: one charge short, the HUD on
             {
                 foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) c.enabled = true;
-                var b = Battle.Build; b.skills.Clear(); b.skills.Add(new OwnedSkill { def = BuildData.Skill("cleave"), level = 5 });
+                var b = Battle.Build; b.skills.Clear(); b.attack = new OwnedSkill { def = BuildData.Skill("cleave"), level = 5 };
                 Abilities.Reset();
                 h.Flasks = 1; h.flaskFill = Hero.FlaskKills - 4f;
                 Crowd(20, 0.3f);
@@ -799,7 +813,8 @@ namespace Gravemarch.Core
                     Clear(); Isolate(h); yield return new WaitForSeconds(0.4f);
                     var s = new OwnedSkill { def = def }; s.up[SkillTracks.Area] = lv;
                     if (id == "cleave") s.up[SkillTracks.Extra] = 0;
-                    b.skills.RemoveAll(x => x.def.id == id); b.skills.Add(s);
+                    b.skills.Clear();
+                    SetClipAbility(s);
                     Vector3 o = h.transform.position; o.y = Horde.GroundY(o, o.y);
                     var side = Vector3.Cross(Vector3.up, fwd);
                     var dummies = new List<(Enemy e, int line, float d, Vector3 at)>();
@@ -843,7 +858,6 @@ namespace Gravemarch.Core
                     var rows = SkillTracks.Rows(s, h);
                     string card = string.Join(", ", rows.Where(r2 => r2.label == "Reach" || r2.label == "Radius" || r2.label == "Spike radius" || r2.label == "Arc" || r2.label == "Throws").Select(r2 => r2.label + " " + r2.now));
                     lines.Add($"{def.name} | {(area >= 0 ? tr[area].sub : "-")} {lv}/{cap} | {card} | {reach[0]:0.00} / {reach[1]:0.00} / {reach[2]:0.00} | {(nThrown > 0 ? thrown / nThrown : 0):0.00} | {drawn:0.0} |");
-                    b.skills.RemoveAll(x2 => x2.def.id == id);
                 }
             }
             Clear(); Isolate(h);
@@ -1097,8 +1111,6 @@ namespace Gravemarch.Core
             // the hero at a mid-battle level (-duellevel N, 12 by default): the damage that broke every blow in round 28
             int lv = int.TryParse(Arg("-duellevel") ?? "12", out var dl) ? dl : 12; if (Battle.Build != null) Battle.Build.level = Mathf.Max(1, lv);
             lines[0] += $", hero level {lv}";
-            var cdef = BuildData.Skill("cleave");
-            if (cdef != null && Battle.Build != null && Battle.Build.Owned(cdef.id) == null && Battle.Build.skills.Count < 6) Battle.Build.skills.Add(new OwnedSkill { def = cdef });
             foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) c.enabled = false;
             var foes = new (string id, EnemyKind k)[] { ("captain", b.kCaptain ?? EnemyKind.Captain), ("lord", EnemyKind.LordFor(Domain.Bone, "")), ("regent", EnemyKind.Colossus) };
             foreach (var (id, k) in foes)

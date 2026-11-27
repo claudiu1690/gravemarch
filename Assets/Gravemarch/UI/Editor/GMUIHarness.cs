@@ -90,7 +90,7 @@ public static class GMUIHarness
 
         // ---- Conquest map overlay
         Stage("wide_02_full_mid_5held_1selected.png");
-        Shot("05_map_lord_two_sigils", FlowState.ConquestMap, "Map over World\u2019s wide still: a Lord province on the east side selected, panel on the right as always; one starting skill chosen from two, danger 2, two Sigils (arrows)");
+        Shot("05_map_lord_two_sigils", FlowState.ConquestMap, "Map over World\u2019s wide still: a Lord province on the east side selected, panel on the right as always; danger 2, two Sigils (arrows)");
         GameState.SelectedProvinceId = "cold_harrow";
         Shot("06_map_held_province", FlowState.ConquestMap, "Map: one of your own provinces selected");
         GameState.SelectedProvinceId = null;

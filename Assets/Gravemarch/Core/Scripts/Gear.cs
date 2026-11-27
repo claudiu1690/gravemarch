@@ -37,7 +37,7 @@ namespace Gravemarch.Core
         static string Arg(string name) { var a = Environment.GetCommandLineArgs(); for (int i = 0; i < a.Length - 1; i++) if (a[i] == name) return a[i + 1]; return null; }
         static bool Flag(string f) => Environment.GetCommandLineArgs().Any(a => a == f);
         /// Test runs (autotest, clips) keep gear in memory only.
-        public static bool Persist => ForcePersist || (!AutoPilot.Requested() && !ClipCapture.Requested() && Application.isPlaying && !NoPersist);
+        public static bool Persist => !NoPersist && (ForcePersist || (!AutoPilot.Requested() && !ClipCapture.Requested() && Application.isPlaying));
         public static bool NoPersist;   // round 28: quick play from the debug panel never writes the gear file
         /// The difficulty tier (roadmap step 5 not built yet): -geartier N, else 1.
         public static int Tier => int.TryParse(Arg("-geartier") ?? "", out var t) ? Mathf.Clamp(t, 1, 4) : 1;

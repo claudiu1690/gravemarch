@@ -71,19 +71,10 @@ public static class GMUIFake
         };
         GameState.CarriedSigilId = "bone_tide"; GameState.HasLordSigil = true; GameState.LordSigil01 = 1f;
         GameState.AutoAim = true; GameState.FlaskFill01 = 0.6f;
-        // opening hand: six placeholder abilities, two may be picked (as after holding five provinces)
-        GameState.HandOptions = new List<SkillView>
-        {
-            Skill("cleave", "Marshal\u2019s Cleave", "", Domain.Iron, Form.Strike, 1, 0f, false),
-            Skill("bulwark", "Bulwark", "", Domain.Iron, Form.Ward, 1, 0f, false),
-            Skill("spikes", "Grave Spikes", "", Domain.Bone, Form.Zone, 1, 0f, false),
-            Skill("shards", "Marrow Shards", "", Domain.Bone, Form.Projectile, 1, 0f, false),
-            Skill("witchmark", "Witchmark", "", Domain.Hex, Form.Zone, 1, 0f, false),
-            Skill("aegis", "Crimson Aegis", "", Domain.Blood, Form.Ward, 1, 0f, false),
-        };
+        GameState.HandOptions.Clear(); GameState.HandPicks.Clear(); GameState.HandSize = 0;
         GameState.DomainStats = new Dictionary<Domain, string> { { Domain.Bone, "+1 projectile, pierce 1 more enemy" }, { Domain.Hex, "+6% critical chance" } };
         GameState.DomainStatEach = new Dictionary<Domain, string> { { Domain.Frost, "+5% area, slows 4% more" }, { Domain.Blood, "+2% life steal, +3% attack speed" } };
-        GameState.HandOptions.RemoveRange(2, 4); GameState.HandSize = 1; GameState.HandPicks = new List<string> { "cleave" }; GameState.ProvinceDepth = 2;
+        GameState.ProvinceDepth = 2;
     }
 
     /// state: 0 locked, 1 held, 2 open to attack. px, py: the banner's pixel position in World's 1920x1080 still.

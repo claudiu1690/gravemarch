@@ -34,7 +34,7 @@ namespace Gravemarch.Core
             new SkillDef { id = "lance", name = "Rime Lance", domain = Domain.Frost, form = Form.Projectile, cooldown = 2.5f, power = 1.6f, icon = "ice",
                 line = "An ice lance flies at your target, piercing foes and Chilling them.", evolution = "winterspear" },
             new SkillDef { id = "hoarfrost", name = "Hoarfrost Field", domain = Domain.Frost, form = Form.Zone, cooldown = 6f, power = 0.55f, icon = "cold",
-                line = "Frost settles on the thickest crowd, hurting and Chilling." },
+                line = "A field of frost damages and Chills enemies caught inside." },
             new SkillDef { id = "witchmark", name = "Witchmark", domain = Domain.Hex, form = Form.Projectile, cooldown = 3f, power = 1.5f, icon = "curse",
                 line = "A seeking bolt Curses a foe; the Curse jumps on when it dies." },
             new SkillDef { id = "gravecircle", name = "Grave Circle", domain = Domain.Hex, form = Form.Zone, cooldown = 5f, power = 0.5f, icon = "curse3",
@@ -111,9 +111,48 @@ namespace Gravemarch.Core
             _ => new Color(0.85f, 0.9f, 0.75f),
         };
 
-        /// XP to go from level n to n+1. About 5x slower than the rune test: ~6 levels in the first 3.5-minute province
-        /// battle (~1,000 kills), fewer in later ones. Autotest 1 with 20 + 22n reached level 10 in one battle: too fast.
-        // round 17 (option A, 6-minute battles): 40 + 40 per level (was 50 + 50) so rank 4 still comes around 3:30
-        public static int XpToNext(int level) => Battle.OldThreat ? 50 + 50 * (level - 1) : 40 + 40 * (level - 1);
+        // Bands end at the conquest's target levels. A normal Hold pays XP for kills throughout.
+        static readonly (int end, int cost)[] Bands = { (21, 850), (28, 1200), (40, 1400), (55, 1680), (79, 2100) };
+        const int LateCost = 2800;
+        const int EarlySlope = 35, EarlyBase = 5;
+
+        public static int XpToNext(int level)
+        {
+            level = System.Math.Max(1, level);
+            if (Battle.OldThreat) return (int)System.Math.Min(int.MaxValue, 50L * level);
+            if (level < 13) return EarlySlope * level + EarlyBase;
+            foreach (var band in Bands) if (level < band.end) return band.cost;
+            return LateCost;
+        }
+
+        public static long CumXp(int level)
+        {
+            level = System.Math.Max(1, level);
+            if (Battle.OldThreat)
+            {
+                long steps = System.Math.Min(level - 1, int.MaxValue / 50);
+                return 25L * steps * (steps + 1) + (level - 1 - steps) * int.MaxValue;
+            }
+            int start = System.Math.Min(level, 13);
+            long total = (long)EarlySlope * start * (start - 1) / 2 + EarlyBase * (start - 1);
+            foreach (var band in Bands)
+            {
+                int steps = System.Math.Min(level, band.end) - start;
+                total += steps * band.cost;
+                start += steps;
+            }
+            return total + (long)(level - start) * LateCost;
+        }
+
+        public static float CumXp(float level)
+        {
+            if (level >= int.MaxValue) return CumXp(int.MaxValue);
+            int whole = Mathf.Max(1, Mathf.FloorToInt(level));
+            return CumXp(whole) + Mathf.Max(0f, level - whole) * XpToNext(whole);
+        }
+
+        public static int BattlePicks(int won) => won switch {
+            0 => 12, 1 => 8, 2 => 7, < 5 => 6, < 8 => 5, < 14 => 4, _ => 3
+        };
     }
 }

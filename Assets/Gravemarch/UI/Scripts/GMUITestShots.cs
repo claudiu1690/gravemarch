@@ -110,7 +110,7 @@ public class GMUITestShots : MonoBehaviour
             // the battle's set: the first two of the pool
             yield return Click(pool[0]); yield return Click(pool[1]);
             Shot("domains_2_on_before_attack_" + held); yield return new WaitForSecondsRealtime(0.5f);
-            Log($"attack with {Chosen()}; hand options [{string.Join(", ", (GameState.HandOptions ?? new List<SkillView>()).Select(o => o.name + " " + o.domain))}]");
+            Log($"attack with {Chosen()}");
         }
         else Log("r31: no Domain row on this province (pool under 4)");
         GameRequests.AttackProvince = attack;

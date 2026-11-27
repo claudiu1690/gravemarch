@@ -83,8 +83,16 @@ namespace Gravemarch.Core
         readonly int[] rangedSpawned = new int[3];
         readonly int[] wallDeadSeen = new int[3]; readonly float[] wallLastDeath = new float[3];
 
-        // ---- the fixed XP budget (XpToNext(l) = 40 l: level 10 needs 1,800 XP in all, level 14 needs 3,640)
+        // Retain the road/wall/guardian shares. Normal bot clears earned about 3,100 old-weight XP.
         public const int XpWallBody = 14, XpRoadBody = 10, XpGuard = 60;
+        long marchXpRemainder;
+        int MarchAward(int weight)
+        {
+            marchXpRemainder += fixedXpBudget * weight;
+            int xp = (int)(marchXpRemainder / 3100);
+            marchXpRemainder %= 3100;
+            return xp;
+        }
         const int RoadPerStretch = 46;                           // 4 stretches x 46 x 10 XP = 1,840: the road's share of the budget
         readonly int[] roadSpawned = new int[4];
         float roadSpawnAcc, cullAt;

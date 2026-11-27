@@ -141,6 +141,7 @@ public static class GMSkillStats
     public static string Value(GMStatLine r)
     {
         if (string.IsNullOrEmpty(r.next)) return r.now;
+        if (string.IsNullOrEmpty(r.now)) return "<color=#58E0A0>" + r.next + "</color>";
         return "<color=#B9A88C>" + r.now + "</color>  →  <color=#58E0A0>" + r.next + "</color>";
     }
 

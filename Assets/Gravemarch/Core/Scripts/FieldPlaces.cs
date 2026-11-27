@@ -425,9 +425,9 @@ namespace Gravemarch.Core
         int ActOf(float t) => t < 180f ? 1 : t < Act3From ? 2 : 3;
 
         /// Battle.OnEnemyKilled hook: the XP a counted kill pays (Act III kills x Act3XpMul) and the tallies.
-        public int KillXp(Enemy e)
+        public int KillXp(Enemy e, int baseXp)
         {
-            int baseXp = e.kind.xp, act = ActOf(b.time);
+            int act = ActOf(b.time);
             int xp = baseXp;
             if (b.ActsOn && act == 3) xp = Mathf.RoundToInt(baseXp * Act3XpMul);
             xpByAct[act] += xp; killsByAct[act]++; bonusByAct[act] += xp - baseXp;
@@ -512,8 +512,8 @@ namespace Gravemarch.Core
             reliquary.view.state = "open"; reliquaryOpenAt = b.time;
             Vector3 c = reliquary.pos; var h = Hero.I; Vector3 toHero = Flat((h ? h.transform.position : start) - c); toHero = toHero.sqrMagnitude > 0.01f ? toHero.normalized : Vector3.forward;
             if (reliquary.glow) reliquary.glow.intensity = 3.2f;
-            int xp = OldXp ? 0 : ReliquaryXp;
-            if (xp > 0) { b.GiveXp(xp); xpReliquary += xp; }
+            int xp = OldXp ? 0 : b.GiveXp(ReliquaryXp);
+            xpReliquary += xp;
             // a piece at the tier's normal odds (round 19 Gear.Odds), any slot
             var r = new System.Random(layoutSeed ^ (AutoPilot.Seed >= 0 ? AutoPilot.Seed * 7919 : Environment.TickCount));
             piece = Gear.Roll(r, null, Gear.RollRarity(r, false));
@@ -818,17 +818,20 @@ namespace Gravemarch.Core
         {
             var L = new List<string>();
             string T(float s) => s < 0 ? "never" : $"{(int)(s / 60)}:{(int)(s % 60):00}";
-            int total = xpByAct[1] + xpByAct[2] + xpByAct[3] + xpReliquary + xpPact;
-            int kx = xpByAct[1] + xpByAct[2] + xpByAct[3], kb = kx - bonusByAct[1] - bonusByAct[2] - bonusByAct[3];
             L.Add($"battle {n} plan: {(ExplorePlan ? "explore (visits places)" : "plain (ignores places)")}; layout from {layoutFrom} (seed {layoutSeed}), placed in {planMs:0} ms; the start to the Reliquary {(reliquary != null ? FlatDist(start, reliquary.pos) : 0):0} m, to the shrines {string.Join(" / ", shrines.Select(s => FlatDist(start, s.pos).ToString("0")))} m (apart {(shrines.Count == 2 ? FlatDist(shrines[0].pos, shrines[1].pos) : 0):0} m), to the altar {(altar != null ? FlatDist(start, altar.pos) : 0):0} m");
             L.Add($"battle {n} places: shrines {string.Join(", ", shrines.Select(s => s.view.state))}; Reliquary camp {campSize} bodies, woke {T(campWokeAt)}, opened {T(reliquaryOpenAt)}, piece taken {T(reliquaryTakenAt)}{(found.Count > 0 ? " (" + found[0].title + ")" : "")}; altar woke {T(altarWokeAt)}, pact {(pactTaken.Length > 0 ? pactTaken + " at " + T(altarUsedAt) : "none")}; visits: {(visits.Count > 0 ? string.Join(", ", visits) : "-")}");
-            L.Add($"battle {n} XP: {total} in all; kills {kx} (Act I {xpByAct[1]} = {Share(xpByAct[1], total)}, Act II {xpByAct[2]} = {Share(xpByAct[2], total)}, Act III {xpByAct[3]} = {Share(xpByAct[3], total)}, of it the Act III bonus x{Act3XpMul:0.##} {bonusByAct[3]}); Act III's share of kill XP before the bonus {Share(xpByAct[3] - bonusByAct[3], kb)}; Reliquary {xpReliquary}, pact {xpPact}, the guard's elites {xpGuardElites}; kills by act {killsByAct[1]} / {killsByAct[2]} / {killsByAct[3]}; XP by kind: {string.Join(", ", xpByKind.OrderByDescending(kv => kv.Value).Select(kv => kv.Key + " " + kv.Value))}");
+            L.Add(XpLine(n));
             L.Add($"battle {n} level by minute: {string.Join(" ", Enumerable.Range(1, 6).Select(m => $"{m}:00 L{levelAtMinute[m]}"))}; final level {Battle.Build?.level ?? 0}");
             var sp = speedWindows.Where(v => v > 0.3f).OrderBy(v => v).ToList();
             float nominal = Hero.I ? Hero.I.moveSpeed * Stats.MoveSpeed : 0f;
             L.Add($"battle {n} run speed: nominal {nominal:0.00} m/s (moveSpeed x Stats.MoveSpeed); measured over 0.5 s windows: median {(sp.Count > 0 ? sp[sp.Count / 2] : 0):0.00}, 90th {(sp.Count > 0 ? sp[(int)(sp.Count * 0.9f)] : 0):0.00}, max {(sp.Count > 0 ? sp[sp.Count - 1] : 0):0.00} m/s; moving {sp.Count * 0.5f:0} s of {speedWindows.Count * 0.5f:0} s; walked {walked:0} m; field crossing (70 m) at the 90th: {(sp.Count > 0 ? 70f / Mathf.Max(0.1f, sp[(int)(sp.Count * 0.9f)]) : 0):0} s");
             return L;
         }
-        static string Share(int a, int t) => t > 0 ? (a / (float)t).ToString("P0") : "-";
+        internal string XpLine(int n) =>
+            $"Battle {n} kills by act {killsByAct[1]} / {killsByAct[2]} / {killsByAct[3]}, peak alive {b.peakAlive}; " +
+            $"kill XP by act {xpByAct[1]} / {xpByAct[2]} / {xpByAct[3]} (includes Act III x{(b.ActsOn ? Act3XpMul : 1f):0.##} bonus {bonusByAct[3]}); " +
+            $"ground bonus {b.roundsBonusXp}, depth bonus {b.DepthBonusXp}; Reliquary raw {(reliquaryOpenAt >= 0f && !OldXp ? ReliquaryXp : 0)}, paid {xpReliquary}, pact paid {xpPact}; " +
+            $"total XP withheld above target {b.HoldXpWithheld}; XP by kind before ground, depth and pacing: " +
+            string.Join(", ", xpByKind.OrderByDescending(kv => kv.Value).Select(kv => kv.Key + " " + kv.Value));
     }
 }

@@ -7,7 +7,7 @@ namespace Gravemarch.Core
     /// The march across one region, kept in memory only (POC): which provinces are held, the hero's look,
     /// the build and the gear. Province data comes from World's ConquestMap / ProvinceAnchor when the map scene
     /// has them, otherwise from a built-in stand-in region.
-    public class Campaign
+    public partial class Campaign
     {
         public class Province
         {
@@ -28,7 +28,6 @@ namespace Gravemarch.Core
         public readonly List<string> sigils = new();   // collected Lord's Sigils (by Domain id: "bone", "frost", ...)
         public string carried = "";                     // the one carried into battle
         public int mapSeed = 12345;
-        public readonly List<string> hand = new();      // round 13: the opening hand (ability ids), each starts at level 1
         public readonly List<string> loot = new();      // round 13: loot kept between battles and maps (names; placeholders)
 
         public HeroLook look = new();
@@ -73,13 +72,12 @@ namespace Gravemarch.Core
 
         // ---------------------------------------------------------------- save (JSON in persistentDataPath)
 
-        [System.Serializable] class SkillSave { public string id; public int level; public List<string> runes = new(); public bool evolved; }
         [System.Serializable] class SaveData
         {
-            public int version = 1; public HeroLook look; public int level, xp, taken, strikeCount; public bool regionTaken; public string lastProvince;
-            public List<SkillSave> skills = new(); public List<string> keystones = new(), held = new(), armoury = new();
+            public int version; public Carry carry; public HeroLook look; public int taken; public bool regionTaken; public string lastProvince;
+            public List<string> held = new(), armoury = new();
             public List<string> sigils = new(), rolls = new(); public string carried = ""; public int mapSeed = 12345;
-            public List<string> hand = new(), loot = new();
+            public List<string> loot = new();
             public List<string> battleDomains = new();   // round 27: the last "Domains for this battle" choice
             public int[] earnedDomains; // r37 domains: thresholds earned this conquest, including worn gear.
             public bool unlockAll;                        // round 28 (debug panel): every province can be attacked
@@ -95,7 +93,16 @@ namespace Gravemarch.Core
 
         public void Save()
         {
-            try { System.IO.File.WriteAllText(SavePath, ToJson()); build.bonusesChanged = false; }
+            // An interrupted write must leave the last committed campaign readable by Continue.
+            var path = SavePath;
+            var temp = path + ".tmp";
+            try
+            {
+                System.IO.File.WriteAllText(temp, ToJson());
+                if (System.IO.File.Exists(path)) System.IO.File.Replace(temp, path, null);
+                else System.IO.File.Move(temp, path);
+                build.bonusesChanged = false;
+            }
             catch (System.Exception e) { Debug.LogWarning("[Campaign] save failed: " + e.Message); }
         }
 
@@ -121,12 +128,10 @@ namespace Gravemarch.Core
         public string ToJson()
         {
             {
-                var d = new SaveData { look = look, level = build.level, xp = build.xp, taken = taken, strikeCount = build.strikeCount, regionTaken = regionTaken, lastProvince = lastProvince };
-                foreach (var s in build.skills) d.skills.Add(new SkillSave { id = s.def.id, level = s.level, evolved = s.evolved, runes = s.runes.Select(r => r.id).ToList() });
-                d.keystones = build.keystones.Select(k => k.id).ToList();
+                var d = new SaveData { version = 2, carry = battleEntry ?? Carry.Capture(build), look = look, taken = taken, regionTaken = regionTaken, lastProvince = lastProvince };
                 d.held = provinces.Count > 0 ? provinces.Where(p => p.held).Select(p => p.id).ToList() : (pendingHeld?.ToList() ?? new List<string>());
                 d.armoury = armoury.Select(g => g.id).ToList();
-                d.sigils = sigils.ToList(); d.carried = carried; d.mapSeed = mapSeed; d.hand = hand.ToList(); d.loot = loot.ToList(); d.battleDomains = battleDomains.ToList();
+                d.sigils = sigils.ToList(); d.carried = carried; d.mapSeed = mapSeed; d.loot = loot.ToList(); d.battleDomains = battleDomains.ToList();
                 d.rolls = provinces.Count > 0 ? provinces.Select(p => $"{p.id}|{p.kind}|{p.pointsA}|{p.pointsB}|{p.amountA}|{p.amountB}").ToList() : (pendingRolls ?? new List<string>());
                 d.lootRolls = provinces.Count > 0 ? provinces.Where(p => p.lootRolled).Select(p => $"{p.id}|{p.chestSlot}|{p.chestKey}|{p.endKind}|{string.Join(";", p.endKeys)}|{(p.chestClaimed ? 1 : 0)}|{(p.endClaimed ? 1 : 0)}").ToList() : (pendingLoot ?? new List<string>());
                 d.earnedDomains = build.earned; // r37 domains: preserve bonuses across gear changes and reloads.
@@ -142,29 +147,19 @@ namespace Gravemarch.Core
             try
             {
                 var d = JsonUtility.FromJson<SaveData>(json);
-                if (d == null || d.look == null) return null;
-                var c = new Campaign { look = d.look, taken = d.taken, regionTaken = d.regionTaken, lastProvince = d.lastProvince, unlockAll = d.unlockAll };
+                if (d == null || (d.look == null && d.version != 1 && d.version != 2)) return null;
+                var c = new Campaign { look = d.look ?? new HeroLook(), taken = d.taken, regionTaken = d.regionTaken, lastProvince = d.lastProvince, unlockAll = d.unlockAll };
+                // Version 1 recorded the last province's temporary build and omitted its card tracks.
+                if (d.version >= 2 && d.carry != null) d.carry.Restore(c.build);
                 // r37 domains: old saves derive their thresholds on the first real map sync.
                 if (d.earnedDomains != null)
                     foreach (var domain in BuildData.Domains)
                         if ((int)domain < d.earnedDomains.Length)
                             c.build.earned[(int)domain] = Mathf.Clamp(d.earnedDomains[(int)domain] / 3 * 3, 0, 9);
-                c.build.skills.Clear();
-                foreach (var s in d.skills)
-                {
-                    var def = BuildData.Skill(s.id); if (def == null) continue;
-                    var o = new OwnedSkill { def = def, level = Mathf.Clamp(s.level, 1, 5), evolved = s.evolved };
-                    foreach (var r in s.runes) { var rd = BuildData.Rune(r); if (rd != null) o.runes.Add(rd); }
-                    c.build.skills.Add(o);
-                }
-                if (c.build.skills.Count == 0) c.build.skills.Add(new OwnedSkill { def = BuildData.Skill("cleave") });
-                foreach (var k in d.keystones) { var kd = BuildData.Keystone(k); if (kd != null) c.build.keystones.Add(kd); }
-                c.build.level = Mathf.Max(1, d.level); c.build.xp = d.xp; c.build.strikeCount = d.strikeCount;
-                c.pendingHeld = new HashSet<string>(d.held);
-                foreach (var id in d.armoury) { var g = Library.I ? Library.I.gear.Find(x => x.id == id) : null; if (g != null) c.armoury.Add(g); }
+                c.pendingHeld = new HashSet<string>(d.held ?? new List<string>());
+                foreach (var id in d.armoury ?? new List<string>()) { var g = Library.I ? Library.I.gear.Find(x => x.id == id) : null; if (g != null) c.armoury.Add(g); }
                 if (d.sigils != null) c.sigils.AddRange(d.sigils);
                 c.carried = d.carried ?? ""; c.mapSeed = d.mapSeed; c.pendingRolls = d.rolls;
-                if (d.hand != null) c.hand.AddRange(d.hand);
                 // r37 domains: keep an old explicit battle selection usable after retiring Iron and Ash.
                 if (d.battleDomains != null) foreach (var name in d.battleDomains)
                 {
@@ -470,7 +465,7 @@ namespace Gravemarch.Core
 
         public Dictionary<Domain, int> Ranks() => build.RankTable();
 
-        // ---------------------------------------------------------------- round 13: depth and the opening hand
+        // ---------------------------------------------------------------- round 13: province depth
 
         /// Steps from Home over the map's borders (Home 0, its neighbours 1, ... the boss). Borders count both ways.
         public int Depth(Province target)
@@ -490,27 +485,7 @@ namespace Gravemarch.Core
             return dist.TryGetValue(target.id, out var d) ? d : 1;
         }
 
-        /// Fable's opening hand: 1 ability at map start, 2 once 5 provinces are held, 3 once 10 are (Home counts).
-        public int HandSize() { int h = provinces.Count(p => p.held); return h >= 10 ? 3 : h >= 5 ? 2 : 1; }
-
-        /// Abilities from the Domains you have points in.
-        public List<SkillDef> HandOptions()
-        {
-            // r37 domains: shared/Marshal skills are eligible even at Home.
-            var pts = DomainPoints();
-            return BuildData.Skills.Where(s => s.noDomain || pts.TryGetValue(s.domain, out var v) && v > 0 && (HandFilter == null || System.Array.IndexOf(HandFilter, s.domain) >= 0)).ToList();
-        }
-        /// Round 27 (bring three Domains): the last choice (Domain names), and the filter the chosen three put on the hand.
+        /// Round 27 (bring three Domains): the last choice (Domain names), and the filter the chosen three put on the battle's card pool.
         public readonly List<string> battleDomains = new();
-        public Domain[] HandFilter;
-
-        /// Keeps the hand valid: only options, no repeats, at most HandSize, filled up with the first options.
-        public void NormaliseHand()
-        {
-            var opts = HandOptions().Select(s => s.id).ToList(); int n = HandSize();
-            var keep = hand.Where(opts.Contains).Distinct().Take(n).ToList();
-            foreach (var id in opts) { if (keep.Count >= n) break; if (!keep.Contains(id)) keep.Add(id); }
-            hand.Clear(); hand.AddRange(keep);
-        }
     }
 }

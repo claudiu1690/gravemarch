@@ -116,6 +116,7 @@ namespace Gravemarch.Core
 
         public void Begin(Horde h)
         {
+            SetEntryXpBudget();
             horde = h; horde.centre = centre; horde.radius = fieldRadius + 1.5f;
             // round 18 (owner: "mobs hit an invisible wall", "they go through hills"): the horde walks the hero's ground
             {
@@ -171,11 +172,14 @@ namespace Gravemarch.Core
             time += dt;
             if (Quiet) { Publish(); return; }
             if (arena) ArenaDirector(dt); else if (regent) RegentDirector(dt); else if (march) MarchDirector(dt); else Director(dt);
+            if (over) { Publish(); return; }   // the Regent can open the final banked picker on this frame
             SampleNav();
             PickupTick();
             LevelUpGate();
-            PlacesTick(dt);   // round 21 (Core C): urns, shrine spots, the Reliquary, the altar, the Reaping
+            PlacesTick(dt);
             Publish();
+            // A picker can pause this very frame. Let the player answer before a Hold ending opens its Sigil choice.
+            if (GameState.Flow == FlowState.LevelUp || GameState.SigilChoiceOpen) return;
 
             if (march || arena || regent) { if (orbFlying) OrbTick(dt); return; }   // a march is won at its site, an Arena at wave 20; never on a timer
             if (orbFlying) OrbTick(dt);
@@ -193,15 +197,14 @@ namespace Gravemarch.Core
 
         /// Round 9b (owner: the first map is too hard): Cold Harrow as the first province holds about half the crowd
         /// (55 at most), ramps slower, and its first elite (the captain) comes at 2:00.
-        /// Round 13: everything scales with the province's depth (DK = depth - 1), never with the hero's level, since every
-        /// battle starts at level 1. Depth 1 is the round-11 first-province curve (up to 75 alive).
+        /// Round 13 scaled the crowd with province depth. Depth 1 uses the round-11 first-province curve (up to 75 alive).
         // round 17 (owner approved): threat step = max(depth - 1, 0.75 x provinces taken on this map, Home not counted)
         float DK => OldThreat ? Mathf.Max(0, depth - 1) : Mathf.Max(depth - 1, 0.75f * taken);
         public int taken;                        // provinces taken before this battle (GM)
         public float ThreatStep => DK;
         /// Round 17: enemy strength by depth only for now (the lead: "threat follows provinces taken" waits for the owner).
         public int threat = 1;
-        public static bool OldThreat => Environment.GetCommandLineArgs().Any(a => a == "-oldthreat");   // round-15 numbers, for comparison
+        public static bool OldThreat { get; } = Environment.GetCommandLineArgs().Any(a => a == "-oldthreat");   // round-15 numbers, for comparison
         float TT => Mathf.Clamp01(time / Mathf.Max(1f, duration));
 
         float TargetAlive()
@@ -233,7 +236,7 @@ namespace Gravemarch.Core
             (60f, "Captain"), (105f, "Shrine"), (150f, "Archers"), (180f, "Warden"), (240f, "Surge"), (270f, "Shrine"), (300f, "Reaping"), (315f, "Elites"), (360f, "Ending"),   // round 21 (Core C): the Reaping at 5:00
         };
 
-        /// A free card pick (shrine, the Warden's chest): through the level-up gate, so it waits for a safe moment.
+        /// A free card pick waits for the same safe moment as an earned level.
         public void GrantPick() { pendingLevels++; if (levelUpAt < 0) levelUpAt = Time.time + 0.4f; }
 
         void PublishActs()
@@ -319,13 +322,13 @@ namespace Gravemarch.Core
                 if (warden.Alive) GameState.Boss01 = Mathf.Clamp01(warden.hp / warden.maxHp);
                 else
                 {
-                    // his chest: one free card pick and a full flask (round 19: and a piece of gear when he carries one)
+                    // His chest refills a flask and may carry gear.
                     Vector3 c = warden.Pos; warden = null;
                     GameState.Boss01 = -1f; GameState.BossName = null;
                     bool piece = chestReady;
                     WardenChest(c, Flat(hp0 - c));   // round 21 (Core B): opens, drops the piece to the hero, fades
                     if (Hero.I) Hero.I.Flasks = Hero.I.FlasksMax;
-                    GameEvents.Banner?.Invoke("THE WARDEN FALLS", piece ? "His chest: gear, a free pick and a full flask" : "His chest: a free pick and a full flask");
+                    GameEvents.Banner?.Invoke("THE WARDEN FALLS", piece ? "Gear and a full flask" : "A full flask");
                 }
             }
             if (!surgeDone && time >= 240f)
@@ -435,7 +438,7 @@ namespace Gravemarch.Core
         /// GMFxLoot runs the chest (docs/vfx_state_r21.md): the lid bursts open at 0.12 s, the piece rises out and lands
         /// 1.6 m toward the hero at 1.1 s in its rarity beam, flies to him at 1.75 s and is taken at 2.03 s (the pickup
         /// notice, the hero's look if the slot was empty), the chest dissolves from 2.3 s to 3.75 s. No walking needed.
-        /// With no piece the chest still opens (its pick and flask) and fades. The card pick waits until the piece is taken.
+        /// With no piece the chest still opens and fades.
         /// Round 21 (lead, after the clips): the chest comes 1.0 s after the Warden falls, so his death burst does not cover the
         /// lid; level-up cards that would pop meanwhile wait (queued, not dropped) until the piece is taken.
         public const float ChestDelay = 1.0f;
@@ -455,7 +458,6 @@ namespace Gravemarch.Core
                     if (vfx) { var ch = Gravemarch.FX.GMFxLoot.Open(c, rot, 0, null, ChestScale); After(Gravemarch.FX.GMFxLoot.FadeAt, () => Gravemarch.FX.GMFxLoot.Fade(ch, 0, null)); }
                     else FxPool.Play("chest", c, rot, 1.4f, 4f);
                     FxPool.Play("lord_sigil_take", c + Vector3.up * 0.6f, Quaternion.identity, 1f, 2f);
-                    GrantPick();
                 });
                 return;
             }
@@ -548,13 +550,12 @@ namespace Gravemarch.Core
             return best;
         }
 
-        /// The Warden's piece reaches the hero: kept (GM: equipped if the slot is empty, the pickup notice), then the free pick.
+        /// The Warden's piece reaches the hero: kept (GM: equipped if the slot is empty, the pickup notice).
         void TakeChestPiece()
         {
             if (!PickupActive) return;
             PickupActive = false; cardHoldUntil = -1f;
             GearPickup?.Invoke();
-            if (!over) GrantPick();
         }
 
         /// The model that drops out of the chest: the weapon's own look, a gear family's first part, nothing for a trinket
@@ -869,17 +870,11 @@ namespace Gravemarch.Core
                 }
                 if (b.over) return;
                 b.ShrineKill(e);   // round 17
-                int gain = b.RoundsXp(e, b.KillXp(e));   // round 32: +25% near the main lit ground   // round 21 (Core C): Act III kills pay x2, the Reaping counts (BattlePlaces.cs)
-                build.xp += gain;
+                int gain = b.RoundsXp(e, b.KillXp(e));
+                if (!b.march && !b.arena && !b.regent) gain = b.HoldDepthXp(gain);
                 if (gain > 0) GMAudio.Play("pickup");
-                if (b.march) { if (e.pursuer) PursuerXp += gain; else if (e.noXp) RaisedXp += gain; else RoadXp += gain; }   // round 23: the autotest's XP split
-                while (build.xp >= BuildData.XpToNext(build.level))
-                {
-                    build.xp -= BuildData.XpToNext(build.level);
-                    build.level++;
-                    b.pendingLevels++;
-                    b.ArmLevelUp();
-                }
+                if (b.march) { if (e.pursuer) PursuerXp += gain; else if (e.noXp) RaisedXp += gain; else RoadXp += gain; }
+                b.GiveXp(gain);
             }
         }
 
@@ -894,13 +889,14 @@ namespace Gravemarch.Core
             land = Mathf.Min(land, now + 1.6f);
             if (levelUpAt < 0) levelUpAt = land;
             FxPool.Play("levelup", Hero.I ? Hero.I.transform.position : centre, Quaternion.identity, 1f, 2f, default, Hero.I ? Hero.I.transform : null);
-            if (Hero.I) { Hero.I.HpMax += 12f; Hero.I.Heal(12f); }
+            if (Hero.I) { float gain = 12f * Mathf.Pow(1.12f, Stats.Pass("vigour")); Hero.I.HpMax += gain; Hero.I.Heal(gain); }
         }
 
         void LevelUpGate()
         {
             recentLands.RemoveAll(t => t < Time.time - 2f);
             if (levelUpAt < 0 || Time.time < levelUpAt || pendingLevels <= 0) return;
+            if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
             if (Hero.I && Hero.I.Dead) return;
             if (Time.time < cardHoldUntil) return;   // round 21 (Core B): the Warden's chest is giving its piece; the card waits
             if (arena && !cardsPhase) return;        // round 26: no card during a wave; banked levels are paid in the break
@@ -976,7 +972,7 @@ namespace Gravemarch.Core
         /// Round 9b / 11: the lord's health from a DPS estimate. Measured while rolling his blows: single-target damage is about
         /// 20 + 26 x level per second with the always-on abilities (round 9b, cast skills: 20 + 11 x level) (7500 hp fell in 77 s at level 7 and in 156 s at level 2). Target fight length: 75 s at
         /// level 4, falling to 40 s at level 7 (90 s at most). So level 4 = 4800 hp, level 5 = 4750, level 6 = 4440, level 7 = 3880.
-        /// Round 13: from depth only (every battle starts at level 1). Measured in round 13 at 8:00: depth 2 lord 15,800 hp
+        /// Round 13: from depth only. Measured in round 13 at 8:00: depth 2 lord 15,800 hp
         /// fell in 33.6 s (about 470 dps, level 12), depth 4 lord 23,000 hp in 25.5 s (about 900 dps, level 14, 13 points).
         /// Estimate: 330 dps at depth 1, +35% per depth step; target fight 45 s. Depth 1 = 14,900 hp, 2 = 20,000,
         /// 3 = 25,200, 4 = 30,400, 5 = 35,600.
@@ -1187,12 +1183,16 @@ namespace Gravemarch.Core
 
         /// Round 28 (debug panel test only): end the battle now, as a win or a loss, through the normal ending.
         public void DebugFinish(bool won) { if (over) return; if (won) Win(); else End(false); }
-        public static void OnHeroDied() { if (I && !I.over) I.After2(2.2f, () => I.End(false)); }
+        public static void OnHeroDied()
+        {
+            var battle = I;
+            if (battle && !battle.over) battle.After2(2.2f, () => { if (!battle.over) battle.End(false); });
+        }
         void After2(float s, Action a) { timers.Add((Time.time + s, a)); }
 
         void Win()
         {
-            if (over) return;
+            if (over || (Hero.I && Hero.I.Dead)) return;
             over = true;
             GameEvents.Banner?.Invoke(march ? "THE " + siteLabel + " IS TAKEN" : "THE FIELD IS YOURS", provinceName);
             GameState.HasObjectivePoint = false;
@@ -1203,6 +1203,12 @@ namespace Gravemarch.Core
         void End(bool won)
         {
             over = true;
+            if (won && pendingLevels > 0 && GM.I)
+            {
+                pendingLevels--;
+                GM.I.OfferCards(null, () => End(true));
+                return;
+            }
             CameraRig.BossArena = false; CameraRig.Duel = false; Hero.RingActive = false;
             if (ringFx) { FxPool.Stop(ringFx, 0f); ringFx = null; }
             if (orbFx) { FxPool.Stop(orbFx, 0f); orbFx = null; }

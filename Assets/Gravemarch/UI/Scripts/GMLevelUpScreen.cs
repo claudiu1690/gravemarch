@@ -101,9 +101,8 @@ public class GMLevelUpScreen : MonoBehaviour
                 sb.Append("<color=").Append(GMUIStyle.Hex(GMUIStyle.TagColor(tag))).Append(">").Append(tag).Append("</color>  ").Append(GMUIStyle.TagGloss(tag));
             }
         if (!string.IsNullOrEmpty(GameState.ChoiceKind)) return sb.ToString();   // pacts and the guard call are not Domain cards
-        sb.Append(GMCard.BackgroundOption == 2
-            ? "\nA card’s colour shows what kind of card it is; its foot shows the Domain."
-            : "\nA card’s colour, and the line at its foot, show which Domain it belongs to.");
+        if (offered != null && offered.Exists(c => c != null && c.kind != CardKind.Boon && c.kind != CardKind.Keystone && !GMSkillStats.Neutral(c)))
+            sb.Append("\nCards tied to a Domain show its name at the bottom.");
         return sb.ToString();
     }
 

@@ -254,8 +254,9 @@ public static class GMDomainProof
 
                 GameState.Flow = FlowState.Paused; root.Apply(GameState.Flow); root.pause.Refresh();
                 var sheet = root.pause.sheet;
-                var attack = sheet.tilesB.First(t => t.Skill?.id == "cleave");
-                Require(attack.domainLabel.text == "Marshal attack" && !attack.domainIcon.enabled, "Retired Domain on the Marshal attack.");
+                // r37 carry (Core A merge): the Marshal's Cleave is the weapon attack, a stat row on the sheet, not a slotted tile.
+                Require(!sheet.tilesB.Any(t => t.gameObject.activeInHierarchy && t.Skill?.id == "cleave"), "Marshal attack shown in a skill slot.");
+                // (the Weapon attack row itself is checked in the player by the carry lane's slots phase)
                 for (int i = 0; i < BuildData.Domains.Length; i++)
                 {
                     var m = sheet.medalsB[i];
@@ -281,22 +282,21 @@ public static class GMDomainProof
     static void CaptureFullSheet(GMBuildSheet sheet, float scale, Action capture)
     {
         var full = Build.KnightMarshal();
-        foreach (string id in new[] { "bulwark", "lance", "hoarfrost", "spikes", "shards" })
-            full.Apply(new Offer { kind = CardKind.NewSkill, skill = BuildData.Skill(id) });
+        foreach (string id in new[] { "bulwark", "lance", "hoarfrost", "spikes", "shards", "witchmark" })   // r37 carry: six slotted skills; Cleave is the weapon attack
+            full.skills.Add(new OwnedSkill { def = BuildData.Skill(id) });   // r37 carry: Apply now checks held points and the battle's Domains
         var previousBuild = Battle.Build;
         var previousSkills = GameState.Skills;
         var previousRows = GameState.HeroStats;
-        var previousCounts = Stats.PassiveCounts.ToArray();
         var previousPassives = GameState.Passives;
         var previousViews = GameState.PassiveViews;
         var previousKeys = GameState.Keystones;
         int previousLevel = GameState.Level;
         try
         {
-            Stats.ResetPassives();
-            foreach (string id in new[] { "whetstone", "plate", "reach", "marrow" }) Stats.AddPassive(id);
-            Battle.Build = full;
-            GameState.Level = full.level = full.skills.Count + Stats.PassiveCounts.Count;
+            full.passives.Clear();   // r37 carry: passive counts live on the build
+            foreach (string id in new[] { "whetstone", "plate", "reach", "marrow" }) full.passives[id] = full.PassiveCount(id) + 1;
+            Battle.Build = full; Stats.PublishPassives();
+            GameState.Level = full.level = full.skills.Count + full.passives.Count;
             GameState.Skills = new List<SkillView>();
             full.FillViews(GameState.Skills);
             for (int i = 0; i < full.skills.Count; i++) GameState.Skills[i].stats = SkillTracks.Rows(full.skills[i], null);
@@ -310,8 +310,6 @@ public static class GMDomainProof
         }
         finally
         {
-            Stats.PassiveCounts.Clear();
-            foreach (var entry in previousCounts) Stats.PassiveCounts.Add(entry.Key, entry.Value);
             GameState.Passives = previousPassives; GameState.PassiveViews = previousViews; GameState.Keystones = previousKeys;
             Battle.Build = previousBuild;
             GameState.Level = previousLevel; GameState.Skills = previousSkills; GameState.HeroStats = previousRows;

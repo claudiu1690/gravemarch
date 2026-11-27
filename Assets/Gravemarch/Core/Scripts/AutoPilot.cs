@@ -126,6 +126,9 @@ namespace Gravemarch.Core
         void Start()
         {
             if (Environment.GetCommandLineArgs().Contains("-autoaim")) Hero.AutoAim = true;
+#if GM_DEBUG
+            if (Arg("-carrytest") != null) { StartCoroutine(RunCarryProof()); return; }
+#endif
             StartCoroutine(Run());
         }
 
@@ -198,14 +201,7 @@ namespace Gravemarch.Core
                     Note($"Domains for this battle: pool {string.Join("/", GameState.BattleDomainPool)}; chosen {string.Join("/", GameState.BattleDomains)}");
                 }
                 else Note($"Domains for this battle: no row (pool {GameState.BattleDomainPool.Count})");
-                // round 13: the opening hand, by Domain points (the most points first; the option order breaks ties)
-                {
-                    var pts = GameState.DomainPoints;
-                    var hand = GameState.HandOptions.Select((s, i) => (s, i)).OrderByDescending(x => pts.TryGetValue(x.s.domain, out var v) ? v : 0).ThenBy(x => x.i)
-                        .Take(GameState.HandSize).Select(x => x.s.id).ToList();
-                    GameRequests.ChooseHand?.Invoke(hand);
-                    GameRequests.SelectProvince?.Invoke(target.id);
-                }
+                GameRequests.SelectProvince?.Invoke(target.id);
                 // Fight logs the resolved card pool once the battle has installed its Domain selection.
                 var heldPoints = GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key + " " + kv.Value);
                 Note($"attacking {target.name}: {target.kind}, pays {target.amountA} {target.pointsA} + {target.amountB} {target.pointsB}; Domain points before {string.Join(", ", heldPoints.DefaultIfEmpty("none"))}");
@@ -286,9 +282,9 @@ namespace Gravemarch.Core
                     var def = BuildData.Skill(id.Trim());
                     if (def != null && Battle.Build.Owned(def.id) == null && Battle.Build.skills.Count < 6) Battle.Build.skills.Add(new OwnedSkill { def = def });
                 }
-            // round 17: -startmax gives the starting skills 4 damage upgrades and their Mastery (tier-3 effects from the start: fps check)
+            // -startmax gives every owned ability 4 damage upgrades and its Mastery for the FPS check.
             if (Environment.GetCommandLineArgs().Any(a => a == "-startmax") && Battle.Build != null)
-                foreach (var sk in Battle.Build.skills) { sk.up[SkillTracks.Dmg] = 4; sk.mastery = true; sk.Relevel(); }
+                foreach (var sk in Battle.Build.AllAbilities) { sk.up[SkillTracks.Dmg] = 4; sk.mastery = true; sk.Relevel(); }
             if (Seed >= 0) UnityEngine.Random.InitState(Seed);
             if (marks.Count == 0) StartMarkers();
             // measure uncapped by default (the UI's options apply the saved vsync setting, on by default).
@@ -306,13 +302,22 @@ namespace Gravemarch.Core
             float battleStart = Time.time;
             bool endNoted = false; float battleMin = 1f;
             if (Battle.I && Battle.Build != null)
-                Note($"battle start: threat {Battle.I.threat}, plan {plan}, depth {Battle.I.depth}, hand {string.Join(", ", Battle.Build.skills.Select(s => s.def.name + " L" + s.level))} (hand size {GameState.HandSize}), card pool {string.Join("/", (Build.AllowedDomains ?? new Domain[0]).Select(d => d.ToString()))}, level {Battle.Build.level}");
+                Note($"battle start: threat {Battle.I.threat}, plan {plan}, depth {Battle.I.depth}, skills {string.Join(", ", Battle.Build.skills.Select(s => s.def.name + " L" + s.level))}, card pool {string.Join("/", (Build.AllowedDomains ?? new Domain[0]).Select(d => d.ToString()))}, level {Battle.Build.level}");
             while (GameState.Flow == FlowState.Battle || GameState.Flow == FlowState.LevelUp)
             {
                 if (Time.realtimeSinceStartup - startReal > (Battle.I && Battle.I.arena ? 1500f : Mathf.Max(420f, (Battle.I ? Battle.I.duration : 210f) + 360f))) { Note("battle wall-clock timeout"); break; }   // round 12: 8-minute battles
                 if (GameState.Flow == FlowState.LevelUp)
                 {
                     yield return new WaitForSecondsRealtime(0.7f);
+#if GM_DEBUG
+                    if (proofBattle == 2 && !pickerShot && string.IsNullOrEmpty(GameState.ChoiceKind))
+                    {
+                        yield return new WaitForSecondsRealtime(0.32f); // let even the third legendary card land
+                        CarryShot("battle_2_picker");
+                        pickerShot = true;
+                        yield return null; // capture at frame end before Pick closes the screen
+                    }
+#endif
                     if (!tookLevel) { tookLevel = true; Shot("05_levelup"); }
                     Pick();
                     yield return null;

@@ -23,6 +23,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -11.94
     - -9.03
@@ -47,6 +48,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -10.5
     - -10.05
@@ -71,6 +73,7 @@ MonoBehaviour:
     layer: {fileID: 8300000, guid: 84bfbff6a33141c58cf4abfd1795295c, type: 3}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -6
     - -6
@@ -95,6 +98,7 @@ MonoBehaviour:
     layer: {fileID: 8300000, guid: 39bd1628ce8f4840bc5fe92f0f919928, type: 3}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -11.86
     - -12.72
@@ -119,6 +123,7 @@ MonoBehaviour:
     layer: {fileID: 8300000, guid: 39bd1628ce8f4840bc5fe92f0f919928, type: 3}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -7.53
     - -7.36
@@ -142,6 +147,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -7.08
     - -7.72
@@ -166,6 +172,7 @@ MonoBehaviour:
     layer: {fileID: 8300000, guid: a6cd5c06c8e74d17aa7fe7c80d0da53c, type: 3}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -11.34
     - -12.12
@@ -191,6 +198,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -20.25
     - -20.54
@@ -214,6 +222,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -9.46
     - -15.33
@@ -236,6 +245,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -20.22
     - -19.68
@@ -258,6 +268,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -17.39
     - -17.97
@@ -280,6 +291,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -9
     - -12.97
@@ -310,6 +322,7 @@ MonoBehaviour:
       delayMs: 48
       every: 3
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -15.389
     - -15.741
@@ -340,6 +353,7 @@ MonoBehaviour:
       delayMs: 55
       every: 1
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -16.317
     - -16.317
@@ -370,6 +384,7 @@ MonoBehaviour:
       delayMs: 80
       every: 3
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -18.054
     - -16.787
@@ -400,6 +415,7 @@ MonoBehaviour:
       delayMs: 110
       every: 1
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -16.519
     - -15.185
@@ -430,6 +446,7 @@ MonoBehaviour:
       delayMs: 58
       every: 3
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -14.184
     - -14.184
@@ -460,6 +477,7 @@ MonoBehaviour:
       delayMs: 140
       every: 1
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -15.442
     - -17.306
@@ -490,6 +508,7 @@ MonoBehaviour:
       delayMs: 39
       every: 1
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -17.565
     - -21.149
@@ -520,6 +539,7 @@ MonoBehaviour:
       delayMs: 92
       every: 1
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -14.767
     - -14.767
@@ -550,6 +570,7 @@ MonoBehaviour:
       delayMs: 124
       every: 3
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -15.285
     - -15.285
@@ -580,6 +601,7 @@ MonoBehaviour:
       delayMs: 50
       every: 3
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -14.159
     - -14.159
@@ -610,6 +632,7 @@ MonoBehaviour:
       delayMs: 40
       every: 1
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -15.08
     - -15.08
@@ -640,6 +663,7 @@ MonoBehaviour:
       delayMs: 400
       every: 1
     sigilRelease: 1
+    fixedTake: 0
     variantDb:
     - -9.537
     - -8.696
@@ -670,6 +694,7 @@ MonoBehaviour:
       delayMs: 148
       every: 1
     sigilRelease: 1
+    fixedTake: 0
     variantDb:
     - -9.21
     - -10.011
@@ -700,6 +725,7 @@ MonoBehaviour:
       delayMs: 145
       every: 1
     sigilRelease: 1
+    fixedTake: 0
     variantDb:
     - -9.924
     - -8.088
@@ -730,6 +756,7 @@ MonoBehaviour:
       delayMs: 145
       every: 1
     sigilRelease: 1
+    fixedTake: 0
     variantDb:
     - -7.601
     - -7.601
@@ -760,6 +787,7 @@ MonoBehaviour:
       delayMs: 180
       every: 1
     sigilRelease: 1
+    fixedTake: 0
     variantDb:
     - -9.134
     - -8.297
@@ -783,6 +811,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -12.22
     - -17.3
@@ -807,6 +836,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -13.37
     - -15.12
@@ -831,6 +861,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -15.95
     - -14.75
@@ -855,6 +886,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -11.94
     - -16.48
@@ -878,6 +910,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -2
     - -7.72
@@ -900,6 +933,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -2
     - -2
@@ -922,6 +956,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -9.94
     - -10.05
@@ -944,6 +979,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -2
     - -4.68
@@ -967,6 +1003,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -2
     - -2
@@ -1036,6 +1073,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -11.79
     - -12.37
@@ -1057,6 +1095,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -11.79
     layerDb: 0
@@ -1078,6 +1117,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -10.27
     - -8.77
@@ -1100,6 +1140,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -7.96
     - -7.82
@@ -1122,6 +1163,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -7.02
     - -7.79
@@ -1143,6 +1185,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -7.97
     layerDb: 0
@@ -1164,6 +1207,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -8.69
     - -8.36
@@ -1186,6 +1230,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -12.99
     - -11.36
@@ -1208,6 +1253,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -15.2
     - -14.04
@@ -1230,6 +1276,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -15.15
     - -15.18
@@ -1252,6 +1299,7 @@ MonoBehaviour:
     layer: {fileID: 8300000, guid: 81b1b1b5f32b424ba0f6667d46b19c3d, type: 3}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -6.05
     - -5.2
@@ -1274,6 +1322,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -7.58
     - -8.21
@@ -1296,6 +1345,7 @@ MonoBehaviour:
     layer: {fileID: 8300000, guid: 309d8a3450d34bddb7df5591623357f3, type: 3}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -7
     - -7
@@ -1317,6 +1367,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -9.39
     layerDb: 0
@@ -1337,6 +1388,7 @@ MonoBehaviour:
     layer: {fileID: 8300000, guid: e89722a3a11d4330be04913b80a25d05, type: 3}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -7.97
     layerDb: -17.11
@@ -1358,6 +1410,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -10.11
     - -9.46
@@ -1379,6 +1432,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -15.47
     layerDb: 0
@@ -1399,6 +1453,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -18.05
     layerDb: 0
@@ -1419,6 +1474,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -2
     layerDb: 0
@@ -1439,6 +1495,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -19.56
     layerDb: 0
@@ -1459,6 +1516,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -8.44
     layerDb: 0
@@ -1479,6 +1537,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -8.67
     layerDb: 0
@@ -1499,6 +1558,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -25.05
     layerDb: 0
@@ -1519,6 +1579,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -2.79
     layerDb: 0
@@ -1539,6 +1600,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -30.02
     layerDb: 0
@@ -1559,6 +1621,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -7.09
     layerDb: 0
@@ -1580,6 +1643,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -15.86
     - -12.44
@@ -1602,6 +1666,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -14.6
     - -17.01
@@ -1624,6 +1689,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -12.76
     - -10.29
@@ -1645,6 +1711,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -7.97
     layerDb: 0
@@ -1665,6 +1732,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -17.11
     layerDb: 0
@@ -1685,6 +1753,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -17
     layerDb: 0
@@ -1705,6 +1774,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -17
     layerDb: 0
@@ -1725,6 +1795,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -14
     layerDb: 0
@@ -1745,6 +1816,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -18
     layerDb: 0
@@ -1765,6 +1837,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -9
     layerDb: 0
@@ -1785,6 +1858,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -12
     layerDb: 0
@@ -1805,6 +1879,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -15.5
     layerDb: 0
@@ -1825,6 +1900,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -18.5
     layerDb: 0
@@ -1845,6 +1921,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -5.824
     layerDb: 0
@@ -1865,6 +1942,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -3.816
     layerDb: 0
@@ -1885,6 +1963,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -2.353
     layerDb: 0
@@ -1905,6 +1984,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -1.642
     layerDb: 0
@@ -1925,6 +2005,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - 1.5
     layerDb: 0
@@ -1945,6 +2026,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -12.577
     layerDb: 0
@@ -1965,6 +2047,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -10.442
     layerDb: 0
@@ -1985,6 +2068,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -1.492
     layerDb: 0
@@ -2005,6 +2089,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -11.185
     layerDb: 0
@@ -2025,6 +2110,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - 3
     layerDb: 0
@@ -2045,6 +2131,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -1.276
     layerDb: 0
@@ -2065,6 +2152,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - 0
     layerDb: 0
@@ -2085,6 +2173,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -7.679
     layerDb: 0
@@ -2105,6 +2194,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -2.324
     layerDb: 0
@@ -2125,6 +2215,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -11.221
     layerDb: 0
@@ -2145,6 +2236,7 @@ MonoBehaviour:
     layer: {fileID: 0}
     layers: []
     sigilRelease: 0
+    fixedTake: 0
     variantDb:
     - -9.153
     layerDb: 0

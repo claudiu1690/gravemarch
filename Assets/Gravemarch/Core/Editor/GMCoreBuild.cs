@@ -139,6 +139,19 @@ namespace Gravemarch.CoreEditor
         public static void PlayerR33Final() { GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }   // round 33: only after the lead's go
         /// Round 34 final (lead's GO): as round 33's final (GM_DEBUG on) with the GMAudio audit first, into Build/ (KeepPrevious mirrors r33's Build/ into Build_previous/ first).
         public static void PlayerR34Final() { Gravemarch.Core.Editor.GMAudioAudit.Check(); GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }   // round 34: only after the lead's go
+        public static void PlayerR37CarryTest()
+        {
+            GMCoreBuildR36.Prepare();
+            BuildExe(false, "Builds/Player_r37_carry_test/Gravemarch.exe");
+        }
+        /// Round 37 carry lane: the lane's end-of-lane proof player (GM_DEBUG on, as the finals). Never Build/.
+        public static void PlayerR37Carry()
+        {
+            GMCoreBuildR36.Prepare();
+            GMUIPrefabCheck.Run();
+            BuildExe(false, "Builds/Player_r37_carry/Gravemarch.exe");
+        }
+
         /// Round 34 (Core A): the combined test player (Codex Sound + Codex Fixes) with the sound bank audit first. Never Build/.
         public static void PlayerR34Test() { Gravemarch.Core.Editor.GMAudioAudit.Check(); GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); BuildExe(false, "Builds/Player_r34_test/Gravemarch.exe"); }
         public static void PlayerR36Anim()
@@ -1602,6 +1615,8 @@ namespace Gravemarch.CoreEditor
                 lib.icons.Add(new Library.IconRef { key = key, sprite = s });
             }
             I("attack", "Icons_Status/ICON_DarkFantasy_Status_Attack_02_Stroke.png");
+            I("speed", "Icons_Stats/ICON_DarkFantasy_Stat_Speed_01_Stroke.png");
+            I("flask", "Icons_Inventory/ICON_DarkFantasy_Inventory_Potions_01_Stroke.png");
             I("fortify", "Icons_Status/ICON_DarkFantasy_Status_FortifiedDefense_01_Stroke.png");
             I("ice", "Icons_Elements/ICON_DarkFantasy_Element_Ice_01_Stroke.png");
             I("cold", "Icons_Status/ICON_DarkFantasy_Status_Cold_01_Stroke.png");

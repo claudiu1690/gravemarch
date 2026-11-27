@@ -70,13 +70,15 @@ namespace Gravemarch.Core
         bool rain, skipped, mapReady, handingOff, resultShown, oldInvulnerability;
         StreamWriter log;
 
-        internal static void Play(GM owner, Enemy subject, RegentEndingSound impactSound, Action load, Action finish)
+        double sequenceStart;
+        internal static void Play(GM owner, Enemy subject, RegentEndingSound impactSound, bool hadPicks, Action load, Action finish)
         {
             var go = new GameObject("The Pale Keep");
             DontDestroyOnLoad(go);
             var e=go.AddComponent<RegentEnding>();
             instance=e;
             e.gm=owner; e.cam=owner.cam; e.regent=subject;
+            e.sequenceStart=hadPicks ? Now : KillClock; // time spent choosing the final cards leaves the fall and skip window intact
             e.loadMap=load; e.showResult=finish;
             string variant=Arg("-regentending");
 #if GM_DEBUG
@@ -132,7 +134,7 @@ namespace Gravemarch.Core
         void Update()
         {
             if (instance != this || resultShown) return;
-            elapsed=(float)(Now-KillClock);
+            elapsed=(float)(Now-sequenceStart);
             bool pressed=false;
             if (Keyboard.current != null)
                 foreach (var key in Keyboard.current.allKeys) if (key.wasPressedThisFrame) { pressed=true; break; }
@@ -162,7 +164,7 @@ namespace Gravemarch.Core
                     bool down=false;
                     while (true)
                     {
-                        float age=(float)(Now-KillClock);
+                        float age=(float)(Now-sequenceStart);
                         if (age>=.22f)
                         {
                             sound.Play("rumble",.45f,boostDb:7f);

@@ -17,6 +17,7 @@ namespace Gravemarch.Core
             RegentEnding.MarkImpact(endingSound);
         }
         internal Enemy FallenRegent => regentWon ? regentE : null;
+        internal bool EndingHadPicks { get; private set; }
 #if GM_DEBUG
         internal bool EndingTestStrike()
         {
@@ -49,7 +50,7 @@ namespace Gravemarch.Core
             Gear.Save();
             endingReceipt = RegentEndingReceipt.Create(result, spoilChoice);
             endingReceipt.Write();
-            RegentEnding.Play(this, battle.FallenRegent, battle.endingSound, ToMap, FinishEnding);
+            RegentEnding.Play(this, battle.FallenRegent, battle.endingSound, battle.EndingHadPicks, ToMap, FinishEnding);
             return true;
         }
 

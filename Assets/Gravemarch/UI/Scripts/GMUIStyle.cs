@@ -189,7 +189,7 @@ public static class GMUIStyle
             case "UPGRADE": return "makes a skill you own stronger";
             case "MASTERY": return "changes what a skill does";
             case "RUNE": return "changes how one skill behaves";
-            case "PASSIVE": return "makes you stronger for the rest of this battle";
+            case "PASSIVE": return "boosts a stat you keep on victory";
             case "EVOLUTION": return "turns a skill into its final form";
             case "BOON": return "a one-off gift when nothing is left to learn";
             case "PACT": return "costs something now and gives something now";

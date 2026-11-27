@@ -17,7 +17,7 @@ namespace Gravemarch.Core
     /// (left, right, near), warded until 0:45, 2:30 and 4:15 (a bell each time), each with four armoured guards. When a
     /// banner falls he steps down 3 s later and fights for 30 s, losing at most 20% of his health, then returns to the
     /// dais. After the third banner his ward breaks for good. The court comes from the graves and the three stairs every
-    /// 20 s (12 bodies growing to 24) on a fixed XP budget that reaches level 13 at about 5:15; after that the court
+    /// 20 s (12 bodies growing to 24) on the entry build's fixed XP budget through CourtXpUntil; after that the court
     /// gives no XP and carries the pursuit wisp. Victory pays as today (the boss ending).
     public partial class Battle
     {
@@ -70,7 +70,7 @@ namespace Gravemarch.Core
             }
             ArenaKinds();   // the armoured guards
             RegentLog.Clear(); bannersBroken = 0; duelsOwed = 0; duelStartAt = duelEndAt = -1f; regentAlone = regentWon = false;
-            courtWave = 0; nextCourt = 4f; arenaXpCarry = 0f;
+            courtWave = 0; nextCourt = 4f;
             trickleAt = courtLogAt = 0f; trickleSpawned = 0; trickleAcc = 0f; CourtNearMin = 999; CourtNearMinAt = 0f; CourtTrickleTotal = 0; CourtLog.Clear();
             if (stairs.Length == 0) StandInStairs();
             if (bossSeat == Vector3.zero) StandInDais();
@@ -243,7 +243,6 @@ namespace Gravemarch.Core
                     // round 35 (Ending): a campaign victory settles on the blow, before the camera moves.
                     // over suppresses XP, gear, skill procs and kill credit for the court's collective fall.
                     over = true;
-                    pendingLevels = 0;
                     if (regentBlade) regentBlade.gameObject.SetActive(false);
                     horde.KillAll(false);
                     // round 35 (Ending): retire the queued spike, ward, missile and follow-up visuals on impact.
@@ -252,6 +251,7 @@ namespace Gravemarch.Core
                     ZoneFx.Clear();
                     FxPool.Clear();
                     enabled = false;
+                    EndingHadPicks = pendingLevels > 0;
                     End(true);
                     return;
                 }
@@ -472,15 +472,14 @@ namespace Gravemarch.Core
         }
 
         /// The court: every 20 s from the graves and the three stairs, 12 bodies growing to 24. Skeletons; Runners from
-        /// 1:30, Archers from 2:30, armoured from 4:15. XP on a fixed budget to level 13 at 5:15; then none, with the wisp.
-        /// Round 31: the XP still owed to reach the level the clock asks for `ahead` seconds from now (level 13 at CourtXpUntil),
+        /// 1:30, Archers from 2:30, armoured from 4:15. XP on a fixed budget through CourtXpUntil, then the wisp.
+        /// Round 31: the XP still owed on the entry budget `ahead` seconds from now,
         /// less what the living court already carries, so the trickle and the waves together keep the round-30 curve.
         float CourtBudget(float ahead)
         {
-            float lv = 1f + 12.5f * Mathf.Clamp01((time + ahead) / CourtXpUntil);   // 12.5: a body or two always gets away
-            float earned = Build != null ? CumXp(Build.level) + Build.xp : 0f;
-            float carried = 0f; foreach (var e in Enemy.All) if (e && e.Alive && !e.noXp && e.xpWorth > 0) carried += e.xpWorth;
-            return Mathf.Max(0f, CumXp(lv) - earned - carried);
+            float progress = Mathf.Clamp01((time + ahead) / CourtXpUntil);
+            long carried = 0; foreach (var e in Enemy.All) if (e && e.Alive && !e.noXp && e.xpWorth > 0) carried += e.xpWorth;
+            return (float)Math.Max(0d, RemainingBudget(progress * (12.5 / 12)) - carried);
         }
 
         // ------------------------------------------------------------------ round 31 (owner notes 3/4: "after the first wave
