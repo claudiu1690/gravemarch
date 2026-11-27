@@ -90,6 +90,7 @@ namespace Gravemarch.Core
 
         bool StayForLoss(Hero hero)
         {
+            if (StepPassive(hero)) return true;   // round 39: the whole-step proof (AutoPilotR39Step.cs)
             if (!waitForLossCard) return false;
             if (!PassiveForLoss && lossCard != null && GameState.Flow == FlowState.Battle)
             {

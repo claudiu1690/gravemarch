@@ -228,6 +228,9 @@ namespace Gravemarch.Core
                 // Fight logs the resolved card pool once the battle has installed its Domain selection.
                 var heldPoints = GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key + " " + kv.Value);
                 Note($"attacking {target.name}: {target.kind}, pays {target.amountA} {target.pointsA} + {target.amountB} {target.pointsB}; Domain points before {string.Join(", ", heldPoints.DefaultIfEmpty("none"))}");
+#if GM_DEBUG
+                StepBeginAttempt(b + 1);   // round 39: the whole-step proof (AutoPilotR39Step.cs)
+#endif
                 GameRequests.AttackProvince?.Invoke(target.id);
                 yield return WaitFlow(FlowState.Battle, 60f);
                 yield return Fight();
