@@ -10,6 +10,7 @@ public sealed class GMMapHit : Button
     internal Action action;
     internal string id, province;
     internal Domain? domain;
+    internal GameObject focusRing;
     internal int group;
     public override void OnPointerEnter(PointerEventData e)
     {
@@ -19,8 +20,18 @@ public sealed class GMMapHit : Button
         if (!leaf || leaf.GetComponentInParent<GMMapHit>() == this) owner.Enter(this, false);
     }
     public override void OnPointerExit(PointerEventData e) { base.OnPointerExit(e); owner.Leave(this); }
-    public override void OnSelect(BaseEventData e) { base.OnSelect(e); owner.Enter(this, true); }
-    public override void OnDeselect(BaseEventData e) { base.OnDeselect(e); owner.Leave(this); }
+    public override void OnSelect(BaseEventData e)
+    {
+        base.OnSelect(e);
+        if (focusRing) focusRing.SetActive(true);
+        owner.Enter(this, true);
+    }
+    public override void OnDeselect(BaseEventData e)
+    {
+        base.OnDeselect(e);
+        if (focusRing) focusRing.SetActive(false);
+        owner.Leave(this);
+    }
     public override void OnMove(AxisEventData e) { owner.Move(this, e.moveVector); e.Use(); }
     public override void OnPointerClick(PointerEventData e)
     {

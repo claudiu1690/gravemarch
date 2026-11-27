@@ -12,11 +12,20 @@ public sealed partial class GMConquestUI
     sealed class TagView
     {
         internal ProvinceView province;
-        internal RectTransform root, amount, ring, tokens, newestSkull, pennant;
-        internal GMMapArc rowRing;
+        internal RectTransform root, markerRoot, amount, ring, tokens, newestSkull, pennant, danger;
+        internal Graphic rowRing;
         internal Image plate, landRing;
         internal TMP_Text value;
         internal RewardChip[] chips;
+        internal bool projected, behindPanel;
+        internal readonly List<Rect> parts = new(5);
+
+        internal bool Overlaps(Rect panel)
+        {
+            foreach (var part in parts)
+                if (part.Overlaps(panel)) return true;
+            return false;
+        }
     }
     sealed class RewardChip
     {
@@ -43,12 +52,13 @@ public sealed partial class GMConquestUI
     Sprite KindIcon(ProvinceView p) => p.kind switch
     {
         "Lord" => GMMapArt.Current.Sprite(GMMapArt.Helm),
-        "Elite" => GMMapArt.Current.Sprite(GMMapArt.Swords),
+        "Elite" when Option != MapUiOption.B => GMMapArt.Current.Sprite(GMMapArt.Swords),
         _ => GMUIStyle.KindIcon(p.kind)
     };
     void SelectProvince(ProvinceView p) { GameRequests.SelectProvince?.Invoke(p.id); dirty = true; }
     void BuildTag(ProvinceView p)
     {
+        if (w.Classic) { ClassicTag(p); return; }
         var ds = GMMapWords.Pays(p).ToArray();
         float width = p.held ? 148 : 166, height = p.held ? 32 : 57;
         var root = w.Box(tags, p.name, 0, 0, width, height);
@@ -146,11 +156,12 @@ public sealed partial class GMConquestUI
         var cam = GM.I ? GM.I.cam : Camera.main;
         if (!cam) return;
         if (cam != projectionCamera) { RestoreProjection(); projectionCamera = cam; }
-        // Move the actual terrain and its raycast projection together with the ledger/drawer.
+        // B's drawer covers the left of the map. Only the province card changes B's framing.
         bool cardOpen = Selected != null;
-        float left = drawer.HasValue ? Option == MapUiOption.C ? 720 : 540 :
+        bool insetForDrawer = drawer.HasValue && !w.Classic;
+        float left = insetForDrawer ? Option == MapUiOption.C ? 720 : 540 :
             Option == MapUiOption.A ? (cardOpen ? 210 : 100) : 0;
-        float right = cardOpen ? (drawer.HasValue ? 400 : 288) : 0;
+        float right = cardOpen ? (insetForDrawer ? 400 : w.Classic ? 310 : 288) : 0;
         float goalScale = 1 - (left + right) / 2490f, goalShift = (left - right) / 1920f;
         cameraScale = Mathf.MoveTowards(cameraScale, goalScale, Time.unscaledDeltaTime * 3);
         cameraShift = Mathf.MoveTowards(cameraShift, goalShift, Time.unscaledDeltaTime * 3);
@@ -166,7 +177,7 @@ public sealed partial class GMConquestUI
         Camera uiCam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
         float pixelsPerUnit = Vector2.Distance(RectTransformUtility.WorldToScreenPoint(uiCam, surface.position),
             RectTransformUtility.WorldToScreenPoint(uiCam, surface.TransformPoint(Vector3.right * 100))) / 100;
-        float scale = Mathf.Max(drawer.HasValue && !cardOpen ? .84f : .73f, cameraScale);
+        float scale = Mathf.Max(insetForDrawer && !cardOpen ? .84f : .73f, cameraScale);
         float markScale = 1 / Mathf.Max(.1f, scale * pixelsPerUnit);
         var campaign = GM.I?.campaign;
         GMMapWords.ObserveLoss(campaign);
@@ -176,17 +187,26 @@ public sealed partial class GMConquestUI
             var p = view.province; var r = view.root;
             var sp = cam.WorldToScreenPoint(p.mapPosition);
             bool visible = sp.z > 0;
-            if (r.gameObject.activeSelf != visible) r.gameObject.SetActive(visible);
+            view.projected = visible;
+            if (!w.Classic && r.gameObject.activeSelf != visible) r.gameObject.SetActive(visible);
+            if (view.markerRoot && view.markerRoot.gameObject.activeSelf != visible) view.markerRoot.gameObject.SetActive(visible);
             if (!visible) continue;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(tags, sp, uiCam, out var pos);
-            r.localScale = Vector3.one * scale;
-            if (view.tokens) view.tokens.localScale = Vector3.one * markScale;
+            float tagScale = w.Classic ? (p.id == GameState.SelectedProvinceId ? 1.12f : 1f) : scale;
+            r.localScale = Vector3.one * tagScale;
+            if (view.tokens) view.tokens.localScale = Vector3.one * (w.Classic ? 1f / (pixelsPerUnit * tagScale) : markScale);
             if (view.pennant) view.pennant.localScale = Vector3.one * markScale;
-            r.anchoredPosition = new Vector2(pos.x - tags.rect.xMin - r.rect.width * scale * .5f, pos.y - tags.rect.yMax + r.rect.height * scale + 6);
+            r.anchoredPosition = new Vector2(pos.x - tags.rect.xMin - r.rect.width * tagScale * .5f, pos.y - tags.rect.yMax + r.rect.height * tagScale + 6);
+            if (view.markerRoot)
+            {
+                view.markerRoot.anchoredPosition = r.anchoredPosition;
+                view.markerRoot.localScale = r.localScale;
+            }
+            var tint = GMProvinceTag.PlateColor(p);
             if (campaign != null)
             {
                 GMRuleMarkers.LossFrame(campaign, p.id, out float drop, out bool flash);
-                view.plate.color = flash ? Color.Lerp(GMProvinceTag.PlateColor(p), Bronze, .85f) : GMProvinceTag.PlateColor(p);
+                if (flash) tint = Color.Lerp(tint, Bronze, .85f);
                 if (view.newestSkull)
                 {
                     view.newestSkull.localScale = Vector3.one * drop;
@@ -194,28 +214,39 @@ public sealed partial class GMConquestUI
                     view.newestSkull.anchoredPosition = new Vector2(at.x, (1 - drop * drop) * 46);
                 }
             }
+            if (w.Classic) tint.a = 1;
+            view.plate.color = tint;
             bool pays = !p.held && paying.HasValue && GMMapWords.Gain(p, paying.Value) > 0;
             bool row = hovered && hovered.group == 0 && hovered.province == p.id;
-            bool highlight = pays || row || p.id == GameState.SelectedProvinceId;
+            bool highlight = (!w.Classic && pays) || row || p.id == GameState.SelectedProvinceId;
             if (view.ring.gameObject.activeSelf != highlight) view.ring.gameObject.SetActive(highlight);
             if (view.landRing.gameObject.activeSelf != highlight) view.landRing.gameObject.SetActive(highlight);
             if (view.rowRing.gameObject.activeSelf != row) view.rowRing.gameObject.SetActive(row);
             if (highlight)
             {
                 var color = row || !pays ? Paper : GMUIStyle.DomainColor(paying.Value);
-                view.ring.GetComponent<Image>().color = color;
+                view.ring.GetComponent<Image>().color = w.Classic ? new Color(color.r, color.g, color.b, .38f) : color;
                 view.landRing.color = row ? GMUIStyle.Gold : color;
                 view.landRing.transform.localScale = Vector3.one * (row ? 1.22f : 1);
             }
             bool amount = pays && drawer.HasValue && Option == MapUiOption.B;
             if (view.amount.gameObject.activeSelf != amount) view.amount.gameObject.SetActive(amount);
             if (amount) { view.value.SetText("+{0}", GMMapWords.Gain(p, paying.Value)); view.value.color = GMUIStyle.DomainColor(paying.Value); }
-            foreach (var chip in view.chips) chip.SetDim(paying.HasValue && chip.domain != paying.Value);
+            if (!w.Classic)
+                foreach (var chip in view.chips) chip.SetDim(paying.HasValue && chip.domain != paying.Value);
+        }
+        if (w.Classic)
+        {
+            if (drawer.HasValue) PlacePayingAmounts();
+            UpdateClassicTagBounds();
+            // An open tip chooses its position against this frame's bounds in LateUpdate.
+            if (!tipPanel) SetClassicTagVisibility(null);
         }
     }
 
     void ProvinceCard(ProvinceView p)
     {
+        if (w.Classic) { ClassicProvinceCard(p); return; }
         float top = Option == MapUiOption.C ? 72 : 20;
         const float width = 372, inner = 336;
         float max = 1060 - top;

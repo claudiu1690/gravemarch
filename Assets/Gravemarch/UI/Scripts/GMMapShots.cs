@@ -131,7 +131,12 @@ public sealed partial class GMMapShots : MonoBehaviour
         foreach (var module in es.GetComponents<BaseInputModule>()) module.enabled = false;
         if (MapPan.I) MapPan.I.enabled = false;
         if (sheets != null) { dir = sheets; yield return ContactSheets(); }
-        if (shots != null) { dir = shots; if (shots != sheets) Log(state); yield return Options(); }
+        if (shots != null)
+        {
+            dir = shots; if (shots != sheets) Log(state);
+            yield return Options();
+            if (GMMapUi.Option == MapUiOption.B && Has("-mapuiname")) yield return CheckAllBText();
+        }
         Log("Complete"); Application.Quit(0);
     }
     void Stage()
@@ -219,7 +224,11 @@ public sealed partial class GMMapShots : MonoBehaviour
         Log("Raycast verified " + id + " at " + pos);
         if (controller)
         {
-            ui.controllerHints = true; EventSystem.current.SetSelectedGameObject(hit.gameObject); yield break;
+            ui.controllerHints = true;
+            EventSystem.current.SetSelectedGameObject(hit.gameObject);
+            if (GMMapUi.Option == MapUiOption.B && id.StartsWith("domain/") && (!hit.focusRing || !hit.focusRing.activeInHierarchy))
+                throw new InvalidOperationException("Missing medallion focus ring: " + id);
+            yield break;
         }
         var e = new PointerEventData(EventSystem.current)
         {
@@ -240,21 +249,24 @@ public sealed partial class GMMapShots : MonoBehaviour
     }
     IEnumerator Options()
     {
-        string x = GMMapUi.Option.ToString();
-        if (x == "B" && Screen.width == 1280 && Screen.height == 720)
+        var option = GMMapUi.Option;
+        string x = GMMapUi.Argument("-mapuiname") ?? option.ToString();
+        if (x.Length == 0 || x.Length > 24 || x.Any(c => !(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9')))
+            throw new ArgumentException("-mapuiname must be a short alphanumeric filename prefix.");
+        if (option == MapUiOption.B && Screen.width == 1280 && Screen.height == 720)
         {
-            yield return ResetMap(); yield return Capture("B_12_1280x720_idle");
-            yield return InputAt("tag/blackfen", true); ExitPointer(); yield return Capture("B_12_1280x720_selected"); yield break;
+            yield return ResetMap(); yield return Capture(x + "_12_1280x720_idle");
+            yield return InputAt("tag/blackfen", true); ExitPointer(); yield return Capture(x + "_12_1280x720_selected"); yield break;
         }
         yield return ResetMap(); yield return Capture(x + "_1_idle");
         yield return InputAt("domain/Bone"); yield return Capture(x + "_2_hover_domain");
         yield return InputAt("seal/Bone/6"); yield return Capture(x + "_3_hover_seal");
         yield return InputAt("domain/Bone", true); yield return Capture(x + "_4_click_domain");
-        if (x == "A") yield return Capture("overview_A");
+        if (option == MapUiOption.A) yield return Capture("overview_" + x);
         yield return ResetMap(); yield return InputAt("chip/blackfen/Hex"); yield return Capture(x + "_5_hover_chip");
         yield return InputAt("tag/blackfen"); yield return Capture(x + "_6_hover_tag");
         yield return InputAt("tag/blackfen", true); ExitPointer(); yield return Capture(x + "_7_selected_open");
-        if (x == "B") { yield return InputAt("domain/Bone", true); ExitPointer(); yield return Capture("overview_B"); }
+        if (option == MapUiOption.B) { yield return InputAt("domain/Bone", true); ExitPointer(); yield return Capture("overview_" + x); }
         var blood = GMMapWords.Provinces.Where(p => p.attackable && !p.held && GMMapWords.Unlocks(Domain.Blood, GMMapWords.Gain(p, Domain.Blood)).Any())
             .OrderBy(p => Math.Abs(GMMapWords.Points(Domain.Blood) + GMMapWords.Gain(p, Domain.Blood) - 3)).FirstOrDefault();
         if (blood == null) throw new InvalidOperationException("Missing target: open Blood threshold province.");
@@ -262,50 +274,203 @@ public sealed partial class GMMapShots : MonoBehaviour
         yield return ResetMap(); yield return InputAt("tag/" + blood.id, true); ExitPointer(); yield return Capture(x + "_8_selected_switches_on");
         yield return ResetMap(); yield return InputAt("tag/graven_hollow", true); yield return InputAt("skull/graven_hollow/0");
         yield return Capture(x + "_9_lord_skull_danger"); yield return ResetMap();
-        if (x == "A") { yield return InputAt("key/Open to attack"); yield return Capture("A_10_map_key_hover"); }
-        if (x == "B")
+        if (option == MapUiOption.A) { yield return InputAt("key/Open to attack"); yield return Capture(x + "_10_map_key_hover"); }
+        if (option == MapUiOption.B)
         {
-            yield return InputAt("domain/Bone", true); yield return InputAt("source/graven_hollow"); yield return Capture("B_10_drawer_row_hover");
-            yield return ResetMap(); yield return InputAt("domain/Hex", controller: true); yield return Capture("B_11_controller_focus");
+            yield return InputAt("domain/Bone", true); yield return InputAt("source/graven_hollow"); yield return Capture(x + "_10_drawer_row_hover");
+            yield return ResetMap(); yield return InputAt("domain/Hex", controller: true); yield return Capture(x + "_11_controller_focus");
         }
-        if (x == "C")
+        if (option == MapUiOption.C)
         {
             yield return InputAt("domain/Bone", true); yield return InputAt("tag/blackfen", right: true);
             yield return InputAt("tag/graven_hollow", right: true); ExitPointer();
-            yield return Capture("C_10_plan"); yield return Capture("overview_C");
+            yield return Capture(x + "_10_plan"); yield return Capture("overview_" + x);
         }
     }
     static bool MissingText(TMP_Text label)
     {
-        if (!label.isActiveAndEnabled || !label.isTextTruncated || label.canvasRenderer.GetInheritedAlpha() <= 0 || string.IsNullOrWhiteSpace(label.text)) return false;
-        // Report discarded printable characters. TMP also marks a removed trailing newline, space
-        // or end-of-text marker as truncated. Ignore rows entirely outside their scroll viewport.
-        foreach (var mask in label.GetComponentsInParent<RectMask2D>())
-        {
-            if (!mask.isActiveAndEnabled) continue;
-            var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(mask.rectTransform, label.rectTransform);
-            if (!mask.rectTransform.rect.Overlaps(Rect.MinMaxRect(bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y))) return false;
-        }
+        if (!label.isActiveAndEnabled || string.IsNullOrWhiteSpace(label.text)) return false;
         label.ForceMeshUpdate();
-        if (!label.isTextTruncated) return false;
-        int end = 0;
-        var info = label.textInfo;
-        for (int i = 0; i < info.characterCount; i++)
+        if (label.isTextTruncated || label.isTextOverflowing) return true;
+        var rect = label.rectTransform.rect;
+        var m = label.margin;
+        float width = rect.width - m.x - m.z;
+        // Unconstrained preferredWidth would incorrectly flag every wrapped paragraph.
+        var preferred = label.GetPreferredValues(label.text, Mathf.Max(.01f, width), Mathf.Infinity);
+        return preferred.x > rect.width + .05f || preferred.y > rect.height + .05f;
+    }
+
+    // Inspect the real selected cards, drawer pages and distinct tooltip copy at
+    // this resolution. The screenshot sequence above remains the review set.
+    IEnumerator CheckAllBText()
+    {
+        string prefix = GMMapUi.Argument("-mapuiname") + "_fit_" + Screen.width + "x" + Screen.height;
+        var seen = new HashSet<(string title, string body)>();
+        yield return ResetMap();
+        yield return Inspect("idle");
+        foreach (var p in GMMapWords.Provinces)
         {
-            var glyph = info.characterInfo[i];
-            if (glyph.character == '\u0003' || (glyph.character == '…' && glyph.index < label.text.Length && label.text[glyph.index] != '…')) break;
-            end = Mathf.Max(end, glyph.index + glyph.stringLength);
+            GameRequests.SelectProvince?.Invoke(p.id);
+            ui.Sync();
+            yield return Pages(p.id, "battle/Next");
         }
-        string tail = label.text.Substring(Mathf.Min(end, label.text.Length));
-        if (label.richText) tail = System.Text.RegularExpressions.Regex.Replace(tail, "<[^>]*>", "");
-        return tail.Any(ch => !char.IsWhiteSpace(ch) && !char.IsControl(ch) && ch != '\u200B');
+        yield return ResetMap();
+        foreach (var d in BuildData.Domains)
+        {
+            ui.Activate(ui.hits["domain/" + d]); ui.Sync();
+            yield return Pages(d.ToString(), "sources/Next");
+        }
+        GameRequests.SelectProvince?.Invoke("blackfen");
+        ui.Activate(ui.hits["domain/Bone"]); ui.Sync();
+        yield return Inspect("blackfen_with_bone_drawer");
+        yield return ResetMap();
+        ui.Activate(ui.hits["key"]); ui.Sync();
+        yield return Inspect("key");
+        Log($"Fit sweep checked {GMMapWords.Provinces.Count()} province cards, {BuildData.Dominions.Count} bonus plaques and {seen.Count} distinct tips.");
+        ui.ResetView();
+
+        IEnumerator Pages(string state, string next)
+        {
+            int n = 1;
+            while (true)
+            {
+                yield return Inspect(state + "_" + n++);
+                if (!ui.hits.TryGetValue(next, out var hit) || !hit.isActiveAndEnabled || !hit.IsInteractable()) break;
+                ui.Activate(hit); ui.Sync();
+            }
+        }
+        IEnumerator Inspect(string state)
+        {
+            // Sync rebuilds the tags at the origin. Measure after LateUpdate projects them.
+            yield return new WaitForEndOfFrame();
+            Canvas.ForceUpdateCanvases();
+            string shot = prefix + "_" + state;
+            CheckLayout(shot, ui.surface);
+            foreach (var hit in ui.hits.Values.ToArray())
+            {
+                if (!hit.isActiveAndEnabled) continue;
+                var copy = hit.tip();
+                if (!seen.Add((copy.title, copy.body))) continue;
+                var panel = ui.ShowTip(hit);
+                Canvas.ForceUpdateCanvases();
+                CheckLayout(shot + "/" + hit.id, panel);
+                ui.RemoveTip(); // The next sample must see tags hidden only by this tip.
+                if (seen.Count % 12 == 0) yield return null;
+            }
+            yield return null;
+        }
+    }
+
+    static bool CutRow(RectTransform viewport, RectTransform row)
+    {
+        var corners = new Vector3[4];
+        row.GetWorldCorners(corners);
+        Vector2 lo = viewport.InverseTransformPoint(corners[0]), hi = viewport.InverseTransformPoint(corners[2]);
+        var bounds = viewport.rect;
+        const float epsilon = .05f;
+        if (hi.y <= bounds.yMin + epsilon || lo.y >= bounds.yMax - epsilon ||
+            hi.x <= bounds.xMin + epsilon || lo.x >= bounds.xMax - epsilon) return false;
+        return lo.y < bounds.yMin - epsilon || hi.y > bounds.yMax + epsilon ||
+            lo.x < bounds.xMin - epsilon || hi.x > bounds.xMax + epsilon;
+    }
+
+    void CheckLayout(string name, RectTransform root)
+    {
+        if (GMMapUi.Option == MapUiOption.B)
+        {
+            if (root == ui.surface)
+            {
+                CheckBacking(ui.PanelLayer.Find("Domain drawer") as RectTransform);
+                CheckBacking(ui.PanelLayer.Find("Province card") as RectTransform);
+            }
+            if (root == ui.surface || root == ui.TipPanel)
+            {
+                CheckTagOverlap(name);
+                CheckBacking(ui.TipPanel);
+            }
+        }
+        foreach (var label in root.GetComponentsInChildren<TMP_Text>())
+            if (MissingText(label)) Log("TEXT FIT " + name + " | " + label.text);
+        foreach (var scroll in root.GetComponentsInChildren<ScrollRect>())
+        {
+            if (!scroll.content || !scroll.viewport) continue;
+            foreach (RectTransform row in scroll.content) CheckRow(row, scroll.viewport);
+        }
+        foreach (var entry in ui.pageRows)
+            if (entry.row && entry.row.IsChildOf(root)) CheckRow(entry.row, entry.viewport);
+
+        void CheckRow(RectTransform row, RectTransform viewport)
+        {
+            if (!row.gameObject.activeInHierarchy || !CutRow(viewport, row)) return;
+            var label = row.GetComponentsInChildren<TMP_Text>().FirstOrDefault(t => t.enabled && !string.IsNullOrWhiteSpace(t.text));
+            Log("CUT ROW " + name + " | " + (label ? label.text : row.name));
+        }
+        void CheckBacking(RectTransform panel)
+        {
+            if (!panel || !panel.gameObject.activeInHierarchy) return;
+            // A sprite-free default UI Image on the panel itself covers its entire rect,
+            // including transparent pixels in any of the ornamental layers above it.
+            var backing = panel.GetComponent<Image>();
+            if (!backing || !backing.isActiveAndEnabled || backing.overrideSprite ||
+                backing.material != backing.defaultMaterial || backing.canvasRenderer.cull ||
+                backing.color.a < 1 || backing.canvasRenderer.GetAlpha() < 1 || backing.canvasRenderer.GetInheritedAlpha() < 1)
+                Log($"OVERLAP {name} | {panel.name} / map beneath");
+        }
+    }
+
+    void CheckTagOverlap(string shot)
+    {
+        var tags = ui.TagLayer.GetComponentsInChildren<GMProvinceTag>();
+        var plates = tags.Select(t => ui.MapRect(t.plate.rectTransform)).ToArray();
+        var panels = new List<(string name, Rect rect)>();
+        foreach (string name in GMConquestUI.ClassicPanelNames)
+            AddPanel(ui.PanelLayer.Find(name) as RectTransform);
+        AddPanel(ui.TipPanel);
+        var parts = new List<Rect>();
+        for (int i = 0; i < tags.Length; ++i)
+        {
+            string province = tags[i].nameLabel.text;
+            for (int j = i + 1; j < tags.Length; ++j)
+                if (plates[i].Overlaps(plates[j])) Report(province, tags[j].nameLabel.text);
+
+            var root = tags[i].transform.parent;
+            parts.Clear();
+            parts.Add(plates[i]);
+            if (root.Find("Danger") is RectTransform danger && danger.gameObject.activeInHierarchy)
+                parts.Add(ui.MapRect(danger));
+            if (root.Find("Loss tokens") is Transform tokens)
+                foreach (RectTransform token in tokens)
+                    if (token.gameObject.activeInHierarchy) parts.Add(ui.MapRect(token));
+            if (root.Find("Paying amount") is RectTransform badge && badge.gameObject.activeInHierarchy)
+            {
+                var amount = ui.MapRect(badge);
+                parts.Add(amount);
+                for (int j = 0; j < tags.Length; ++j)
+                    if (amount.Overlaps(plates[j])) Report(province + " amount", tags[j].nameLabel.text);
+            }
+            foreach (var panel in panels)
+            {
+                bool overlaps = false, fullyCovered = true;
+                foreach (var part in parts)
+                {
+                    overlaps |= panel.rect.Overlaps(part);
+                    fullyCovered &= panel.rect.xMin <= part.xMin && panel.rect.xMax >= part.xMax &&
+                        panel.rect.yMin <= part.yMin && panel.rect.yMax >= part.yMax;
+                }
+                if (overlaps && !fullyCovered) Report(province, panel.name);
+            }
+        }
+        void AddPanel(RectTransform panel)
+        {
+            if (panel && panel.gameObject.activeInHierarchy) panels.Add((panel.name, ui.MapRect(panel)));
+        }
+        void Report(string a, string b) => Log($"OVERLAP {shot} | {a} / {b}");
     }
     IEnumerator Capture(string name, RectTransform subject = null)
     {
         yield return new WaitForSecondsRealtime(.5f); Canvas.ForceUpdateCanvases();
         yield return new WaitForEndOfFrame();
-        foreach (var label in (subject ? subject : ui.surface).GetComponentsInChildren<TMP_Text>())
-            if (MissingText(label)) Log("TEXT FIT " + name + " | " + label.text);
+        CheckLayout(name, subject ? subject : ui.surface);
         string target = Path.Combine(dir, name + ".png");
         string tmp = Path.Combine(dir, name + "." + Guid.NewGuid().ToString("N") + ".png");
         ScreenCapture.CaptureScreenshot(tmp);

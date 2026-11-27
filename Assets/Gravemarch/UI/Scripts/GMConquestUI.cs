@@ -13,11 +13,12 @@ public sealed partial class GMConquestUI : MonoBehaviour
 {
     internal GMMapWidgets w;
     internal RectTransform surface;
-    RectTransform mapLayers, layout, tags, tipPanel, focusFrame, ledgerPanel;
+    RectTransform mapLayers, layout, tags, groundMarks, tipPanel, focusFrame, ledgerPanel;
     GMMapScreen screen;
     internal static MapUiOption Option => GMMapUi.Option;
     static readonly Domain[] domains = BuildData.Domains;
     internal readonly Dictionary<string, GMMapHit> hits = new();
+    internal readonly List<(RectTransform viewport, RectTransform row)> pageRows = new();
     readonly List<string> plan = new();
     readonly List<Graphic> ghosts = new();
     internal Domain? drawer;
@@ -26,8 +27,8 @@ public sealed partial class GMConquestUI : MonoBehaviour
     internal bool controllerHints;
     string pinned, focusAfterBuild, lastSelection, lastWarning, lastSigil;
     GMMapHit hovered, shownTip;
-    float entered, ledgerOffset, drawerPosition = 1, slideStart = -10;
-    ScrollRect ledgerScroll, drawerScroll;
+    float entered, ledgerOffset, slideStart = -10;
+    ScrollRect ledgerScroll;
     object lastProvinces, lastPoints, lastCampaign;
     int lastMask, lastLevel;
     internal ProvinceView Selected => GMMapWords.Provinces.FirstOrDefault(p => p.id == GameState.SelectedProvinceId);
@@ -55,20 +56,22 @@ public sealed partial class GMConquestUI : MonoBehaviour
             lastProvinces == GameState.Provinces && lastLevel == GameState.Level && lastMask == mask &&
             lastSigil == GameState.CarriedSigilId && lastWarning == screen.DomainWarning) return;
         smallKey = needsLargeKeyType;
+        if (lastSelection != GameState.SelectedProvinceId) cardPage = 0;
         lastSelection = GameState.SelectedProvinceId; lastPoints = GameState.DomainPoints; lastProvinces = GameState.Provinces;
         lastLevel = GameState.Level; lastMask = mask; lastWarning = screen.DomainWarning; lastSigil = GameState.CarriedSigilId;
         plan.RemoveAll(id => !GMMapWords.Provinces.Any(p => p.id == id && !p.held));
         if (layout)
         {
-            if (drawerScroll) drawerPosition = drawerScroll.verticalNormalizedPosition;
             if (ledgerScroll) ledgerOffset = ledgerScroll.content.anchoredPosition.y;
-            if (focus && hovered) focusAfterBuild = hovered.id;
+            if (focus && hovered && focusAfterBuild == null) focusAfterBuild = hovered.id;
+            ReturnCard();
             Discard(mapLayers);
         }
         dirty = false; hovered = null; shownTip = null; RemoveTip();
-        hits.Clear(); ghosts.Clear(); tagViews.Clear(); ledgerScroll = drawerScroll = null; ledgerPanel = null;
+        hits.Clear(); ghosts.Clear(); tagViews.Clear(); pageRows.Clear(); ledgerScroll = null; ledgerPanel = null;
         mapLayers = GMDomainLedger.Rect(surface, "Map layout");
         tags = GMDomainLedger.Rect(mapLayers, "Province tags");
+        if (w.Classic) groundMarks = GMDomainLedger.Rect(tags, "Ground highlights");
         layout = GMDomainLedger.Rect(mapLayers, "Map panels");
         foreach (var p in GMMapWords.Provinces) BuildTag(p);
         switch (Option)
@@ -78,15 +81,16 @@ public sealed partial class GMConquestUI : MonoBehaviour
             case MapUiOption.C: CampaignBar(); break;
         }
         if (Selected != null) ProvinceCard(Selected);
+        else if (w.Classic) screen.RefreshProvince(null);
         if (keyOpen || Option == MapUiOption.A) MapKey();
         Canvas.ForceUpdateCanvases();
+        if (w.Classic) CacheClassicPanels();
         if (ledgerScroll)
         {
             float travel = ledgerScroll.content.rect.height - ledgerScroll.viewport.rect.height;
             ledgerScroll.StopMovement();
             ledgerScroll.verticalNormalizedPosition = 1 - Mathf.Clamp01(ledgerOffset / Mathf.Max(1, travel));
         }
-        if (drawerScroll) drawerScroll.verticalNormalizedPosition = drawerPosition;
         if (focusAfterBuild != null && hits.TryGetValue(focusAfterBuild, out var target)) target.Select();
         focusAfterBuild = null;
         if (pinned != null && hits.TryGetValue(pinned, out var pinnedHit)) ShowTip(pinnedHit);
@@ -113,8 +117,12 @@ public sealed partial class GMConquestUI : MonoBehaviour
     GMMapHit Button(Transform p, string id, string caption, float x, float y, float width, float height, Func<MapTip> tip, Action action, int group = 3)
     {
         var box = w.Box(p, caption, x, y, width, height);
-        w.ButtonPlate(box);
-        var label = w.Text(box, caption, 7, 2, width - 14, height - 4, 22, Paper, true, TextAlignmentOptions.Center);
+        bool padded = w.Classic && (id == "armoury" || id == "key" || id == "drawer-close" || id.StartsWith("sources/"));
+        w.ButtonPlate(box, padded);
+        float size = w.Classic && (id == "armoury" || id == "key") ? 26.25f : 22;
+        float inset = padded ? 16 : 7;
+        var label = w.Text(box, caption, inset, 2, width - 2 * inset, height - 4, size, Paper, true, TextAlignmentOptions.Center);
+        if (w.Classic) label.fontSharedMaterial = screen.armouryButton.GetComponentInChildren<TMP_Text>(true).fontSharedMaterial;
         label.textWrappingMode = TextWrappingModes.NoWrap;
         return Bind(box, id, tip, group, action);
     }
@@ -126,8 +134,7 @@ public sealed partial class GMConquestUI : MonoBehaviour
             // Set the scroll after the old list's position has been recorded.
             ledgerJump = d; slideStart = ledgerPanel ? -10 : Time.unscaledTime;
         }
-        drawerPosition = 1;
-        if (drawerScroll) drawerScroll.verticalNormalizedPosition = 1;
+        sourcePage = 0;
         dirty = true;
     }
     internal void Enter(GMMapHit hit, bool selected)
@@ -154,7 +161,15 @@ public sealed partial class GMConquestUI : MonoBehaviour
     static void LightSourceRow(GMMapHit hit, bool lit)
     {
         if (hit && hit.id.StartsWith("source/", StringComparison.Ordinal))
-            hit.targetGraphic.color = lit ? Hollow : Color.clear;
+        {
+            if (Option == MapUiOption.B)
+            {
+                var face = hit.transform.Find("Prefab art").GetComponent<Image>();
+                face.color = lit ? Color.Lerp(hit.owner.screen.rewardChips[0].GetComponent<Image>().color, Bronze, .48f)
+                    : hit.owner.screen.rewardChips[0].GetComponent<Image>().color;
+            }
+            else hit.targetGraphic.color = lit ? Hollow : Color.clear;
+        }
     }
     internal void Activate(GMMapHit hit)
     {
@@ -169,6 +184,7 @@ public sealed partial class GMConquestUI : MonoBehaviour
     }
     internal RectTransform PanelLayer => layout;
     internal RectTransform TagLayer => tags;
+    internal RectTransform TipPanel => tipPanel;
     internal void Overlay(RectTransform rect, int offset)
     {
         var root = surface.GetComponentInParent<Canvas>().rootCanvas;
@@ -184,13 +200,29 @@ public sealed partial class GMConquestUI : MonoBehaviour
         ClearPin(); hovered = null; return true;
     }
     void ClearPin() { pinned = null; pinnedDomain = null; RemoveTip(); }
-    void RemoveTip() { Discard(tipPanel); Discard(focusFrame); tipPanel = null; focusFrame = null; shownTip = null; }
-    void ShowTip(GMMapHit target)
+    internal void RemoveTip()
+    {
+        if (tipPanel && isActiveAndEnabled && w.Classic) SetClassicTagVisibility(null);
+        Discard(tipPanel); Discard(focusFrame); tipPanel = null; focusFrame = null; shownTip = null;
+    }
+    internal RectTransform ShowTip(GMMapHit target)
     {
         RemoveTip();
         var tip = target.tip(); shownTip = target;
-        const float width = 440, margin = 24, titleTop = 27;
-        tipPanel = w.Panel(surface, "Map tooltip", 0, 0, width, 100, true);
+        float width = w.Classic ? 524 : 440;
+        const float margin = 24;
+        float titleTop = w.Classic ? 22 : 27;
+        tipPanel = w.Panel(surface, "Map tooltip", 0, 0, width, 100, !w.Classic);
+        if (w.Classic)
+        {
+            tipPanel.GetComponent<Image>().color = Oak;
+            var face = tipPanel.Find("Prefab art").GetComponent<Image>();
+            var ink = face.color;
+            ink.a = 1;
+            face.color = ink;
+            var rim = Instantiate(GMUIRoot.Instance.skillTip.rim, face.transform, false);
+            rim.color = Bronze; rim.raycastTarget = false;
+        }
         // A full-page ledger sits on the root canvas, above the map.
         Overlay(tipPanel, 1);
         tipPanel.GetComponent<Image>().raycastTarget = false;
@@ -205,37 +237,45 @@ public sealed partial class GMConquestUI : MonoBehaviour
         var text = w.Text(tipPanel, body, margin, bodyTop, width - margin * 2, 100, 21, Paper);
         text.enableAutoSizing = false; text.alignment = TextAlignmentOptions.TopLeft;
         float h = Mathf.Ceil(text.GetPreferredValues(body, width - margin * 2, 0).y) + 5;
-        if (h > 900) { text.fontSize = 19; h = Mathf.Ceil(text.GetPreferredValues(body, width - margin * 2, 0).y) + 5; }
+        while (w.Classic && bodyTop + h + 53 > 1064 && width < 1880)
+        {
+            width = Mathf.Min(1880, width + 160);
+            h = Mathf.Ceil(text.GetPreferredValues(body, width - margin * 2, Mathf.Infinity).y) + 5;
+        }
+        if (h > 900 && !w.Classic) { text.fontSize = 19; h = Mathf.Ceil(text.GetPreferredValues(body, width - margin * 2, 0).y) + 5; }
         text.rectTransform.sizeDelta = new Vector2(width - margin * 2, h);
         float foot = bodyTop + h + 5;
-        w.Prefab(tipPanel, GMMapArt.Break, 18, foot, width - 36, 6);
+        if (w.Classic) ClassicRule(tipPanel, 18, foot, width - 36);
+        else w.Prefab(tipPanel, GMMapArt.Break, 18, foot, width - 36, 6);
         string clickIcon = controllerHints ? "ICON_Input_Xbox_Button_A_Clean" : "ICON_Input_PC_Mouse_Left_Clean";
         string navIcon = controllerHints ? "ICON_Input_Xbox_Button_B_Clean" : "ICON_Input_PC_Tab_Clean";
         w.Hint(tipPanel, clickIcon, pinned != null ? "Pinned" : target.action != null ? "Open" : "Pin", 18, foot + 8, 141);
-        w.Hint(tipPanel, navIcon, controllerHints ? "Close" : "Next group", 165, foot + 8, 123);
-        w.Text(tipPanel, controllerHints ? "LB / RB  Domains" : "Esc  Close", 290, foot + 9, 132, 28, 17, Dim);
+        w.Hint(tipPanel, navIcon, controllerHints ? "Close" : "Next group", 165, foot + 8, w.Classic ? 152 : 123);
+        w.Text(tipPanel, controllerHints ? "LB / RB  Domains" : "Esc  Close", w.Classic ? 331 : 290, foot + 9, w.Classic ? 171 : 132, 28, 17, Dim);
         tipPanel.sizeDelta = new Vector2(width, foot + 48);
         PositionTip(target);
-        if (focus)
+        if (focus && hovered == target && !target.focusRing)
         {
-            bool medallion = Option == MapUiOption.B && target.id.StartsWith("domain/");
-            if (medallion)
+            focusFrame = GMDomainLedger.Rect(target.transform, "Focus ring");
+            if (target.GetComponent<LayoutGroup>()) focusFrame.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            if (w.Classic)
             {
-                var dial = target.transform.Find("Gauge");
-                focusFrame = GMDomainLedger.Rect(dial, "Controller focus");
-                focusFrame.offsetMin = new Vector2(-5, -5);
-                focusFrame.offsetMax = new Vector2(5, 5);
-                w.Arc(focusFrame, 0, 360, 3.5f, GMUIStyle.Gold);
+                var rim = Instantiate(GMUIRoot.Instance.skillTip.rim, focusFrame, false);
+                rim.color = GMUIStyle.Gold; rim.raycastTarget = false;
             }
-            else
-            {
-                focusFrame = GMDomainLedger.Rect(target.transform, "Focus ring");
-                w.Image(focusFrame, GMMapArt.Current.Sprite(GMMapArt.Plaque), Paper, true);
-            }
+            else w.Image(focusFrame, GMMapArt.Current.Sprite(GMMapArt.Plaque), Paper, true);
         }
+        return tipPanel;
     }
     void PositionTip(GMMapHit hit)
     {
+        if (w.Classic)
+        {
+            var placement = ClassicTipRect(hit, tipPanel.sizeDelta);
+            tipPanel.anchoredPosition = new Vector2(placement.x, -placement.y);
+            SetClassicTagVisibility(placement);
+            return;
+        }
         var rt = (RectTransform)hit.transform; var box = rt.rect;
         Vector2 lo = surface.InverseTransformPoint(rt.TransformPoint(box.min)), hi = surface.InverseTransformPoint(rt.TransformPoint(box.max));
         float left = 960 + lo.x, right = 960 + hi.x, top = 540 - hi.y, bottom = 540 - lo.y;
@@ -270,7 +310,7 @@ public sealed partial class GMConquestUI : MonoBehaviour
         Vector2 start = Center(from); GMMapHit best = null; float min = float.MaxValue;
         foreach (var h in hits.Values)
         {
-            if (!h || h == from || h.group != from.group || !h.isActiveAndEnabled) continue;
+            if (!h || h == from || h.group != from.group || !h.isActiveAndEnabled || !h.IsInteractable()) continue;
             if (GMDomainLedger.Current && !h.transform.IsChildOf(GMDomainLedger.Current.transform)) continue;
             if (from.id.StartsWith("tag/") && !h.id.StartsWith("tag/")) continue;
             Vector2 delta = Center(h) - start; float dot = Vector2.Dot(delta.normalized, direction.normalized);
@@ -284,7 +324,7 @@ public sealed partial class GMConquestUI : MonoBehaviour
         {
             foreach (var hit in hits.Values)
             {
-                if (!hit || hit.group == from.group || !hit.isActiveAndEnabled) continue;
+                if (!hit || hit.group == from.group || !hit.isActiveAndEnabled || !hit.IsInteractable()) continue;
                 var delta = Center(hit) - start;
                 float dot = Vector2.Dot(delta.normalized, direction.normalized);
                 if (dot < .45f) continue;
@@ -345,7 +385,13 @@ public sealed partial class GMConquestUI : MonoBehaviour
         if (!GMMapShots.Driving && Mouse.current != null)
         {
             var mouse = Mouse.current;
-            if (pinned != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)) ClearPin();
+            if (pinned != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame))
+            {
+                var data = new PointerEventData(EventSystem.current) { position = mouse.position.ReadValue() };
+                rayHits.Clear(); EventSystem.current.RaycastAll(data, rayHits);
+                var under = rayHits.Count > 0 ? rayHits[0].gameObject.GetComponentInParent<GMMapHit>() : null;
+                if (!under || under.id != pinned) ClearPin();
+            }
             if (mouse.delta.ReadValue().sqrMagnitude > 0 && EventSystem.current)
             {
                 var data = new PointerEventData(EventSystem.current) { position = mouse.position.ReadValue() };
@@ -378,7 +424,7 @@ public sealed partial class GMConquestUI : MonoBehaviour
         for (int i = 1; i <= 4; i++)
         {
             int group = (start + (reverse ? -i : i) + 8) % 4;
-            var next = hits.Values.FirstOrDefault(a => a && a.isActiveAndEnabled && a.group == group);
+            var next = hits.Values.FirstOrDefault(a => a && a.isActiveAndEnabled && a.IsInteractable() && a.group == group);
             if (next) { next.Select(); break; }
         }
     }

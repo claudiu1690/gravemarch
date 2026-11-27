@@ -19,6 +19,12 @@ internal static class GMMapWords
         Dead = new Color32(140, 240, 176, 255), Bronze = new Color32(195, 151, 94, 255);
     internal static IEnumerable<ProvinceView> Provinces => GameState.Provinces ?? Enumerable.Empty<ProvinceView>();
     internal static int Points(Domain d) => GMDomainLedger.Points(d);
+    internal static Sprite DomainIcon(Domain d)
+    {
+        var icons = GMUIStyle.DomainIcons;
+        return GMMapUi.Option == MapUiOption.B && icons != null && (uint)d < icons.Length
+            ? icons[(int)d] : GMUIStyle.DomainIcon(d);
+    }
     internal static int GearPoints(Domain d) => GameState.GearDomainPoints != null && GameState.GearDomainPoints.TryGetValue(d, out int n) ? n : 0;
     internal static int Taken => GM.I?.campaign?.taken ?? Math.Max(0, GameState.MapProvincesHeld - 1);
     internal static int Gain(ProvinceView p, Domain d) => p == null ? 0 :
@@ -55,7 +61,7 @@ internal static class GMMapWords
         lines.Add($"Points past 9 still add the per-point bonus.\n{d} from here: {(sources.Length > 0 ? sources : "none")}");
         return DomainText(d, $"{d} · {pts} point{(pts == 1 ? "" : "s")}", string.Join("\n\n", lines));
     }
-    internal static MapTip DomainText(Domain d, string title, string body) => new(title, body, GMUIStyle.DomainColor(d), GMUIStyle.DomainIcon(d));
+    internal static MapTip DomainText(Domain d, string title, string body) => new(title, body, GMUIStyle.DomainColor(d), DomainIcon(d));
     internal static string BonusState(DominionDef b) => GMDomainLedger.On(b.domain, b.rank) ? "On" : $"{b.rank - Points(b.domain)} more points";
     internal static MapTip Threshold(Domain d, int rank)
     {
@@ -150,7 +156,8 @@ internal static class GMMapWords
             $"You lost at {lost}, which borders this province and shares its Domain." :
             "You lost at a bordering province that shares its Domain.";
         return new(SkullCount(Skulls(p)), SkullEffect(p) + "\n" + origin + "\nThe skull stays until you take this province. " +
-            (Progression.SkullCap == 2 ? "Two" : Progression.SkullCap.ToString()) + " at most.", Red, GMMapArt.Current.Sprite(GMMapArt.Skull));
+            (Progression.SkullCap == 2 ? "Two" : Progression.SkullCap.ToString()) + " at most.", Red,
+            GMMapUi.Option == MapUiOption.B ? Library.Icon("dead") : GMMapArt.Current.Sprite(GMMapArt.Skull));
     }
     internal static MapTip Danger(ProvinceView p)
     {

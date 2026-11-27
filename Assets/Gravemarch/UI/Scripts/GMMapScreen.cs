@@ -402,6 +402,53 @@ public class GMMapScreen : MonoBehaviour
 
         if (provincePanel && provincePanel.activeSelf != (sel != null)) provincePanel.SetActive(sel != null);
         if (noSelection && noSelection.activeSelf != (sel == null)) noSelection.SetActive(sel == null);
+        RefreshProvince(sel);
+
+        var d = GameState.HeroDraft;
+        if (heroName) heroName.text = d != null && !string.IsNullOrEmpty(d.name) ? d.name : "Marshal";
+        if (heroLevel) heroLevel.text = "Level " + GameState.Level;
+        if (pointsColumn && !domainBonuses)
+        {
+            var column = pointsColumn.transform;
+            var oldHint = column.Find("Caption_Hint");
+            if (oldHint) oldHint.gameObject.SetActive(false);
+            var caption = column.Find("Caption").GetComponent<TMP_Text>();
+            caption.fontSize = 42; caption.color = GMUIStyle.Parchment;
+            GMBuildSheet.TL(caption.rectTransform, 24, 9, 512, 54);
+            domainBonuses = GMDomainLedger.SectionButton(column, caption.font, 33, 827, 494, 83);
+        }
+        GMDomainRank.SetMapRows(points);
+
+        if (!cam) cam = Camera.main;
+        var canvas = tagArea ? tagArea.GetComponentInParent<Canvas>() : null;
+        var uiCamera = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+        float selX = 0f; bool selSeen = false;
+        for (int i = 0; i < tags.Length; i++)
+        {
+            if (!tags[i]) continue;
+            bool on = i < total;
+            Vector2 local = Vector2.zero;
+            if (on)
+            {
+                var p = list[i];
+                if (cam)
+                {
+                    Vector3 sp = cam.WorldToScreenPoint(p.mapPosition);
+                    on = sp.z > 0f;
+                    RectTransformUtility.ScreenPointToLocalPointInRectangle(tagArea, sp, uiCamera, out local);
+                }
+                else local = new Vector2(p.mapPosition.x, p.mapPosition.z);   // no camera (UI harness): map x,z is canvas x,y
+                if (on && p.id == GameState.SelectedProvinceId) { selX = local.x; selSeen = true; }
+                if (on) { tags[i].Set(p, p.id == GameState.SelectedProvinceId); ((RectTransform)tags[i].transform).anchoredPosition = local; }
+            }
+            if (tags[i].gameObject.activeSelf != on) tags[i].gameObject.SetActive(on);
+        }
+        // the owner asked for the panel to stay on the right, always
+        if (pointsColumn && !pointsColumn.activeSelf) pointsColumn.SetActive(true);
+    }
+
+    internal void RefreshProvince(ProvinceView sel)
+    {
         attackId = null;
         if (sel != null)
         {
@@ -471,46 +518,5 @@ public class GMMapScreen : MonoBehaviour
             }
         }
 
-        var d = GameState.HeroDraft;
-        if (heroName) heroName.text = d != null && !string.IsNullOrEmpty(d.name) ? d.name : "Marshal";
-        if (heroLevel) heroLevel.text = "Level " + GameState.Level;
-        if (pointsColumn && !domainBonuses)
-        {
-            var column = pointsColumn.transform;
-            var oldHint = column.Find("Caption_Hint");
-            if (oldHint) oldHint.gameObject.SetActive(false);
-            var caption = column.Find("Caption").GetComponent<TMP_Text>();
-            caption.fontSize = 42; caption.color = GMUIStyle.Parchment;
-            GMBuildSheet.TL(caption.rectTransform, 24, 9, 512, 54);
-            domainBonuses = GMDomainLedger.SectionButton(column, caption.font, 33, 827, 494, 83);
-        }
-        GMDomainRank.SetMapRows(points);
-
-        if (!cam) cam = Camera.main;
-        var canvas = tagArea ? tagArea.GetComponentInParent<Canvas>() : null;
-        var uiCamera = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
-        float selX = 0f; bool selSeen = false;
-        for (int i = 0; i < tags.Length; i++)
-        {
-            if (!tags[i]) continue;
-            bool on = i < total;
-            Vector2 local = Vector2.zero;
-            if (on)
-            {
-                var p = list[i];
-                if (cam)
-                {
-                    Vector3 sp = cam.WorldToScreenPoint(p.mapPosition);
-                    on = sp.z > 0f;
-                    RectTransformUtility.ScreenPointToLocalPointInRectangle(tagArea, sp, uiCamera, out local);
-                }
-                else local = new Vector2(p.mapPosition.x, p.mapPosition.z);   // no camera (UI harness): map x,z is canvas x,y
-                if (on && p.id == GameState.SelectedProvinceId) { selX = local.x; selSeen = true; }
-                if (on) { tags[i].Set(p, p.id == GameState.SelectedProvinceId); ((RectTransform)tags[i].transform).anchoredPosition = local; }
-            }
-            if (tags[i].gameObject.activeSelf != on) tags[i].gameObject.SetActive(on);
-        }
-        // the owner asked for the panel to stay on the right, always
-        if (pointsColumn && !pointsColumn.activeSelf) pointsColumn.SetActive(true);
     }
 }

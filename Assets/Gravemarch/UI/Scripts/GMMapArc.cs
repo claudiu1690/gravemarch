@@ -7,13 +7,16 @@ public sealed class GMMapArc : MaskableGraphic, ICanvasRaycastFilter
 {
     float start, sweep, thickness;
     bool outline;
+    Sprite relief;
+    public override Texture mainTexture => relief ? relief.texture : base.mainTexture;
 
-    internal void SetBand(float startDegrees, float degrees, float width, Color ink, bool outlined = false)
+    internal void SetBand(float startDegrees, float degrees, float width, Color ink, bool outlined = false, Sprite texture = null)
     {
         start = startDegrees;
         sweep = degrees;
         thickness = width;
         outline = outlined;
+        relief = texture;
         color = ink;
         raycastTarget = false;
         SetVerticesDirty();
@@ -26,6 +29,7 @@ public sealed class GMMapArc : MaskableGraphic, ICanvasRaycastFilter
         float radius = Mathf.Min(rect.width, rect.height) * .5f;
         if (radius <= thickness || thickness <= 0 || sweep <= 0) return;
         float inner = 1 - thickness / radius;
+        Vector4 uv = relief ? UnityEngine.Sprites.DataUtility.GetOuterUV(relief) : Vector4.zero;
         Band(start, sweep, inner, 1, color);
         if (outline)
         {
@@ -42,12 +46,18 @@ public sealed class GMMapArc : MaskableGraphic, ICanvasRaycastFilter
                 float a = (angle + span * i / steps) * Mathf.Deg2Rad;
                 var point = new Vector2(Mathf.Sin(a) * rect.width / 2, Mathf.Cos(a) * rect.height / 2);
                 int v = mesh.currentVertCount;
-                mesh.AddVert(rect.center + point * outside, ink, Vector2.zero);
-                mesh.AddVert(rect.center + point * inside, ink, Vector2.zero);
+                Vertex(point * outside, ink);
+                Vertex(point * inside, ink);
                 if (i == 0) continue;
                 mesh.AddTriangle(v - 2, v, v - 1);
                 mesh.AddTriangle(v, v + 1, v - 1);
             }
+        }
+        void Vertex(Vector2 offset, Color32 ink)
+        {
+            Vector2 at = rect.center + offset;
+            Vector2 xy = Rect.PointToNormalized(rect, at);
+            mesh.AddVert(at, ink, new Vector2(Mathf.Lerp(uv.x, uv.z, xy.x), Mathf.Lerp(uv.y, uv.w, xy.y)));
         }
     }
 
