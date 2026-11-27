@@ -331,6 +331,20 @@ namespace Gravemarch.Core
             if (!hit || !hit.transform.IsChildOf(aim) || !ui.TipPanel || !ui.TipPanel.gameObject.activeInHierarchy ||
                 text.IndexOf("captain", System.StringComparison.OrdinalIgnoreCase) < 0)
             { RejectProof("Missing B2 skull explanation for " + id); yield break; }
+            if (ui.hits.TryGetValue("tag/" + id, out var tagHit) && tagHit && tagHit.gameObject.activeInHierarchy)
+            {
+                Rect ScreenRect(RectTransform r)
+                {
+                    var c = new Vector3[4]; r.GetWorldCorners(c);
+                    var cv = r.GetComponentInParent<Canvas>().rootCanvas;
+                    var cm = cv.renderMode == RenderMode.ScreenSpaceOverlay ? null : cv.worldCamera;
+                    Vector2 a = RectTransformUtility.WorldToScreenPoint(cm, c[0]), b = RectTransformUtility.WorldToScreenPoint(cm, c[2]);
+                    return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+                }
+                if (ScreenRect(ui.TipPanel).Overlaps(ScreenRect((RectTransform)tagHit.transform)))
+                { RejectProof("Skull tip covers the province name at " + id); yield break; }
+                Note("R38 skull tip clear of province name " + id);
+            }
             if (hit) for (var t = hit.transform; t; t = t.parent)
                 ExecuteEvents.Execute(t.gameObject, data, ExecuteEvents.pointerExitHandler);
         }

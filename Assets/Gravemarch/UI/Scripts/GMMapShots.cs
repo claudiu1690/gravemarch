@@ -107,6 +107,8 @@ public sealed partial class GMMapShots : MonoBehaviour
         if (Has("-mapuistage")) { Stage(); yield return null; }
         var screen = GetComponent<GMUIRoot>().map;
         screen.Refresh(); ui = screen.conquest;
+        // r38 Core A: the staged conquest includes a loss at Cold Harrow, so the defeat report opens first; close it as a player would.
+        if (screen.DefeatClose) { screen.DefeatClose.onClick.Invoke(); yield return null; screen.Refresh(); }
         if (!ui) throw new InvalidOperationException("Map art missing. Build with PlayerR38MapUi.");
         ui.ResetView();
         string state = $"Option {GMMapUi.Option}, {Screen.width}x{Screen.height}, level {GameState.Level}, held {GameState.MapProvincesHeld}, " +

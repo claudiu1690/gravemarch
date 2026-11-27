@@ -52,7 +52,9 @@ foreach ($case in 'gain','none') {
             $id = $skull.Split('|')[0]
             if ($Tag -eq 'after2' -and $log -notmatch "R38 skull tip clear of province name $id\b") { throw "Tooltip bounds unverified for $id" }
             Assert-CombatImage $dir "loss_tag_$id"
-            if ($log -notmatch "R38 badge at 15s $id active=True" -or $log -notmatch "R38 tag $id [^\r\n]*dedicatedTip=True tipOpen=True") {
+            $classic = $log -match "R38 badge at 15s $id active=True" -and $log -match "R38 tag $id [^\r\n]*dedicatedTip=True tipOpen=True"
+            $b2 = $log -match "R38 B2 skull token at 15s $id " -and $log -match "R38 B2 skull tip $id [^\r\n]*onToken=True tipOpen=True"   # r38 Core A: the B2 map
+            if (!$classic -and !$b2) {
                 throw "Missing persistent badge or tip for $id in $dir"
             }
         }
