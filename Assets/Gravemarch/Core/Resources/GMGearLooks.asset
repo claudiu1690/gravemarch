@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!28 &-1082112132721709007
+--- !u!28 &-5034851088494201764
 Texture2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -65,7 +65,7 @@ MonoBehaviour:
     parts:
     - {fileID: 919132149155446097, guid: e54a4933c89535a419bf0792c36c3f1e, type: 3}
     lordlyParts: []
-    baseMap: {fileID: -1082112132721709007}
+    baseMap: {fileID: -5034851088494201764}
     closedHelm: 0
   - id: helm_B
     name: Bascinet
@@ -73,7 +73,7 @@ MonoBehaviour:
     parts:
     - {fileID: 919132149155446097, guid: 2dd124c4cdd75764d83f769a2bc0bcba, type: 3}
     lordlyParts: []
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 0
   - id: helm_C
     name: Great helm
@@ -81,7 +81,7 @@ MonoBehaviour:
     parts:
     - {fileID: 919132149155446097, guid: ddb86ee63266b7f4c98481f50b1a9941, type: 3}
     lordlyParts: []
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 1
   - id: helm_D
     name: Spired helm
@@ -89,7 +89,7 @@ MonoBehaviour:
     parts:
     - {fileID: 919132149155446097, guid: 209d75e4a57d9f24dae593cc9a780a29, type: 3}
     lordlyParts: []
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 1
   - id: helm_R
     name: Crowned helm (relic)
@@ -97,7 +97,7 @@ MonoBehaviour:
     parts:
     - {fileID: 919132149155446097, guid: 029f72c78ce1315418a231c85d3e4d0f, type: 3}
     lordlyParts: []
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 1
   - id: armour_A
     name: Brigandine
@@ -108,7 +108,7 @@ MonoBehaviour:
     lordlyParts:
     - {fileID: 919132149155446097, guid: 0f6db20ed40494749a70b764bd1fb7e8, type: 3}
     - {fileID: 919132149155446097, guid: ad56169edff69af4c94874e3a33d7481, type: 3}
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 0
   - id: armour_B
     name: Plate and tabard
@@ -121,7 +121,7 @@ MonoBehaviour:
     lordlyParts:
     - {fileID: 919132149155446097, guid: 8016ca8d5eda2174db0a43e6552577bd, type: 3}
     - {fileID: 919132149155446097, guid: 7f5edfe27d798274898fbcec12412cc8, type: 3}
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 0
   - id: armour_C
     name: Full plate
@@ -134,7 +134,7 @@ MonoBehaviour:
     lordlyParts:
     - {fileID: 919132149155446097, guid: d3cb90dfd2f10bc40902815751425047, type: 3}
     - {fileID: 919132149155446097, guid: 8975a26475ae4104c8b9f91f56f882ba, type: 3}
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 0
   - id: armour_D
     name: Black plate
@@ -151,7 +151,7 @@ MonoBehaviour:
     lordlyParts:
     - {fileID: 919132149155446097, guid: c8a3ed2d21fc2f249ab9a9d479a2ae84, type: 3}
     - {fileID: 919132149155446097, guid: dced9ba3ceaec354baf204d8d4381668, type: 3}
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 0
   - id: gloves_A
     name: Leather bracers
@@ -162,7 +162,7 @@ MonoBehaviour:
     - {fileID: 919132149155446097, guid: bb371c1c60e0f6e44837551562c654b7, type: 3}
     - {fileID: 919132149155446097, guid: c23bc52d25f7b634487aecb5965c270e, type: 3}
     lordlyParts: []
-    baseMap: {fileID: -1082112132721709007}
+    baseMap: {fileID: -5034851088494201764}
     closedHelm: 0
   - id: gloves_B
     name: Bracers
@@ -175,7 +175,7 @@ MonoBehaviour:
     lordlyParts:
     - {fileID: 919132149155446097, guid: 1112365d233908246a9d66404ac4ad16, type: 3}
     - {fileID: 919132149155446097, guid: 63ad1150950ecd74c9f51891ff6721d0, type: 3}
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 0
   - id: gloves_C
     name: Plate gauntlets
@@ -188,7 +188,7 @@ MonoBehaviour:
     lordlyParts:
     - {fileID: 919132149155446097, guid: cdbb84ca8b502144ca848f210f3338c2, type: 3}
     - {fileID: 919132149155446097, guid: cc1cd1c6b9b668a42b5a6858a6f84bdc, type: 3}
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 0
   - id: gloves_D
     name: War gauntlets
@@ -201,7 +201,7 @@ MonoBehaviour:
     lordlyParts:
     - {fileID: 919132149155446097, guid: 2ec4057c59899cf4998c233f4865fa8d, type: 3}
     - {fileID: 919132149155446097, guid: 9230a7be5ce2f9a4698b1d12e2e1c03d, type: 3}
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 0
   - id: boots_A
     name: Wrapped boots
@@ -212,7 +212,7 @@ MonoBehaviour:
     - {fileID: 919132149155446097, guid: c71621a662126454093e25377f38b652, type: 3}
     - {fileID: 919132149155446097, guid: 1c978ff0e57bd5d4b9afbe861433adf5, type: 3}
     lordlyParts: []
-    baseMap: {fileID: -1082112132721709007}
+    baseMap: {fileID: -5034851088494201764}
     closedHelm: 0
   - id: boots_B
     name: Greaves
@@ -223,7 +223,7 @@ MonoBehaviour:
     - {fileID: 919132149155446097, guid: 7c0c4c971430b4140b63b46fea5e5116, type: 3}
     - {fileID: 919132149155446097, guid: fc09434e2bf27ab46a5d5e000418e223, type: 3}
     lordlyParts: []
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 0
   - id: boots_C
     name: Plate greaves
@@ -236,7 +236,7 @@ MonoBehaviour:
     - {fileID: 919132149155446097, guid: 108273fe837ec0e4f9521f36acfa7046, type: 3}
     - {fileID: 919132149155446097, guid: 76eb6dd63c188b943bd6a153b5b69e02, type: 3}
     lordlyParts: []
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 0
   - id: boots_D
     name: War greaves
@@ -249,7 +249,7 @@ MonoBehaviour:
     - {fileID: 919132149155446097, guid: fd62f2649093623438e70d88a8b4ba93, type: 3}
     - {fileID: 919132149155446097, guid: 2aa70de413f3fe842bbe273c661af4b6, type: 3}
     lordlyParts: []
-    baseMap: {fileID: 4077299297903972272}
+    baseMap: {fileID: 5590569900535414863}
     closedHelm: 0
   weapons:
   - id: sword_A
@@ -357,7 +357,7 @@ MonoBehaviour:
     gripPos: {x: 0.079123616, y: 0.015180653, z: -0.008604668}
     gripEuler: {x: 6.241222, y: 86.880875, z: 263.14142}
     length: 0.842229
---- !u!28 &4077299297903972272
+--- !u!28 &5590569900535414863
 Texture2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
