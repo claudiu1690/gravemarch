@@ -94,13 +94,15 @@ public static class GMUIStyle
             case Domain.Frost: return new Color32(0x58, 0xC8, 0xFF, 255);  // ice blue
             case Domain.Hex: return new Color32(0xB4, 0x6C, 0xFF, 255);    // violet
             case Domain.Ash: return new Color32(0xFF, 0x8A, 0x2E, 255);    // ember orange
-            case Domain.Blood: return new Color32(0xF0, 0x2C, 0x48, 255);  // crimson
+            case Domain.Blood: return new Color32(0xD9, 0x77, 0x8B, 255);  // wine rose
             default: return new Color32(0x6F, 0xA8, 0xE8, 255);            // Iron: steel blue
         }
     }
 
     public static Sprite DomainIcon(Domain d)
     {
+        // The old Bone glyph is a death skull. Use the owned Brittle glyph so a skull always denotes a loss on the map.
+        if (d == Domain.Bone && GMMapArt.Current) return GMMapArt.Current.Sprite("ICON_DarkFantasy_Status_BrokenBones_01_Clean");
         int i = (int)d;
         return DomainIcons != null && i < DomainIcons.Length ? DomainIcons[i] : null;
     }
@@ -209,10 +211,10 @@ public static class GMUIStyle
 
     // ---- cards v2 (docs/briefs/r17_cards_v2.md): Domain colours by depth. Lit = behind the icon, Body = the cloth,
     // Edge = corners, stat panel and foot. Index 6 = no Domain (a passive that belongs to none).
-    static readonly int[] lit = { 0xA07C22, 0x1489AA, 0x6A2CC0, 0xB4521A, 0xB01830, 0x2E62B8, 0x6E4A1E };
-    static readonly int[] body = { 0x6E5416, 0x0A566E, 0x42188A, 0x7A340C, 0x7A0E20, 0x173A7A, 0x4A3014 };
+    static readonly int[] lit = { 0xA07C22, 0x1489AA, 0x6A2CC0, 0xB4521A, 0xA65569, 0x2E62B8, 0x6E4A1E };
+    static readonly int[] body = { 0x6E5416, 0x0A566E, 0x42188A, 0x7A340C, 0x6E1F33, 0x173A7A, 0x4A3014 };
     static readonly int[] edge = { 0x241A06, 0x031E2A, 0x160632, 0x2A1004, 0x2A0408, 0x081430, 0x1A1006 };
-    static readonly int[] metal = { 0xE8D9AC, 0xBFE4F2, 0xA884C4, 0xD08A4A, 0xC8683C, 0x8FA6C8, 0xB8905A };
+    static readonly int[] metal = { 0xE8D9AC, 0xBFE4F2, 0xA884C4, 0xD08A4A, 0xD9778B, 0x8FA6C8, 0xB8905A };
     static int Di(Domain d, bool neutral) { return neutral ? 6 : Mathf.Clamp((int)d, 0, 5); }
     public static Color CardLit(Domain d, bool neutral) { return H(lit[Di(d, neutral)]); }
     public static Color CardBody(Domain d, bool neutral) { return H(body[Di(d, neutral)]); }

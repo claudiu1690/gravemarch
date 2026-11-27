@@ -36457,7 +36457,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Land: <color=#FF9A3C>ember</color> is yours, <color=#58E0A0>green line</color> is the Pale Court, <color=#FF5A4A>red line</color> is the Cinder Host.'
+  m_text: 'Ember land is yours. Green edge: the dead. Red edge: demons.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d817c4306817c8145b0a7269de4c343c, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 4f01caa639f86d94581148757fe6b07d, type: 2}

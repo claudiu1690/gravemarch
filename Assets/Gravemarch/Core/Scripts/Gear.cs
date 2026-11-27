@@ -289,6 +289,7 @@ namespace Gravemarch.Core
         public static float Sum(string stat) { EnsureLoaded(); return sums.TryGetValue(stat, out var v) ? v : 0f; }
         public static int SumI(string stat) => Mathf.RoundToInt(Sum(stat));
         public static float Pct(string stat) => Sum(stat) * 0.01f;
+        public const int DomainPointCap = 8;
         public static Dictionary<Domain, int> DomainPoints() { EnsureLoaded(); return new Dictionary<Domain, int>(domainPts); }
         /// A worn relic's rarity (-1 when not worn) and its signature value at that rarity.
         public static int Relic(string id) { EnsureLoaded(); foreach (var p in WornPieces) if (p.id == id) return p.rarity; return -1; }
@@ -307,7 +308,7 @@ namespace Gravemarch.Core
                     if (l.stat.StartsWith("domain:"))
                     {
                         if (!Enum.TryParse<Domain>(l.stat.Substring(7), out var dom) || !BuildData.Domains.Contains(dom)) continue;
-                        int add = Mathf.Min(Mathf.RoundToInt(v), 8 - domainTotal); if (add <= 0) continue;   // all worn gear together: at most +8
+                        int add = Mathf.Min(Mathf.RoundToInt(v), DomainPointCap - domainTotal); if (add <= 0) continue;   // all worn gear together: at most +8
                         domainPts[dom] = (domainPts.TryGetValue(dom, out var c) ? c : 0) + add; domainTotal += add;
                         continue;
                     }
@@ -434,7 +435,7 @@ namespace Gravemarch.Core
             return f[0] switch
             {
                 "lord" => $"Falls from a {f[1]} lord, the first time on each tier",
-                "champion" => f[1] == "Hex" ? "Falls from a champion of a Hex province" : f[1] == "Cinder" ? "Falls from the Tyrant, a Cinder Host champion" : "Falls from a Pale Court champion",
+                "champion" => f[1] == "Hex" ? "Falls from a champion of a Hex province" : f[1] == "Cinder" ? "Falls from the Tyrant, a demon champion" : "Falls from a Pale Court champion",
                 "boss" => "Falls from the map's boss",
                 _ => "",
             };

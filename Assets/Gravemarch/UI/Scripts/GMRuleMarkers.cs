@@ -263,11 +263,8 @@ public sealed class GMRuleMarkers : MonoBehaviour
         if (count > 0) lines.Add(count == 1 ? "Skulls: 1 (one more captain)" : "Skulls: 2 (one more captain, elites at 5:15)");
     }
 
-    public static void DrawSkulls(GMProvinceTag tag, ProvinceView view)
+    internal static void LossFrame(Campaign map, string id, out float drop, out bool flash)
     {
-        var map = GM.I?.campaign;
-        var province = map?.Find(view.id);
-        if (province == null || GameState.Flow != FlowState.ConquestMap) return;
         if (map != animatedMap || map.lastLoss != animatedLoss)
         {
             animatedMap = map;
@@ -280,11 +277,19 @@ public sealed class GMRuleMarkers : MonoBehaviour
             (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame ||
              mouse.forwardButton.wasPressedThisFrame || mouse.backButton.wasPressedThisFrame)))
             map.lastLoss = animatedLoss = null;
-        int index = animatedLoss == null ? -1 : map.skullGains.IndexOf(view.id);
+        int index = animatedLoss == null ? -1 : map.skullGains.IndexOf(id);
         // With one neighbour the badge is in flight at 1.2 s. All neighbours land before 2.6 s.
         float delay = .95f + index * (1.05f / Mathf.Max(1, map.skullGains.Count - 1));
-        float drop = index >= 0 ? Mathf.Clamp01((elapsed - delay) / .52f) : 1f;
-        bool flash = view.id == animatedLoss && elapsed < .60f || index >= 0 && elapsed >= delay - .20f && drop < 1f;
+        drop = index >= 0 ? Mathf.Clamp01((elapsed - delay) / .52f) : 1f;
+        flash = id == animatedLoss && elapsed < .60f || index >= 0 && elapsed >= delay - .20f && drop < 1f;
+    }
+
+    public static void DrawSkulls(GMProvinceTag tag, ProvinceView view)
+    {
+        var map = GM.I?.campaign;
+        var province = map?.Find(view.id);
+        if (province == null || GameState.Flow != FlowState.ConquestMap) return;
+        LossFrame(map, view.id, out float drop, out bool flash);
         if (flash && tag.plate) tag.plate.color = Color.Lerp(tag.plate.color, skull, .83f);
 
         var markers = tag.GetComponent<GMRuleMarkers>();

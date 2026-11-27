@@ -86,17 +86,19 @@ public class GMMapScreen : MonoBehaviour
     CanvasGroup tagFade;
     float tagAlpha;
     bool sliding;
+    internal bool EndingSlideActive => sliding;
 
     internal void BeginEndingSlide()
     {
         Refresh();
         Canvas.ForceUpdateCanvases();
-        var root=(RectTransform)transform;
+        var root=conquest ? conquest.PanelLayer : (RectTransform)transform;
+        var visibleTags=conquest ? conquest.TagLayer : tagArea;
         var screen=root.rect;
         var corners=new Vector3[4];
         foreach (Transform child in root)
         {
-            if (!(child is RectTransform panel) || panel==tagArea || !panel.gameObject.activeSelf) continue;
+            if (!(child is RectTransform panel) || panel==visibleTags || !panel.gameObject.activeSelf) continue;
             panel.GetWorldCorners(corners);
             Vector2 lo=root.InverseTransformPoint(corners[0]), hi=root.InverseTransformPoint(corners[2]);
             float left=hi.x-screen.xMin, right=screen.xMax-lo.x;
@@ -106,9 +108,9 @@ public class GMMapScreen : MonoBehaviour
                 closest==top ? Vector2.up*(top+8f) : Vector2.down*(bottom+8f);
             endingPanels.Add((panel,panel.anchoredPosition,offset));
         }
-        if (tagArea)
+        if (visibleTags)
         {
-            tagFade=tagArea.GetComponent<CanvasGroup>() ?? tagArea.gameObject.AddComponent<CanvasGroup>();
+            tagFade=visibleTags.GetComponent<CanvasGroup>() ?? visibleTags.gameObject.AddComponent<CanvasGroup>();
             tagAlpha=tagFade.alpha;
         }
         sliding=true;
@@ -144,6 +146,7 @@ public class GMMapScreen : MonoBehaviour
     }
 
     void OnEnable() { Wire(); }
+    internal GMConquestUI conquest;
     void Update()
     {
         if (sliding || GMDomainLedger.Current) return;
@@ -312,7 +315,12 @@ public class GMMapScreen : MonoBehaviour
     public void ToggleDomain(int chip)
     {
         if (chip < 0 || chip >= chipDomain.Count) return;
-        var d = chipDomain[chip];
+        ToggleBattleDomain(chipDomain[chip]);
+    }
+
+    internal string DomainWarning => Time.unscaledTime < domainWarnUntil ? AtMostLine : NoDomainOn ? NoneOnLine : "";
+    internal void ToggleBattleDomain(Domain d)
+    {
         var picks = new System.Collections.Generic.List<Domain>(GameState.BattleDomains ?? new System.Collections.Generic.List<Domain>());
         if (picks.Contains(d)) { picks.Remove(d); domainWarnUntil = -1f; LastDomainClick = "off " + d; }
         else if (picks.Count >= 3) { domainWarnUntil = Time.unscaledTime + domainWarnSeconds; LastDomainClick = "refused " + d; Refresh(); return; }
@@ -375,6 +383,12 @@ public class GMMapScreen : MonoBehaviour
 
     public void Refresh()
     {
+        if (Application.isPlaying && GMMapArt.Current)
+        {
+            if (!conquest) conquest = GMConquestUI.Create(this);
+            conquest.Sync();
+            return;
+        }
         var list = GameState.Provinces;
         int held = 0, total = list != null ? list.Count : 0;
         ProvinceView sel = null;
@@ -392,8 +406,8 @@ public class GMMapScreen : MonoBehaviour
         if (sel != null)
         {
             if (provinceName) provinceName.text = sel.name;
-            if (factionLabel) factionLabel.color = sel.faction == "Cinder Host" ? new Color32(0xFF, 0x6A, 0x5A, 255) : sel.faction == "Pale Court" ? new Color32(0x8C, 0xF0, 0xB0, 255) : GMUIStyle.Parchment;
-            if (factionLabel) factionLabel.text = sel.faction;
+            if (factionLabel) factionLabel.color = GMMapWords.Demons(sel) ? GMMapWords.Ember : sel.faction == "Pale Court" ? new Color32(0x8C, 0xF0, 0xB0, 255) : GMUIStyle.Parchment;
+            if (factionLabel) factionLabel.text = GMMapWords.EnemyLabel(sel);
             // round 23: the battle type and the kind ("March \u00B7 Treasure")
             if (kindLabel) kindLabel.text = BattleWord(sel) + "  \u00B7  " + GMUIStyle.KindWords(sel.kind);
             if (kindIcon) kindIcon.sprite = GMUIStyle.KindIcon(sel.kind);
@@ -430,7 +444,7 @@ public class GMMapScreen : MonoBehaviour
             if (can) attackId = sel.id;
             foreach (var im in attackPlates) if (im) im.color = can ? new Color32(0xCC, 0x37, 0x14, 255) : new Color32(0x4A, 0x3A, 0x2A, 255);
 
-            int depth = Mathf.Max(0, GameState.ProvinceDepth);
+            int depth = sel.danger;
             for (int i = 0; i < dangerPips.Length; i++)
                 if (dangerPips[i]) dangerPips[i].color = i < depth ? new Color32(0xFF, 0x7A, 0x2E, 255) : new Color32(0x4A, 0x3A, 0x2A, 255);
             if (dangerLabel) dangerLabel.text = depth > dangerPips.Length ? "+" + (depth - dangerPips.Length) : "";

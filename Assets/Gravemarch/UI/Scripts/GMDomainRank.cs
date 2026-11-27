@@ -106,7 +106,7 @@ internal sealed class GMDomainCounter
             bonuses.characterWidthAdjustment = 14;
         }
         bonuses.fontSharedMaterial = bonuses.font.material;
-        bonuses.color = !sheet && domain == Domain.Blood ? accent : new Color32(255, 236, 205, 255);
+        bonuses.color = GMUIStyle.Parchment;
         bonuses.alignment = sheet ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.TopLeft;
         bonuses.textWrappingMode = sheet ? TextWrappingModes.NoWrap : TextWrappingModes.Normal;
 
@@ -116,7 +116,7 @@ internal sealed class GMDomainCounter
         GMBuildSheet.TL(rail, start, sheet ? 36 : 43, length, sheet ? 8 : 12);
         GMDomainLedger.Paint(rail, new Color32(87, 58, 32, 255));
         fill = GMDomainLedger.Rect(rail, "Current points");
-        GMDomainLedger.Paint(fill, domain == Domain.Blood ? accent : Color.Lerp(accent, new Color32(38, 21, 11, 255), .24f));
+        GMDomainLedger.Paint(fill, accent);
         for (int i = 0; i < 3; i++)
         {
             int rank = (i + 1) * 3;
@@ -141,8 +141,8 @@ internal sealed class GMDomainCounter
         lastPoints = points; lastEarned = earned;
         title.text = domain + " " + points;
         fill.anchorMax = new Vector2(Mathf.Clamp01(points / 9f), 1);
-        Color litMark = domain == Domain.Blood ? accent : Color.Lerp(accent, Color.white, .23f);
-        string litName = ColorUtility.ToHtmlStringRGB(domain == Domain.Blood ? accent : Color.Lerp(accent, Color.white, .30f));
+        Color litMark = accent;
+        string litName = ColorUtility.ToHtmlStringRGB(accent);
         var names = new List<string>(3);
         for (int i = 0; i < 3; i++)
         {
@@ -153,7 +153,6 @@ internal sealed class GMDomainCounter
             if (!sheet)
             {
                 if (on) names.Add($"<nobr>{name}</nobr>");
-                else if (rank == 3) names.Add("Next: " + name + " at 3");
                 continue;
             }
             string color = on ? litName : "B89C79";

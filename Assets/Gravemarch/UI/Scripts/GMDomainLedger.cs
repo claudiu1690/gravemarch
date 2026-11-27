@@ -7,7 +7,7 @@ using UnityEngine.UI;
 public class GMDomainLedger : MonoBehaviour
 {
     public static GMDomainLedger Current { get; private set; }
-    Button opener;
+    Selectable opener;
     static readonly Color Parchment = new Color32(255, 241, 214, 255);
     static readonly Color Bronze = new Color32(204, 165, 110, 255);
 
@@ -17,8 +17,7 @@ public class GMDomainLedger : MonoBehaviour
     public static bool On(Domain d, int rank) =>
         Points(d) >= rank || (GM.I && GM.I.campaign?.build.Dominion(d, rank) == true);
 
-    public static Color Accent(Domain d) => d == Domain.Blood
-        ? GMUIStyle.DomainColor(d) : Color.Lerp(GMUIStyle.DomainColor(d), Parchment, .20f);
+    public static Color Accent(Domain d) => GMUIStyle.DomainColor(d);
 
     internal static RectTransform Rect(Transform parent, string name, float x = 0, float y = 0, float right = 1, float top = 1)
     {
@@ -81,7 +80,7 @@ public class GMDomainLedger : MonoBehaviour
         return button;
     }
 
-    static void Open(Button opener)
+    internal static void Open(Selectable opener)
     {
         if (Current) return;
         var root = opener.GetComponentInParent<GMUIRoot>();
@@ -133,8 +132,8 @@ public class GMDomainLedger : MonoBehaviour
                 Label(Rect(cell, "State", active ? .079f : .032f, .68f, .98f, .91f), font, 43,
                     active ? accent : new Color(Bronze.r, Bronze.g, Bronze.b, .82f), active ? $"On · {rank} points" : $"At {rank} {domain} points");
                 Label(Rect(cell, "Name", .032f, .45f, .98f, .70f), font, 53,
-                    active && domain == Domain.Blood ? accent : ink, bonus.name);
-                Label(Rect(cell, "Effect", .032f, .015f, .98f, .45f), font, 43, ink, bonus.line);
+                    active ? accent : ink, bonus.name);
+                Label(Rect(cell, "Effect", .032f, .015f, .98f, .45f), font, 35, ink, bonus.line);
             }
         }
         close.Select();

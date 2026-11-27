@@ -341,9 +341,9 @@ namespace Gravemarch.Core
             if (ward != null && Time.time >= wardUntil) EndWard();
             if (b != null && b.Dominion(Domain.Frost, 9) && Time.time >= novaAt && !Dead)
             {
-                novaAt = Time.time + 8f;
+                novaAt = Time.time + DomainRules.NovaSeconds;
                 FxPool.Play("nova_frost", transform.position + Vector3.up * 0.3f, Quaternion.identity, 1.6f, 1.6f, BuildData.DomainColour(Domain.Frost));
-                int n = Skills.Area(transform.position, 5f, BaseDamage * 0.6f, transform.position, null, chill: 4);
+                int n = Skills.Area(transform.position, DomainRules.NovaRadius, BaseDamage * DomainRules.NovaDamage, transform.position, null, chill: DomainRules.NovaChill);
                 b.LogBonus(Domain.Frost, 9, "nova hit", n);
             }
 
