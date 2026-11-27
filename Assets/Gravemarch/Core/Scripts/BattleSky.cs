@@ -43,7 +43,7 @@ namespace Gravemarch.Core
             // On Heath the amber key needs more blue to carry the dusk past the neutral midpoint.
             (actTwoGain, actThreeGain) = scene.name switch
             {
-                "Battle_ColdHarrow" => (Color.white * 1.04f, Color.white * 1.05f),
+                "Battle_ColdHarrow" => (Color.white * 1.07f, Color.white * 1.18f),
                 "Battle_GallowsHeath" => (new Color(.89f, 1.14f, .91f), new Color(1.18f, 1.045f, 1.84f)),
                 "Battle_RedwaterGate" => (Color.white * 1.11f, Color.white * 1.35f),
                 _ => (Color.white, Color.white)
