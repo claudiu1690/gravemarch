@@ -47,7 +47,7 @@ public class GMDomainLedger : MonoBehaviour
     }
 
     // Fixed-size controls use the same sliced plates as the Options button, at the requested hit size.
-    static Button MenuButton(Transform parent, string caption, TMP_FontAsset font)
+    internal static Button MenuButton(Transform parent, string caption, TMP_FontAsset font)
     {
         var rt = Rect(parent, caption);
         var menu = parent.GetComponentInParent<GMUIRoot>(true).pause.options.transform;

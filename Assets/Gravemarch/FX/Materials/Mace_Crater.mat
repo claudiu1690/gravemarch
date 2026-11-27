@@ -35,6 +35,7 @@ Material:
     m_Floats:
     - _Alpha: 0.85
     - _BandSoft: 0.25
+    - _BodyClip: 0
     - _CoreAt: 0.6
     - _Cut: 0.02
     - _MidAt: 0.25
@@ -42,11 +43,13 @@ Material:
     - _NoiseScale: 2.4
     - _Offset: 0
     - _Opaque: 1
+    - _ReceiverTest: 4
     - _Soft: 0.35
     - _Wipe: 0
     m_Colors:
     - _ColorCore: {r: 0.00303527, g: 0.002428216, b: 0.001821162, a: 1}
     - _ColorEdge: {r: 0.012983031, g: 0.009721218, b: 0.006512091, a: 1}
     - _ColorMid: {r: 0.0056053917, g: 0.004391442, b: 0.0033465356, a: 1}
+    - _ContactPlane: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

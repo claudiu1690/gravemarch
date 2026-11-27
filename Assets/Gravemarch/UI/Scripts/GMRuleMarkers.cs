@@ -53,28 +53,26 @@ public sealed class GMRuleMarkers : MonoBehaviour
         var slot = badge.slot;
         slot.SetParent(parent, false);
         var layout = go.GetComponent<LayoutElement>();
-        float size = gift ? 122f : 72f;
+        float size = gift ? 122f : 88f;
         slot.sizeDelta = Vector2.one * size;
-        layout.ignoreLayout = gift;
+        layout.ignoreLayout = true;
         if (gift)
         {
             slot.anchorMin = slot.anchorMax = new Vector2(0f, .5f);
         }
         else
         {
-            // Reserve space inside the horizontal tag layout, including while its new badge is dropping.
-            layout.minWidth = layout.preferredWidth = size;
-            layout.minHeight = layout.preferredHeight = size;
+            // Pin skulls above the name. Two skulls must not widen the tag over its neighbour.
+            slot.anchorMin = slot.anchorMax = new Vector2(.5f, 1f);
+            slot.pivot = new Vector2(.5f, 0);
         }
         badge.back = Layer(slot, "Socket", Library.Icon("rules.socket"), size, new Color32(39, 22, 18, 255));
         Layer(badge.back.transform, "Rim", Library.Icon("rules.rim"), size, gift ? bronze : skull);
         badge.glyph = Layer(badge.back.transform, "Glyph", gift ? null : Library.Icon("dead"),
-            gift ? 104f : 59f, gift ? Color.white : skull);
-        if (gift)
-        {
-            badge.tip = badge.back.gameObject.AddComponent<GMHoverTip>();
-            badge.tip.accent = bronze;
-        }
+            gift ? 104f : 74f, gift ? Color.white : skull);
+        badge.back.raycastTarget = !gift;
+        badge.tip = badge.back.gameObject.AddComponent<GMHoverTip>();
+        badge.tip.accent = bronze;
         return badge;
     }
 
@@ -260,8 +258,11 @@ public sealed class GMRuleMarkers : MonoBehaviour
     public static void AddSkullLine(string id, List<string> lines)
     {
         int count = GM.I?.campaign?.Find(id)?.skulls ?? 0;
-        if (count > 0) lines.Add(count == 1 ? "Skulls: 1 (one more captain)" : "Skulls: 2 (one more captain, elites at 5:15)");
+        if (count > 0) lines.Add($"Skulls {count}/2: {SkullEffect(count)}");
     }
+
+    internal static string SkullEffect(int count) => count == 1 ? "one more captain will join that battle." :
+        "one more captain, and two elites at 5:15.";
 
     public static void DrawSkulls(GMProvinceTag tag, ProvinceView view)
     {
@@ -275,17 +276,14 @@ public sealed class GMRuleMarkers : MonoBehaviour
             start = Time.unscaledTime;
         }
         float elapsed = Time.unscaledTime - start;
-        var mouse = Mouse.current;
-        if (animatedLoss != null && (elapsed >= 2.6f || mouse != null &&
-            (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame ||
-             mouse.forwardButton.wasPressedThisFrame || mouse.backButton.wasPressedThisFrame)))
+        if (animatedLoss != null && elapsed >= 2.6f)
             map.lastLoss = animatedLoss = null;
         int index = animatedLoss == null ? -1 : map.skullGains.IndexOf(view.id);
         // With one neighbour the badge is in flight at 1.2 s. All neighbours land before 2.6 s.
         float delay = .95f + index * (1.05f / Mathf.Max(1, map.skullGains.Count - 1));
         float drop = index >= 0 ? Mathf.Clamp01((elapsed - delay) / .52f) : 1f;
         bool flash = view.id == animatedLoss && elapsed < .60f || index >= 0 && elapsed >= delay - .20f && drop < 1f;
-        if (flash && tag.plate) tag.plate.color = Color.Lerp(tag.plate.color, skull, .83f);
+        if (flash && tag.plate) tag.plate.color = Color.Lerp(tag.plate.color, bronze, .83f);
 
         var markers = tag.GetComponent<GMRuleMarkers>();
         if (!markers && province.skulls == 0) return;
@@ -295,6 +293,10 @@ public sealed class GMRuleMarkers : MonoBehaviour
             var badge = markers.badges[i];
             if (i >= province.skulls) { if (badge != null) badge.slot.gameObject.SetActive(false); continue; }
             badge ??= markers.Make(i, tag.transform, false);
+            badge.slot.anchoredPosition = new Vector2((i - (province.skulls-1)*.5f)*92f, -7f);
+            badge.tip.title = province.skulls == 1 ? "One skull" : "Two skulls";
+            badge.tip.body = province.skulls == 1 ? "One more captain will join that battle." :
+                "One more captain will join that battle, and two elites will arrive at 5:15.";
             badge.slot.gameObject.SetActive(true);
             float progress = i == province.skulls - 1 ? drop : 1f;
             badge.back.gameObject.SetActive(progress > 0);

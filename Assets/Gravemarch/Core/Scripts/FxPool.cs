@@ -44,6 +44,26 @@ namespace Gravemarch.Core
         static readonly Dictionary<string, float> Dim = new() { ["k_slash"] = 0.9f, ["k_hit"] = 0.9f };
         static readonly string[] DimProps = { "_Emission", "_Opacity", "_Alpha" };
 
+        // Cache only contact renderers when making a pooled instance. One floor query per impact.
+        static readonly Dictionary<GameObject, List<Renderer>> contactMarks = new();
+        static readonly int receiverTest = Shader.PropertyToID("_ReceiverTest"), contactPlane = Shader.PropertyToID("_ContactPlane");
+        static MaterialPropertyBlock contactBlock;
+        static void SeatMarks(GameObject go, List<Renderer> marks)
+        {
+            var p = go.transform.position;
+            bool found = Physics.Raycast(p + Vector3.up * 4f, Vector3.down, out var hit, 12f,
+                Horde.GroundMask, QueryTriggerInteraction.Ignore) && hit.normal.y > .1f;
+            var n = found ? hit.normal : Vector3.up;
+            var plane = new Vector4(n.x, n.y, n.z, -Vector3.Dot(n, found ? hit.point : p));
+            contactBlock ??= new MaterialPropertyBlock();
+            foreach (var r in marks)
+            {
+                r.GetPropertyBlock(contactBlock);
+                contactBlock.SetVector(contactPlane, plane);
+                r.SetPropertyBlock(contactBlock);
+            }
+        }
+
         static void ApplyDim(GameObject go, float f)
         {
             var mpb = new MaterialPropertyBlock();
@@ -126,6 +146,7 @@ namespace Gravemarch.Core
             }
             else { if (ff) { ff.target = null; ff.enabled = false; } go.transform.SetPositionAndRotation(pos, rot); }
             go.transform.localScale = Vector3.one * scale;
+            if (contactMarks.TryGetValue(go, out var marks)) SeatMarks(go, marks);
             go.SetActive(true);
             var ps = go.GetComponentsInChildren<ParticleSystem>(true);
             foreach (var p in ps)
@@ -157,6 +178,13 @@ namespace Gravemarch.Core
             // round 5); the pool, the missiles and our camera own all of that, so every script on a pooled effect is removed
             foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(mb);
             if (!Hero.LegacyAnim && Dim.TryGetValue(key, out var dim)) ApplyDim(go, dim);
+            foreach (var r in go.GetComponentsInChildren<ParticleSystemRenderer>(true))
+            {
+                var m = r.sharedMaterial;
+                if (!m || !m.HasProperty(receiverTest) || m.GetFloat(receiverTest) != 4f) continue;
+                if (!contactMarks.TryGetValue(go, out var marks)) contactMarks.Add(go, marks = new List<Renderer>());
+                marks.Add(r);
+            }
             go.transform.SetParent(Root, false);
             return go;
         }
@@ -201,6 +229,7 @@ namespace Gravemarch.Core
             live.Clear();
             foreach (var st in free.Values) foreach (var g in st) if (g) Object.Destroy(g);
             free.Clear();
+            contactMarks.Clear();
         }
     }
 

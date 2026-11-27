@@ -83,6 +83,8 @@ namespace Gravemarch.Core
             public int[] earnedDomains; // r37 domains: thresholds earned this conquest, including worn gear.
             public bool unlockAll;                        // round 28 (debug panel): every province can be attacked
             public List<string> skulls = new(), encounterOverrides = new();
+            public string pendingDefeat;
+            public List<string> defeatGains;
             public List<string> lootRolls = new();   // round 19: "id|chestSlot|chestKey|endKind|end1;end2;end3|chestClaimed|endClaimed"
         }
         List<string> pendingLoot;
@@ -139,6 +141,8 @@ namespace Gravemarch.Core
                 d.earnedDomains = build.earned; // r37 domains: preserve bonuses across gear changes and reloads.
                 d.skulls = provinces.Count == 0 ? pendingSkulls ?? new List<string>() : provinces.Where(p => p.skulls > 0).Select(p => $"{p.id}|{p.skulls}").ToList();
                 d.encounterOverrides = encounterOverrides.Values.ToList();
+                d.pendingDefeat = pendingDefeat;
+                if (!string.IsNullOrEmpty(pendingDefeat)) d.defeatGains = skullGains.ToList();
                 d.unlockAll = unlockAll;
                 return JsonUtility.ToJson(d, true);
             }
@@ -161,6 +165,8 @@ namespace Gravemarch.Core
                         if ((int)domain < d.earnedDomains.Length)
                             c.build.earned[(int)domain] = Mathf.Clamp(d.earnedDomains[(int)domain] / 3 * 3, 0, 9);
                 c.pendingHeld = new HashSet<string>(d.held ?? new List<string>());
+                c.pendingDefeat = c.lastLoss = d.pendingDefeat;
+                if (d.defeatGains != null) c.skullGains.AddRange(d.defeatGains);
                 foreach (var id in d.armoury ?? new List<string>()) { var g = Library.I ? Library.I.gear.Find(x => x.id == id) : null; if (g != null) c.armoury.Add(g); }
                 if (d.sigils != null) c.sigils.AddRange(d.sigils);
                 c.carried = d.carried ?? ""; c.mapSeed = d.mapSeed; c.pendingRolls = d.rolls;

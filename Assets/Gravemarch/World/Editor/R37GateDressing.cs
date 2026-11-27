@@ -90,6 +90,103 @@ namespace Gravemarch.WorldEditor
                 }
             }
 
+            public void Approach(GroundSurvey ground)
+            {
+                var rear=Group(f.props,"Rear siege camp and road");
+                var skyline=Group(f.architecture,"Wooded siege ridges");
+                const string land=DFA+"Environment/SM_Env_";
+                int rocks=0, trees=0;
+                float worstGap=float.NegativeInfinity;
+                void Rooted(string asset,bool tree,float x,float z,float width,float height,float length,float yaw)
+                {
+                    var go=Piece(land+asset,skyline,x,z,width,height,length,yaw);
+                    if (!go) throw new System.InvalidOperationException("Missing ridge piece "+asset);
+                    // Use vertices around the actual root or underside, including on asymmetric
+                    // imported models. A single centre height leaves the downhill half suspended.
+                    float minY=float.PositiveInfinity, maxY=float.NegativeInfinity;
+                    var points=new List<Vector3>();
+                    foreach (var filter in go.GetComponentsInChildren<MeshFilter>())
+                    {
+                        if (!filter.sharedMesh) continue;
+                        using var data=UnityEditor.MeshUtility.AcquireReadOnlyMeshData(filter.sharedMesh);
+                        using var verts=new Unity.Collections.NativeArray<Vector3>(data[0].vertexCount,Unity.Collections.Allocator.Temp);
+                        data[0].GetVertices(verts);
+                        foreach (var v in verts)
+                        {
+                            var w=filter.transform.TransformPoint(v);
+                            minY=Mathf.Min(minY,w.y); maxY=Mathf.Max(maxY,w.y); points.Add(w);
+                        }
+                    }
+                    if (points.Count==0) throw new System.InvalidOperationException("Empty ridge piece "+asset);
+                    float band=minY+(maxY-minY)*(tree ? .055f : .20f);
+                    float gap=float.NegativeInfinity;
+                    foreach (var w in points)
+                        if (w.y<=band) gap=Mathf.Max(gap,w.y-ground.Height(w.x,w.z));
+                    Vector3 original=go.transform.position;
+                    go.transform.position-=Vector3.up*(gap+(tree ? .20f : .32f));
+                    Vector3 translation=go.transform.position-original;
+                    float exposed=float.NegativeInfinity;
+                    foreach (var w in points)
+                    {
+                        Vector3 final=w+translation;
+                        float clearance=final.y-ground.Height(final.x,final.z);
+                        if (w.y<=band) worstGap=Mathf.Max(worstGap,clearance);
+                        exposed=Mathf.Max(exposed,clearance);
+                    }
+                    if (exposed<.25f)
+                        throw new System.InvalidOperationException("Buried ridge piece "+asset);
+                    if (tree)
+                    {
+                        if (Vector3.Dot(go.transform.up,Vector3.up)<.999f)
+                            throw new System.InvalidOperationException("Tilted tree "+asset);
+                        trees++;
+                    }
+                    else rocks++;
+                }
+                foreach (int side in Sides)
+                {
+                    // The supply road bends among tents and ends below the south ridge.
+                    for (int i=0;i<5;i++)
+                    {
+                        float z=-21-i*10+(side>0?2:0);
+                        float x=side*(15+i%3*3);
+                        Piece(Prop+$"Tent_{1+i%3:00}",rear,x,z,6.3f,3.9f,7.5f,side*(64+i*8),finish:"HostCanvas");
+                        Piece(Supply+"Barricade_03",rear,x-side*4,z+2,1.1f,1.45f,3.7f,side*(21+i*11));
+                        Piece(Loose+$"Rubble_Pile_{1+i%3:00}",rear,side*(8+i%2*3),z-2,1.8f,.4f,2.7f,i*47);
+                        if (i==1 || i==4) Piece(Wagon,rear,x+side*5,z+4,2.6f,2.7f,5.7f,side*38);
+                    }
+                    // Two gate uprights and a parked wagon mark the broken end of the paving.
+                    Piece(CampProp+"Wood_Pole_01",rear,-8+side*4.7f,-42,.55f,4.25f,.55f);
+                    Piece(Supply+"Barricade_03",rear,-8+side*7,-43,1.2f,1.6f,5.4f,side*78);
+                    Piece(Loose+"Rubble_Pile_02",rear,-8+side*3,-44,2.9f,.6f,3.6f,side*24);
+                    Piece(Wagon,rear,side*24,-57,2.7f,2.8f,5.6f,side*52);
+                    // A supply stack and canvas lean against the low toe beyond the wagon bay.
+                    Piece(Prop+"Tent_02",rear,side*28,-66,5.2f,3.1f,6.7f,side*36,-.32f,"HostCanvas");
+                    Piece(Prop+"Crate_01",rear,side*24,-64,2.1f,1.4f,2.6f,side*29,-.15f);
+                    for (int i=0;i<13;i++)
+                    {
+                        float z=-28+i*25+side*4;
+                        float x=side*(79+11*Mathf.Sin(i*1.8f+side));
+                        Rooted($"Rock_{1+i%3:00}",false,x,z,8+i%4,4+i%3,10+i%5,i*37);
+                        if (i%2==0)
+                            Rooted($"Rock_{1+(i+1)%3:00}",false,x-side*9,z+6,4,2.4f,6,i*63);
+                        Rooted($"Tree_Dead_{1+i%4:00}",true,side*(110+10*Mathf.Sin(i*1.3f)),z-4,4,6+i%3,4.5f,i*59);
+                    }
+                    foreach (int end in new[]{-1,1})
+                        for (int i=0;i<6;i++)
+                        {
+                            float x=side*(5+i*13), cap=end<0?0:248;
+                            float z=cap+end*(68+17*Mathf.Sin(i*1.83f+side));
+                            Rooted($"Rock_{1+i%3:00}",false,x,z,6+i%4,3+i%3,8+i%5,side*(61+i*19));
+                            Rooted($"Rock_{1+(i+1)%3:00}",false,x+side*3,z+end*(19+i%2*9),5,3.4f,7,i*57);
+                            Rooted($"Tree_Dead_{1+i%4:00}",true,x-side*2,cap+end*(111+8*Mathf.Sin(i+side)),
+                                4.4f,6.5f+i%3,4.6f,i*41);
+                        }
+                }
+                if (worstGap>.01f) throw new System.InvalidOperationException("Floating ridge geometry");
+                f.notes.Add($"R38 seated: {rocks} rocks, {trees} upright trees; maximum lower-foot vertex gap {worstGap:F3} m.");
+            }
+
             public void Camp()
             {
                 var tents=Group(f.architecture,"Tent streets");
@@ -126,13 +223,9 @@ namespace Gravemarch.WorldEditor
                                 9.2f,6.6f,10.5f,s*51,finish:"HostCanvas");
                         if (i%3==1) Fire(stores,s*16.9f,z+3.4f,1.65f,1.45f,i<5);
                     }
-                    // The skyline continues past the gate and around the fort. Leave the side-view eye clear.
                     for (int i=0;i<15;i++)
                     {
                         float z=-18+i*20;
-                        float x=s*(80+4*Mathf.Sin(i*1.7f+s));
-                        Piece(DFA+$"Environment/SM_Env_Rock_Cliff_{1+(i+(s+1))%6:00}",works,x,z,
-                            18+i%3*3,11+i%4*2.4f,23+i%3,s*(8+i%4*12),-5);
                         if (z<135 || z>158)
                             Piece(CampProp+"Wood_Fence_02",works,s*66,z,1.8f,3.6f,17,s*4,-.35f);
                     }
@@ -380,7 +473,7 @@ namespace Gravemarch.WorldEditor
 
             public void NightWatch()
             {
-                f.Night("C8B4F6",1.06f,"FFD384","A6ACEE","173E43",62,345,130,.19f,1.3f,.09f);
+                f.Night("C8B4F6",1.06f,"FFD384","A6ACEE","293A4B",62,220,130,.19f,1.3f,.09f);
                 // Paint the skyline as a gate asset; only the small shared sky material
                 // is needed on a checkout where the Cold Harrow panorama PNG is absent.
                 Vector3 moon=new Vector3(.27f,.32f,.91f).normalized;

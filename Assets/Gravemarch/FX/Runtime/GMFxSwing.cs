@@ -45,7 +45,7 @@ namespace Gravemarch.FX
             {
                 bool fin = r.name.StartsWith("fin_"), arc = r.name.StartsWith("fin_arc");
                 if (!fin) continue;
-                mpb.Clear();
+                r.GetPropertyBlock(mpb);
                 mpb.SetColor(IdEdge, edge); mpb.SetColor(IdMid, mid); mpb.SetColor(IdCore, core); mpb.SetFloat(IdAlpha, alpha);
                 if (arc) { mpb.SetFloat(IdArc, arcDeg > 0 ? arcDeg : 130f); mpb.SetFloat(IdDir, dir >= 0 ? 1f : -1f); }
                 r.SetPropertyBlock(mpb);

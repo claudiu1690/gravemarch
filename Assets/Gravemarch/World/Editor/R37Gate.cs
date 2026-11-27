@@ -23,11 +23,13 @@ namespace Gravemarch.WorldEditor
         static readonly int[] Sides = { -1, 1 };
 
         [MenuItem("Gravemarch/Round 37/Gate/Build")]
-        public static void Build()
+        public static void Build() => BuildForReport(ReportDir);
+
+        internal static void BuildForReport(string reportDir)
         {
             CheckEditor();
-            Directory.CreateDirectory(ReportDir);
-            string report = Path.Combine(ReportDir, "gate_report.txt");
+            Directory.CreateDirectory(reportDir);
+            string report = Path.Combine(reportDir, "gate_report.txt");
             File.WriteAllText(report, "Building Redwater Gate\n");
             try
             {
@@ -39,10 +41,11 @@ namespace Gravemarch.WorldEditor
                 dressing.Breach();
                 dressing.Yard();
                 dressing.Verge();
-                Ground(f,dressing.ScorchSites());
+                var ground=Ground(f,dressing.ScorchSites());
+                dressing.Approach(ground);
                 dressing.NightWatch();
                 var errors = Validate(f, dressing);
-                f.Finish("gate", errors, ReportDir);
+                f.Finish("gate", errors, reportDir);
                 var scenes = EditorBuildSettings.scenes.ToList();
                 if (scenes.Any(s => Path.GetFileName(s.path).StartsWith("Battle_", StringComparison.Ordinal)))
                 {

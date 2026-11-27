@@ -184,8 +184,36 @@ namespace Gravemarch.FXEditor
             m.SetFloat("_BandSoft", bandSoft); m.SetFloat("_NoiseAmt", noise); m.SetFloat("_NoiseScale", noiseScale); m.SetFloat("_Wipe", wipe ? 1 : 0);
             m.SetFloat("_Offset", offset); m.SetFloat("_Alpha", alpha);
             if (ground && (name.StartsWith("Shrine_") || name.StartsWith("Ground_"))) m.SetFloat("_BodyClip", 1f);   // round 33 (Core A, owner note 5): shrine / ground rings paint the ground, not the bodies in them
+            ConfigureImpact(m);
             return Save(m, Root + "Materials/" + name + ".mat");
         }
+        static readonly string[] impactMarks = { "Mace_Crater", "Mace_Ring", "Mace_Flash", "Spawn_Grave_Crack" };
+        static void ConfigureImpact(Material m)
+        {
+            if (System.Array.IndexOf(impactMarks, m.name) >= 0)
+                m.SetFloat("_ReceiverTest", (float)CompareFunction.LessEqual);
+            if (m.name == "Spawn_Grave_Dust")
+            {
+                m.SetFloat("_Soft", .50f);
+                m.SetFloat("_NoiseAmt", .08f);
+                m.SetFloat("_BandSoft", .35f);
+                m.SetFloat("_Alpha", .70f);
+            }
+        }
+
+        public static void RefreshImpactMaterials()
+        {
+            foreach (string name in new List<string>(impactMarks) { "Spawn_Grave_Dust" })
+            {
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(Root + "Materials/" + name + ".mat");
+                if (!mat || !mat.HasProperty(name == "Spawn_Grave_Dust" ? "_Soft" : "_ReceiverTest"))
+                    throw new System.InvalidOperationException("Missing impact material or shader property on " + name);
+                ConfigureImpact(mat);
+                EditorUtility.SetDirty(mat);
+                AssetDatabase.SaveAssetIfDirty(mat);
+            }
+        }
+
         public static Texture2D noiseTex;
 
         public static Material Facet(string name, Color light, Color mid, Color dark, Color rim, float rimPower = 3f)
