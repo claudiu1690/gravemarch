@@ -4,8 +4,10 @@ Owner: "review first, go". Notes: `docs/briefs/r38_owner_review.md` (9 notes). S
 Fable writes its design while the fixes are built.
 
 ## Git
-- Branch **`round38`**, made from `round37` (7deaaaf + the plan page). `main` and `round37` stay as they are.
-- Lane copies work on local `lane/<name>` branches. Never push, never touch `main` or `round37`.
+- Owner (2026-11-27): "we're building on the same branch ... we have main and the 2nd branch. thats it".
+  All work lands on **`round37`** (the one working branch). `main` stays at round 36. No other branches anywhere:
+  lane copies work on their own `round37` checkout; Core A merges with `git fetch <copy> round37` + `git merge
+  FETCH_HEAD`. Never push, never touch `main`.
 
 ## Workflow (as round 37)
 Per-lane project copies under `E:\Projects\Gravemarch_lanes\` (reset to `round38` first), Codex
