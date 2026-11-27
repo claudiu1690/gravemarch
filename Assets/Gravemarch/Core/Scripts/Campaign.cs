@@ -49,14 +49,14 @@ namespace Gravemarch.Core
             ("hoarfell",       "March", "Battle_Rimewatch",    null),
             ("marrowgate",     "March", "Battle_Blackfen",     null),
             ("pale_causeway",  "Arena", "Battle_KeepTerrace",  null),
-            ("redwater",       "March", "Battle_RedwaterFord", "Battle_Rimewatch"),
+            ("redwater",       "March", "Battle_RedwaterGate", "Battle_Rimewatch"),
             ("cinderwick",     "March", "Battle_Cinderwick",   null),
             ("emberford",      "Hold",  "Battle_Cinderwick",   null),
             ("brandholt",      "Hold",  "Battle_GallowsHeath", null),
             ("scorchmoor",     "Hold",  "Battle_GallowsHeath", null),
             ("vesper_abbey",   "Hold",  "Battle_VesperAbbey",  null),
             ("ironmaw",        "Hold",  "Battle_VesperAbbey",  null),
-            ("sanguine_stair", "March", "Battle_RedwaterFord", "Battle_Cinderwick"),
+            ("sanguine_stair", "March", "Battle_RedwaterGate", "Battle_Cinderwick"),
             ("cinder_seat",    "Arena", "Battle_CinderSeat",   "Battle_KeepTerrace"),
         };
         public static bool OldBattles => System.Environment.GetCommandLineArgs().Contains("-oldbattles");
@@ -238,7 +238,7 @@ namespace Gravemarch.Core
             Add("gallowgate", "Gallowgate", Domain.Iron, "Muster", true, false, "cold_harrow", "blackfen");
             Add("cold_harrow", "Cold Harrow", Domain.Bone, "Crypt", false, false, "gallowgate", "blackfen", "redwater", "cinderwick");
             Add("blackfen", "Blackfen", Domain.Hex, "Shrine", false, false, "gallowgate", "cold_harrow", "rimewatch");
-            Add("redwater", "Redwater Ford", Domain.Blood, "Muster", false, false, "cold_harrow", "cinderwick", "rimewatch", "vesper_abbey");
+            Add("redwater", "Redwater Gate", Domain.Blood, "Muster", false, false, "cold_harrow", "cinderwick", "rimewatch", "vesper_abbey");
             Add("cinderwick", "Cinderwick", Domain.Ash, "Forge", false, false, "cold_harrow", "redwater", "vesper_abbey");
             Add("rimewatch", "Rimewatch", Domain.Frost, "Armoury", false, false, "blackfen", "redwater", "pale_keep");
             Add("vesper_abbey", "Vesper Abbey", Domain.Iron, "Shrine", false, false, "redwater", "cinderwick", "pale_keep");

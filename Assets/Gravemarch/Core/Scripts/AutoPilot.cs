@@ -360,7 +360,7 @@ namespace Gravemarch.Core
                     if (wardShotAt > 0 && Time.time >= wardShotAt) { wardShotAt = -1; Shot($"07m_ward_{wards}"); }
                     if (!bt.InPocket && inPocket) { inPocket = false; Note($"march: ambush broken at {bt.time:0} s"); }
                 }
-                if (AutoZoom >= 0f && CameraRig.I) CameraRig.I.SetZoom(AutoZoom, true);   // round 24 (-autozoom 0 = close third person)
+                if (AutoZoom >= 0f && !r36LightStarted && CameraRig.I) CameraRig.I.SetZoom(AutoZoom, true);   // round 24 (-autozoom 0 = close third person)
                 // round 26: the Arena's waves 1, 5, 10, 15 and 20, 4 s after each starts (and the break after wave 1)
                 if (bt && bt.arena && !portalHooked) { portalHooked = true; Battle.ArenaPortal += OnPortal; }
                 if (bt && bt.arena && GameState.ArenaWave != lastArenaWave)

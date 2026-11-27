@@ -48,6 +48,7 @@
 /Assets/Gravemarch/World/Generated/**/*.asset
 /Assets/Gravemarch/World/Generated/**/*.png
 /Assets/Gravemarch/World/Generated/**/*.anim
+/Assets/Gravemarch/World/Generated/R37_RedwaterGate_*.mat
 /Assets/Gravemarch/World/Enemies/R35/**/*.asset
 /Assets/Gravemarch/World/Enemies/R35/**/*.png
 /Assets/Gravemarch/World/Renders/**/*.png

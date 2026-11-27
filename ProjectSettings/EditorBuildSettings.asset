@@ -33,6 +33,9 @@ EditorBuildSettings:
     path: Assets/Gravemarch/World/Scenes/Battle_RedwaterFord.unity
     guid: 5f22bb5b81c3f6d4c8d5d0523ac0235d
   - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Battle_RedwaterGate.unity
+    guid: 3db0ce9fc97978943a9b8b74afeaa483
+  - enabled: 1
     path: Assets/Gravemarch/World/Scenes/Battle_Rimewatch.unity
     guid: 81da0cba1f347dd49bbb71dbb48d9fac
   - enabled: 1

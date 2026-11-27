@@ -75,6 +75,12 @@ public class ProvinceAnchor : MonoBehaviour
         kind = kind, pointsA = pointsA, pointsB = pointsB, lordName = lordName, battle = battle,
     };
 
+    // Existing Harrowmark scenes carry the former province name in their serialized anchor.
+    void Awake()
+    {
+        if (id == "redwater" && displayName == "Redwater Ford") displayName = "Redwater Gate";
+    }
+
     void OnDrawGizmos()
     {
         Gizmos.color = held ? oursGlow : theirsGlow;
