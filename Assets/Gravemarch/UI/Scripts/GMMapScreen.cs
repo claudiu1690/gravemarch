@@ -91,17 +91,19 @@ public class GMMapScreen : MonoBehaviour
     CanvasGroup tagFade;
     float tagAlpha;
     bool sliding;
+    internal bool EndingSlideActive => sliding;
 
     internal void BeginEndingSlide()
     {
         Refresh();
         Canvas.ForceUpdateCanvases();
-        var root=(RectTransform)transform;
+        var root=conquest ? conquest.PanelLayer : (RectTransform)transform;
+        var visibleTags=conquest ? conquest.TagLayer : tagArea;
         var screen=root.rect;
         var corners=new Vector3[4];
         foreach (Transform child in root)
         {
-            if (!(child is RectTransform panel) || panel==tagArea || !panel.gameObject.activeSelf) continue;
+            if (!(child is RectTransform panel) || panel==visibleTags || !panel.gameObject.activeSelf) continue;
             panel.GetWorldCorners(corners);
             Vector2 lo=root.InverseTransformPoint(corners[0]), hi=root.InverseTransformPoint(corners[2]);
             float left=hi.x-screen.xMin, right=screen.xMax-lo.x;
@@ -111,9 +113,9 @@ public class GMMapScreen : MonoBehaviour
                 closest==top ? Vector2.up*(top+8f) : Vector2.down*(bottom+8f);
             endingPanels.Add((panel,panel.anchoredPosition,offset));
         }
-        if (tagArea)
+        if (visibleTags)
         {
-            tagFade=tagArea.GetComponent<CanvasGroup>() ?? tagArea.gameObject.AddComponent<CanvasGroup>();
+            tagFade=visibleTags.GetComponent<CanvasGroup>() ?? visibleTags.gameObject.AddComponent<CanvasGroup>();
             tagAlpha=tagFade.alpha;
         }
         sliding=true;
@@ -156,6 +158,7 @@ public class GMMapScreen : MonoBehaviour
     }
 
     void OnEnable() { Wire(); ShowPendingDefeat(); }
+    internal GMConquestUI conquest;
     void Update()
     {
         if (sliding || GMDomainLedger.Current) return;
@@ -325,7 +328,12 @@ public class GMMapScreen : MonoBehaviour
     public void ToggleDomain(int chip)
     {
         if (chip < 0 || chip >= chipDomain.Count) return;
-        var d = chipDomain[chip];
+        ToggleBattleDomain(chipDomain[chip]);
+    }
+
+    internal string DomainWarning => Time.unscaledTime < domainWarnUntil ? AtMostLine : NoDomainOn ? NoneOnLine : "";
+    internal void ToggleBattleDomain(Domain d)
+    {
         var picks = new System.Collections.Generic.List<Domain>(GameState.BattleDomains ?? new System.Collections.Generic.List<Domain>());
         if (picks.Contains(d)) { picks.Remove(d); domainWarnUntil = -1f; LastDomainClick = "off " + d; }
         else if (picks.Count >= 3) { domainWarnUntil = Time.unscaledTime + domainWarnSeconds; LastDomainClick = "refused " + d; Refresh(); return; }
@@ -389,6 +397,13 @@ public class GMMapScreen : MonoBehaviour
     public void Refresh()
     {
         ShowPendingDefeat();
+        if (Application.isPlaying && GMMapArt.Current)
+        {
+            if (!conquest) conquest = GMConquestUI.Create(this);
+            conquest.Sync();
+            if (defeatLayoutDirty && DefeatClose) FitDefeat();
+            return;
+        }
         var list = GameState.Provinces;
         int held = 0, total = list != null ? list.Count : 0;
         ProvinceView sel = null;
@@ -402,74 +417,7 @@ public class GMMapScreen : MonoBehaviour
 
         if (provincePanel && provincePanel.activeSelf != (sel != null)) provincePanel.SetActive(sel != null);
         if (noSelection && noSelection.activeSelf != (sel == null)) noSelection.SetActive(sel == null);
-        attackId = null;
-        if (sel != null)
-        {
-            if (provinceName) provinceName.text = sel.name;
-            if (factionLabel) factionLabel.color = sel.faction == "Cinder Host" ? new Color32(0xFF, 0x6A, 0x5A, 255) : sel.faction == "Pale Court" ? new Color32(0x8C, 0xF0, 0xB0, 255) : GMUIStyle.Parchment;
-            if (factionLabel) factionLabel.text = sel.faction;
-            // round 23: the battle type and the kind ("March \u00B7 Treasure")
-            if (kindLabel) kindLabel.text = BattleWord(sel) + "  \u00B7  " + GMUIStyle.KindWords(sel.kind);
-            if (kindIcon) kindIcon.sprite = GMUIStyle.KindIcon(sel.kind);
-            bool lord = !string.IsNullOrEmpty(sel.lordName);
-            if (lordRow && lordRow.activeSelf != lord) lordRow.SetActive(lord);
-            if (lordLabel) lordLabel.text = sel.lordName;
-            // the reward as chips, filled from the right: Domain icon, Domain name, amount ("Bone +2")
-            int slot = rewardChips.Length - 1;
-            for (int k = 1; k >= 0; k--)
-            {
-                int amount = k == 0 ? sel.amountA : sel.amountB;
-                var dm = k == 0 ? sel.pointsA : sel.pointsB;
-                if (amount <= 0 || slot < 0) continue;
-                var c = GMDomainLedger.Accent(dm);
-                if (rewardChips[slot]) rewardChips[slot].SetActive(true);
-                if (rewardIcons[slot]) { rewardIcons[slot].sprite = GMUIStyle.DomainIcon(dm); rewardIcons[slot].color = c; }
-                if (rewardLabels[slot]) { rewardLabels[slot].text = "+" + amount + " " + GMUIStyle.DomainName(dm); rewardLabels[slot].color = c; }
-                slot--;
-            }
-            for (; slot >= 0; slot--) if (rewardChips[slot]) rewardChips[slot].SetActive(false);
-            if (hintLabel) hintLabel.text = sel.held ? "This province is yours. Its points are already counted." : !sel.attackable ? "Locked. Take a province that borders it first."
-                : GMUIStyle.IsMarch(sel) ? "March: fight up the road to the site. XP comes only from what stands ahead. What follows you gives nothing."
-                : sel.battle == "Arena" ? "Arena: 20 waves, no clock. Cards are dealt between waves."
-                : sel.kind == "Boss" && (sel.name ?? "") == "The Pale Keep" ? "Boss: The Pale Regent. Kill his three banner-bearers, then kill him."
-                : RoundsHold && sel.kind != "Boss" ? GMGrounds.CardHold + (sel.kind == "Lord" ? " " + GMUIStyle.KindHint(sel) : "")   // round 31: The Rounds
-                : GMUIStyle.KindHint(sel);
-            RefreshBonusPreview(sel);
-            if (stateLabel) { stateLabel.text = GMProvinceTag.StateWords(sel).ToUpperInvariant(); stateLabel.color = GMProvinceTag.InkColor(sel); }
-            if (stateRibbon) stateRibbon.color = GMProvinceTag.PlateColor(sel);
-            bool open = sel.attackable && !sel.held;          // the card's blocks show for any province you can fight
-            bool can = open && !NoDomainOn;                  // round 31: Attack waits while no Domain is on
-            if (attack) attack.interactable = can;
-            if (attackLabel) { attackLabel.text = sel.held ? "Yours" : can ? "Attack" : sel.attackable && NoDomainOn ? "Choose a Domain" : "Locked"; attackLabel.color = can ? GMUIStyle.Parchment : GMUIStyle.Dim; }
-            if (can) attackId = sel.id;
-            foreach (var im in attackPlates) if (im) im.color = can ? new Color32(0xCC, 0x37, 0x14, 255) : new Color32(0x4A, 0x3A, 0x2A, 255);
-
-            int depth = Mathf.Max(0, GameState.ProvinceDepth);
-            for (int i = 0; i < dangerPips.Length; i++)
-                if (dangerPips[i]) dangerPips[i].color = i < depth ? new Color32(0xFF, 0x7A, 0x2E, 255) : new Color32(0x4A, 0x3A, 0x2A, 255);
-            if (dangerLabel) dangerLabel.text = depth > dangerPips.Length ? "+" + (depth - dangerPips.Length) : "";
-            currentLoot = sel.held ? new System.Collections.Generic.List<string>() : GMGear.Loot(sel);
-            GMRuleMarkers.AddSkullLine(sel.id, currentLoot);
-            RefreshHand(open);
-
-            // the Sigil carried into this battle
-            var sigils = GameState.Sigils;
-            int n = sigils != null ? sigils.Count : 0;
-            bool showSigil = n > 0 && open;
-            if (sigilBlock && sigilBlock.activeSelf != showSigil) sigilBlock.SetActive(showSigil);
-            if (showSigil)
-            {
-                int ci = Mathf.Max(0, CarriedIndex());
-                var s = sigils[ci];
-                var dc = GMUIStyle.DomainColor(s.domain);
-                if (sigilIcon) { bool own = s.icon != null; sigilIcon.sprite = own ? s.icon : GMUIStyle.DomainIcon(s.domain); sigilIcon.color = own ? Color.white : dc; }
-                if (sigilName) { sigilName.text = s.name; sigilName.color = dc; }
-                if (sigilEffect) sigilEffect.text = s.effect;
-                if (sigilCount) sigilCount.text = n > 1 ? "SIGIL TO CARRY   " + (ci + 1) + " of " + n : "SIGIL YOU CARRY";
-                if (sigilPrev) sigilPrev.gameObject.SetActive(n > 1);
-                if (sigilNext) sigilNext.gameObject.SetActive(n > 1);
-            }
-        }
+        RefreshProvince(sel);
 
         var d = GameState.HeroDraft;
         if (heroName) heroName.text = d != null && !string.IsNullOrEmpty(d.name) ? d.name : "Marshal";
@@ -513,6 +461,79 @@ public class GMMapScreen : MonoBehaviour
         // the owner asked for the panel to stay on the right, always
         if (pointsColumn && !pointsColumn.activeSelf) pointsColumn.SetActive(true);
         if (defeatLayoutDirty && DefeatClose) FitDefeat();
+    }
+
+    internal void RefreshProvince(ProvinceView sel)
+    {
+        attackId = null;
+        if (sel != null)
+        {
+            if (provinceName) provinceName.text = sel.name;
+            if (factionLabel) factionLabel.color = GMMapWords.Demons(sel) ? GMMapWords.Ember : sel.faction == "Pale Court" ? new Color32(0x8C, 0xF0, 0xB0, 255) : GMUIStyle.Parchment;
+            if (factionLabel) factionLabel.text = GMMapWords.EnemyLabel(sel);
+            // round 23: the battle type and the kind ("March \u00B7 Treasure")
+            if (kindLabel) kindLabel.text = BattleWord(sel) + "  \u00B7  " + GMUIStyle.KindWords(sel.kind);
+            if (kindIcon) kindIcon.sprite = GMUIStyle.KindIcon(sel.kind);
+            bool lord = !string.IsNullOrEmpty(sel.lordName);
+            if (lordRow && lordRow.activeSelf != lord) lordRow.SetActive(lord);
+            if (lordLabel) lordLabel.text = sel.lordName;
+            // the reward as chips, filled from the right: Domain icon, Domain name, amount ("Bone +2")
+            int slot = rewardChips.Length - 1;
+            for (int k = 1; k >= 0; k--)
+            {
+                int amount = k == 0 ? sel.amountA : sel.amountB;
+                var dm = k == 0 ? sel.pointsA : sel.pointsB;
+                if (amount <= 0 || slot < 0) continue;
+                var c = GMDomainLedger.Accent(dm);
+                if (rewardChips[slot]) rewardChips[slot].SetActive(true);
+                if (rewardIcons[slot]) { rewardIcons[slot].sprite = GMUIStyle.DomainIcon(dm); rewardIcons[slot].color = c; }
+                if (rewardLabels[slot]) { rewardLabels[slot].text = "+" + amount + " " + GMUIStyle.DomainName(dm); rewardLabels[slot].color = c; }
+                slot--;
+            }
+            for (; slot >= 0; slot--) if (rewardChips[slot]) rewardChips[slot].SetActive(false);
+            if (hintLabel) hintLabel.text = sel.held ? "This province is yours. Its points are already counted." : !sel.attackable ? "Locked. Take a province that borders it first."
+                : GMUIStyle.IsMarch(sel) ? "March: fight up the road to the site. XP comes only from what stands ahead. What follows you gives nothing."
+                : sel.battle == "Arena" ? "Arena: 20 waves, no clock. Cards are dealt between waves."
+                : sel.kind == "Boss" && (sel.name ?? "") == "The Pale Keep" ? "Boss: The Pale Regent. Kill his three banner-bearers, then kill him."
+                : RoundsHold && sel.kind != "Boss" ? GMGrounds.CardHold + (sel.kind == "Lord" ? " " + GMUIStyle.KindHint(sel) : "")   // round 31: The Rounds
+                : GMUIStyle.KindHint(sel);
+            RefreshBonusPreview(sel);
+            if (stateLabel) { stateLabel.text = GMProvinceTag.StateWords(sel).ToUpperInvariant(); stateLabel.color = GMProvinceTag.InkColor(sel); }
+            if (stateRibbon) stateRibbon.color = GMProvinceTag.PlateColor(sel);
+            bool open = sel.attackable && !sel.held;          // the card's blocks show for any province you can fight
+            bool can = open && !NoDomainOn;                  // round 31: Attack waits while no Domain is on
+            if (attack) attack.interactable = can;
+            if (attackLabel) { attackLabel.text = sel.held ? "Yours" : can ? "Attack" : sel.attackable && NoDomainOn ? "Choose a Domain" : "Locked"; attackLabel.color = can ? GMUIStyle.Parchment : GMUIStyle.Dim; }
+            if (can) attackId = sel.id;
+            foreach (var im in attackPlates) if (im) im.color = can ? new Color32(0xCC, 0x37, 0x14, 255) : new Color32(0x4A, 0x3A, 0x2A, 255);
+
+            int depth = sel.danger;
+            for (int i = 0; i < dangerPips.Length; i++)
+                if (dangerPips[i]) dangerPips[i].color = i < depth ? new Color32(0xFF, 0x7A, 0x2E, 255) : new Color32(0x4A, 0x3A, 0x2A, 255);
+            if (dangerLabel) dangerLabel.text = depth > dangerPips.Length ? "+" + (depth - dangerPips.Length) : "";
+            currentLoot = sel.held ? new System.Collections.Generic.List<string>() : GMGear.Loot(sel);
+            GMRuleMarkers.AddSkullLine(sel.id, currentLoot);
+            RefreshHand(open);
+
+            // the Sigil carried into this battle
+            var sigils = GameState.Sigils;
+            int n = sigils != null ? sigils.Count : 0;
+            bool showSigil = n > 0 && open;
+            if (sigilBlock && sigilBlock.activeSelf != showSigil) sigilBlock.SetActive(showSigil);
+            if (showSigil)
+            {
+                int ci = Mathf.Max(0, CarriedIndex());
+                var s = sigils[ci];
+                var dc = GMUIStyle.DomainColor(s.domain);
+                if (sigilIcon) { bool own = s.icon != null; sigilIcon.sprite = own ? s.icon : GMUIStyle.DomainIcon(s.domain); sigilIcon.color = own ? Color.white : dc; }
+                if (sigilName) { sigilName.text = s.name; sigilName.color = dc; }
+                if (sigilEffect) sigilEffect.text = s.effect;
+                if (sigilCount) sigilCount.text = n > 1 ? "SIGIL TO CARRY   " + (ci + 1) + " of " + n : "SIGIL YOU CARRY";
+                if (sigilPrev) sigilPrev.gameObject.SetActive(n > 1);
+                if (sigilNext) sigilNext.gameObject.SetActive(n > 1);
+            }
+        }
+
     }
 
     void ShowPendingDefeat()

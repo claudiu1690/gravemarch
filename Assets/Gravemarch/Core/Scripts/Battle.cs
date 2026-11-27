@@ -203,7 +203,8 @@ namespace Gravemarch.Core
         /// (55 at most), ramps slower, and its first elite (the captain) comes at 2:00.
         /// Round 13 scaled the crowd with province depth. Depth 1 uses the round-11 first-province curve (up to 75 alive).
         // round 17 (owner approved): threat step = max(depth - 1, 0.75 x provinces taken on this map, Home not counted)
-        float DK => OldThreat ? Mathf.Max(0, depth - 1) : Mathf.Max(depth - 1, 0.75f * taken);
+        public static float MapThreat(int depth, int taken) => OldThreat ? Mathf.Max(0, depth - 1) : Mathf.Max(depth - 1, 0.75f * taken);
+        float DK => MapThreat(depth, taken);
         public int taken;                        // provinces taken before this battle (GM)
         public float ThreatStep => DK;
         /// Round 17: enemy strength by depth only for now (the lead: "threat follows provinces taken" waits for the owner).
@@ -649,9 +650,11 @@ namespace Gravemarch.Core
         // x2.4 / x1.7, tier 4 x3.4 / x2.2); the tier ladder (roadmap step 5) is not built, so -geartier N sets it for tests
         static float TierHp => Progression.TierHp(Gear.EnemyTier);
         static float TierDmg => Progression.TierDamage(Gear.EnemyTier);
-        float HpMul() => (OldThreat ? 1.35f + 0.3f * DK + 0.35f * TT : (1.0f + 0.3f * DK) * (1f + Mathf.Pow(TT, 1.5f))) * TierHp;
+        public static float ThreatHealth(float step, float time01 = 0f) => OldThreat ? 1.35f + 0.3f * step + 0.35f * time01 : (1f + 0.3f * step) * (1f + Mathf.Pow(time01, 1.5f));
+        float HpMul() => ThreatHealth(DK, TT) * TierHp;
         // round 18 tune (owner: "first map was pretty hard"; seed 1 lost Cold Harrow at 3:29 to the plain horde): x0.88 at threat step 0
-        float DmgMul() => (OldThreat ? 2.4f + 0.3f * DK : (1.7f + 0.25f * DK) * (1f + 0.5f * TT) * (DK < 0.5f ? (Stats.OldStart ? 0.88f : 0.82f) : 1f)) * TierDmg * PactDmg * (openField ? OpenFieldDamage : 1f);   // round 32: x0.85 on open ground (Gallows Heath); round 19: x0.82 at step 0 with the start cut; round 21 (Core C): PactDmg (the altar)
+        public static float ThreatDamage(float step, float time01 = 0f) => OldThreat ? 2.4f + 0.3f * step : (1.7f + 0.25f * step) * (1f + 0.5f * time01) * (step < 0.5f ? (Stats.OldStart ? 0.88f : 0.82f) : 1f);
+        float DmgMul() => ThreatDamage(DK, TT) * TierDmg * PactDmg * (openField ? OpenFieldDamage : 1f);   // round 32: x0.85 on open ground (Gallows Heath); round 19: x0.82 at step 0 with the start cut; round 21 (Core C): PactDmg (the altar)
         float DuelDmg() => Progression.LordBlows(taken) * TierDmg * PactDmg;
 
         // ------------------------------------------------------------------ round 18 (brief A): where bodies appear
@@ -846,37 +849,37 @@ namespace Gravemarch.Core
             var build = Build;
             if (build != null)
             {
-                if (e.Frozen && build.Dominion(Domain.Frost, 6)) { FxPool.Play("frost_hit", e.Pos + Vector3.up, 1.2f, 1.2f); int n = Skills.Area(e.Pos, 3f, 0f, e.Pos, null, chill: 2); build.LogBonus(Domain.Frost, 6, "shattered near", n); }
+                if (e.Frozen && build.Dominion(Domain.Frost, 6)) { FxPool.Play("frost_hit", e.Pos + Vector3.up, 1.2f, 1.2f); int n = Skills.Area(e.Pos, DomainRules.ShatterRadius, 0f, e.Pos, null, chill: DomainRules.ShatterChill); build.LogBonus(Domain.Frost, 6, "shattered near", n); }
                 if (e.Cursed)
                 {
                     int baseSpread = Abilities.CurseJumps(1);
-                    int spread = baseSpread + (build.Dominion(Domain.Hex, 6) ? 1 : 0), cursed = 0;
-                    var list = new List<Enemy>(); Horde.I?.Query(e.Pos, 6f, list);
-                    foreach (var o in list.Where(o => o != e && !o.Cursed).OrderBy(o => (o.Pos - e.Pos).sqrMagnitude).Take(spread)) { cursed++; o.ApplyCurse(8f); FxPool.Play("curse_hit", o.Pos + Vector3.up, 0.6f, 1f); }
+                    int spread = baseSpread + (build.Dominion(Domain.Hex, 6) ? DomainRules.ContagionExtra : 0), cursed = 0;
+                    var list = new List<Enemy>(); Horde.I?.Query(e.Pos, DomainRules.ContagionRadius, list);
+                    foreach (var o in list.Where(o => o != e && !o.Cursed).OrderBy(o => (o.Pos - e.Pos).sqrMagnitude).Take(spread)) { cursed++; o.ApplyCurse(DomainRules.ContagionSeconds); FxPool.Play("curse_hit", o.Pos + Vector3.up, 0.6f, 1f); }
                     if (cursed > baseSpread) build.LogBonus(Domain.Hex, 6, "curse spread to", cursed);
                     if (build.Dominion(Domain.Hex, 9)) Skills.LastRite(e.Pos);
                 }
                 if (e.Brittle && build.Dominion(Domain.Bone, 6))
                 {
                     var shards = build.Owned("shards") ?? new OwnedSkill { def = BuildData.Skill("shards") };
-                    var t = Horde.I ? Horde.I.Nearest(e.Pos, 10f, e) : null;
+                    var t = Horde.I ? Horde.I.Nearest(e.Pos, DomainRules.ShardRange, e) : null;
                     if (t) { build.LogBonus(Domain.Bone, 6, "fired a shard"); Vector3 d = t.Pos - e.Pos; d.y = 0; Missile.Fire(shards, e.Pos + Vector3.up, d.normalized, Skills.Base(Hero.I), false); }
                 }
-                if (build.Dominion(Domain.Bone, 9) && killNumber % 15 == 0 && Hero.I)
+                if (build.Dominion(Domain.Bone, 9) && killNumber % DomainRules.SpikeKills == 0 && Hero.I)
                 {
                     var hp = Hero.I.transform.position;
                     for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4f; var c = hp + new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * 3.2f; FxPool.Play("bone_burst", c, 0.8f, 1.2f); }
                     build.LogBonus(Domain.Bone, 9, "grave spikes on kill", killNumber);
-                    Skills.Area(hp, 5f, Skills.Base(Hero.I) * 1.5f, hp, build.Owned("spikes"), stagger: true, knock: 1.5f);
+                    Skills.Area(hp, DomainRules.SpikeRadius, Skills.Base(Hero.I) * DomainRules.SpikeDamage, hp, build.Owned("spikes"), stagger: true, knock: 1.5f);
                 }
                 if (e.Bleeding)
                 {
                     if (build.Dominion(Domain.Blood, 6))
                     {
-                        int n = Abilities.ShortenCooldowns(build, 0.4f);
+                        int n = Abilities.ShortenCooldowns(build, DomainRules.CooldownCut);
                         if (n > 0) build.LogBonus(Domain.Blood, 6, "shortened cooldowns", n);
                     }
-                    if (build.Dominion(Domain.Blood, 9)) { FxPool.Play("burst_blood", e.Pos + Vector3.up, 0.8f, 1.2f); int n = Skills.Area(e.Pos, 3f, 0f, e.Pos, null, bleed: e.bleedDps * 3f); build.LogBonus(Domain.Blood, 9, "burst near", n); }
+                    if (build.Dominion(Domain.Blood, 9)) { FxPool.Play("burst_blood", e.Pos + Vector3.up, 0.8f, 1.2f); int n = Skills.Area(e.Pos, DomainRules.BurstRadius, 0f, e.Pos, null, bleed: e.bleedDps * DomainRules.BurstBleed); build.LogBonus(Domain.Blood, 9, "burst near", n); }
                 }
                 if (b.over) return;
                 b.ShrineKill(e);   // round 17

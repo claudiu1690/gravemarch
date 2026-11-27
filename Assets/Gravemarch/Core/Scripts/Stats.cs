@@ -58,13 +58,13 @@ namespace Gravemarch.Core
             Add("Damage", Mathf.RoundToInt(h ? h.BaseDamage : 20f * (1f + DamagePerLevel * (lv - 1)) * Damage).ToString(), "", Damage > 1f || lv > 1,
                 lv > 1 ? $"Level {lv}: {Sg(DamagePerLevel * (lv - 1))}" : "", "Knight-Marshal: +8%", Pa("whetstone", "Whetstone", 0.10f), Gr("damage"));
             Add("Damage taken", P(DamageTaken), "", DamageTaken < 1f, "Knight-Marshal: 8% less", Pa("plate", "Tempered Plate", -0.06f), Gr("taken"));
-            Add("Attack speed", P(AttackSpeed), "Blood", AttackSpeed > 1f, Pts(Domain.Blood, 0.03f), Pa("fervour", "Fervour", 0.06f), Gr("aspeed"));
-            Add("Critical hit chance", P(0.1f + Crit), "Hex", Crit > 0f, "Base 10%", Pts(Domain.Hex, 0.03f), Pa("keeneye", "Keen Eye", 0.05f), Gr("crit"));
-            Add("Life steal", P(LifeSteal), "Blood", LifeSteal > 0f, Pts(Domain.Blood, 0.02f), Pa("leech", "Leech", 0.01f), Gr("steal"));
-            Add("Area", P(Area), "Frost", Area > 1f, Pts(Domain.Frost, 0.04f), Pa("reach", "Long Winter's Reach", 0.08f), Gr("area"));
-            Add("Projectile damage", P(ProjectileDamage), "Bone", ProjectileDamage > 1f, Pts(Domain.Bone, 0.04f), Pa("marrow", "Marrow", 0.10f), Gr("proj"));
+            Add("Attack speed", P(AttackSpeed), "Blood", AttackSpeed > 1f, Pts(Domain.Blood, BloodSpeed), Pa("fervour", "Fervour", 0.06f), Gr("aspeed"));
+            Add("Critical hit chance", P(0.1f + Crit), "Hex", Crit > 0f, "Base 10%", Pts(Domain.Hex, HexCrit), Pa("keeneye", "Keen Eye", 0.05f), Gr("crit"));
+            Add("Life steal", P(LifeSteal), "Blood", LifeSteal > 0f, Pts(Domain.Blood, BloodHeal), Pa("leech", "Leech", 0.01f), Gr("steal"));
+            Add("Area", P(Area), "Frost", Area > 1f, Pts(Domain.Frost, FrostArea), Pa("reach", "Long Winter's Reach", 0.08f), Gr("area"));
+            Add("Projectile damage", P(ProjectileDamage), "Bone", ProjectileDamage > 1f, Pts(Domain.Bone, BoneDamage), Pa("marrow", "Marrow", 0.10f), Gr("proj"));
             Add("Extra projectiles", "+" + ExtraProjectiles, "Bone", ExtraProjectiles > 0,
-                Pt(Domain.Bone) >= 3 ? $"Bone {Pt(Domain.Bone)} points: +{Pt(Domain.Bone) / 3}" : "", Pass("splinters") > 0 ? $"Splinters x{Pass("splinters")}: +{Pass("splinters")}" : "");
+                Pt(Domain.Bone) >= ProjectileInterval ? $"Bone {Pt(Domain.Bone)} points: +{Pt(Domain.Bone) / ProjectileInterval}" : "", Pass("splinters") > 0 ? $"Splinters x{Pass("splinters")}: +{Pass("splinters")}" : "");
             Add("Life", h ? $"{Mathf.RoundToInt(h.Hp)} / {Mathf.RoundToInt(h.HpMax)}" : Mathf.RoundToInt(StartingLife(lv)).ToString(), "", h ? h.HpMax > 320.5f : StartingLife(lv) > 320.5f,
                 lv > 1 ? $"Level {lv}: +{12L * (lv - 1)}" : "", Pass("vigour") > 0 ? $"Vigour x{Pass("vigour")}" : "", Gr("life"));
             Add("Flasks", h ? $"{h.Flasks} / {h.FlasksMax}" : StartingFlasks.ToString(), "", h ? h.FlasksMax > 3 : StartingFlasks > 3, Pass("secondwind") > 0 ? $"Second Wind x{Pass("secondwind")}: +{Pass("secondwind")}" : "", Gr("flask"));
@@ -127,43 +127,33 @@ namespace Gravemarch.Core
         public const float MarshalBaseBonus = 0.08f;
         public static float Damage => (1f + MarshalBaseBonus + 0.10f * Pass("whetstone") + Gear.Pct("damage") + CrownBonus) * ShrineGifts.Multiplier(Gift.Damage, 1.25f);
         public static float DamageTaken => (Mathf.Max(0.4f, 1f - MarshalBaseBonus - 0.06f * Pass("plate") - Gear.Pct("taken"))) * ShrineGifts.Multiplier(Gift.Protection, .8f);
-        public static float Area => (1f + 0.04f * Pt(Domain.Frost) + 0.08f * Pass("reach") + Gear.Pct("area")) * ShrineGifts.Multiplier(Gift.Area, 4f / 3f);
-        public static float Slow => 1f + 0.04f * Pt(Domain.Frost) + 0.10f * Pass("bitingcold");
-        public static float Crit => 0.03f * Pt(Domain.Hex) + 0.05f * Pass("keeneye") + Gear.Pct("crit");
-        public static float CurseDamage => 0.04f * Pt(Domain.Hex);
-        public static float LifeSteal => 0.02f * Pt(Domain.Blood) + 0.01f * Pass("leech") + Gear.Pct("steal") + (ShrineGifts.Has(Gift.Leech) ? .05f : 0f);
-        public static float AttackSpeed => (1f + 0.03f * Pt(Domain.Blood) + 0.06f * Pass("fervour") + Gear.Pct("aspeed")) * ShrineGifts.Multiplier(Gift.Swings, 1.25f);
-        public static int ExtraProjectiles => Pt(Domain.Bone) / 3 + Pass("splinters") + Gear.SumI("projcount");
-        public static float ProjectileDamage => 1f + 0.04f * Pt(Domain.Bone) + 0.10f * Pass("marrow") + Gear.Pct("proj");
+        public static float Area => (1f + FrostArea * Pt(Domain.Frost) + 0.08f * Pass("reach") + Gear.Pct("area")) * ShrineGifts.Multiplier(Gift.Area, 4f / 3f);
+        public static float Slow => 1f + FrostSlow * Pt(Domain.Frost) + 0.10f * Pass("bitingcold");
+        public static float Crit => HexCrit * Pt(Domain.Hex) + 0.05f * Pass("keeneye") + Gear.Pct("crit");
+        public static float CurseDamage => HexCurse * Pt(Domain.Hex);
+        public static float LifeSteal => BloodHeal * Pt(Domain.Blood) + 0.01f * Pass("leech") + Gear.Pct("steal") + (ShrineGifts.Has(Gift.Leech) ? .05f : 0f);
+        public static float AttackSpeed => (1f + BloodSpeed * Pt(Domain.Blood) + 0.06f * Pass("fervour") + Gear.Pct("aspeed")) * ShrineGifts.Multiplier(Gift.Swings, 1.25f);
+        public static int ExtraProjectiles => Pt(Domain.Bone) / ProjectileInterval + Pass("splinters") + Gear.SumI("projcount");
+        public static float ProjectileDamage => 1f + BoneDamage * Pt(Domain.Bone) + 0.10f * Pass("marrow") + Gear.Pct("proj");
 
-        /// Round 15: what `pts` points of a Domain give, in plain words (e.g. "+8% damage, take 8% less damage").
-        public static string Describe(Domain d, int pts)
-        {
-            if (pts <= 0) return "";
-            string P(float f) => Mathf.RoundToInt(f * 100f) + "%";
-            switch (d)
-            {
-                case Domain.Frost: return $"+{P(0.04f * pts)} area, slows {P(0.04f * pts)} stronger";
-                case Domain.Hex: return $"+{P(0.03f * pts)} critical hit chance, +{P(0.04f * pts)} damage to cursed foes";
-                case Domain.Blood: return $"heal {P(0.02f * pts)} of the damage you deal, +{P(0.03f * pts)} attack speed";
-                case Domain.Bone:
-                {
-                    int extra = pts / 3;
-                    return $"+{P(0.04f * pts)} projectile damage" + (extra > 0 ? $", +{extra} projectile{(extra > 1 ? "s" : "")}" : ", +1 projectile at 3 points");
-                }
-                default: return "no effect yet";
-            }
-        }
+        public const int ProjectileInterval = 3;
+        const float FrostArea = .04f, FrostSlow = .04f, HexCrit = .03f, HexCurse = .04f,
+            BloodHeal = .02f, BloodSpeed = .03f, BoneDamage = .04f;
+        static string Percent(float scale) => Mathf.RoundToInt(scale * 100f) + "%";
 
-        /// What one point of a Domain gives.
-        public static string Each(Domain d) => d switch
+        public static string Describe(Domain d, int pts) => pts <= 0 ? "" : d switch
         {
-            Domain.Frost => "+4% area and 4% stronger slows",
-            Domain.Hex => "+3% critical hit chance and +4% damage to cursed foes",
-            Domain.Blood => "heal 2% of the damage you deal and +3% attack speed",
-            Domain.Bone => "+4% projectile damage; every 3 points add a projectile",
-            _ => "no effect yet",
+            Domain.Frost => $"+{Percent(FrostArea * pts)} area, slows {Percent(FrostSlow * pts)} stronger",
+            Domain.Hex => $"+{Percent(HexCrit * pts)} critical hit chance, +{Percent(HexCurse * pts)} damage to Cursed foes",
+            Domain.Blood => $"heal {Percent(BloodHeal * pts)} of the damage you deal, +{Percent(BloodSpeed * pts)} attack speed",
+            Domain.Bone => $"+{Percent(BoneDamage * pts)} projectile damage" + ProjectileLine(pts / ProjectileInterval),
+            _ => "no effect yet"
         };
+
+        static string ProjectileLine(int extra) => extra <= 0 ? "" : $", +{extra} projectile" + (extra == 1 ? "" : "s");
+
+        public static string Each(Domain d) => Describe(d, 1) +
+            (d == Domain.Bone ? $". Every {ProjectileInterval} points: +1 projectile" : "");
 
         public static string Line()
         {

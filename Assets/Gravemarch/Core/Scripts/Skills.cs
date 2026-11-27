@@ -325,7 +325,7 @@ namespace Gravemarch.Core
                 {
                     var pulse = rites.Dequeue();
                     FxPool.Play("burst_hex", pulse.at + Vector3.up, 1f, 1.2f);
-                    Horde.I.Query(pulse.at, 3f * Stats.Area, nearby);
+                    Horde.I.Query(pulse.at, DomainRules.RiteRadius * Stats.Area, nearby);
                     int n = 0;
                     foreach (var e in nearby)
                     {

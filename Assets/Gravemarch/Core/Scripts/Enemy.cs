@@ -144,7 +144,7 @@ namespace Gravemarch.Core
         };
         public static readonly EnemyKind CinderWitch = new()
         {
-            id = "necromancer", name = "Ash Witch of the Cinder Host", models = new[] { "AshWitch" }, fallback = new[] { "CH_Witch" }, elite = true,
+            id = "necromancer", name = "Cinder Ash Witch", models = new[] { "AshWitch" }, fallback = new[] { "CH_Witch" }, elite = true,
             hp = Necromancer.hp, damage = Necromancer.damage, speed = Necromancer.speed, range = Necromancer.range, tell = Necromancer.tell,
             cooldown = Necromancer.cooldown, radius = Necromancer.radius, scale = 1.3f, xp = Necromancer.xp, poise = Necromancer.poise,
             attackClip = "e_cast", behaviour = "necro",
@@ -206,7 +206,7 @@ namespace Gravemarch.Core
             if (!Alive) return;
             if (Battle.Build?.Dominion(Domain.Bone, 3) == true)
             {
-                seconds *= 2f;
+                seconds *= DomainRules.BrittleDuration;
                 Battle.Build.LogBonus(Domain.Bone, 3, "extended Brittle");
             }
             brittleUntil = Mathf.Max(brittleUntil, Time.time + seconds);
@@ -448,11 +448,11 @@ namespace Gravemarch.Core
                 return false;
             }
             float mult = 1f;
-            if (Brittle) mult *= 1.2f + (Battle.Build != null && Battle.Build.Dominion(Domain.Bone, 3) ? 0.1f : 0f) + Stats.BrittleBonus;
+            if (Brittle) mult *= DomainRules.BrittleBase + (Battle.Build != null && Battle.Build.Dominion(Domain.Bone, 3) ? DomainRules.BrittleExtra : 0f) + Stats.BrittleBonus;
             if (Cursed)
             {
                 bool marked = Battle.Build?.Dominion(Domain.Hex, 3) == true;
-                mult *= 1.2f + Stats.CurseDamage + (marked ? 0.15f : 0f);
+                mult *= 1.2f + Stats.CurseDamage + (marked ? DomainRules.MarkedDamage : 0f);
                 if (marked) Battle.Build.LogBonus(Domain.Hex, 3, "amplified a hit");
             }
             amount *= mult * Relics.FrozenTaken(this);   // round 19: Winter's Last Breath
@@ -611,7 +611,7 @@ namespace Gravemarch.Core
             if (!Alive || kind.boss && Random.value < 0.5f) return;
             chill = Time.time > chillUntil ? stacks : chill + stacks;
             chillUntil = Time.time + 3f + Stats.ChillLonger;   // round 17: Biting Cold
-            int need = Battle.Build != null && Battle.Build.Dominion(Domain.Frost, 3) ? 3 : 4;
+            int need = Battle.Build != null && Battle.Build.Dominion(Domain.Frost, 3) ? DomainRules.DeepChill : DomainRules.FreezeStacks;
             if (chill >= need)
             {
                 if (need == 3 && !Frozen && chill == 3) Battle.Build.LogBonus(Domain.Frost, 3, "froze a foe at three stacks");

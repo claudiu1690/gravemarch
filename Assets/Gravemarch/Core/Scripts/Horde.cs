@@ -393,7 +393,7 @@ namespace Gravemarch.Core
                 Battle.ReportDamage("Bleed", d);
                 if (Battle.Build != null && Battle.Build.Dominion(Domain.Blood, 3) && hero)
                 {
-                    hero.Heal(d * 0.02f);
+                    hero.Heal(d * DomainRules.BleedHeal);
                     Battle.Build.LogBonus(Domain.Blood, 3, "healing from Bleed");
                 }
                 if (e.hp <= 0) { Enemy.BleedKills++; e.Die(e.Pos - e.transform.forward); return; }

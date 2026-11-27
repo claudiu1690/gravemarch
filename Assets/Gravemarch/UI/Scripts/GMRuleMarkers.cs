@@ -264,11 +264,8 @@ public sealed class GMRuleMarkers : MonoBehaviour
     internal static string SkullEffect(int count) => count == 1 ? "one more captain will join that battle." :
         "one more captain, and two elites at 5:15.";
 
-    public static void DrawSkulls(GMProvinceTag tag, ProvinceView view)
+    internal static void LossFrame(Campaign map, string id, out float drop, out bool flash)
     {
-        var map = GM.I?.campaign;
-        var province = map?.Find(view.id);
-        if (province == null || GameState.Flow != FlowState.ConquestMap) return;
         if (map != animatedMap || map.lastLoss != animatedLoss)
         {
             animatedMap = map;
@@ -278,11 +275,19 @@ public sealed class GMRuleMarkers : MonoBehaviour
         float elapsed = Time.unscaledTime - start;
         if (animatedLoss != null && elapsed >= 2.6f)
             map.lastLoss = animatedLoss = null;
-        int index = animatedLoss == null ? -1 : map.skullGains.IndexOf(view.id);
+        int index = animatedLoss == null ? -1 : map.skullGains.IndexOf(id);
         // With one neighbour the badge is in flight at 1.2 s. All neighbours land before 2.6 s.
         float delay = .95f + index * (1.05f / Mathf.Max(1, map.skullGains.Count - 1));
-        float drop = index >= 0 ? Mathf.Clamp01((elapsed - delay) / .52f) : 1f;
-        bool flash = view.id == animatedLoss && elapsed < .60f || index >= 0 && elapsed >= delay - .20f && drop < 1f;
+        drop = index >= 0 ? Mathf.Clamp01((elapsed - delay) / .52f) : 1f;
+        flash = id == animatedLoss && elapsed < .60f || index >= 0 && elapsed >= delay - .20f && drop < 1f;
+    }
+
+    public static void DrawSkulls(GMProvinceTag tag, ProvinceView view)
+    {
+        var map = GM.I?.campaign;
+        var province = map?.Find(view.id);
+        if (province == null || GameState.Flow != FlowState.ConquestMap) return;
+        LossFrame(map, view.id, out float drop, out bool flash);
         if (flash && tag.plate) tag.plate.color = Color.Lerp(tag.plate.color, bronze, .83f);
 
         var markers = tag.GetComponent<GMRuleMarkers>();

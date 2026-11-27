@@ -698,7 +698,7 @@ public static partial class GMUIBuilder
             Img("Kind_" + kinds[i], lg.transform, GMUIStyle.KindIcon(kinds[i]), Parch).rectTransform.At(0f, 1f, 0f, 1f, 28 + i * 286, -84, 50, 50);
             Txt("Label_" + kinds[i], lg.transform, GMUIStyle.KindWords(kinds[i]), FLabel, 36, Parch, TextAlignmentOptions.Left).rectTransform.At(0f, 1f, 0f, 1f, 90 + i * 286, -82, 200, 54);
         }
-        Txt("Label_Land", lg.transform, "Land: <color=#FF9A3C>ember</color> is yours, <color=#58E0A0>green line</color> is the Pale Court, <color=#FF5A4A>red line</color> is the Cinder Host.", FBody, 36, Parch, TextAlignmentOptions.Left).rectTransform.At(0f, 0f, 0f, 0f, 28, 8, 1430, 50);
+        Txt("Label_Land", lg.transform, "Ember land is yours. Green edge: the dead. Red edge: demons.", FBody, 36, Parch, TextAlignmentOptions.Left).rectTransform.At(0f, 0f, 0f, 0f, 28, 8, 1430, 50);
 
         m.pointsColumn = dom.gameObject;
 

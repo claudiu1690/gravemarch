@@ -81,18 +81,18 @@ namespace Gravemarch.Core
 
         public static readonly List<DominionDef> Dominions = new()
         {
-            new DominionDef { domain = Domain.Frost, rank = 3, name = "Deep Chill", line = "Foes freeze at three Chill stacks instead of four." },
-            new DominionDef { domain = Domain.Frost, rank = 6, name = "Shatter", line = "Frozen foes shatter when they die, Chilling those around them." },
-            new DominionDef { domain = Domain.Frost, rank = 9, name = "Long Winter", line = "Every 8 s a freezing nova breaks out around you." },
-            new DominionDef { domain = Domain.Hex, rank = 3, name = "Marked Flesh", line = "Cursed foes take 15% more damage." },
-            new DominionDef { domain = Domain.Hex, rank = 6, name = "Contagion", line = "A Curse passes to two foes on death instead of one." },
-            new DominionDef { domain = Domain.Hex, rank = 9, name = "Last Rite", line = "A Cursed foe that dies bursts, dealing your last skill's damage around it." },
-            new DominionDef { domain = Domain.Blood, rank = 3, name = "Red Thirst", line = "Bleeding heals you for 2% of its damage." },
-            new DominionDef { domain = Domain.Blood, rank = 6, name = "Open Veins", line = "Killing a Bleeding foe takes 0.4 s off every cooldown." },
-            new DominionDef { domain = Domain.Blood, rank = 9, name = "Bloodburst", line = "Bleeding foes burst when they die, making those near them Bleed." },
-            new DominionDef { domain = Domain.Bone, rank = 3, name = "Brittle Bones", line = "Brittle lasts twice as long and adds a further 10% damage." },
-            new DominionDef { domain = Domain.Bone, rank = 6, name = "Ossuary", line = "A Brittle foe that dies flings a bone shard at the nearest foe." },
-            new DominionDef { domain = Domain.Bone, rank = 9, name = "Charnel Crown", line = "Every 15th kill, grave spikes burst all around you." },
+            new DominionDef { domain = Domain.Frost, rank = 3, name = "Deep Chill", line = DomainRules.Effect(Domain.Frost, 3) },
+            new DominionDef { domain = Domain.Frost, rank = 6, name = "Shatter", line = DomainRules.Effect(Domain.Frost, 6) },
+            new DominionDef { domain = Domain.Frost, rank = 9, name = "Long Winter", line = DomainRules.Effect(Domain.Frost, 9) },
+            new DominionDef { domain = Domain.Hex, rank = 3, name = "Marked Flesh", line = DomainRules.Effect(Domain.Hex, 3) },
+            new DominionDef { domain = Domain.Hex, rank = 6, name = "Contagion", line = DomainRules.Effect(Domain.Hex, 6) },
+            new DominionDef { domain = Domain.Hex, rank = 9, name = "Last Rite", line = DomainRules.Effect(Domain.Hex, 9) },
+            new DominionDef { domain = Domain.Blood, rank = 3, name = "Red Thirst", line = DomainRules.Effect(Domain.Blood, 3) },
+            new DominionDef { domain = Domain.Blood, rank = 6, name = "Open Veins", line = DomainRules.Effect(Domain.Blood, 6) },
+            new DominionDef { domain = Domain.Blood, rank = 9, name = "Bloodburst", line = DomainRules.Effect(Domain.Blood, 9) },
+            new DominionDef { domain = Domain.Bone, rank = 3, name = "Brittle Bones", line = DomainRules.Effect(Domain.Bone, 3) },
+            new DominionDef { domain = Domain.Bone, rank = 6, name = "Ossuary", line = DomainRules.Effect(Domain.Bone, 6) },
+            new DominionDef { domain = Domain.Bone, rank = 9, name = "Charnel Crown", line = DomainRules.Effect(Domain.Bone, 9) },
         };
 
         public static SkillDef Skill(string id) => Skills.Find(s => s.id == id);

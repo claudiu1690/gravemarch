@@ -71,6 +71,7 @@ public class GMUIRoot : MonoBehaviour
         if (Application.isPlaying) GMRankMarkers.Ensure(canvas);
         if (Application.isPlaying) GMGrounds.Hook();   // round 32: The Rounds' lines, heard even while the battle HUD is off
         if (Application.isPlaying) GMUITestShots.Ensure(this);   // round 22: player-side UI screenshots, only with -uishots   // round 18 (Core, brief C): rank icons over special enemies
+        if (Application.isPlaying) GMMapShots.Ensure(this);
         if (wired) return;
         if (Application.isPlaying) Gravemarch.Core.GMAudioButton.Bind(transform);
         wired = true;
@@ -124,7 +125,7 @@ public class GMUIRoot : MonoBehaviour
         if (!handleEscape) return;
         if (GMSigilChoice.IsOpen) return;      // round 31: the Sigil choice is answered with its two buttons only
         if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
-        if (GMDomainLedger.Current) GMDomainLedger.Current.Close();
+        if (GMDomainLedger.Current) { if (!map || !map.conquest || !map.conquest.DismissLedgerPin()) GMDomainLedger.Current.Close(); }
         else if (optionsOpen || creditsOpen || armouryOpen) CloseOverlays();
         else if (shown == FlowState.Battle) GameRequests.Pause?.Invoke();
         else if (shown == FlowState.Paused) GameRequests.Resume?.Invoke();

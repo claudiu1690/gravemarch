@@ -36,12 +36,14 @@ public class GMProvinceTag : MonoBehaviour
         return GMUIStyle.Dim;
     }
 
-    public void Set(ProvinceView p, bool selected)
+    public void Set(ProvinceView p, bool selected) => Set(p, selected, true);
+
+    internal void Set(ProvinceView p, bool selected, bool inlineSkulls)
     {
         id = p.id;
         var ink = InkColor(p);
         if (plate) plate.color = PlateColor(p);
-        GMRuleMarkers.DrawSkulls(this, p);
+        if (inlineSkulls) GMRuleMarkers.DrawSkulls(this, p);
         if (nameLabel) { nameLabel.text = p.name; nameLabel.color = ink; }
         if (kindIcon) { kindIcon.sprite = GMUIStyle.KindIcon(p.kind); kindIcon.color = ink; }
         // the reward is what the player is choosing between, so it shows until the province is theirs

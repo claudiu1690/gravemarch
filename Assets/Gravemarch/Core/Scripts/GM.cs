@@ -35,6 +35,11 @@ namespace Gravemarch.Core
         void Awake()
         {
             if (I && I != this) { Destroy(gameObject); return; }
+            if (GMMapShots.Requested && !GMMapShots.Isolated(GMMapUi.Argument("-savedir")))
+            {
+                Debug.LogError("[Map UI] Supply an isolated -savedir in the lane.");
+                enabled = false; Application.Quit(2); return;
+            }
             I = this;
             // the Boot scene's other roots (the UI root, an EventSystem) live as long as GM does
             foreach (var g in gameObject.scene.GetRootGameObjects()) if (g != gameObject) DontDestroyOnLoad(g);
@@ -78,7 +83,7 @@ namespace Gravemarch.Core
             GameRequests.ToStash = uid => { if (!GearOpen) return; if (Gear.ToStash(uid)) AfterGear(); };
             Battle.GearPickup = OnGearPickup;
             // round 35 (Ending): recovery needs the isolated gear and campaign paths before either first read.
-            { var sa = Environment.GetCommandLineArgs(); int si = Array.IndexOf(sa, "-savedir"); if (si >= 0 && si < sa.Length - 1) { System.IO.Directory.CreateDirectory(sa[si + 1]); Campaign.SavePathOverride = System.IO.Path.Combine(sa[si + 1], "gravemarch_save.json"); Gear.SavePathOverride = System.IO.Path.Combine(sa[si + 1], "gravemarch_gear.json"); Debug.Log("[GM] test save folder " + sa[si + 1]); } }
+            { var sa = Environment.GetCommandLineArgs(); int si = Array.FindIndex(sa, a => string.Equals(a, "-savedir", StringComparison.OrdinalIgnoreCase)); if (si >= 0 && si < sa.Length - 1) { System.IO.Directory.CreateDirectory(sa[si + 1]); Campaign.SavePathOverride = System.IO.Path.Combine(sa[si + 1], "gravemarch_save.json"); Gear.SavePathOverride = System.IO.Path.Combine(sa[si + 1], "gravemarch_gear.json"); Debug.Log("[GM] test save folder " + sa[si + 1]); } }
             Gear.EnsureLoaded(); Gear.Publish();
             // the UI's pause screen lists the march's keystones through this hook
             global::GMPauseScreen.Keystones = () => campaign?.build.keystones.Select(k => k.name).ToList() ?? new List<string>();
@@ -110,6 +115,7 @@ namespace Gravemarch.Core
             { var av = Environment.GetCommandLineArgs(); int ri = Array.IndexOf(av, "-runvariant"); if (ri >= 0 && ri < av.Length - 1) Hero.RunVariant = av[ri + 1]; }
         }
 
+        internal bool LoadingScene => loading;
         void Start() { Title(); }
 
         void MakeCamera()
@@ -545,7 +551,7 @@ namespace Gravemarch.Core
             Stats.Points = keep;
         }
 
-        void PublishMap()
+        internal void PublishMap()
         {
             MapHeroStats();
             if (campaign == null) return;
