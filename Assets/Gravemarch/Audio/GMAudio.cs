@@ -19,11 +19,11 @@ namespace Gravemarch.Core
         Voice musicVoice;
         GMSoundBank bank;
         Camera listenerCamera;
-        float hushUntil, sigilDuckUntil, pressedDuckUntil;
+        float hushUntil, sigilDuckUntil, pressedDuckUntil, hornDuckUntil;
         readonly List<CueState> pendingContacts = new List<CueState>(3);
 #if GM_DEBUG
         internal static event Action<string, float> CueStarted;
-        static float Now => R36SoundVideo.AudioTime;
+        static float Now => R39SignalMovie.AudioTime;
         internal static void CloseCaptureLog() { if (instance) instance.CloseBattle("sound video"); }
 #else
         static float Now => Time.unscaledTime;
@@ -176,7 +176,8 @@ namespace Gravemarch.Core
 
         static void Drop(CueState state) { state.dropped++; state.sessionDropped++; }
 
-        void Trigger(CueState state, Vector3 position, float boostDb, bool pressed = false, int soundRank = 0)
+        void Trigger(CueState state, Vector3 position, float boostDb, bool pressed = false, int soundRank = 0,
+            int firstTake = 0, int takeCount = 0)
         {
             if (RegentEnding.Active)
             {
@@ -206,8 +207,12 @@ namespace Gravemarch.Core
             { Drop(state); return; }
             var slot = Acquire(cue.priority);
             if (slot == null) { Drop(state); return; }
-            int count = cue.variants.Length;
-            int index = cue.fixedTake || count <= 1 ? 0 : state.previous < 0 ? random.Next(count) : (state.previous + 1 + random.Next(count - 1)) % count;
+            int count = takeCount > 0 ? takeCount : cue.variants.Length;
+            int previous = state.previous - firstTake;
+            int take = 0;
+            if (!cue.fixedTake && count > 1)
+                take = previous < 0 || previous >= count ? random.Next(count) : (previous + 1 + random.Next(count - 1)) % count;
+            int index = firstTake + take;
             state.previous = index;
             float pitch = cue.pitch + Vary(cue.pitchVariation);
             float variation = Vary(cue.volumeVariationDb) + boostDb + (pressed ? 4.5f : 0f);
@@ -288,6 +293,9 @@ namespace Gravemarch.Core
             v.state = state;
             v.startedFrame = Time.frameCount;
             v.position = position;
+            // The round 38 skill releases/impacts and Sigils keep their attack above the sustained horn.
+            if (cue.priority == 26 || cue.priority == 27 || cue.priority == 22 || cue.priority == 24)
+                hornDuckUntil = Now + .12f + delay;
             v.baseGain = Gain(db);
             v.source.outputAudioMixerGroup = groups[(int)cue.bus];
             v.source.loop = loop;
@@ -347,6 +355,8 @@ namespace Gravemarch.Core
             }
             else
             {
+                if (cue.id == HornKey && Now < hornDuckUntil + .2f)
+                    gain *= Mathf.Lerp(Gain(-5f), 1f, Mathf.Clamp01((Now - hornDuckUntil) / .2f));
                 if (Now < hushUntil && cue.priority > 10) gain *= 0.12f;
                 else if (storyVoices > 0 && (cue.priority == 144 || cue.bus == SoundBus.Ambience)) gain *= 0.66f;
                 if (cue.priority == 174 && storyVoices > 0) gain = 0f;

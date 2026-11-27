@@ -31,6 +31,8 @@ namespace Gravemarch.Core
         {
             previousFlow = GameState.Flow;
             GameEvents.FlowChanged += Flow;
+            GameEvents.Herald += Herald;
+            GameEvents.Startled += Startle;
             GameEvents.SkillFired += Skill;
             GameEvents.LevelUpOffered += Offer;
             GameEvents.RunEnded += Result;
@@ -72,6 +74,8 @@ namespace Gravemarch.Core
         void UnhookEvents()
         {
             GameEvents.FlowChanged -= Flow;
+            GameEvents.Herald -= Herald;
+            GameEvents.Startled -= Startle;
             GameEvents.SkillFired -= Skill;
             GameEvents.LevelUpOffered -= Offer;
             GameEvents.RunEnded -= Result;
@@ -190,6 +194,37 @@ namespace Gravemarch.Core
             Application.Quit();
         }
 #endif
+
+        internal const string HornKey = "war.horn";
+        const string StartleKey = "soldier.startle";
+        readonly Queue<float> recentStartles = new Queue<float>(3);
+
+        void Herald(string kind, Vector3 where)
+        {
+            if (!BattleSky.IsHold) return;
+            bool near = kind == "warden" || kind == "lord";
+            if (!near && kind != "captain" && kind != "shrine" && kind != "surge" && kind != "elites") return;
+            // One manifest key. Its first five takes are distant calls, its last four near calls.
+            var state = cues[HornKey];
+            int before = state.played;
+            Trigger(state, where, 0, firstTake: near ? 5 : 0, takeCount: near ? 4 : 5);
+            if (traceMusic)
+                musicSamples.AppendLine(FormattableString.Invariant($"horn kind={kind} battle={Battle.I.time:F3} played={state.played > before} clip={(state.played > before ? state.cue.variants[state.previous].name : "-")}"));
+        }
+
+        void Startle(Vector3 where)
+        {
+            if (!BattleSky.IsHold) return;
+            var state = cues[StartleKey];
+            float now = Now;
+            while (recentStartles.Count > 0 && now - recentStartles.Peek() >= .5f) recentStartles.Dequeue();
+            int before = state.played;
+            if (recentStartles.Count == 3) Drop(state);
+            else Trigger(state, where, 0);
+            if (state.played > before) recentStartles.Enqueue(now);
+            if (traceMusic)
+                musicSamples.AppendLine(FormattableString.Invariant($"startle battle={Battle.I.time:F3} audio={now:F3} played={state.played > before} at={where:F2}"));
+        }
 
         static void Skill(string id) => Play(id);
         static void Offer(List<CardView> cards)
@@ -416,10 +451,11 @@ namespace Gravemarch.Core
             Array.Clear(rankRequests, 0, rankRequests.Length);
             Array.Clear(rankPlays, 0, rankPlays.Length);
             pendingDrinks = pendingRefills = 0;
+            recentStartles.Clear();
             nextDrink = nextRefill = 0f;
             peak = clusteredDeaths = nearbyDeaths = 0;
             lastPickup = -2f;
-            hushUntil = sigilDuckUntil = pressedDuckUntil = 0;
+            hushUntil = sigilDuckUntil = pressedDuckUntil = hornDuckUntil = 0;
             string land = scene switch
             {
                 "Battle_GallowsHeath" => "heath", "Battle_Blackfen" => "marsh", "Battle_Cinderwick" or "Battle_RedwaterGate" => "cinder",
@@ -501,6 +537,11 @@ namespace Gravemarch.Core
             }
             if (traceMusic)
             {
+                foreach (string id in new[] { HornKey, StartleKey })
+                {
+                    var cue = cues[id];
+                    report.AppendLine($"signal {id} requested={cue.played + cue.dropped} played={cue.played} dropped={cue.dropped}");
+                }
                 for (int i = 1; i < RankLabels.Length; i++)
                     report.AppendLine($"ranked {RankLabels[i]} played={rankPlays[i]} requested={rankRequests[i]}");
                 report.AppendLine($"flask events used={Hero.LastFlaskSpend} regained={Hero.ChargesGained}");

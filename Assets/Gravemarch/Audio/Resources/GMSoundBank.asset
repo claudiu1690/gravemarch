@@ -2476,6 +2476,74 @@ MonoBehaviour:
     leadIn: 0
     loop: 0
     loopLayer: 0
+  - id: war.horn
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: fde18c6e963f4dc6b6833db7bec10982, type: 3}
+    - {fileID: 8300000, guid: 8578ebeb237f4a6c9ab5a85ad4e546e6, type: 3}
+    - {fileID: 8300000, guid: 4d4934c4436f400494ea173d5c2443ca, type: 3}
+    - {fileID: 8300000, guid: 4df1f95f4b814150adecef8912231b06, type: 3}
+    - {fileID: 8300000, guid: 2ef2d2838f2f4e3fa01e11c55698888b, type: 3}
+    - {fileID: 8300000, guid: c40551fbd2ce4bb58e65bfa8d40d1a5f, type: 3}
+    - {fileID: 8300000, guid: ab06861a3d314dab925c4e3ece14496c, type: 3}
+    - {fileID: 8300000, guid: c52ee227af3f4cff97c3f9257fb4552d, type: 3}
+    - {fileID: 8300000, guid: 13df049a8a304a32aaad341e1a0ac538, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    fixedTake: 0
+    variantDb:
+    - -7.8
+    - -10.7
+    - -11.1
+    - -11
+    - -10.3
+    - -6.8
+    - -9
+    - -9
+    - -9.2
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 20
+    maxVoices: 3
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: soldier.startle
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: cb58a297b25e4d4ca64f411a60bfcafa, type: 3}
+    - {fileID: 8300000, guid: 6c04f22d6cb04f4ba9f3fa44c5f3f8ff, type: 3}
+    - {fileID: 8300000, guid: baec44e1bbbd46e38f4bd1115649421a, type: 3}
+    - {fileID: 8300000, guid: 555744f2215143a1912be184e66e4f3a, type: 3}
+    layer: {fileID: 0}
+    layers:
+    - clip: {fileID: 8300000, guid: a6cd5c06c8e74d17aa7fe7c80d0da53c, type: 3}
+      gainDb: -22
+      delayMs: 0
+      every: 1
+    sigilRelease: 0
+    fixedTake: 0
+    variantDb:
+    - -11
+    - -11
+    - -12
+    - -12
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 65
+    maxVoices: 8
+    cooldown: 0
+    range: 25
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
   music:
   - {fileID: 8300000, guid: 455186c90a5746c8999ee8bd7ceafda2, type: 3}
   - {fileID: 8300000, guid: de3894804f7b538f95ba798a87570753, type: 3}
