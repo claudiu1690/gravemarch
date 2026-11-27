@@ -85,12 +85,12 @@ namespace Gravemarch.Core
 
         // Retain the road/wall/guardian shares. Normal bot clears earned about 3,100 old-weight XP.
         public const int XpWallBody = 14, XpRoadBody = 10, XpGuard = 60;
-        float marchPaidFraction;
+        long marchXpRemainder;
         int MarchAward(int weight)
         {
-            marchPaidFraction += fixedXpBudget * weight / 3100f;
-            int xp = Mathf.FloorToInt(marchPaidFraction);
-            marchPaidFraction -= xp;
+            marchXpRemainder += fixedXpBudget * weight;
+            int xp = (int)(marchXpRemainder / 3100);
+            marchXpRemainder %= 3100;
             return xp;
         }
         const int RoadPerStretch = 46;                           // 4 stretches x 46 x 10 XP = 1,840: the road's share of the budget

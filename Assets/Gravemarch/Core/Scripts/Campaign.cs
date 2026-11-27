@@ -127,8 +127,8 @@ namespace Gravemarch.Core
             try
             {
                 var d = JsonUtility.FromJson<SaveData>(json);
-                if (d == null || d.look == null) return null;
-                var c = new Campaign { look = d.look, taken = d.taken, regionTaken = d.regionTaken, lastProvince = d.lastProvince, unlockAll = d.unlockAll };
+                if (d == null || (d.look == null && d.version != 1 && d.version != 2)) return null;
+                var c = new Campaign { look = d.look ?? new HeroLook(), taken = d.taken, regionTaken = d.regionTaken, lastProvince = d.lastProvince, unlockAll = d.unlockAll };
                 // Version 1 recorded the last province's temporary build and omitted its card tracks.
                 if (d.version >= 2 && d.carry != null) d.carry.Restore(c.build);
                 c.pendingHeld = new HashSet<string>(d.held ?? new List<string>());
@@ -425,14 +425,14 @@ namespace Gravemarch.Core
                 if (p.amountB > 0) d[p.pointsB] = (d.TryGetValue(p.pointsB, out var b) ? b : 0) + p.amountB;
             }
             if (!d.ContainsKey(Domain.Iron) || d[Domain.Iron] < 1) d[Domain.Iron] = d.TryGetValue(Domain.Iron, out var i0) ? Mathf.Max(i0, 1) : 1;   // Home's Iron
-            // round 19: gear's Domain points are real points (stats, the card pool, the opening hand); at most +8 from all gear
+            // round 19: gear's Domain points are real points for stats and the card pool; at most +8 from all gear
             foreach (var kv in Gear.DomainPoints()) d[kv.Key] = (d.TryGetValue(kv.Key, out var g) ? g : 0) + kv.Value;
             return d;
         }
 
         public Dictionary<Domain, int> Ranks() => build.RankTable();
 
-        // ---------------------------------------------------------------- round 13: depth and the opening hand
+        // ---------------------------------------------------------------- round 13: province depth
 
         /// Steps from Home over the map's borders (Home 0, its neighbours 1, ... the boss). Borders count both ways.
         public int Depth(Province target)

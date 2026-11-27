@@ -117,31 +117,43 @@ namespace Gravemarch.Core
         };
 
         // Bands end at the conquest's target levels. A normal Hold pays XP for kills throughout.
-        static readonly (int end, int cost)[] Bands = { (21, 550), (28, 700), (40, 930), (55, 1280), (79, 1820) };
-        const int LateCost = 2640;
+        static readonly (int end, int cost)[] Bands = { (21, 850), (28, 1200), (40, 1400), (55, 1680), (79, 2100) };
+        const int LateCost = 2800;
+        const int EarlySlope = 35, EarlyBase = 5;
 
         public static int XpToNext(int level)
         {
-            if (Battle.OldThreat) return 50 * level;
-            if (level < 13) return 45 * level;
+            level = System.Math.Max(1, level);
+            if (Battle.OldThreat) return (int)System.Math.Min(int.MaxValue, 50L * level);
+            if (level < 13) return EarlySlope * level + EarlyBase;
             foreach (var band in Bands) if (level < band.end) return band.cost;
             return LateCost;
         }
 
-        // Fractional levels interpolate within a step for the Arena waves and Regent's court.
-        public static float CumXp(float level)
+        public static long CumXp(int level)
         {
-            int whole = Mathf.Max(1, Mathf.FloorToInt(level));
-            int rising = Battle.OldThreat ? whole : Mathf.Min(whole, 13);
-            float total = (Battle.OldThreat ? 25f : 22.5f) * rising * (rising - 1);
-            int start = rising;
+            level = System.Math.Max(1, level);
+            if (Battle.OldThreat)
+            {
+                long steps = System.Math.Min(level - 1, int.MaxValue / 50);
+                return 25L * steps * (steps + 1) + (level - 1 - steps) * int.MaxValue;
+            }
+            int start = System.Math.Min(level, 13);
+            long total = (long)EarlySlope * start * (start - 1) / 2 + EarlyBase * (start - 1);
             foreach (var band in Bands)
             {
-                int steps = Mathf.Max(0, Mathf.Min(whole, band.end) - start);
+                int steps = System.Math.Min(level, band.end) - start;
                 total += steps * band.cost;
                 start += steps;
             }
-            return total + (whole - start) * LateCost + Mathf.Max(0f, level - whole) * XpToNext(whole);
+            return total + (long)(level - start) * LateCost;
+        }
+
+        public static float CumXp(float level)
+        {
+            if (level >= int.MaxValue) return CumXp(int.MaxValue);
+            int whole = Mathf.Max(1, Mathf.FloorToInt(level));
+            return CumXp(whole) + Mathf.Max(0f, level - whole) * XpToNext(whole);
         }
 
         public static int BattlePicks(int won) => won switch {

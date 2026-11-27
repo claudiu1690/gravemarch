@@ -1,7 +1,6 @@
 #if GM_DEBUG
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -11,7 +10,7 @@ namespace Gravemarch.Core
     public partial class AutoPilot
     {
         string carryReport, carryShots;
-        int proofBattle;
+        int proofBattle, lossRetries;
         bool pickerShot;
 
         static string Fingerprint(Build b) => JsonUtility.ToJson(Carry.Capture(b));
@@ -91,7 +90,7 @@ namespace Gravemarch.Core
                 if (target == null) { FailCarry("no neighbouring province"); yield break; }
                 string entry = Fingerprint(b);
                 int levelIn = b.level;
-                float xpIn = BuildData.CumXp(b.level) + b.xp;
+                long xpIn = BuildData.CumXp(b.level) + b.xp;
                 GameRequests.SelectProvince(target.id);
                 GameRequests.AttackProvince(target.id);
                 yield return WaitFlow(FlowState.Battle, 120);
@@ -113,10 +112,37 @@ namespace Gravemarch.Core
                     Battle.I.GiveLevels(1);
                     b.Apply(new Offer { kind = CardKind.SkillLevel, skill = b.attack.def, track = SkillTracks.Dmg });
                     b.Apply(new Offer { kind = CardKind.Passive, passive = SkillTracks.Passives.First(p => p.id == "fleet") });
-                    CarryLine("TEST AID: forced level, attack upgrade and stat card before defeat: " + Fingerprint(b));
+                    CarryLine("TEST AID: forced level, attack upgrade and stat card before exit: " + Fingerprint(b));
                     campaign.Save();
                     var midBattleSave = Campaign.Load();
                     if (midBattleSave == null || Fingerprint(midBattleSave.build) != entry) { FailCarry("mid-battle save leaked cards"); yield break; }
+                    if (phase == "slots")
+                    {
+                        GameRequests.Pause();
+                        GameRequests.QuitToTitle();
+                        yield return WaitFlow(FlowState.Title, 90);
+                        if (GameState.Flow != FlowState.Title || Fingerprint(b) != entry) { FailCarry("quit rollback"); yield break; }
+                        GameRequests.ContinueGame();
+                        yield return WaitFlow(FlowState.ConquestMap, 90);
+                        if (GameState.Flow != FlowState.ConquestMap || Fingerprint(GM.I.campaign.build) != entry)
+                        { FailCarry("Continue after abandonment"); yield break; }
+                        string disk = File.ReadAllText(Campaign.SavePath);
+                        string gearDisk = File.Exists(Gear.SavePath) ? File.ReadAllText(Gear.SavePath) : null;
+                        GM.I.QuickPlay(target.id, null, "Hold", null, -1, -1, Seed, 1);
+                        yield return WaitFlow(FlowState.Battle, 90);
+                        if (GameState.Flow != FlowState.Battle || !GM.QuickPlayActive || Gear.Persist)
+                        { FailCarry("quick play isolation"); yield break; }
+                        Battle.I.GiveLevels(1);
+                        GameRequests.Pause();
+                        GameRequests.QuitToTitle();
+                        yield return WaitFlow(FlowState.Title, 90);
+                        string gearAfter = File.Exists(Gear.SavePath) ? File.ReadAllText(Gear.SavePath) : null;
+                        if (GameState.Flow != FlowState.Title || GM.QuickPlayActive || Gear.NoPersist ||
+                            disk != File.ReadAllText(Campaign.SavePath) || gearDisk != gearAfter)
+                        { FailCarry("quick play quit to title"); yield break; }
+                        CarryLine("Pause to title restored entry. Continue matched it. Quick play quit restored saving and preserved both files.");
+                        FinishCarry(); yield break;
+                    }
                     Battle.I.DebugFinish(false);
                     if (GM.I.LastResult?.won != false || Fingerprint(b) != entry) { FailCarry("loss rollback"); yield break; }
                     CarryLine("Loss restored entry exactly: " + Fingerprint(b));
@@ -129,13 +155,23 @@ namespace Gravemarch.Core
                     if (GameState.Flow == FlowState.Battle) CarryShot("battle_2_hud");
                 }
                 int logStart = cardLog.Count;
-                GameEvents.LevelUpOffered += CarryPicker;
                 yield return Fight();
-                GameEvents.LevelUpOffered -= CarryPicker;
                 if (GameState.Flow != FlowState.Result || GM.I.LastResult?.won != true)
                 {
                     var result = GM.I.LastResult;
                     CarryLine($"Ending flow {GameState.Flow}; result level {result?.level}, kills {result?.kills}, seconds {result?.time}; retained {Fingerprint(b)}");
+                    // A real loss: the carry must be back at the entry build; go back to the map and fight it again (at most twice).
+                    if (GameState.Flow == FlowState.Result && result?.won == false && Fingerprint(b) == entry && lossRetries < 2)
+                    {
+                        lossRetries++;
+                        CarryLine($"LOST battle {proofBattle} ({target.id}); carry reverted to the entry build exactly. Retrying ({lossRetries}/2).");
+                        if (GameState.SpoilsChoice.Count > 0) GameRequests.ChooseSpoil(0);
+                        GameRequests.ReturnToMap();
+                        yield return WaitFlow(FlowState.ConquestMap, 90);
+                        if (GameState.Flow != FlowState.ConquestMap) { FailCarry("return to map after a loss"); yield break; }
+                        yield return new WaitForSecondsRealtime(0.5f);
+                        fight--; continue;
+                    }
                     FailCarry("bot did not win " + target.id); yield break;
                 }
                 string victory = Fingerprint(b);
@@ -154,19 +190,6 @@ namespace Gravemarch.Core
             }
             yield return new WaitForSecondsRealtime(0.75f);
             FinishCarry();
-        }
-
-        void CarryPicker(List<CardView> cards)
-        {
-            if (pickerShot || proofBattle != 2 || !string.IsNullOrEmpty(GameState.ChoiceKind)) return;
-            pickerShot = true;
-            StartCoroutine(CapturePicker());
-        }
-
-        IEnumerator CapturePicker()
-        {
-            yield return new WaitForSecondsRealtime(0.25f);
-            if (GameState.Flow == FlowState.LevelUp) CarryShot("battle_2_picker");
         }
 
         void FailCarry(string message) { CarryLine("FAIL " + message); Application.Quit(1); }

@@ -19,7 +19,7 @@ foreach ($phase in 'fresh','continue','loss','slots','legacy') {
     if ($phase -eq 'legacy') {
         Copy-Item -LiteralPath (Join-Path $lane 'docs\carry_r37\legacy_v1.json') -Destination (Join-Path $save 'gravemarch_save.json')
     }
-    $count = if ($phase -in 'fresh','continue') { 2 } else { 1 }
+    $count = if ($phase -eq 'fresh') { 2 } elseif ($phase -eq 'continue') { 3 } else { 1 }
     $playerLog = Join-Path $proof ($phase + '.log')
     $argsForPhase = @('-autotest',('"' + $phaseShots + '"'),'-carrytest',$phase,'-battles',$count,
         '-savedir',('"' + $save + '"'),'-seed','1','-screen-fullscreen','0','-screen-width','1600','-screen-height','900',

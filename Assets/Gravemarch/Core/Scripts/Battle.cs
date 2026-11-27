@@ -172,6 +172,7 @@ namespace Gravemarch.Core
             time += dt;
             if (Quiet) { Publish(); return; }
             if (arena) ArenaDirector(dt); else if (regent) RegentDirector(dt); else if (march) MarchDirector(dt); else Director(dt);
+            if (over) { Publish(); return; }   // the Regent can open the final banked picker on this frame
             SampleNav();
             PickupTick();
             LevelUpGate();
@@ -194,15 +195,14 @@ namespace Gravemarch.Core
 
         /// Round 9b (owner: the first map is too hard): Cold Harrow as the first province holds about half the crowd
         /// (55 at most), ramps slower, and its first elite (the captain) comes at 2:00.
-        /// Round 13: everything scales with the province's depth (DK = depth - 1), never with the hero's level, since every
-        /// battle starts at level 1. Depth 1 is the round-11 first-province curve (up to 75 alive).
+        /// Round 13 scaled the crowd with province depth. Depth 1 uses the round-11 first-province curve (up to 75 alive).
         // round 17 (owner approved): threat step = max(depth - 1, 0.75 x provinces taken on this map, Home not counted)
         float DK => OldThreat ? Mathf.Max(0, depth - 1) : Mathf.Max(depth - 1, 0.75f * taken);
         public int taken;                        // provinces taken before this battle (GM)
         public float ThreatStep => DK;
         /// Round 17: enemy strength by depth only for now (the lead: "threat follows provinces taken" waits for the owner).
         public int threat = 1;
-        public static bool OldThreat => Environment.GetCommandLineArgs().Any(a => a == "-oldthreat");   // round-15 numbers, for comparison
+        public static bool OldThreat { get; } = Environment.GetCommandLineArgs().Any(a => a == "-oldthreat");   // round-15 numbers, for comparison
         float TT => Mathf.Clamp01(time / Mathf.Max(1f, duration));
 
         float TargetAlive()
@@ -963,7 +963,7 @@ namespace Gravemarch.Core
         /// Round 9b / 11: the lord's health from a DPS estimate. Measured while rolling his blows: single-target damage is about
         /// 20 + 26 x level per second with the always-on abilities (round 9b, cast skills: 20 + 11 x level) (7500 hp fell in 77 s at level 7 and in 156 s at level 2). Target fight length: 75 s at
         /// level 4, falling to 40 s at level 7 (90 s at most). So level 4 = 4800 hp, level 5 = 4750, level 6 = 4440, level 7 = 3880.
-        /// Round 13: from depth only (every battle starts at level 1). Measured in round 13 at 8:00: depth 2 lord 15,800 hp
+        /// Round 13: from depth only. Measured in round 13 at 8:00: depth 2 lord 15,800 hp
         /// fell in 33.6 s (about 470 dps, level 12), depth 4 lord 23,000 hp in 25.5 s (about 900 dps, level 14, 13 points).
         /// Estimate: 330 dps at depth 1, +35% per depth step; target fight 45 s. Depth 1 = 14,900 hp, 2 = 20,000,
         /// 3 = 25,200, 4 = 30,400, 5 = 35,600.
@@ -1174,12 +1174,16 @@ namespace Gravemarch.Core
 
         /// Round 28 (debug panel test only): end the battle now, as a win or a loss, through the normal ending.
         public void DebugFinish(bool won) { if (over) return; if (won) Win(); else End(false); }
-        public static void OnHeroDied() { if (I && !I.over) I.After2(2.2f, () => I.End(false)); }
+        public static void OnHeroDied()
+        {
+            var battle = I;
+            if (battle && !battle.over) battle.After2(2.2f, () => { if (!battle.over) battle.End(false); });
+        }
         void After2(float s, Action a) { timers.Add((Time.time + s, a)); }
 
         void Win()
         {
-            if (over) return;
+            if (over || (Hero.I && Hero.I.Dead)) return;
             over = true;
             GameEvents.Banner?.Invoke(march ? "THE " + siteLabel + " IS TAKEN" : "THE FIELD IS YOURS", provinceName);
             GameState.HasObjectivePoint = false;

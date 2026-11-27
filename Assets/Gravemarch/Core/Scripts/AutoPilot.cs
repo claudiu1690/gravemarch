@@ -277,7 +277,7 @@ namespace Gravemarch.Core
                     var def = BuildData.Skill(id.Trim());
                     if (def != null && Battle.Build.Owned(def.id) == null && Battle.Build.skills.Count < 6) Battle.Build.skills.Add(new OwnedSkill { def = def });
                 }
-            // round 17: -startmax gives the starting skills 4 damage upgrades and their Mastery (tier-3 effects from the start: fps check)
+            // -startmax gives every owned ability 4 damage upgrades and its Mastery for the FPS check.
             if (Environment.GetCommandLineArgs().Any(a => a == "-startmax") && Battle.Build != null)
                 foreach (var sk in Battle.Build.AllAbilities) { sk.up[SkillTracks.Dmg] = 4; sk.mastery = true; sk.Relevel(); }
             if (Seed >= 0) UnityEngine.Random.InitState(Seed);
@@ -304,6 +304,15 @@ namespace Gravemarch.Core
                 if (GameState.Flow == FlowState.LevelUp)
                 {
                     yield return new WaitForSecondsRealtime(0.7f);
+#if GM_DEBUG
+                    if (proofBattle == 2 && !pickerShot && string.IsNullOrEmpty(GameState.ChoiceKind))
+                    {
+                        yield return new WaitForSecondsRealtime(0.32f); // let even the third legendary card land
+                        CarryShot("battle_2_picker");
+                        pickerShot = true;
+                        yield return null; // capture at frame end before Pick closes the screen
+                    }
+#endif
                     if (!tookLevel) { tookLevel = true; Shot("05_levelup"); }
                     Pick();
                     yield return null;

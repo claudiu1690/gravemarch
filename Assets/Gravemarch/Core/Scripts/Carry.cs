@@ -45,9 +45,10 @@ namespace Gravemarch.Core
 
             public OwnedSkill Restore(SkillDef def)
             {
-                var s = new OwnedSkill { def = def, level = Math.Max(1, level),
+                var s = new OwnedSkill { def = def, level = Math.Min(5, Math.Max(1, level)),
                     mastery = mastery, capstone = capstone, evolved = evolved };
                 if (up != null) Array.Copy(up, s.up, Math.Min(up.Length, s.up.Length));
+                if (level <= 0) s.Relevel();
                 if (runes != null)
                     foreach (var rune in runes.Select(BuildData.Rune)) if (rune != null) s.runes.Add(rune);
                 return s;
@@ -74,9 +75,10 @@ namespace Gravemarch.Core
         public void Restore(Build b)
         {
             b.level = Math.Max(1, level);
-            b.xp = Math.Max(0, xp);
+            b.xp = b.level == int.MaxValue ? 0 : Math.Max(0, xp);
             var cleave = BuildData.Skill("cleave");
-            b.attack = attack?.Restore(cleave) ?? new OwnedSkill { def = cleave };
+            var savedAttack = attack?.id == cleave.id ? attack : skills?.FirstOrDefault(s => s?.id == cleave.id);
+            b.attack = savedAttack?.Restore(cleave) ?? new OwnedSkill { def = cleave };
             b.skills.Clear();
             foreach (var saved in skills ?? Array.Empty<Ability>())
             {

@@ -242,9 +242,10 @@ namespace Gravemarch.Core
         public static bool OnSwing(Hero h, Vector3 o, Vector3 aim)
         {
             var s = S("cleave");
-            if (!On || s == null) return false;
+            if (s == null) return false;
             swings++;
             if (swings % SkillTracks.CleaveEvery(s) != 0) return false;
+            if (!On) { Skills.Cast(h, s, o, aim); return true; } // the legacy cast uses the weapon attack's runes
             Fired("cleave");
             float power = Power(s, h);
             SkillTracks.CleaveForm(s, out float radius, out float arcDeg, out float knock, out var t);   // round 22: one source with the card

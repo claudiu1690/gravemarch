@@ -1608,6 +1608,8 @@ namespace Gravemarch.CoreEditor
                 lib.icons.Add(new Library.IconRef { key = key, sprite = s });
             }
             I("attack", "Icons_Status/ICON_DarkFantasy_Status_Attack_02_Stroke.png");
+            I("speed", "Icons_Stats/ICON_DarkFantasy_Stat_Speed_01_Stroke.png");
+            I("flask", "Icons_Inventory/ICON_DarkFantasy_Inventory_Potions_01_Stroke.png");
             I("fortify", "Icons_Status/ICON_DarkFantasy_Status_FortifiedDefense_01_Stroke.png");
             I("ice", "Icons_Elements/ICON_DarkFantasy_Element_Ice_01_Stroke.png");
             I("cold", "Icons_Status/ICON_DarkFantasy_Status_Cold_01_Stroke.png");

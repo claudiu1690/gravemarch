@@ -752,7 +752,7 @@ public static partial class GMUIBuilder
         hint.Wrap(); hint.Fit(26); hint.rectTransform.sizeDelta = new Vector2(590, 92); hint.lineSpacing = -10; hint.rectTransform.At(0.5f, 1f, 0, -660, 590, 80);
         m.hintLabel = hint;
 
-        // round 19: the province's loot ("Warden's chest: Helm", "Vault: choose 1 of 3"), stacked above the starting skills
+        // round 19: the province's loot ("Warden's chest: Helm", "Vault: choose 1 of 3"), stacked above the Domain choices
         var loot = PlateImg("Loot", body, "#120A04D8");
         loot.rectTransform.At(0.5f, 1f, 0, -750, 612, 140);
         m.lootBlock = loot.gameObject;
@@ -791,12 +791,12 @@ public static partial class GMUIBuilder
         dw.Wrap(); dw.fontStyle = FontStyles.Bold; dw.rectTransform.At(0f, 1f, 0f, 1f, 20, -200, 572, 42); m.domainWarn = dw; dw.gameObject.SetActive(false);
         db.gameObject.SetActive(false);
 
-        // starting skills: one row each with icon, name and what it does
+        // Retained skill rows for older UI layouts.
         m.blocksTopY = -750f; m.handHeaderHeight = 56f; m.handRowHeight = 88f; m.handFooterHeight = 92f; m.attackAreaHeight = 190f;
         var hand = PlateImg("Hand", body, "#120A04D8");
         hand.rectTransform.At(0.5f, 1f, 0, m.blocksTopY, 612, 500);
         m.handBlock = hand.gameObject;
-        m.handCaption = Txt("Caption", hand.transform, "CHOOSE YOUR STARTING SKILL", FLabel, 32, Gold, TextAlignmentOptions.Left).Spaced(3);
+        m.handCaption = Txt("Caption", hand.transform, "SKILLS", FLabel, 32, Gold, TextAlignmentOptions.Left).Spaced(3);
         ((TextMeshProUGUI)m.handCaption).Fit(24);
         m.handCaption.rectTransform.At(0f, 1f, 0f, 1f, 20, -8, 572, 44);
         m.handOptions = new GMHandOption[6];
@@ -818,7 +818,7 @@ public static partial class GMUIBuilder
             ho.button = o.gameObject.AddComponent<Button>(); ho.button.targetGraphic = ho.plate;
             m.handOptions[i] = ho;
         }
-        var hh = Txt("Label_Hint", hand.transform, "Every battle starts at level 1. More starting skills as you hold more provinces (2 at 5, 3 at 10).", FBody, 28, Dim, TextAlignmentOptions.TopLeft);
+        var hh = Txt("Label_Hint", hand.transform, "Win a battle to keep the levels, skills and stat cards you gained.", FBody, 28, Dim, TextAlignmentOptions.TopLeft);
         hh.Wrap(); hh.lineSpacing = -12; hh.rectTransform.At(0f, 0f, 0f, 0f, 20, 4, 572, 82);
 
         // the Sigil carried into this battle; arrows appear when two or more are owned

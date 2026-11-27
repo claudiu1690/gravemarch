@@ -1,6 +1,56 @@
 # Gravemarch round 37 · Carry lane
 
-## Handoff
+## Pass 2 · Review and recalibration
+
+The dispatcher built pass 1 at `85695ef` and reported PASS for fresh, Continue, loss, six slots and v1 migration. Pass 2 is in the carry lane working tree for the dispatcher to build and commit. The pass-1 handoff below is an archival record. Its pending native proof and original curve describe that earlier handoff.
+
+### Pacing
+
+Twelve picks now cost 2,790 XP. Battle 2 budgets 6,800 XP for eight picks. Battles 3–5 budget 8,400 each for seven, six and six. The provisional later bands keep the same XP per fight and divide it across five, four and three picks. The measured Iron-only opening buys ten on this curve. Both the requested 2,800 midpoint and the roughly 3,600 crowd-skill opening buy twelve. The full measurements, per-level thresholds, cumulative totals and two carry-forward replays are in [calibration](carry_r37/calibration.md).
+
+### Carry and save review
+
+| Path | Finding and change |
+|---|---|
+| Fresh, Continue, defeat and process exit during a fight | The checkpoint deep-copies the entry build before combat or test grants. `ToJson()` selects that checkpoint during the attempt, including chest saves. Without another save, the previous map save already holds entry carry. Pass 1’s loss and slots processes saved after forced level, attack and passive gains and reloaded the entry fingerprint. Defeat restores that fingerprint in memory too. Continue boots on the map. [Loss report](carry_r37/runs/0e16ad5350cb47fcae258042eec42087/loss.txt) · [Slots report](carry_r37/runs/0e16ad5350cb47fcae258042eec42087/slots.txt) |
+| Victory and chest settlement | Victory used to release the checkpoint before paying an uncollected chest. The chest callback can save, leaving a crash window with the new build and the old province ownership. Settlement now keeps the checkpoint through loot payout, marks the province held, commits the winning build and saves both together. A delayed death callback also checks its own battle before issuing a result. |
+| Pause to map or title, quick play | Abandonment stops the departing battle and restores entry. An abandoned Arena now clears the remaining Thin Hands draws and healing penalty. Quick play’s title button also restores the campaign and gear persistence flags. Its old path left subsequent ordinary conquests unable to save. Quick-play starting levels use the normal HP/card grant, including Vigour, before the fixed XP budget is calculated. Temporary gear stays isolated even under the proof driver’s persistence override. |
+| ClipCapture and legacy casting | The clip driver starts a disposable hero. The evolved Cleave, individual ability, full-build, flask and card-audit setups now use the weapon attack field. The full-build clip fills six actual slots. Scripted Cleave demonstrations swing the weapon, and the legacy cast mode uses the attack’s runes on the combo. Clip completion cannot commit the staged build. |
+| Arena and March victories | Both route through `Win → End(true)` and settle pending picks before the campaign commit. Arena now subtracts XP still on living enemies or queued on the stairs when waves overlap. March carries integer weight remainders and pays the full entry budget at precisely 3,100 weight. Ordinary Hold, Arena, March and court weights keep their original encounter rules. |
+| Regent victory and ending | The real Regent death calls `End(true)` directly with battle updates disabled. That frame now stops immediately after the director returns, so the ordinary picker cannot overwrite a final queued picker. The fall and skip window start after the last choice if there were banked picks. The impact bell and kill timestamp remain tied to the blow. The map win and build are saved before the ending receipt and camera sequence. Continue restores the completed map, and confirming a new hero creates a fresh build. |
+| Older and partial saves | v1 keeps its campaign and gets a fresh build. A recognized v1/v2 file missing the hero appearance uses the default appearance. Missing carry fields default independently. A known Cleave entry in an old slot list can restore the weapon when the dedicated field is missing or has an unknown ID. Unknown, duplicate and null skills consume no slots. The first six valid non-weapon skills retain their order. Missing ability level is derived from the available tracks. [v1 report](carry_r37/runs/0e16ad5350cb47fcae258042eec42087/legacy.txt) |
+| High levels and `-oldthreat` | Whole-level thresholds, XP addition and budget differences now use 64-bit intermediates. The legacy 50 × level step saturates at the largest representable per-level cost. Both modes stop incrementing at the maximum integer level with zero partial XP. Legacy Hold kills receive their historical XP. The first 160 steps, late steps where the previous 32-bit calculation wrapped, and the terminal levels were exercised in both modes. |
+
+### Text and the four screenshots
+
+- **Fresh map and Continue map.** Level 1 with 1/20 held and level 22 with 3/20 held agree with the pass-1 reports. Neither map shows the retired skill picker. Both the prefab and its builder now say “SKILLS” and “Win a battle to keep the levels, skills and stat cards you gained” in the dormant block. Its runtime caption matches. The editor preview publishes zero options, and its screenshot description and Domain-test log no longer describe a selection.
+- **Battle 2 HUD.** Level 10, 460/460 life, Bulwark in one socket and five empty sockets match the entry report. The locked central control is the Lord’s Sigil. The opening province banner slightly overlaps the objective panel’s right border at 1600 × 900. That spacing belongs to the HUD layout.
+- **Battle 2 picker.** Level 11 is the first earned level after entry at 10. The PASSIVE legend now reads “makes you stronger for the rest of this conquest”. A first Quickstep shows “15% faster” without a leading comparison arrow. Quickstep and Second Wind use the existing speed and potion symbols instead of the two crossed-sword copies in the shot. The legend explains where a Domain is named on applicable cards. The third card was captured during its entrance. The proof now waits for the full reveal and a capture frame before choosing.
+- **Other wording.** The legacy keystone footer says “rest of this conquest”. Source, inspector and editor comments about the retired map choice or universal level-1 entry were corrected. A rescan of C#, prefabs and scenes found the proof failure message “opening hand published” and the accurate battle-duration comment for Pact of the Due. No scene needed a text edit.
+- **Domains integration.** The maps still show the grey Ash row with “no effect yet” and an Iron-only Home. Those are visible in the supplied lane build. Recheck the merged Domain labels, Home points and first crowd offer with the Domains lane.
+
+### Files changed in pass 2
+
+Paths below start at `Assets/Gravemarch/` unless qualified. The Domain lane’s `GMMapScreen.cs` overlap is caption and comment text. The shared contract edit is comments only.
+
+| Area | Files |
+|---|---|
+| XP, eligibility views and stats | Core/Scripts/BuildData.cs, Build.cs, Stats.cs, SkillTracks.cs, Abilities.cs |
+| Carry and campaign flow | Core/Scripts/Carry.cs, Campaign.cs, GM.cs, Gear.cs |
+| Battle settlement and budgets | Core/Scripts/Battle.cs, BattlePlaces.cs, BattleArena.cs, BattleMarch.cs, BattleRegent.cs, RegentEnding.cs, RegentEndingFlow.cs |
+| Test and clip setup | Core/Scripts/AutoPilot.cs, AutoPilotR37.cs, ClipCapture.cs<br>Core/Editor/GMCoreBuild.cs<br>repository `Tools/TestR37Carry.ps1` |
+| Player text and card display | UI/Scripts/GMUIStyle.cs, GMMapScreen.cs, GMLevelUpScreen.cs, GMSkillStats.cs<br>UI/Editor/GMUIBuilderBattle.cs<br>UI/GMUIRoot.prefab |
+| Preview, diagnostics and legacy comments | UI/Editor/GMUIFake.cs, GMUIHarness.cs<br>UI/Scripts/GMHandOption.cs, GMUITestShots.cs<br>Audio/GMAudioButton.cs<br>Core/Contracts/GameContract.cs |
+| Records | `docs/carry_r37/calibration.md` and `docs/carry_state_r37.md` |
+
+### Verification and dispatcher rerun
+
+- Unity 6000.6.5f1’s Roslyn compiler passed the final player, editor-runtime and editor-method sources using the dispatcher’s response files. The three checks produced 0 errors and 96 / 96 / 112 warnings. The PowerShell test driver passed its syntax check. Local compiler logs are under `Library/CarryR37Checks/pass2/`.
+- The independent managed probe passed in normal and `-oldthreat` modes. It checked cumulative and fractional thresholds, all 20 entry budgets, weighted March payouts, high-level overflow, sparse/unknown/overfull carry, snapshot rollback, committed reload, v1 migration and 512 full-slot hands per mode. The normal-mode probe also exercised the two five-battle XP replays. This probe substitutes Newtonsoft for native JSON, omits card rendering and suppresses native level-up effects/HP callbacks while exercising the XP loop. Its logs are in `Library/CarryR37Checks/pass2/managed/`.
+- Dispatcher commands from the lane root are `Tools/RunUnityLane.ps1 -Method Gravemarch.CoreEditor.GMCoreBuild.PlayerR37CarryTest -Log docs/carry_r37/unity_pass2.log` followed by `Tools/TestR37Carry.ps1`. The same five processes now cover two fresh wins, three Continue wins, a forced defeat, six-slot/quit/quick-play isolation and v1 migration. Compare the reported picks and earnings, check the four refreshed PNGs, and repeat the opening after the Domains and Rules merges. The pacing targets are observations to compare, so a PASS alone establishes carry correctness.
+- The five-process bot prioritizes Holds. On the dispatcher, also smoke-test an Arena with overlapping waves, a March clear and a real Regent ending with a banked pick. Check the verdict and full-build clips if running capture regressions. The pass-2 player and those scene paths still need native verification.
+
+## Pass 1 handoff
 
 The changes are in the working tree of `E:\Projects\Gravemarch_lanes\carry`, on `lane/carry`, based on `8c5539558a28`. The final player, editor-runtime and editor-method C# sources passed independent compilation with the Unity 6000.6.5f1 compiler. The native player proof is outstanding. Git staging failed when the sandbox denied creation of `.git/index.lock`. The lead's modified owner review is outside this change set. A portable patch at `E:\Projects\Gravemarch_lanes\carry\docs\carry_r37\integration.patch` includes the source, test driver, records and this state document. It applies to the lane's starting revision.
 

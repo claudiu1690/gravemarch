@@ -17,7 +17,7 @@ namespace Gravemarch.Core
     /// (left, right, near), warded until 0:45, 2:30 and 4:15 (a bell each time), each with four armoured guards. When a
     /// banner falls he steps down 3 s later and fights for 30 s, losing at most 20% of his health, then returns to the
     /// dais. After the third banner his ward breaks for good. The court comes from the graves and the three stairs every
-    /// 20 s (12 bodies growing to 24) on a fixed XP budget that reaches level 13 at about 5:15; after that the court
+    /// 20 s (12 bodies growing to 24) on the entry build's fixed XP budget through CourtXpUntil; after that the court
     /// gives no XP and carries the pursuit wisp. Victory pays as today (the boss ending).
     public partial class Battle
     {
@@ -29,7 +29,7 @@ namespace Gravemarch.Core
         public const float FirstBearerAt = 30f, NextBearerAfter = 10f;
         float nextBearerAt = -1f; int bearersSent;
         Gravemarch.FX.GMFxRegentBlade regentBlade; Transform regentHand;
-        public const float CourtEvery = 20f, DuelTime = 30f, DuelCap = 0.20f, CourtXpUntil = 190f;   // round 30: level 13 by about the third banner (was 5:15)
+        public const float CourtEvery = 20f, DuelTime = 30f, DuelCap = 0.20f, CourtXpUntil = 190f;   // the court pays XP until about the third banner
         public const float RegentHpLords = 4.2f;   // round 31: 4.2 (round 30: 5.2): with the court never letting up, 5.2 ran the battle to 6:38 / 7:40 (final fight 234 / 290 s)
         Enemy regentE; readonly Enemy[] bearers = new Enemy[3]; readonly bool[] bearerOpen = new bool[3], bearerDown = new bool[3];
         public int bannersBroken; int duelsOwed; float duelStartAt = -1f, duelEndAt = -1f, duelFloorHp, nextCourt; int courtWave;
@@ -66,7 +66,7 @@ namespace Gravemarch.Core
             }
             ArenaKinds();   // the armoured guards
             RegentLog.Clear(); bannersBroken = 0; duelsOwed = 0; duelStartAt = duelEndAt = -1f; regentAlone = regentWon = false;
-            courtWave = 0; nextCourt = 4f; arenaXpCarry = 0f;
+            courtWave = 0; nextCourt = 4f;
             trickleAt = courtLogAt = 0f; trickleSpawned = 0; trickleAcc = 0f; CourtNearMin = 999; CourtNearMinAt = 0f; CourtTrickleTotal = 0; CourtLog.Clear();
             if (stairs.Length == 0) StandInStairs();
             if (bossSeat == Vector3.zero) StandInDais();
@@ -247,6 +247,7 @@ namespace Gravemarch.Core
                     ZoneFx.Clear();
                     FxPool.Clear();
                     enabled = false;
+                    EndingHadPicks = pendingLevels > 0;
                     End(true);
                     return;
                 }
@@ -467,14 +468,14 @@ namespace Gravemarch.Core
         }
 
         /// The court: every 20 s from the graves and the three stairs, 12 bodies growing to 24. Skeletons; Runners from
-        /// 1:30, Archers from 2:30, armoured from 4:15. XP on a fixed budget to level 13 at 5:15; then none, with the wisp.
-        /// Round 31: the XP still owed to reach the level the clock asks for `ahead` seconds from now (level 13 at CourtXpUntil),
+        /// 1:30, Archers from 2:30, armoured from 4:15. XP on a fixed budget through CourtXpUntil, then the wisp.
+        /// Round 31: the XP still owed on the entry budget `ahead` seconds from now,
         /// less what the living court already carries, so the trickle and the waves together keep the round-30 curve.
         float CourtBudget(float ahead)
         {
             float progress = Mathf.Clamp01((time + ahead) / CourtXpUntil);
-            float carried = 0f; foreach (var e in Enemy.All) if (e && e.Alive && !e.noXp && e.xpWorth > 0) carried += e.xpWorth;
-            return Mathf.Max(0f, RemainingBudget(progress * (12.5f / 12f)) - carried);
+            long carried = 0; foreach (var e in Enemy.All) if (e && e.Alive && !e.noXp && e.xpWorth > 0) carried += e.xpWorth;
+            return (float)Math.Max(0d, RemainingBudget(progress * (12.5 / 12)) - carried);
         }
 
         // ------------------------------------------------------------------ round 31 (owner notes 3/4: "after the first wave

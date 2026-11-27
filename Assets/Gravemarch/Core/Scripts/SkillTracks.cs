@@ -239,6 +239,7 @@ namespace Gravemarch.Core
         {
             "whetstone" => "attack", "plate" => "fortify", "reach" => "cold", "bitingcold" => "ice", "keeneye" => "curse", "cruelmark" => "curse3",
             "leech" => "vampiric", "fervour" => "bleed", "splinters" => "dead", "marrow" => "bones", "fragile" => "bones",
+            "vigour" => "vampiric", "fleet" => "speed", "quickstep" => "speed", "secondwind" => "flask",
             _ => "attack",
         };
 

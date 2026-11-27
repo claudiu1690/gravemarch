@@ -734,8 +734,8 @@ namespace Gravemarch.Core
             if (battle.arena) { GameState.ArenaWave = 0; GameState.ArenaWaves = Battle.ArenaWaveCount; GameState.ArenaBreak = true; GameState.ArenaBreakLeft = 0f; GameState.ArenaQueuedPicks = 0; GameState.ArenaWagers = new List<string>(); }
             GameState.HasObjectivePoint = false;
             SetFlow(FlowState.Battle);
+            if (QuickPlayActive) QuickStartLevel();   // budget the encounter from the granted level
             battle.Begin(horde);
-            if (QuickPlayActive) QuickStartLevel();   // round 28: the debug panel's start level
         }
 
         /// A stand-in march on an arena: from the hero start, weaving through the field, to the gate (the site).
@@ -830,19 +830,20 @@ namespace Gravemarch.Core
 
         void OnBattleFinished(RunResult r)
         {
-            if (r.won && !QuickPlayActive) campaign.CommitBattleCarry();
-            else campaign.RevertBattleCarry();
+            if (!r.won || QuickPlayActive || ClipCapture.Active) campaign.RevertBattleCarry();
             LastResult = r;
             r.gearFound.AddRange(battleFound);   // round 19: the Warden's chest piece is kept win or lose
             GameState.GearLocked = false;
             // round 19: a chest piece that dropped but was not walked over, or a Warden still standing at a win: the piece is paid
             if (attacking != null && attacking.chestSlot >= 0 && !attacking.chestClaimed && (r.won || (battle && battle.PickupActive))) { int n0 = battleFound.Count; OnGearPickup(); for (int i = n0; i < battleFound.Count; i++) r.gearFound.Add(battleFound[i]); }
-            if (r.won && attacking != null && !QuickPlayActive) PayEnding(r);   // round 28: quick play takes nothing
-            if (r.won && attacking != null && !QuickPlayActive)
+            if (r.won && attacking != null && !QuickPlayActive && !ClipCapture.Active)
             {
+                PayEnding(r);
                 attacking.held = true;
                 campaign.taken++;
                 if (attacking.stronghold || attacking.kind == "Boss") campaign.regionTaken = true; // round 35 (Ending)
+                // A chest paid during settlement can save above. Until the province is held, it must save entry carry.
+                campaign.CommitBattleCarry();
                 // round 12: provinces pay Domain points (no more site cards); a Treasure province gives a placeholder spoil
                 pendingSite = null;
                 lastLoot = "";
@@ -943,16 +944,18 @@ namespace Gravemarch.Core
         {
             var b = campaign?.build; if (b == null || battle == null) return;
             if (qpSeed >= 0) UnityEngine.Random.InitState(qpSeed);
-            for (int l = b.level; l < qpStartLevel; l++) { b.level++; if (Hero.I) { Hero.I.HpMax += 12f; Hero.I.Heal(12f); } battle.GrantPick(); }
+            battle.GiveLevels(qpStartLevel - b.level);
         }
 
-        void EndQuickPlay()
+        void EndQuickPlay(bool toTitle = false)
         {
+            AbandonBattleCarry();
             QuickPlayActive = false; QuickArgs.Clear(); Time.timeScale = 1f; qpSkipSave = true;   // the map after quick play writes nothing either
             campaign = qpHadCampaign && qpSnapshot != null ? Campaign.FromJson(qpSnapshot) : null;
+            Battle.Build = campaign?.build;
             Gear.NoPersist = false; Gear.Unload(); Gear.EnsureLoaded();
             attacking = null;
-            if (qpFrom == FlowState.Title || campaign == null) { qpSkipSave = false; Title(); } else { GameState.Skills.Clear(); ToMap(); }
+            if (toTitle || qpFrom == FlowState.Title || campaign == null) { qpSkipSave = false; Title(); } else { GameState.Skills.Clear(); ToMap(); }
             QuickPlayEnded?.Invoke();
         }
 
@@ -1007,11 +1010,22 @@ namespace Gravemarch.Core
         void Resume() { if (GameState.Flow != FlowState.Paused) return; SetFlow(beforePause); }
         void AbandonBattleCarry()
         {
-            if (battle) { battle.over = true; battle.enabled = false; }
+            if (battle)
+            {
+                if (battle.arena) { Battle.TwoCardPicks = 0; Hero.HealMul = 1f; }
+                battle.over = true;
+                battle.enabled = false;
+            }
             campaign?.RevertBattleCarry();
         }
 
-        void QuitToTitle() { AbandonBattleCarry(); Time.timeScale = 1f; Title(); }
+        void QuitToTitle()
+        {
+            if (QuickPlayActive) { EndQuickPlay(true); return; }
+            AbandonBattleCarry();
+            Time.timeScale = 1f;
+            Title();
+        }
 
         // ------------------------------------------------------------------ cards
 

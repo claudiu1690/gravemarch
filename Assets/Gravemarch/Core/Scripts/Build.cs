@@ -224,7 +224,7 @@ namespace Gravemarch.Core
                 case CardKind.Keystone:
                     v.title = o.keystone.name; v.subtitle = $"Keystone ({keystones.Count + 1} of {MaxKeystones})";
                     v.effect = o.keystone.line; v.icon = Library.Icon("keystone");
-                    v.footer = "No Domain rank needed · changes the rules for the rest of the march"; break;
+                    v.footer = "No Domain rank needed · lasts for the rest of this conquest"; break;
             }
             if (v.effect.Length > 110) v.effect = v.effect.Substring(0, 107) + "...";
             return v;
@@ -274,7 +274,7 @@ namespace Gravemarch.Core
                     var (label, now) = SkillTracks.PassiveRow(o.passive.id, n);
                     var (_, next) = SkillTracks.PassiveRow(o.passive.id, n + 1);
                     v.title = o.passive.name; v.subtitle = o.passive.sub; v.effect = "";
-                    v.icon = Library.Icon(o.passive.id == "vigour" || o.passive.id == "leech" ? "vampiric" : o.passive.id == "plate" ? "fortify" : "attack");
+                    v.icon = Library.Icon(SkillTracks.PassiveIcon(o.passive.id));
                     // round 22 (UI): a passive not yet taken shows only what it gives ("15% faster"), like a new skill's rows
                     v.stats = new List<StatRow> { new StatRow { label = label, now = n > 0 ? now : "", next = next } };
                     v.noDomain = !o.passive.domain.HasValue; v.rarity = o.passive.rarity;
@@ -355,7 +355,7 @@ namespace Gravemarch.Core
             if (Time.frameCount % 15 == 0)
             {
                 // round 17 (build sheet): the hero's stat rows and the keystones held
-                GameState.HeroStats = Stats.HeroRows(Hero.I);
+                if (Hero.I && Battle.I && !Battle.I.over) GameState.HeroStats = Stats.HeroRows(Hero.I);
                 if (GameState.Keystones.Count != keystones.Count)
                     GameState.Keystones = keystones.Select(k => new PassiveView { id = k.id, name = k.name, line = k.line, noDomain = true, icon = "keystone", count = 1 }).ToList();
             }

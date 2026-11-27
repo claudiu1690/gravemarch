@@ -66,7 +66,7 @@ namespace Gravemarch.Core
             Add("Extra projectiles", "+" + ExtraProjectiles, "Bone", ExtraProjectiles > 0,
                 Pt(Domain.Bone) >= 3 ? $"Bone {Pt(Domain.Bone)} points: +{Pt(Domain.Bone) / 3}" : "", Pass("splinters") > 0 ? $"Splinters x{Pass("splinters")}: +{Pass("splinters")}" : "");
             Add("Life", h ? $"{Mathf.RoundToInt(h.Hp)} / {Mathf.RoundToInt(h.HpMax)}" : Mathf.RoundToInt(StartingLife(lv)).ToString(), "", h ? h.HpMax > 320.5f : StartingLife(lv) > 320.5f,
-                lv > 1 ? $"Level {lv}: +{12 * (lv - 1)}" : "", Pass("vigour") > 0 ? $"Vigour x{Pass("vigour")}" : "", Gr("life"));
+                lv > 1 ? $"Level {lv}: +{12L * (lv - 1)}" : "", Pass("vigour") > 0 ? $"Vigour x{Pass("vigour")}" : "", Gr("life"));
             Add("Flasks", h ? $"{h.Flasks} / {h.FlasksMax}" : StartingFlasks.ToString(), "", h ? h.FlasksMax > 3 : StartingFlasks > 3, Pass("secondwind") > 0 ? $"Second Wind x{Pass("secondwind")}: +{Pass("secondwind")}" : "", Gr("flask"));
             // round 19: the sword's reach and foes per swing, and every Domain's points split into provinces and gear
             if (Hero.UseTypes)

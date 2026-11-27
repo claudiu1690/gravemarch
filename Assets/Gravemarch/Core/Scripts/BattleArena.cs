@@ -9,8 +9,8 @@ namespace Gravemarch.Core
     /// spec's table (both factions; stand-ins listed in docs/core_state_r26.md). A wave ends when everything on the field is
     /// dead; the next comes 5 s after the break (Wager after waves 5, 10, 15, then the banked cards one picker after
     /// another, then 5 s), or 45 s after the last wave started if the field is not clear by then. Waves 16-18 start 2 s
-    /// apart with no break. Wave 20: the faction's Champion + 30 mixed. Levels are earned on a fixed XP budget (one level a
-    /// wave for waves 1-5, then two levels every three waves: level 16 at wave 20) and paid only in the breaks.
+    /// apart with no break. Wave 20: the faction's Champion + 30 mixed. The entry build and conquest pick schedule set
+    /// the XP budget. Banked picks open in the breaks and at victory.
     public partial class Battle
     {
         public bool arena;
@@ -37,7 +37,6 @@ namespace Gravemarch.Core
         static bool IsBig(EnemyKind k) => k.boss || k.behaviour == "boss" || k.elite || k.captain || k.warden;
         public readonly List<int> wagers = new();   // indices into CurseText, in the order taken
         public static int TwoCardPicks;              // curse 4: the next three card picks show two cards
-        float arenaXpCarry;
         public static readonly List<string> ArenaLog = new();   // autotest: one line per wave
         /// VFX hook: a wave starts (its number, the stair mouths it comes up).
         public static Action<int, Vector3[]> ArenaWaveStarted;
@@ -95,7 +94,7 @@ namespace Gravemarch.Core
         {
             ArenaKinds();
             PortalLog.Clear(); for (int i = 0; i < portalUntil.Length; i++) portalUntil[i] = 0f;
-            wagers.Clear(); wagerOffered.Clear(); TwoCardPicks = 0; Hero.HealMul = 1f; arenaXpCarry = 0f; ArenaLog.Clear();
+            wagers.Clear(); wagerOffered.Clear(); TwoCardPicks = 0; Hero.HealMul = 1f; ArenaLog.Clear();
             wave = 0; breakOn = false; cardsPhase = false; breakLeft = 2.5f; waveCleared = true; multiUntil = 0;
             GameState.BattleKind = "Arena"; GameState.ArenaWave = 0; GameState.ArenaWaves = ArenaWaveCount;
             GameState.ArenaBreak = true; GameState.ArenaBreakLeft = breakLeft; GameState.ArenaQueuedPicks = 0;
@@ -206,12 +205,16 @@ namespace Gravemarch.Core
             // the wave's XP budget, shared by weight (the dead a necromancer raises again give none)
             // self-correcting: what is still owed to reach the table's level after this wave (a body lost to the crowd cap, a
             // raised corpse or rounding never leaves the hero a level short; first test: level 5 after wave 5, 15 at wave 20)
-            float budget = RemainingBudget((LevelAt(w) - 1f) / (LevelAt(ArenaWaveCount) - 1f));
+            // Overlapping waves can still have paying bodies on the field and waiting on the stairs.
+            long outstanding = spawnQueue.Sum(q => (long)q.worth);
+            foreach (var e in Enemy.All)
+                if (e && e.Alive && !e.noXp && e.xpWorth > 0) outstanding += e.xpWorth;
+            double budget = Math.Max(0d, RemainingBudget((LevelAt(w) - 1f) / (LevelAt(ArenaWaveCount) - 1f)) - outstanding);
             float wsum = groups.Sum(g => Weight(g.k) * g.n);
-            int paid = 0; float acc = 0f;
+            long paid = 0; double acc = 0d;
             float tt = (w - 1) / (float)(ArenaWaveCount - 1);
             // first test: the Cinder Seat (threat step 3) fell behind from wave 10 with (1 + 0.3 DK)(1 + 1.2 t); the Arena
-            // starts at level 1 whatever the depth, so depth weighs half as much here
+            // uses half the field's depth weight
             float hpX = (1.0f + 0.15f * DK) * (1f + 1.0f * tt) * TierHpA;
             // round 29 (owner: "the enemies should come from 4 directions"): every wave splits its bodies across all four
             // stairs, specials included, one side after another so each side gets its share; a single elite, captain, Warden or
@@ -238,9 +241,9 @@ namespace Gravemarch.Core
             int idx = 0;
             foreach (var (k, side, at, big) in plan)
             {
-                float share = budget * Weight(k) / Mathf.Max(1f, wsum);
-                acc += share; int worth = Mathf.FloorToInt(acc); acc -= worth;   // the remainder rolls on: the wave pays its whole budget
-                if (idx == plan.Count - 1) worth = Mathf.Max(0, Mathf.RoundToInt(budget) - paid);
+                acc += budget * Weight(k) / Mathf.Max(1f, wsum);
+                int worth = (int)acc; acc -= worth;
+                if (idx == plan.Count - 1) worth = (int)Math.Max(0L, (long)Math.Round(budget) - paid);
                 var key = (OldArena ? 0 : side, at, k); groupSideIdx.TryGetValue(key, out int j); groupSideIdx[key] = j + 1;
                 int nInGroupSide = groupSideN[key];
                 Vector3 p; float delay; int portal = -1;
@@ -273,7 +276,6 @@ namespace Gravemarch.Core
                     ArenaPortal?.Invoke(stairs[si], into, hold);
                     PortalLog.Add($"wave {w}: portal at stair {si} ({stairs[si].x:0.0}, {stairs[si].z:0.0}) for {sideSmall[si]} demons, at {time:0.0} s, shut {shut:0.0} s later");
                 }
-            arenaXpCarry = Mathf.Max(0f, budget - paid);
             // VFX: the wave-start cue on the top of every stair this wave comes up (not the far-side archer spots)
             var waveSides = OldArena ? groups.Select(g => g.at).Distinct().SelectMany(a => a == "all" ? Enumerable.Range(0, stairs.Length) : new[] { StairOf(a) }).Where(x => x >= 0 && x < stairs.Length).Distinct().ToList()
                 : plan.Select(x => x.side).Distinct().ToList();
