@@ -15,7 +15,8 @@ public sealed partial class GMMapShots : MonoBehaviour
     static readonly string[] args = Environment.GetCommandLineArgs();
     static bool Has(string flag) => Array.Exists(args, s => string.Equals(s, flag, StringComparison.OrdinalIgnoreCase));
     internal static bool Driving { get; private set; }
-    internal static bool Requested => Has("-mapuistage") || Has("-mapuishots") || Has("-mapuisheets");
+    static bool CaptureRequested => Has("-mapuistage") || Has("-mapuishots") || Has("-mapuisheets") || Has("-mapr39shots");
+    internal static bool Requested => CaptureRequested || GMMapFake.Requested;
     // All destinations are supplied by the dispatcher. Locate the lane from argv[0] only to validate those paths.
     static bool InPlayerProject(string path)
     {
@@ -41,7 +42,8 @@ public sealed partial class GMMapShots : MonoBehaviour
     }
     internal static void Ensure(GMUIRoot root)
     {
-        if (Requested && !root.GetComponent<GMMapShots>()) root.gameObject.AddComponent<GMMapShots>();
+        if (GMMapFake.Requested && !root.GetComponent<GMMapFake>()) root.gameObject.AddComponent<GMMapFake>();
+        if (CaptureRequested && !root.GetComponent<GMMapShots>()) root.gameObject.AddComponent<GMMapShots>();
     }
     GMConquestUI ui;
     RectTransform cursor;
@@ -79,7 +81,8 @@ public sealed partial class GMMapShots : MonoBehaviour
             if (value == null || !InPlayerProject(value)) throw new ArgumentException(flag + " needs an output directory inside the lane.");
             return Directory.CreateDirectory(Path.GetFullPath(value)).FullName;
         }
-        shots = Folder("-mapuishots"); sheets = Folder("-mapuisheets"); dir = sheets ?? shots;
+        bool round39 = Has("-mapr39shots");
+        shots = Folder(round39 ? "-mapr39shots" : "-mapuishots"); sheets = Folder("-mapuisheets"); dir = sheets ?? shots;
         string save = GMMapUi.Argument("-savedir");
         if (!Isolated(save)) throw new ArgumentException("Map review needs an isolated -savedir in the lane.");
         yield return null;
@@ -102,6 +105,7 @@ public sealed partial class GMMapShots : MonoBehaviour
             GM.I.campaign.mapSeed = 10; // LoadConquestMap yields on scene load before rolling the anchors.
         }
         else if (Campaign.HasSave) GameRequests.ContinueGame();
+        else if (round39) throw new InvalidOperationException("Round 39 requires its staged Continue save.");
         else { GameRequests.StartNewGame(); GameRequests.ConfirmHero(new HeroLook { name = "Marshal" }); }
         yield return Until(() => GameState.Flow == FlowState.ConquestMap && !GM.I.LoadingScene, "conquest map");
         if (Has("-mapuistage")) { Stage(); yield return null; }
@@ -110,7 +114,7 @@ public sealed partial class GMMapShots : MonoBehaviour
         // r38 Core A: the staged conquest includes a loss at Cold Harrow, so the defeat report opens first; close it as a player would.
         if (screen.DefeatClose) { screen.DefeatClose.onClick.Invoke(); yield return null; screen.Refresh(); }
         if (!ui) throw new InvalidOperationException("Map art missing. Build with PlayerR38MapUi.");
-        ui.ResetView();
+        if (!round39) ui.ResetView();
         string state = $"Option {GMMapUi.Option}, {Screen.width}x{Screen.height}, level {GameState.Level}, held {GameState.MapProvincesHeld}, " +
             string.Join(", ", BuildData.Domains.Select(d => $"{d} {GMMapWords.Points(d)}"));
         Log(state);
@@ -132,6 +136,11 @@ public sealed partial class GMMapShots : MonoBehaviour
         if (!es) throw new InvalidOperationException("No map EventSystem.");
         foreach (var module in es.GetComponents<BaseInputModule>()) module.enabled = false;
         if (MapPan.I) MapPan.I.enabled = false;
+        if (round39)
+        {
+            yield return Round39();
+            Log("Complete"); Application.Quit(0); yield break;
+        }
         if (sheets != null) { dir = sheets; yield return ContactSheets(); }
         if (shots != null)
         {
@@ -473,6 +482,7 @@ public sealed partial class GMMapShots : MonoBehaviour
         yield return new WaitForSecondsRealtime(.5f); Canvas.ForceUpdateCanvases();
         yield return new WaitForEndOfFrame();
         CheckLayout(name, subject ? subject : ui.surface);
+        if (Has("-mapr39shots")) CheckRiskArtClearance(name);
         string target = Path.Combine(dir, name + ".png");
         string tmp = Path.Combine(dir, name + "." + Guid.NewGuid().ToString("N") + ".png");
         ScreenCapture.CaptureScreenshot(tmp);

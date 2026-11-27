@@ -14,11 +14,57 @@ public sealed partial class GMConquestUI
     // populate the original references (including the persistent toggle listeners).
     readonly List<Action> returnCardParts = new();
     int cardPage, sourcePage;
+    ProvinceView cardProvince;
+    string cardArmy, cardEvent;
+    readonly List<(string risk, Toggle toggle, TMP_Text state, Outline frame)> riskButtons = new();
+
+    static bool SpecialArmy(ProvinceView p) => !string.IsNullOrEmpty(p.army) && p.army != "The Muster";
+    static MapTip ArmyTip(ProvinceView p) => new("Army: " + p.army, p.armyLine);
+    static int RiskCount(ProvinceView p) => p.attackable && !p.held ? p.risks?.Count ?? 0 : 0;
+
+    // Plan can publish a new view list or change the selected view in place.
+    bool SyncBattleRows()
+    {
+        var views = GameState.Provinces;
+        if (tagViews.Count != (views?.Count ?? 0)) return false;
+        for (int i = 0; i < tagViews.Count; i++)
+            if (tagViews[i].province != views[i] || tagViews[i].armyMark != SpecialArmy(views[i])) return false;
+        var p = cardProvince;
+        if (p == null) return true;
+        if (p.army != cardArmy || p.eventName != cardEvent || RiskCount(p) != riskButtons.Count) return false;
+        for (int i = 0; i < riskButtons.Count; i++)
+        {
+            var (risk, toggle, state, frame) = riskButtons[i];
+            if (p.risks[i] != risk) return false;
+            bool on = p.risksTaken?.Contains(risk) == true;
+            if (toggle.isOn != on) toggle.SetIsOnWithoutNotify(on);
+            string value = on ? "On" : "Off";
+            if (state.text == value) continue;
+            state.text = value;
+            toggle.graphic.gameObject.SetActive(on);
+            frame.effectColor = on ? GMUIStyle.Gold : Bronze;
+        }
+        return true;
+    }
+
+    void SetRisk(string province, string risk, bool on)
+    {
+        var p = Selected;
+        if (p == null || p.id != province || RiskCount(p) == 0 || !p.risks.Contains(risk)) return;
+        var choice = p.risks.Where(name => p.risksTaken?.Contains(name) == true).ToList();
+        if (choice.Contains(risk) == on) return;
+        if (on) choice.Add(risk);
+        else choice.Remove(risk);
+        GameRequests.ChooseRisks?.Invoke(choice);
+        if (controllerHints && lastProvinces != GameState.Provinces) focusAfterBuild = "risk/" + risk;
+    }
 
     void ReturnCard()
     {
         for (int i = returnCardParts.Count - 1; i >= 0; --i) returnCardParts[i]();
         returnCardParts.Clear();
+        riskButtons.Clear();
+        cardProvince = null;
     }
 
     void Borrow(RectTransform part, Transform parent, float x, float y, float width, float height, float scale = .5f)
@@ -43,6 +89,9 @@ public sealed partial class GMConquestUI
     {
         const float width = 396, inset = 15, inner = width - 2 * inset, maxHeight = 1038;
         screen.RefreshProvince(p);
+        cardProvince = p;
+        cardArmy = p.army;
+        cardEvent = p.eventName;
         var shell = w.Box(layout, "Province card", 1920 - width - 24, 20, width, maxHeight);
         w.Image(shell, null, Oak).raycastTarget = true;
         var panel = (RectTransform)screen.provincePanel.transform;
@@ -183,6 +232,16 @@ public sealed partial class GMConquestUI
         int skulls = GMMapWords.Skulls(p);
         Line(skulls > 0 ? $"Skulls: {skulls}. " + GMMapWords.SkullEffect(p) : "Skulls: none", "card-skulls",
             () => skulls > 0 ? GMMapWords.Skull(p) : new("Skulls: none", "No reinforcements from a lost battle."), skulls > 0 ? GMMapWords.Red : Dim);
+        void BattleRow(string label, string id, Func<MapTip> tip)
+        {
+            var row = Row(label, 33);
+            w.ClassicPlate(row, screen.factionLabel.transform.parent.GetComponent<Image>());
+            w.Text(row, label, 9, 1, inner - 18, 31, 22, Paper);
+            Bind(row, id, tip, 2);
+        }
+        if (!string.IsNullOrEmpty(p.army)) BattleRow("Army: " + p.army, "card-army", () => ArmyTip(p));
+        if (!string.IsNullOrEmpty(p.eventName))
+            BattleRow("Event: " + p.eventName, "card-event", () => new("Event: " + p.eventName, p.eventLine));
 
         if (p.attackable && !p.held && GameState.BattleDomainPool?.Count >= 4)
         {
@@ -236,7 +295,14 @@ public sealed partial class GMConquestUI
             }
         }
 
-        const float footer = 96, navigation = 42, gap = 3;
+        const float navigation = 42, gap = 3;
+        int risks = RiskCount(p);
+        const float riskHeader = 30, riskStep = 40, riskHeight = 32;
+        // The Attack frame extends 60 native units above its hit area at .625 scale.
+        // Reserve that ornament and a gap below the last chip, on every card page.
+        const float attackWithSpikes = 77 + 60 * .625f + 16;
+        float riskRowsHeight = riskHeader + ((risks + 1) / 2) * riskStep;
+        float footer = risks > 0 ? attackWithSpikes + riskRowsHeight : 96;
         float natural = rows.Sum(row => row.rect.height + gap);
         float height = Mathf.Min(maxHeight, bodyTop + natural + footer);
         shell.sizeDelta = new Vector2(width, height);
@@ -260,6 +326,56 @@ public sealed partial class GMConquestUI
         if (pages) PageButtons(shell, "battle", inset, height - footer - navigation, inner, cardPage, page + 1,
             n => { cardPage = n; dirty = true; });
 
+        if (risks > 0)
+        {
+            var group = w.Box(shell, "Risks", inset, height - footer, inner, riskRowsHeight);
+            w.Text(group, "Risks", 9, 0, inner - 18, riskHeader, 22, GMUIStyle.Gold, true);
+            const float side = 6, between = 8;
+            float chipWidth = (inner - 2 * side - between) / 2;
+            // Spare Domain chips retain the prefab's neutral plate when the live chips take their Domain colours.
+            var chipPlate = screen.domainChipPlates.FirstOrDefault(im => im && !im.transform.parent.gameObject.activeSelf)
+                ?? screen.domainChipPlates[0];
+            for (int i = 0; i < risks; i++)
+            {
+                int index = i;
+                string risk = p.risks[i];
+                var chip = w.Box(group, risk, side + i % 2 * (chipWidth + between), riskHeader + i / 2 * riskStep, chipWidth, riskHeight);
+                var native = GMDomainLedger.Rect(chip, "Domain chip");
+                NativePosition(native, 0, 0, chipWidth, riskHeight);
+                // Borrow only the Domain chip's visual parts. Its button has a saved Domain listener.
+                var plate = Instantiate(chipPlate, native, false);
+                var frame = plate.GetComponent<Outline>();
+                frame.useGraphicAlpha = false;
+                var label = Instantiate(screen.domainChipLabels[0], native, false);
+                label.text = risk;
+                label.enableAutoSizing = false;
+                label.fontSize = label.fontSizeMax;
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                label.color = Paper;
+                const float tickSlot = 50, stateWidth = 56, padding = 12;
+                float stateX = native.rect.width - tickSlot - stateWidth;
+                GMBuildSheet.TL(label.rectTransform, padding, 0, stateX - padding, native.rect.height);
+                var state = Instantiate(label, native, false);
+                state.name = "State";
+                state.text = "";
+                state.alignment = TextAlignmentOptions.Center;
+                GMBuildSheet.TL(state.rectTransform, stateX, 0, stateWidth, native.rect.height);
+                var tick = Instantiate(screen.domainChipTicks[0], native, false);
+                var toggle = native.gameObject.AddComponent<Toggle>();
+                toggle.graphic = tick;
+                toggle.targetGraphic = plate;
+                toggle.transition = Selectable.Transition.None;
+                toggle.toggleTransition = Toggle.ToggleTransition.None;
+                toggle.navigation = new Navigation { mode = Navigation.Mode.None };
+                toggle.onValueChanged.AddListener(on => SetRisk(p.id, risk, on));
+                riskButtons.Add((risk, toggle, state, frame));
+                // The B2 hit handles pointer, submit and hover for the complete chip.
+                foreach (var art in native.GetComponentsInChildren<Graphic>(true)) art.raycastTarget = false;
+                Bind(chip, "risk/" + risk, () => new(risk, index < (p.riskLines?.Count ?? 0) ? p.riskLines[index] : ""),
+                    2, () => toggle.isOn = !toggle.isOn);
+            }
+            SyncBattleRows();
+        }
         bool can = p.attackable && !p.held && !GMMapScreen.NoDomainOn;
         Borrow((RectTransform)screen.attack.transform, shell, (width - 300) / 2, height - 77, 300, 62.5f, .625f);
         var action = Inspect((RectTransform)screen.attack.transform, "attack",

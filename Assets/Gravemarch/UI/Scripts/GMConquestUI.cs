@@ -54,7 +54,7 @@ public sealed partial class GMConquestUI : MonoBehaviour
         bool needsLargeKeyType = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f) <= 2f / 3;
         if (!dirty && smallKey == needsLargeKeyType && lastSelection == GameState.SelectedProvinceId && lastPoints == GameState.DomainPoints &&
             lastProvinces == GameState.Provinces && lastLevel == GameState.Level && lastMask == mask &&
-            lastSigil == GameState.CarriedSigilId && lastWarning == screen.DomainWarning) return;
+            lastSigil == GameState.CarriedSigilId && lastWarning == screen.DomainWarning && (!w.Classic || SyncBattleRows())) return;
         smallKey = needsLargeKeyType;
         if (lastSelection != GameState.SelectedProvinceId) cardPage = 0;
         lastSelection = GameState.SelectedProvinceId; lastPoints = GameState.DomainPoints; lastProvinces = GameState.Provinces;
@@ -249,7 +249,8 @@ public sealed partial class GMConquestUI : MonoBehaviour
         else w.Prefab(tipPanel, GMMapArt.Break, 18, foot, width - 36, 6);
         string clickIcon = controllerHints ? "ICON_Input_Xbox_Button_A_Clean" : "ICON_Input_PC_Mouse_Left_Clean";
         string navIcon = controllerHints ? "ICON_Input_Xbox_Button_B_Clean" : "ICON_Input_PC_Tab_Clean";
-        w.Hint(tipPanel, clickIcon, pinned != null ? "Pinned" : target.action != null ? "Open" : "Pin", 18, foot + 8, 141);
+        w.Hint(tipPanel, clickIcon, pinned != null ? "Pinned" : target.id.StartsWith("risk/") ? "Toggle" :
+            target.action != null ? "Open" : "Pin", 18, foot + 8, 141);
         w.Hint(tipPanel, navIcon, controllerHints ? "Close" : "Next group", 165, foot + 8, w.Classic ? 152 : 123);
         w.Text(tipPanel, controllerHints ? "LB / RB  Domains" : "Esc  Close", w.Classic ? 331 : 290, foot + 9, w.Classic ? 171 : 132, 28, 17, Dim);
         tipPanel.sizeDelta = new Vector2(width, foot + 48);
