@@ -86,6 +86,7 @@ namespace Gravemarch.Core
             "Battle_VesperAbbey" => Hex36("E6DCF2"),
             "Battle_GallowsHeath" => Hex36("FFE6BE"),
             "Battle_Cinderwick" or "Battle_CinderSeat" => Hex36("FFDCC0"),
+            "Battle_RedwaterGate" => BodyLight.Tint(scene),
             "Battle_RedwaterFord" => Hex36("E2E0F0"),
             _ => Hex36("E2E0F0"),
         };

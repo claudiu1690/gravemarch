@@ -59,7 +59,7 @@ namespace Gravemarch.Core
         static readonly (string id, string name, string type, string field, string faction)[] Provinces =
         {
             ("cold_harrow", "Cold Harrow", "Hold", "Cold Harrow", "Pale Court"),
-            ("redwater", "Redwater Ford", "March", "Redwater Ford", "Demons"),
+            ("redwater", "Redwater Gate", "March", "Redwater Gate", "Demons"),
             ("blackfen", "Blackfen", "March", "Blackfen road", "Pale Court"),
             ("graven_hollow", "Graven Hollow", "Hold", "Vesper Abbey", "Pale Court"),
             ("emberford", "Emberford", "Hold", "Cinderwick road", "Demons"),
@@ -74,7 +74,7 @@ namespace Gravemarch.Core
             ("hoarfell", "Hoarfell", "March", "Rimewatch road", "Pale Court"),
             ("marrowgate", "Marrowgate", "March", "Blackfen road", "Pale Court"),
             ("pale_causeway", "The Pale Causeway", "Arena", "Keep Terrace", "Pale Court"),
-            ("sanguine_stair", "The Sanguine Stair", "March", "Redwater Ford", "Demons"),
+            ("sanguine_stair", "The Sanguine Stair", "March", "Redwater Gate", "Demons"),
             ("cinder_seat", "The Cinder Seat", "Arena", "The Cinder Seat", "Demons"),
             ("pale_keep", "The Pale Keep", "Boss", "The Pale Keep", "Pale Court"),
         };
@@ -89,7 +89,7 @@ namespace Gravemarch.Core
             ("Battle_Rimewatch", "Rimewatch road", new[] { "March", "Hold" }),
             ("Battle_KeepTerrace", "Keep Terrace", new[] { "Arena", "Boss" }),
             ("Battle_PaleKeep", "The Pale Keep", new[] { "Boss" }),
-            ("Battle_RedwaterFord", "Redwater Ford", new[] { "March" }),   // round 35
+            ("Battle_RedwaterGate", "Redwater Gate", new[] { "March" }),   // round 35
             ("Battle_CinderSeat", "The Cinder Seat", new[] { "Arena" }),   // round 35
         };
         static string Template(string mode) => mode switch { "March" => "mirewake", "Arena" => "rimewatch", "Boss" => "pale_keep", _ => "cold_harrow" };

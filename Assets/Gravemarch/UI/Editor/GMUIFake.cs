@@ -43,7 +43,7 @@ public static class GMUIFake
             P("gallowgate", "Gallowgate", "Marshal\u2019s Host", "Home", "", Domain.Iron, 0, Domain.Iron, 0, 1, 955, 960),
             P("cold_harrow", "Cold Harrow", "Pale Court", "Treasure", "", Domain.Bone, 2, Domain.Frost, 1, 1, 795, 765),
             P("blackfen", "Blackfen", "Pale Court", "Elite", "", Domain.Hex, 2, Domain.Bone, 1, 2, 500, 760),
-            P("redwater", "Redwater Ford", "Cinder Host", "Treasure", "", Domain.Blood, 2, Domain.Iron, 1, 1, 1115, 765),
+            P("redwater", "Redwater Gate", "Cinder Host", "Treasure", "", Domain.Blood, 2, Domain.Iron, 1, 1, 1115, 765),
             P("cinderwick", "Cinderwick", "Cinder Host", "Elite", "", Domain.Iron, 2, Domain.Blood, 1, 2, 1415, 765),
             P("mirewake", "Mirewake", "Pale Court", "Treasure", "", Domain.Hex, 2, Domain.Frost, 1, 0, 360, 595),
             P("graven_hollow", "Graven Hollow", "Pale Court", "Lord", "The Hollow Warden", Domain.Bone, 2, Domain.Hex, 1, 1, 660, 595),

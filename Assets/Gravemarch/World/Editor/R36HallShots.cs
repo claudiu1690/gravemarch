@@ -219,7 +219,7 @@ namespace Gravemarch.WorldEditor
             root.transform.position+=foot-new Vector3(box.center.x,box.min.y,box.center.z);
         }
 
-        static void Capture(Camera cam,UniversalRenderPipelineAsset urp,string file,TextWriter stats,bool hall)
+        internal static void Capture(Camera cam,UniversalRenderPipelineAsset urp,string file,TextWriter stats,bool hall)
         {
             var hdr=RenderTexture.GetTemporary(W,H,24,RenderTextureFormat.DefaultHDR,RenderTextureReadWrite.Linear,urp.msaaSampleCount);
             var output=RenderTexture.GetTemporary(W,H,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);

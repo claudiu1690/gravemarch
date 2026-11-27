@@ -21,9 +21,9 @@ internal sealed class R35FieldKit
     internal readonly List<Vector3> flames = new List<Vector3>();
     internal readonly List<Vector3> glints = new List<Vector3>();
     readonly HashSet<string> sources = new HashSet<string>();
-    internal R35FieldKit(string field, string id, string title, string kind, int seed)
+    internal R35FieldKit(string field, string id, string title, string kind, int seed, string generation = "R35")
     {
-        key = "R35_" + field;
+        key = generation + "_" + field;
         scene = "Battle_" + field;
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         root = new GameObject(scene).transform;
@@ -50,6 +50,12 @@ internal sealed class R35FieldKit
     }
 
     internal static Vector3 At(float x, float z, float y = 0f) => new Vector3(x, y, z);
+    internal GameObject Model(string path, Transform group, Vector3 foot, float yaw = 0, float pitch = 0, float scale = 1)
+    {
+        sources.Add(path);
+        return Put(path, group, foot, yaw, scale, tilt: pitch);
+    }
+
     internal GameObject Prop(string path, Transform group, Vector3 at, float yaw, float height, bool shadow = true)
     {
         sources.Add(path);
@@ -189,8 +195,9 @@ internal sealed class R35FieldKit
         return SaveTexture(key + "_" + name, t, true, alpha, Mathf.NextPowerOfTwo(Mathf.Max(w, h)));
     }
 
-    internal void PaintFloor(Mesh mesh, Vector2 metres, string name, string lightName, int w, int h,
-        Func<float, float, (Color albedo, Color bounce)> sample, string materialName = "Ground", Vector2 detailOffset = default)
+    internal Material PaintFloor(Mesh mesh, Vector2 metres, string name, string lightName, int w, int h,
+        Func<float, float, (Color albedo, Color bounce)> sample, string materialName = "Ground", Vector2 detailOffset = default,
+        bool generateMissingDetail = false)
     {
         var albedo = new Color32[w * h];
         var bounce = lightName == null ? null : new Color32[albedo.Length];
@@ -206,9 +213,9 @@ internal sealed class R35FieldKit
         var texture = SavePixels(name, w, h, albedo);
         var indirect = bounce == null ? null : SavePixels(lightName, w, h, bounce);
         var mat = Lit(key + "_" + materialName, Color.white, 0.13f, tex: texture);
-        // GroundDetail would generate shared textures if they were missing. This lane only consumes them.
+        // Older field passes consume the shared pair. A fresh Gate checkout can regenerate it.
         foreach (var file in new[] { "World_GroundDetail.png", "World_GroundDetail_N.png" })
-            if (!File.Exists(GenDir + file))
+            if (!generateMissingDetail && !File.Exists(GenDir + file))
                 throw new FileNotFoundException("Shared battlefield detail", GenDir + file);
         GroundDetail(mat, metres / 6f);
         mat.SetTextureOffset("_DetailAlbedoMap", detailOffset);
@@ -222,6 +229,7 @@ internal sealed class R35FieldKit
         if (indirect)
             SurfaceEmission(mat, indirect);
         MeshObject("GroundVisual", ground, mesh, mat);
+        return mat;
     }
 
     internal static void SurfaceEmission(Material mat, Texture2D map, float strength = 1)

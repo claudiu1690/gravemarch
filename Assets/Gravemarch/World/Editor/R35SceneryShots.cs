@@ -528,7 +528,7 @@ if ($item.LinkType -ne 'Junction' -or [IO.Path]::GetFullPath([string]($item.Targ
             return actors;
         }
 
-        static void PoseAndBake(GameObject root, AnimationClip clip, float phase, List<Mesh> meshes)
+        internal static void PoseAndBake(GameObject root, AnimationClip clip, float phase, List<Mesh> meshes)
         {
             var animator = root.GetComponentInChildren<Animator>(true);
             var graph = default(PlayableGraph);

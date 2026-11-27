@@ -715435,6 +715435,7 @@ MonoBehaviour:
   - Battle_VesperAbbey
   - Conquest_Harrowmark_Wide
   - Title_WightGate
+  - Battle_RedwaterGate
   wardCurtain: {fileID: 2100000, guid: a007d9d13416c0748979920428941fa8, type: 2}
   wardGlyph: {fileID: 2100000, guid: 3d130da9806b7a94aa610f6b26597cfe, type: 2}
   wardGlyphs:

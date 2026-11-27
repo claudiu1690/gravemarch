@@ -260,7 +260,7 @@ public static class R35FieldShots
     }
 
     // CameraRig.RigPose endpoints, default pitch, no input, no crowd or duel. Includes the high camera's rearward focus.
-    static void GamePose(Camera cam, Vector3 feet, float yaw, bool high)
+    internal static void GamePose(Camera cam, Vector3 feet, float yaw, bool high)
     {
         var heading = Quaternion.Euler(0, yaw, 0);
         var rot = Quaternion.Euler(high ? 50 : 14, yaw, 0);

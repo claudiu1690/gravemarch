@@ -288,7 +288,7 @@ namespace Gravemarch.Core
             hushUntil = sigilDuckUntil = pressedDuckUntil = 0;
             string land = scene switch
             {
-                "Battle_GallowsHeath" => "heath", "Battle_Blackfen" => "marsh", "Battle_Cinderwick" => "cinder",
+                "Battle_GallowsHeath" => "heath", "Battle_Blackfen" => "marsh", "Battle_Cinderwick" or "Battle_RedwaterGate" => "cinder",
                 "Battle_VesperAbbey" => "abbey", "Battle_PaleKeep" => "keep",
                 "Battle_KeepTerrace" => "terrace", "Battle_Rimewatch" => "rimewatch",
                 _ => "harrow"
