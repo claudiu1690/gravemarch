@@ -285,6 +285,14 @@ namespace Gravemarch.Core
                 Note("provinces after: " + string.Join(", ", GameState.Provinces.Select(p => $"{p.name}{(p.held ? "(held)" : "")}")));
             }
             Report();
+#if GM_DEBUG
+            if (Environment.GetCommandLineArgs().Contains("-soundreturntitle"))
+            {
+                GameRequests.QuitToTitle?.Invoke();
+                yield return WaitFlow(FlowState.Title, 30f);
+                yield return new WaitForSecondsRealtime(3f);
+            }
+#endif
             yield return new WaitForSecondsRealtime(0.5f);
             Application.Quit();
         }
@@ -358,6 +366,31 @@ namespace Gravemarch.Core
         {
             var hero = Hero.I;
             if (hero) hero.autopilot = true;
+#if GM_DEBUG
+            // Exercise one genuine enemy contact before equipping the proof loadout.
+            if (SeekSoundContact && hero && Battle.I)
+            {
+                bool manual = Hero.Manual;
+                Hero.Manual = true;
+                try
+                {
+                    while (Battle.I && Battle.I.time < 14f && GameState.Flow == FlowState.Battle &&
+                           !hero.Dead && !GMAudio.HeardEnemyHit)
+                    {
+                        hero.intent.Clear();
+                        var target = Horde.I ? Horde.I.Nearest(hero.transform.position, 50f) : null;
+                        if (target)
+                        {
+                            Vector3 towards = target.Pos - hero.transform.position;
+                            towards.y = 0f;
+                            hero.intent.move = hero.intent.aim = towards.normalized;
+                        }
+                        yield return null;
+                    }
+                }
+                finally { Hero.Manual = manual; }
+            }
+#endif
             // round 10 test: -startskills a,b gives the build these skills from the start (e.g. the zones for the clips)
             var ss = Arg("-startskills");
             if (ss != null && Battle.Build != null)
@@ -763,6 +796,9 @@ namespace Gravemarch.Core
             Note($"clip {name}: {frames} frames at 30 fps");
         }
 
+#if GM_DEBUG
+        static readonly bool SeekSoundContact = Environment.GetCommandLineArgs().Contains("-soundcontact");
+#endif
         void Drive(Hero h)
         {
             var it = h.intent; it.Clear();

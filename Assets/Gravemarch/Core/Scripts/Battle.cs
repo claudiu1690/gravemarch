@@ -336,7 +336,7 @@ namespace Gravemarch.Core
                     GameState.Boss01 = -1f; GameState.BossName = null;
                     bool piece = chestReady;
                     WardenChest(c, Flat(hp0 - c));   // round 21 (Core B): opens, drops the piece to the hero, fades
-                    if (Hero.I) Hero.I.Flasks = Hero.I.FlasksMax;
+                    if (Hero.I) Hero.I.RefillFlask(Hero.I.FlasksMax);
                     GameEvents.Banner?.Invoke("THE WARDEN FALLS", piece ? "Gear and a full flask" : "A full flask");
                 }
             }

@@ -21,7 +21,7 @@ namespace Gravemarch.Core
         {
             var h = Hero.I;
             if (id == "vigour" && h) { float add = h.HpMax * 0.12f; h.HpMax += add; h.Heal(add); }
-            if (id == "secondwind" && h) { h.FlasksMax++; h.Flasks++; }
+            if (id == "secondwind" && h) { h.FlasksMax++; h.RefillFlask(1); }
             PublishPassives();
         }
 

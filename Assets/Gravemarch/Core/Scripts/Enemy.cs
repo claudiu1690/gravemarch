@@ -296,6 +296,9 @@ namespace Gravemarch.Core
         internal Transform headBone;         // round 18: rank markers sit over it
         /// Round 18 (brief C): 1 captain, 2 elite, 3 the Warden, 4 champion / lord / boss, 0 none (brutes, horde).
         public int Rank => kind == null ? 0 : kind.warden ? 3 : kind.boss || kind.behaviour == "boss" || kind.behaviour == "lord" ? 4 : kind.elite ? 2 : kind.captain ? 1 : 0;
+        internal int SoundRank => kind.behaviour == "regent" ? 5 : Rank;
+        internal float footTravel;
+        internal bool voicedApproach;
         public Vector3 MarkerPoint => (headBone ? headBone.position : Pos + Vector3.up * (model != null ? model.height * scaleMul * 0.9f : 1.8f)) + Vector3.up * (0.35f * scaleMul);
         internal float walkUntil;
         internal GameObject aimFx, rankFx, eyesFx;   // round 18: VFX's archer aim line while drawing; the rank ring and eyes on a special
@@ -334,6 +337,7 @@ namespace Gravemarch.Core
             pursuer = enraged = noXp = false; xpWorth = -1; speedAbs = -1f; held = warded = false;
             if (trimmed) ClearTrims();
             kind = k; model = m; serial = ++serials; rankTried = false; rankFx = null; aimFx = null; eyesFx = null;   // round 18: a stable id per life (rank markers)
+            footTravel = 0f; voicedApproach = false;
             animationSeed = (uint)serial;
             swings = lordLeaps = 0; shoutPending = moves?.spawn != null; shoutedEnrage = duelOpen = lockedRecovery = false;
             pendingWindup = afterShot = null; lastHitFrom = Vector3.zero;

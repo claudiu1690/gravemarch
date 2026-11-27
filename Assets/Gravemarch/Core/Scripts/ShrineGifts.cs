@@ -58,7 +58,7 @@ namespace Gravemarch.Core
                 var g = choices[index];
                 float before = Value(g);
                 held.Add(g);
-                if (g == Gift.Flask && Hero.I) { Hero.I.FlasksMax++; Hero.I.Flasks = Hero.I.FlasksMax; }
+                if (g == Gift.Flask && Hero.I) { Hero.I.FlasksMax++; Hero.I.RefillFlask(Hero.I.FlasksMax); }
                 Debug.Log($"[Rules] shrine gift {Name(g)} applied: {gifts[(int)g].line} Value {before:F3}->{Value(g):F3}, held {held.Count}");
             });
         }

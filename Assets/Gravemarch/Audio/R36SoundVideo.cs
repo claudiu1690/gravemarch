@@ -16,7 +16,8 @@ namespace Gravemarch.Core
         static R36SoundVideo current;
         int frames, limit, rate, channels, firstFrame, oldFps;
         long sampleFrames;
-        float startTime;
+        float startTime, startBattleSecond;
+        bool sawCaptain;
         bool recording, rendererStarted, finished;
         string directory;
         BinaryWriter wav;
@@ -52,6 +53,16 @@ namespace Gravemarch.Core
                 Application.Quit(1);
                 return;
             }
+            int start = Array.IndexOf(args, "-soundvideostart");
+            if (start >= 0 && (start + 1 == args.Length ||
+                !float.TryParse(args[start + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out current.startBattleSecond) ||
+                !(current.startBattleSecond >= 0f) || float.IsInfinity(current.startBattleSecond)))
+            {
+                Debug.LogError("Expected -soundvideostart <nonnegative battle second>");
+                current.enabled = false;
+                Application.Quit(1);
+                return;
+            }
             current.limit = Math.Max(1, (int)Math.Round(duration * Fps));
         }
 
@@ -59,7 +70,7 @@ namespace Gravemarch.Core
         {
             Hero hero = null;
             float present = 0;
-            while (present < 3f)
+            while (present < 3f || (startBattleSecond > 0f && (!Battle.I || Battle.I.time < startBattleSecond)))
             {
                 yield return null;
                 if (GameState.Flow != FlowState.Battle || !Battle.I || !Hero.I)
@@ -87,6 +98,7 @@ namespace Gravemarch.Core
                 recording = true;
                 GMAudio.CueStarted += Cue;
                 log.Add($"30 fps, {rate} Hz, {channels} channels. Times are seconds on the capture clock.");
+                log.Add(FormattableString.Invariant($"battle start {Battle.I.time:F2} s"));
                 log.Add("cue = logical start. Lead-in is included. Music already playing at time zero continues.");
             }
             catch (Exception e) { Fail(e); }
@@ -110,6 +122,15 @@ namespace Gravemarch.Core
 
         void CaptureFrame()
         {
+            if (!sawCaptain && Battle.I && Hero.I)
+                foreach (var enemy in Enemy.All)
+                    if (enemy && enemy.Alive && enemy.kind == Battle.I.kCaptain)
+                    {
+                        float distance = Vector3.Distance(Hero.I.transform.position, enemy.Pos);
+                        log.Add(FormattableString.Invariant($"captain frame={frames} battleTime={Battle.I.time:F2} distance={distance:F2}"));
+                        sawCaptain = true;
+                        break;
+                    }
             int n = AudioRenderer.GetSampleCountForCaptureFrame();
             if (n <= 0) throw new InvalidOperationException("No samples for capture frame " + frames);
             using (var audio = new NativeArray<float>(n * channels, Allocator.Temp))

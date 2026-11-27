@@ -74,6 +74,8 @@ namespace Gravemarch.Core
         // tuned from the hold's kill rate (650-850 kills in 3:30): 250 points is about 3 charges back per hold, one every ~70 s
         public float flaskFill; public const float FlaskKills = 250f, EliteFlask = 50f;
         public static int FlasksRefilled;
+        // Retain the inventory totals through the Regent's ending-scene handoff.
+        internal static int LastFlaskSpend, ChargesGained;
         float flickAt = -10f, spinT = -1f, spinDur; Quaternion spinBase;
         /// Round 11: the off-hand flick for Lance / Hoarfrost / Witchmark: upper body only, at most one every 1.5 s;
         /// casts in between fire from the hand flash alone.
@@ -99,7 +101,7 @@ namespace Gravemarch.Core
             while (flaskFill >= FlaskKills)
             {
                 if (Flasks >= FlasksMax) { flaskFill = FlaskKills; break; }
-                flaskFill -= FlaskKills; Flasks++; FlasksRefilled++;
+                flaskFill -= FlaskKills; RefillFlask(1); FlasksRefilled++;
                 GameEvents.Banner?.Invoke("+1 FLASK", $"{Flasks} of {FlasksMax}");
                 FxPool.Play("heal", transform.position, Quaternion.identity, 0.6f, 1f, new Color(1f, 0.55f, 0.25f, 1f), transform);
             }
@@ -116,7 +118,7 @@ namespace Gravemarch.Core
             float l = Gear.Sum("life");
             float add = (l - gearLife) * Mathf.Pow(1.12f, Stats.Pass("vigour"));
             HpMax += add; Hp += Mathf.Max(0f, add); gearLife = l;
-            int f = Gear.SumI("flask"); FlasksMax += f - gearFlasks; Flasks += Mathf.Max(0, f - gearFlasks); gearFlasks = f;
+            int f = Gear.SumI("flask"); FlasksMax += f - gearFlasks; if (f > gearFlasks) RefillFlask(f - gearFlasks); gearFlasks = f;
             int r = Gear.SumI("roll"); DodgesMax += r - gearRolls; Dodges += Mathf.Max(0, r - gearRolls); gearRolls = r;
         }
         /// Round 22 (Core B; owner: gear changes in the pause Armoury mid-battle): life / flasks / rolls follow the new gear
@@ -301,7 +303,7 @@ namespace Gravemarch.Core
             ResetMotion();   // round 21
             Hp = HpMax; Flasks = FlasksMax; Dodges = DodgesMax; state = State.Free; ultimate01 = 0;
             GameState.Hp = Hp; GameState.HpMax = HpMax;   // r37 Core A: the HUD has real life before the first Update (a pause at 0:00 showed "0 / 0")
-            damageTaken = 0; flasksUsed = 0; ward = null; aegisLeft = 0;
+            damageTaken = 0; flasksUsed = LastFlaskSpend = ChargesGained = 0; ward = null; aegisLeft = 0;
             StrikeTime = SpellTime = Dmg = StrikeDmg = SpellDmg = 0; Hits = StrikeHits = SpellHits = DodgesUsed = 0; RootedInStrike = MoveInputInStrike = 0;
             flaskFill = 0f; FlasksRefilled = 0; GameState.FlaskFill01 = 0f; Abilities.Reset();
         }
@@ -1246,11 +1248,13 @@ namespace Gravemarch.Core
 
         // ------------------------------------------------------------------ health
 
-        public void TakeHit(float dmg, Enemy src)
+        public void TakeHit(float dmg, Enemy src, int projectileRank = -1)
         {
             if (src && !Dead && (ClipInvulnerable || !Invulnerable)) src.atkLanded++;   // round 29: the duel test's count (also under ClipInvulnerable)
             if (ClipInvulnerable && !Dead) { Abilities.OnHit(this, dmg); return; }
             if (Dead || Invulnerable || Hp <= 0) return;
+            // A shield still takes the physical contact. Debug cutoffs have neither an attacker nor a projectile.
+            if (src || projectileRank >= 0) GMAudio.EnemyHit(transform.position, src ? src.SoundRank : projectileRank);
             var b = Battle.Build;
             float mult = Stats.DamageTaken;   // round 12: Iron points are armour too
             if (Hp < HpMax / 3f && Gear.Relic("colossus_heart") >= 0) mult *= 1f - Gear.Sig("colossus_heart") * 0.01f;   // round 19: Colossus Heart
@@ -1306,11 +1310,21 @@ namespace Gravemarch.Core
         {
             if (Flasks <= 0 || Hp >= HpMax - 1f) return;
             Flasks--; flasksUsed++;
+            LastFlaskSpend = flasksUsed;
+            GMAudio.FlaskDrunk();
             healLeft += HpMax * 0.4f; healRate = HpMax * 0.4f / 0.8f;
             FxPool.Play("heal", transform.position, Quaternion.identity, 1f, 1.5f, new Color(1f, 0.55f, 0.25f, 1f), transform);
         }
 
-        public void RefillFlask(int n) { Flasks = Mathf.Min(FlasksMax, Flasks + n); }
+        public void RefillFlask(int n)
+        {
+            int before = Flasks;
+            Flasks = Mathf.Min(FlasksMax, Flasks + n);
+            int gained = Flasks - before;
+            if (gained <= 0) return;
+            ChargesGained += gained;
+            GMAudio.FlaskRestored(gained);
+        }
 
         // round 21 (owner: "i die at 27 hp or 35 or something, not at 0"): the last hits, for the log and the autotest.
         // Cause found: Hero.Update returned before Publish() once dead, and enemy blows land after the hero's Update

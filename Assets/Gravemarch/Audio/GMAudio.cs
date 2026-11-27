@@ -41,6 +41,7 @@ namespace Gravemarch.Core
             public float next;
             public int previous = -1, active, played, dropped, peak;
             public float contactAt, contactDistance;
+            public int contactRank;
             public Vector3 contactPosition;
             public bool pendingContact;
             public int sessionPlayed, sessionDropped, sessionPeak;   // round 34 (Core A): whole-run totals for the test log
@@ -131,11 +132,18 @@ namespace Gravemarch.Core
                 instance.Trigger(state, position, boostDb, pressed);
         }
 
-        // Coalesce contacts of each projectile family over its cooldown window.
-        public static void PlayNearest(string id, Vector3 position)
+        // Projectile families retain their original cooldown-sized coalescing window.
+        public static void PlayNearest(string id, Vector3 position) => PlayNearest(id, position, -1f, 0);
+
+        static void PlayNearest(string id, Vector3 position, float windowSeconds, int soundRank)
         {
-            if (!instance || !instance.enabled || !Hero.I || RegentEnding.Active ||
-                !instance.cues.TryGetValue(id, out var state)) return;
+            if (!instance || !instance.enabled || id == null || !instance.cues.TryGetValue(id, out var state)) return;
+            if (soundRank > 0 && instance.traceMusic) instance.rankRequests[soundRank]++;
+            if (!Hero.I || RegentEnding.Active)
+            {
+                if (instance.traceMusic) Drop(state);
+                return;
+            }
             Vector3 offset = position - Hero.I.transform.position;
             float distance = offset.x * offset.x + offset.z * offset.z;
             if (state.pendingContact)
@@ -146,11 +154,12 @@ namespace Gravemarch.Core
             else
             {
                 state.pendingContact = true;
-                state.contactAt = Now + state.cue.cooldown;
+                state.contactAt = Now + (windowSeconds < 0f ? state.cue.cooldown : windowSeconds);
                 instance.pendingContacts.Add(state);
             }
             state.contactDistance = distance;
             state.contactPosition = position;
+            state.contactRank = soundRank;
         }
 
         void FlushContacts()
@@ -161,15 +170,19 @@ namespace Gravemarch.Core
                 if (Now < state.contactAt) continue;
                 state.pendingContact = false;
                 pendingContacts.RemoveAt(i);
-                Trigger(state, state.contactPosition, 0);
+                Trigger(state, state.contactPosition, 0, soundRank: state.contactRank);
             }
         }
 
         static void Drop(CueState state) { state.dropped++; state.sessionDropped++; }
 
-        void Trigger(CueState state, Vector3 position, float boostDb, bool pressed = false)
+        void Trigger(CueState state, Vector3 position, float boostDb, bool pressed = false, int soundRank = 0)
         {
-            if (RegentEnding.Active) return; // round 35 (Ending)
+            if (RegentEnding.Active)
+            {
+                if (traceMusic) Drop(state);
+                return;
+            }
             var cue = state.cue;
             float now = Now;
             // A quick click can arrive while the same control's hover is still audible.
@@ -198,6 +211,11 @@ namespace Gravemarch.Core
             state.previous = index;
             float pitch = cue.pitch + Vary(cue.pitchVariation);
             float variation = Vary(cue.volumeVariationDb) + boostDb + (pressed ? 4.5f : 0f);
+            if (soundRank > 1)
+            {
+                pitch *= 1f - 0.035f * (soundRank - 1);
+                variation += 0.6f * (soundRank - 1);
+            }
             float db = cue.variantDb[index] + variation;
             if (cue.id == "pickup") pitch += PickupPitch(now);
             state.next = now + cue.cooldown;
@@ -213,6 +231,7 @@ namespace Gravemarch.Core
             CueStarted?.Invoke(cue.id, cue.leadIn);
 #endif
             state.played++; state.sessionPlayed++;
+            if (soundRank > 0 && traceMusic) rankPlays[soundRank]++;
             if (cue.layers != null)
                 foreach (var part in cue.layers)
                 {
@@ -232,7 +251,7 @@ namespace Gravemarch.Core
         // Equal-priority cues share a physical voice budget as well as their individual limits.
         static int SharedLimit(int priority) => priority switch
         {
-            16 => 3, 26 => 8, 27 => 4, 30 => 4, 80 => 3, 100 => 6, 112 => 2, 124 => 2, 144 => 4, 174 => 2, 188 => 1,
+            16 => 3, 26 => 8, 27 => 4, 30 => 4, 68 => 3, 80 => 3, 100 => 6, 112 => 2, 124 => 2, 134 => 3, 144 => 4, 174 => 2, 188 => 1,
             _ => PoolSize
         };
 
@@ -317,11 +336,11 @@ namespace Gravemarch.Core
             {
                 // Boss tells can occupy the story bus throughout the Keep. Give the score
                 // a bounded dip even when a tell, a bell lead-in and a Sigil overlap.
-                if (GameState.Flow == FlowState.Battle && Horde.I && Horde.I.Alive < 10) gain *= Gain(3f);
-                float duck = Now < hushUntil || storyVoices > 0 ? Gain(-1.5f) : 1f;
+                if (battleName != null && Horde.I && Horde.I.Alive < 10) gain *= Gain(1f);
+                float duck = Now < hushUntil || storyVoices > 0 ? Gain(-0.5f) : 1f;
                 if (sigilDuckUntil > 0f)
-                    duck = Mathf.Min(duck, Mathf.Lerp(Gain(-2f), 1f, Mathf.Clamp01((Now - sigilDuckUntil) / 0.6f)));
-                if (Now < pressedDuckUntil) duck = Mathf.Min(duck, Gain(-1f));
+                    duck = Mathf.Min(duck, Mathf.Lerp(Gain(-0.75f), 1f, Mathf.Clamp01((Now - sigilDuckUntil) / 0.6f)));
+                if (Now < pressedDuckUntil) duck = Mathf.Min(duck, Gain(-0.5f));
                 gain *= duck;
                 if (GameState.Flow == FlowState.Paused || GameState.Flow == FlowState.LevelUp || GameState.SigilChoiceOpen)
                     gain *= Gain(-3f);

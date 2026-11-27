@@ -441,6 +441,11 @@ namespace Gravemarch.Core
             float slow = frozen ? 0f : Mathf.Max(0.4f, 1f - 0.13f * Stats.Slow * (Time.time < e.chillUntil ? e.chill : 0));   // Frost points
             Vector3 move = Vector3.zero;
 
+            if (h && !e.voicedApproach && e.state == Enemy.State.Chase && !e.held && !frozen && dist <= 9f)
+            {
+                e.voicedApproach = true;
+                GMAudio.EnemyVoice(e);
+            }
             e.AmbientAnimation();
             switch (e.state)
             {
@@ -584,6 +589,7 @@ namespace Gravemarch.Core
                     break;
             }
 
+            bool striding = e.state == Enemy.State.Chase && !frozen && e.moves?.glide != true && move.sqrMagnitude > 0.2f;
             // separation from neighbours (round 31: a boss is never shoved; the bodies round him step aside)
             if (e.state != Enemy.State.Rising && !e.Immovable)
             {
@@ -620,6 +626,15 @@ namespace Gravemarch.Core
                 else if (Time.time >= e.nextGround) { e.nextGround = Time.time + 0.25f + Random.value * 0.1f; e.groundY = GroundY(np, np.y); }
                 np.y = Mathf.MoveTowards(np.y, e.groundY, dt * 6f);
                 e.transform.position = np;
+                if (striding && dist < (e.Rank > 0 ? 14f : 9f))
+                {
+                    e.footTravel += Flat(np - p).magnitude;
+                    if (e.footTravel >= 1.65f)
+                    {
+                        e.footTravel %= 1.65f;
+                        GMAudio.EnemyStep(e);
+                    }
+                }
             }
             if (e.state == Enemy.State.Chase && !frozen)
             {
@@ -674,6 +689,8 @@ namespace Gravemarch.Core
             var c = Library.Clip(key) ?? old;
             if (!(e.kind.elite || e.kind.boss || e.kind.captain)) { e.hasToken = true; tokens++; }
             e.state = Enemy.State.Tell; e.timer = 0; e.atkStarted++;
+            GMAudio.EnemyVoice(e);
+            if (role == null && clipKey != "e_cast" && clipKey != "l_cast") GMAudio.EnemySwing(e);
             e.curAttack = clipKey; // damage dispatch always sees the original combat action
             float hit = R36AnimSet.Contact(c);
             e.hitTime = tell;
@@ -703,7 +720,7 @@ namespace Gravemarch.Core
                 // round 17: the archer looses at where the hero stands now (a hero who moves is not hit); then reloads
                 var shoot = Library.AnimClip(e.kneeling ? e.moves.release ?? "b_shoot" : "b_shoot");
                 if (e.kneeling) e.afterShot = e.moves.stand; if (shoot) e.anim.Play(shoot, 0.05f, 1.2f);
-                Missile.EnemyArrow(e.Pos + Vector3.up * 1.45f + e.transform.forward * 0.5f, Hero.I ? Hero.I.transform.position + Vector3.up * 1f : e.Pos + e.transform.forward * 10f, e.kind.damage * e.dmgMult);
+                Missile.EnemyArrow(e.Pos + Vector3.up * 1.45f + e.transform.forward * 0.5f, Hero.I ? Hero.I.transform.position + Vector3.up * 1f : e.Pos + e.transform.forward * 10f, e.kind.damage * e.dmgMult, e.SoundRank);
                 return;
             }
             if (!h || h.Dead) return;
@@ -871,7 +888,7 @@ namespace Gravemarch.Core
                 lanes.RemoveAt(i);
                 if (!h || h.Dead) continue;
                 Vector3 v = h.transform.position - l.o; v.y = 0; float along = Vector3.Dot(v, l.d);
-                if (along >= -0.4f && along <= LaneLength + 0.4f && (v - l.d * along).magnitude <= LaneHalfWidth + 0.4f) h.TakeHit(l.dmg, null);
+                if (along >= -0.4f && along <= LaneLength + 0.4f && (v - l.d * along).magnitude <= LaneHalfWidth + 0.4f) h.TakeHit(l.dmg, null, projectileRank: 4);
             }
         }
 
@@ -957,7 +974,7 @@ namespace Gravemarch.Core
                     for (int i = -2; i <= 2; i++)
                     {
                         Vector3 d = Quaternion.Euler(0, i * 14f, 0) * toHero;
-                        Missile.EnemyBolt(e.Pos + Vector3.up * 1.5f + d * 0.6f, e.Pos + Vector3.up * 1f + d * 20f, m * 0.8f);
+                        Missile.EnemyBolt(e.Pos + Vector3.up * 1.5f + d * 0.6f, e.Pos + Vector3.up * 1f + d * 20f, m * 0.8f, e.SoundRank);
                     }
                     break;
                 }
@@ -1022,7 +1039,7 @@ namespace Gravemarch.Core
         public void ResolveSpecial(Enemy e)
         {
             if (e.curAttack == "summon" && Battle.I) Battle.I.Raise(e.Pos, 4, 3.5f);
-            if (e.curAttack == "bolt") Missile.EnemyBolt(e.Pos + Vector3.up * 1.5f + e.transform.forward * 0.5f, Hero.I ? Hero.I.transform.position + Vector3.up * 1f : e.Pos + e.transform.forward * 10f, e.kind.damage * e.dmgMult);
+            if (e.curAttack == "bolt") Missile.EnemyBolt(e.Pos + Vector3.up * 1.5f + e.transform.forward * 0.5f, Hero.I ? Hero.I.transform.position + Vector3.up * 1f : e.Pos + e.transform.forward * 10f, e.kind.damage * e.dmgMult, e.SoundRank);
         }
     }
 }

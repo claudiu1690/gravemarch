@@ -149,8 +149,8 @@ MonoBehaviour:
     sigilRelease: 0
     fixedTake: 0
     variantDb:
-    - -7.08
-    - -7.72
+    - -5.08
+    - -5.72
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -174,11 +174,11 @@ MonoBehaviour:
     sigilRelease: 0
     fixedTake: 0
     variantDb:
-    - -11.34
-    - -12.12
-    - -12.45
-    - -12.16
-    layerDb: -15.38
+    - -7.84
+    - -8.62
+    - -8.95
+    - -8.66
+    layerDb: -11.88
     pitch: 1
     pitchVariation: 0.055
     volumeVariationDb: 1.6
@@ -200,9 +200,9 @@ MonoBehaviour:
     sigilRelease: 0
     fixedTake: 0
     variantDb:
-    - -20.25
-    - -20.54
-    - -20.53
+    - -16.75
+    - -17.04
+    - -17.03
     layerDb: 0
     pitch: 0.94
     pitchVariation: 0.055
@@ -224,8 +224,8 @@ MonoBehaviour:
     sigilRelease: 0
     fixedTake: 0
     variantDb:
-    - -9.46
-    - -15.33
+    - -5.96
+    - -11.83
     layerDb: 0
     pitch: 1.18
     pitchVariation: 0.055
@@ -247,8 +247,8 @@ MonoBehaviour:
     sigilRelease: 0
     fixedTake: 0
     variantDb:
-    - -20.22
-    - -19.68
+    - -16.72
+    - -16.18
     layerDb: 0
     pitch: 0.9
     pitchVariation: 0.055
@@ -270,8 +270,8 @@ MonoBehaviour:
     sigilRelease: 0
     fixedTake: 0
     variantDb:
-    - -17.39
-    - -17.97
+    - -13.89
+    - -14.47
     layerDb: 0
     pitch: 1
     pitchVariation: 0.055
@@ -1347,9 +1347,9 @@ MonoBehaviour:
     sigilRelease: 0
     fixedTake: 0
     variantDb:
-    - -7
-    - -7
-    layerDb: -20.04
+    - -3.5
+    - -3.5
+    layerDb: -16.54
     pitch: 1
     pitchVariation: 0.055
     volumeVariationDb: 1.6
@@ -2250,8 +2250,234 @@ MonoBehaviour:
     leadIn: 0
     loop: 0
     loopLayer: 0
+  - id: enemy.swing
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 1c7457d1d9a445068df5772a23132b50, type: 3}
+    - {fileID: 8300000, guid: 8d6e3d579e2f40c88c5973b18b5bfc23, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    fixedTake: 0
+    variantDb:
+    - -13
+    - -13
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.065
+    volumeVariationDb: 0.8
+    priority: 134
+    maxVoices: 2
+    cooldown: 0.15
+    range: 14
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: enemy.swing.heavy
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 1034af1b76724db2a3525231aa8fed9a, type: 3}
+    - {fileID: 8300000, guid: 9083dc1cfb7947b180611b5b7656e9f7, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    fixedTake: 0
+    variantDb:
+    - -8
+    - -8
+    layerDb: 0
+    pitch: 0.84
+    pitchVariation: 0.045
+    volumeVariationDb: 0.8
+    priority: 68
+    maxVoices: 2
+    cooldown: 0.14
+    range: 23
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: enemy.hit
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 2fb380bbf4d24fd38b3d67e9ce0fd2c8, type: 3}
+    - {fileID: 8300000, guid: d904a6641f7c40c98dbf584e96dbb21e, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    fixedTake: 0
+    variantDb:
+    - -11
+    - -11
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.055
+    volumeVariationDb: 0.8
+    priority: 134
+    maxVoices: 2
+    cooldown: 0.12
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: enemy.hit.heavy
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 35bacc5d4ffe47bda67d1ccd20fd0e09, type: 3}
+    - {fileID: 8300000, guid: 91dc01d8a17d461ea11e57cca5385365, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    fixedTake: 0
+    variantDb:
+    - -6.5
+    - -6.5
+    layerDb: 0
+    pitch: 0.86
+    pitchVariation: 0.035
+    volumeVariationDb: 0.8
+    priority: 68
+    maxVoices: 2
+    cooldown: 0.12
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: enemy.voice
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: f7853fca34444e1abc714e6cd8f8a2e3, type: 3}
+    - {fileID: 8300000, guid: 7d083a4c2a3b4acc9e9713370d98b8fa, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    fixedTake: 0
+    variantDb:
+    - -14
+    - -14
+    layerDb: 0
+    pitch: 0.94
+    pitchVariation: 0.07
+    volumeVariationDb: 0.8
+    priority: 134
+    maxVoices: 1
+    cooldown: 0.85
+    range: 15
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: enemy.voice.heavy
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 7a234df52fba4b199cfac1c31095b029, type: 3}
+    - {fileID: 8300000, guid: fcd497854ad14a519a3be36932308e42, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    fixedTake: 0
+    variantDb:
+    - -9
+    - -9
+    layerDb: 0
+    pitch: 0.86
+    pitchVariation: 0.045
+    volumeVariationDb: 0.8
+    priority: 68
+    maxVoices: 1
+    cooldown: 0.75
+    range: 24
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: enemy.step
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: 9d9eec264cf94416b99f36c22052c41d, type: 3}
+    - {fileID: 8300000, guid: c34c6308b2684226b9d27f3b36000b59, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    fixedTake: 0
+    variantDb:
+    - -15
+    - -15
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.06
+    volumeVariationDb: 0.8
+    priority: 134
+    maxVoices: 1
+    cooldown: 0.39
+    range: 9
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: enemy.step.heavy
+    bus: 2
+    variants:
+    - {fileID: 8300000, guid: e8e24362494e4e929855aee920abc457, type: 3}
+    - {fileID: 8300000, guid: 52d58412b6ba4a749ce50390f4f5196c, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    fixedTake: 0
+    variantDb:
+    - -10
+    - -10
+    layerDb: 0
+    pitch: 0.82
+    pitchVariation: 0.04
+    volumeVariationDb: 0.8
+    priority: 68
+    maxVoices: 1
+    cooldown: 0.36
+    range: 14
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: flask.drink
+    bus: 3
+    variants:
+    - {fileID: 8300000, guid: e5c2a3bcc30b46e3824c698ec86001bb, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    fixedTake: 0
+    variantDb:
+    - -7
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0.025
+    volumeVariationDb: 0
+    priority: 34
+    maxVoices: 2
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
+  - id: flask.ready
+    bus: 3
+    variants:
+    - {fileID: 8300000, guid: 5be9c70885964a9f92cd6ead2b059bb6, type: 3}
+    layer: {fileID: 0}
+    layers: []
+    sigilRelease: 0
+    fixedTake: 0
+    variantDb:
+    - -10
+    layerDb: 0
+    pitch: 1
+    pitchVariation: 0
+    volumeVariationDb: 0
+    priority: 34
+    maxVoices: 2
+    cooldown: 0
+    range: 0
+    leadIn: 0
+    loop: 0
+    loopLayer: 0
   music:
-  - {fileID: 0}
+  - {fileID: 8300000, guid: 455186c90a5746c8999ee8bd7ceafda2, type: 3}
   - {fileID: 8300000, guid: de3894804f7b538f95ba798a87570753, type: 3}
   - {fileID: 8300000, guid: 8f851f06347d507daf1c06eed2b19501, type: 3}
   - {fileID: 8300000, guid: 8f851f06347d507daf1c06eed2b19501, type: 3}

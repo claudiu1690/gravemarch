@@ -17,9 +17,15 @@ namespace Gravemarch.Core
         Vector3 nearestBody;
         bool nearestDemon;
         Enemy runeCaster;
+        static readonly string[] RankLabels = { "", "captain", "elite", "warden", "lord", "regent" };
+        readonly int[] rankRequests = new int[RankLabels.Length], rankPlays = new int[RankLabels.Length];
         readonly bool traceMusic = Array.IndexOf(Environment.GetCommandLineArgs(), "-soundlog") >= 0;
         readonly StringBuilder musicSamples = new StringBuilder();
         float battleStart, nextMusicSample;
+        int battleTraceOffset, previousPeak;
+#if GM_DEBUG
+        float titleQuitDelay;
+#endif
 
         void HookEvents()
         {
@@ -39,14 +45,27 @@ namespace Gravemarch.Core
                 string id = "music." + slot;
                 float db = slot switch
                 {
+                    MusicSlot.Menu => -9f,
                     MusicSlot.ConquestMap => -22f,
-                    MusicSlot.Battle or MusicSlot.LordDuel => -8f,
+                    MusicSlot.Battle or MusicSlot.LordDuel => -4.5f,
                     _ => -16f
                 };
                 cues.Add(id, new CueState { cue = new SoundCue { id = id, bus = SoundBus.Music,
                     variants = new[] { bank.music[i] }, variantDb = new[] { db }, pitch = 1,
                     priority = 0, loop = i < (int)MusicSlot.Victory, maxVoices = 1 } });
             }
+#if GM_DEBUG
+            var args = Environment.GetCommandLineArgs();
+            int quit = Array.IndexOf(args, "-quitafter");
+            if (!Application.isEditor && quit >= 0 &&
+                (quit + 1 >= args.Length || !float.TryParse(args[quit + 1], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out titleQuitDelay) ||
+                 !(titleQuitDelay > 0f) || float.IsInfinity(titleQuitDelay)))
+            {
+                Debug.LogError("Expected -quitafter <positive title seconds>");
+                Application.Quit(2);
+            }
+#endif
             Music(MusicSlot.Menu);
         }
 
@@ -66,29 +85,52 @@ namespace Gravemarch.Core
         {
             cues.TryGetValue("music." + slot, out var track);
             if (track != null && musicVoice.state != null && musicVoice.source.loop &&
-                musicVoice.source.clip == track.cue.variants[0]) return;
+                musicVoice.source.clip == track.cue.variants[0] && !Finished(musicVoice))
+            {
+                TraceMusicRequest(slot, "continue");
+                return;
+            }
             if (musicVoice.state != null) Release(musicVoice);
-            if (track == null || RegentEnding.Active) return;
+            if (track == null || RegentEnding.Active)
+            {
+                TraceMusicRequest(slot, track == null ? "missing" : "ending");
+                return;
+            }
             var cue = track.cue;
             StartVoice(musicVoice, track, default, cue.variants[0], cue.pitch, cue.variantDb[0], cue.loop);
             track.played++;
             track.sessionPlayed++;
+            TraceMusicRequest(slot, "start");
 #if GM_DEBUG
             CueStarted?.Invoke(cue.id, 0f);
 #endif
         }
 
+        void TraceMusicRequest(MusicSlot slot, string outcome)
+        {
+            if (traceMusic) musicSamples.AppendLine($"musicRequest slot={slot} outcome={outcome} flow={GameState.Flow}");
+        }
+
         void SampleMusic()
         {
-            if (!traceMusic || battleName == null || Now < nextMusicSample) return;
-            nextMusicSample = battleStart + Mathf.Floor(Now - battleStart) + 1f;
+            if (!traceMusic || Now < nextMusicSample) return;
+            float origin = battleName == null ? 0f : battleStart;
+            nextMusicSample = origin + Mathf.Floor(Now - origin) + 1f;
             var src = musicVoice.source;
             bank.mixer.GetFloat("MusicVolume", out float musicDb);
             bank.mixer.GetFloat("MasterVolume", out float masterDb);
-            float linear = src.isPlaying && !src.isVirtual && !src.mute && !AudioListener.pause
+            bank.mixer.GetFloat("SFXVolume", out float sfxDb);
+            var battle = Battle.I;
+            float battleTime = battleName != null && battle ? battle.time : -1f;
+            int captainSpawns = 0;
+            if (battleTime >= 0f) battle.spawnedByKind.TryGetValue(battle.kCaptain.name, out captainSpawns);
+            float playhead = src.clip ? src.time : 0f;
+            bool playing = musicVoice.state != null && src.clip && src.isPlaying;
+            bool virtualized = playing && src.isVirtual;
+            float linear = playing && !virtualized && !src.mute && !AudioListener.pause
                 ? src.volume * Gain(musicDb + masterDb) * AudioListener.volume : 0f;
             musicSamples.AppendLine(FormattableString.Invariant(
-                $"music t={Now-battleStart:F2} cue={musicVoice.state?.cue.id ?? "none"} playhead={src.time:F2} playing={src.isPlaying} virtual={src.isVirtual} source={src.volume:F4} musicDb={musicDb:F2} masterDb={masterDb:F2} effectiveDb={(linear > 0 ? 20f*Mathf.Log10(linear) : float.NegativeInfinity):F2} sfx={active} alive={(Horde.I ? Horde.I.Alive : 0)} story={storyVoices} hush={Now < hushUntil} sigil={sigilDuckUntil > 0} pressed={Now < pressedDuckUntil} flow={GameState.Flow} ending={RegentEnding.Active}"));
+                $"music t={Now-origin:F2} cue={musicVoice.state?.cue.id ?? "none"} playhead={playhead:F2} playing={playing} virtual={virtualized} source={src.volume:F4} musicDb={musicDb:F2} masterDb={masterDb:F2} effectiveDb={(linear > 0 ? 20f*Mathf.Log10(linear) : float.NegativeInfinity):F2} sfx={active} alive={(Horde.I ? Horde.I.Alive : 0)} story={storyVoices} hush={Now < hushUntil} sigil={sigilDuckUntil > 0} pressed={Now < pressedDuckUntil} flow={GameState.Flow} ending={RegentEnding.Active} battleTime={battleTime:F2} captainSpawns={captainSpawns} scene={SceneManager.GetActiveScene().name} clip={src.clip?.name ?? "none"} sfxDb={sfxDb:F2} listener={AudioListener.volume:F3} listenerPaused={AudioListener.pause} choice={GameState.SigilChoiceOpen}"));
         }
 
         void StopBus(SoundBus bus)
@@ -105,7 +147,20 @@ namespace Gravemarch.Core
 
         void Flow(FlowState flow)
         {
-            if (previousFlow == flow) return;
+#if GM_DEBUG
+            // GM announces Title after its scene has loaded. The initial static Flow is already Title.
+            if (flow == FlowState.Title && titleQuitDelay > 0f)
+            {
+                StartCoroutine(QuitAfterTitle(titleQuitDelay));
+                titleQuitDelay = 0f;
+            }
+#endif
+            if (previousFlow == flow)
+            {
+                // The first Title notification arrives after the title scene and its listener are ready.
+                if (flow == FlowState.Title) Music(MusicSlot.Menu);
+                return;
+            }
             if (flow == FlowState.LevelUp) cardOrigin = previousFlow;
             bool picked = previousFlow == FlowState.LevelUp && flow == cardOrigin &&
                           (flow == FlowState.Battle || flow == FlowState.ConquestMap);
@@ -126,6 +181,15 @@ namespace Gravemarch.Core
                 Music(MusicSlot.Menu);
             }
         }
+
+#if GM_DEBUG
+        System.Collections.IEnumerator QuitAfterTitle(float seconds)
+        {
+            yield return new WaitForSecondsRealtime(seconds);
+            Debug.Log(FormattableString.Invariant($"[GMAudio] -quitafter {seconds} flow={GameState.Flow}"));
+            Application.Quit();
+        }
+#endif
 
         static void Skill(string id) => Play(id);
         static void Offer(List<CardView> cards)
@@ -182,6 +246,70 @@ namespace Gravemarch.Core
             if (caster && caster.state == Enemy.State.Tell) Play("regent.lunge");
         }
 
+        internal static void EnemyVoice(Enemy enemy)
+        {
+            int rank = enemy.SoundRank;
+            PlayNearest(rank > 0 ? "enemy.voice.heavy" : "enemy.voice", enemy.Pos, 0.055f, rank);
+        }
+
+        internal static void EnemySwing(Enemy enemy)
+        {
+            int rank = enemy.SoundRank;
+            PlayNearest(rank > 0 ? "enemy.swing.heavy" : "enemy.swing", enemy.Pos, 0.035f, rank);
+        }
+
+        internal static void EnemyStep(Enemy enemy)
+        {
+            int rank = enemy.SoundRank;
+            PlayNearest(rank > 0 ? "enemy.step.heavy" : "enemy.step", enemy.Pos, 0.08f, rank);
+        }
+
+#if GM_DEBUG
+        internal static bool HeardEnemyHit => instance && instance.enabled &&
+            (instance.cues["enemy.hit"].played > 0 || instance.cues["enemy.hit.heavy"].played > 0);
+#endif
+
+        internal static void EnemyHit(Vector3 heroPosition, int rank)
+        {
+            if (!instance || !instance.enabled) return;
+            if (rank > 0 && instance.traceMusic) instance.rankRequests[rank]++;
+            instance.Trigger(instance.cues[rank > 0 ? "enemy.hit.heavy" : "enemy.hit"], heroPosition, 0f, soundRank: rank);
+        }
+
+        int pendingDrinks, pendingRefills;
+        float nextDrink, nextRefill;
+
+        internal static void FlaskDrunk()
+        {
+            if (!instance || !instance.enabled) return;
+            instance.pendingDrinks++;
+            instance.FlushFlasks();
+        }
+
+        internal static void FlaskRestored(int count)
+        {
+            if (!instance || !instance.enabled || count <= 0) return;
+            instance.pendingRefills += count;
+            instance.FlushFlasks();
+        }
+
+        void FlushFlasks()
+        {
+            if (RegentEnding.Active) return;
+            EmitFlask("flask.drink", ref pendingDrinks, ref nextDrink);
+            EmitFlask("flask.ready", ref pendingRefills, ref nextRefill);
+        }
+
+        void EmitFlask(string id, ref int pending, ref float next)
+        {
+            if (pending == 0 || Now < next) return;
+            var state = cues[id];
+            if (state.active >= state.cue.maxVoices || !HasSlots(1, state.cue.priority)) return;
+            Trigger(state, default, 0f);
+            pending--;
+            next = Now + 0.37f;
+        }
+
         public static void HeroStep() { if (instance) Play(instance.step); }
 
         float PickupPitch(float now)
@@ -227,6 +355,7 @@ namespace Gravemarch.Core
 
         void TickBattleAudio()
         {
+            FlushFlasks();
             if (nearbyDeaths > 0 && Now >= nextDeath) EmitDeaths();
             if (cues["regent.runes"].active > 0 &&
                 (!runeCaster || !runeCaster.Alive || runeCaster.curAttack != "rune_ring" || runeCaster.state != Enemy.State.Tell))
@@ -274,7 +403,8 @@ namespace Gravemarch.Core
             CloseBattle("restarted");
             if (musicVoice.state != null) Release(musicVoice);
             battleStart = nextMusicSample = Now;
-            musicSamples.Clear();
+            battleTraceOffset = musicSamples.Length;
+            previousPeak = Mathf.Max(previousPeak, peak);
             foreach (var voice in voices) if (voice.state != null) Release(voice);
             foreach (var s in cues.Values)
             {
@@ -283,6 +413,10 @@ namespace Gravemarch.Core
             }
             string scene = SceneManager.GetActiveScene().name;
             battleName = province + " (" + scene + ")";
+            Array.Clear(rankRequests, 0, rankRequests.Length);
+            Array.Clear(rankPlays, 0, rankPlays.Length);
+            pendingDrinks = pendingRefills = 0;
+            nextDrink = nextRefill = 0f;
             peak = clusteredDeaths = nearbyDeaths = 0;
             lastPickup = -2f;
             hushUntil = sigilDuckUntil = pressedDuckUntil = 0;
@@ -337,8 +471,13 @@ namespace Gravemarch.Core
             if (root == null || cues.Count == 0) return;
             var report = new StringBuilder();
             report.AppendLine("[GMAudio] whole run");
-            report.AppendLine("cue | plays | peak voices | budget / distance drops");
+#if GM_DEBUG
+            if (traceMusic) report.AppendLine(FormattableString.Invariant($"master listener peak {GMMasterPeakLimiter.OutputPeakDb:F4} dBFS"));
+#endif
+            report.AppendLine($"Peak voices: {Mathf.Max(previousPeak, peak)}/{PoolSize} (SFX pool, music reserved separately)");
+            report.AppendLine("cue | plays | peak voices | dropped requests");
             foreach (var entry in cues) report.AppendLine($"{entry.Key} | {entry.Value.sessionPlayed} | {entry.Value.sessionPeak} | {entry.Value.sessionDropped}");
+            if (traceMusic) report.Append(musicSamples);
             try { Directory.CreateDirectory(root); File.WriteAllText(Path.Combine(root, "session.log"), report.ToString()); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
             { Debug.LogWarning("[GMAudio] Could not write the session log: " + e.Message); }
@@ -354,13 +493,19 @@ namespace Gravemarch.Core
             var report = new StringBuilder();
             report.AppendLine("[GMAudio] " + battleName + " / " + reason);
             report.AppendLine($"Peak voices: {peak}/{PoolSize} (SFX pool, music reserved separately); nearby deaths folded into a shared cue: {clusteredDeaths}");
-            report.AppendLine("cue | plays | peak voices | budget / distance drops");
+            report.AppendLine("cue | plays | peak voices | dropped requests");
             foreach (var entry in cues)
             {
                 var s = entry.Value;
                 report.AppendLine($"{entry.Key} | {s.played} | {s.peak} | {s.dropped}");
             }
-            if (traceMusic) report.Append(musicSamples);
+            if (traceMusic)
+            {
+                for (int i = 1; i < RankLabels.Length; i++)
+                    report.AppendLine($"ranked {RankLabels[i]} played={rankPlays[i]} requested={rankRequests[i]}");
+                report.AppendLine($"flask events used={Hero.LastFlaskSpend} regained={Hero.ChargesGained}");
+                report.Append(musicSamples.ToString(battleTraceOffset, musicSamples.Length - battleTraceOffset));
+            }
             LastBattleLog = report.ToString();
             battleName = null;
             string root = LogRoot();

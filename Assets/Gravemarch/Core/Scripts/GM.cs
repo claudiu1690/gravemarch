@@ -121,6 +121,7 @@ namespace Gravemarch.Core
             cam = camGo.AddComponent<Camera>();
             cam.fieldOfView = 60f; cam.nearClipPlane = 0.1f; cam.farClipPlane = 600f;
             camGo.AddComponent<AudioListener>();
+            camGo.AddComponent<GMMasterPeakLimiter>();
             var data = camGo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
             data.renderPostProcessing = true;
             data.requiresDepthTexture = true;   // round 7: Sigil ground pieces (Gravemarch/FX/Ground) read the camera depth

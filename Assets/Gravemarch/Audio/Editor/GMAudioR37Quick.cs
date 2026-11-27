@@ -19,7 +19,7 @@ namespace Gravemarch.Core.Editor
             Gravemarch.CoreEditor.GMCoreBuild.BuildExe(false, "Builds/Player_r37_quick/Gravemarch.exe");
         }
 
-        static void CheckOwnerPlayer()
+        internal static void CheckOwnerPlayer()
         {
             foreach (var process in System.Diagnostics.Process.GetProcessesByName("Gravemarch"))
             using (process)

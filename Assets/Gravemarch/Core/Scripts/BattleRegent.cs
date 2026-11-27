@@ -435,7 +435,7 @@ namespace Gravemarch.Core
                 var l = spikeLines[i]; if (time < l.at) continue; spikeLines.RemoveAt(i);
                 Vector3 v = h.transform.position - l.o; v.y = 0; float along = Vector3.Dot(v, l.d);
                 if (along >= -0.4f && along <= Gravemarch.FX.GMFxRegent.SpikesLength + 0.4f && (v - l.d * along).magnitude <= Gravemarch.FX.GMFxRegent.SpikesWidth * 0.5f + 0.3f)
-                { Hero.HitTag = "regent spikes"; h.TakeHit(SpellDmg(SpikesDmg), null); Hero.HitTag = null; SpellHit("spikes"); }
+                { Hero.HitTag = "regent spikes"; h.TakeHit(SpellDmg(SpikesDmg), null, projectileRank: 5); Hero.HitTag = null; SpellHit("spikes"); }
             }
             // Bone: the Marrow volley (a fan of 7 shards after a 0.6 s wind-up with his casting hand)
             if (marrowAt >= 0f && time >= marrowAt && Free(regentE) && dist < 16f)
@@ -486,7 +486,7 @@ namespace Gravemarch.Core
                 if (time < c.nextTick) continue;
                 circles[i] = (c.c, c.from, c.until, c.nextTick + CircleTick);
                 Vector3 d = h.transform.position - c.c; d.y = 0;
-                if (d.magnitude <= Gravemarch.FX.GMFxRegent.CircleRadius) { Hero.HitTag = "regent circle"; h.TakeHit(SpellDmg(CircleTickDmg), null); Hero.HitTag = null; SpellHit("circle tick"); }
+                if (d.magnitude <= Gravemarch.FX.GMFxRegent.CircleRadius) { Hero.HitTag = "regent circle"; h.TakeHit(SpellDmg(CircleTickDmg), null, projectileRank: 5); Hero.HitTag = null; SpellHit("circle tick"); }
             }
         }
 
@@ -495,6 +495,7 @@ namespace Gravemarch.Core
         {
             if (!regentE || regentE.anim == null) return;
             var c = Library.Clip("l_cast"); if (c == null || !c.clip) return;
+            GMAudio.EnemyVoice(regentE);
             regentE.anim.Play(c.clip, 0.1f, Mathf.Max(1f, c.clip.length / Mathf.Max(0.3f, sec)));
             regentE.castUntil = Time.time + sec;   // the left hand leaves the grip to cast
         }

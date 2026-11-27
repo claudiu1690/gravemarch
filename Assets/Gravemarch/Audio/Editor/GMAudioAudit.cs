@@ -32,6 +32,7 @@ namespace Gravemarch.Core.Editor
             var clips = new HashSet<string>(StringComparer.Ordinal);
             Require(bank.music != null && bank.music.Length == Enum.GetValues(typeof(GMAudio.MusicSlot)).Length,
                 "Expected one music slot per screen");
+            Require(bank.music[(int)GMAudio.MusicSlot.Menu], "Missing title music");
             Require(bank.music[(int)GMAudio.MusicSlot.ConquestMap], "Missing map music");
             Require(bank.music[(int)GMAudio.MusicSlot.Battle] &&
                 bank.music[(int)GMAudio.MusicSlot.LordDuel] == bank.music[(int)GMAudio.MusicSlot.Battle],
@@ -72,6 +73,8 @@ namespace Gravemarch.Core.Editor
             foreach (string domain in new[] { "bone", "frost", "hex", "blood", "iron" })
                 Require(ids.Contains("sigil." + domain), "Missing Sigil " + domain);
             foreach (string id in new[] { "swing", "swing.heavy", "hit.heavy", "hit.bone", "hit.flesh", "hurt",
+                "enemy.swing", "enemy.swing.heavy", "enemy.hit", "enemy.hit.heavy", "enemy.voice", "enemy.voice.heavy",
+                "enemy.step", "enemy.step.heavy", "flask.drink", "flask.ready",
                 "death.bone", "death.demon", "death.many", "death.demons", "elite.tell", "elite.death", "sigil.charge",
                 "step.dirt", "step.grass", "step.mud", "step.gravel", "pickup", "loot", "chest", "level", "card", "click", "hover",
                 "bell", "standard.falls", "regent.sweepTell", "regent.sweep", "regent.runes",
@@ -86,7 +89,7 @@ namespace Gravemarch.Core.Editor
                 Require(ids.Contains(id), "Missing game cue " + id);
             foreach (string path in Directory.GetFiles(AudioRoot, "*.wav", SearchOption.AllDirectories))
                 Require(clips.Contains(path.Replace('\\', '/')), "Unused copied WAV " + path);
-            Require(ids.Count == 94 && clips.Count == 190 && groups.Count == 5, "Expected 94 cues, 190 WAVs and 5 mixer groups after ending setup");
+            Require(ids.Count == 104 && clips.Count == 209 && groups.Count == 5, "Expected 104 cues, 209 WAVs and 5 mixer groups for round 38");
             Debug.Log($"GMAudio check OK | {ids.Count} cues | {clips.Count} imported WAVs | {groups.Count} mixer groups");
         }
 

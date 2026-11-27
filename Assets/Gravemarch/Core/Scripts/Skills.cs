@@ -523,20 +523,20 @@ namespace Gravemarch.Core
             Live.Add(m);
         }
 
-        public static void EnemyBolt(Vector3 from, Vector3 at, float dmg)
+        public static void EnemyBolt(Vector3 from, Vector3 at, float dmg, int soundRank = 0)
         {
             Vector3 d = at - from; d.y *= 0.3f;
-            var m = new Missile { pos = from, dir = d.normalized, speed = 12f, range = 26f, power = dmg, enemy = true };
+            var m = new Missile { pos = from, dir = d.normalized, speed = 12f, range = 26f, power = dmg, enemy = true, enemySoundRank = soundRank };
             m.fx = FxPool.Play("missile_enemy", from, Quaternion.LookRotation(m.dir), 1.0f, 4f, new Color(0.55f, 1f, 0.75f, 1f));
             Live.Add(m);
         }
 
         /// Round 17: the skeleton archer's arrow (Synty's medieval arrow prefab, 12 m/s like the grave-bolt).
-        public static void EnemyArrow(Vector3 from, Vector3 at, float dmg)
+        public static void EnemyArrow(Vector3 from, Vector3 at, float dmg, int soundRank = 0)
         {
-            if (!Library.Fx("arrow")) { EnemyBolt(from, at, dmg); return; }
+            if (!Library.Fx("arrow")) { EnemyBolt(from, at, dmg, soundRank); return; }
             Vector3 d = at - from; d.y *= 0.3f;
-            var m = new Missile { pos = from, dir = d.normalized, speed = 12f, range = 26f, power = dmg, enemy = true, arrow = true };
+            var m = new Missile { pos = from, dir = d.normalized, speed = 12f, range = 26f, power = dmg, enemy = true, arrow = true, enemySoundRank = soundRank };
             m.fx = FxPool.Play("arrow", from, Quaternion.LookRotation(m.dir), 1.0f, 4f);
             Live.Add(m);
         }
@@ -546,10 +546,11 @@ namespace Gravemarch.Core
         public static void EnemyShot(Vector3 from, Vector3 dir, float dmg, float speed, float range, GameObject fxObj, string fxKey, string hitKey, float homing, string tag, System.Action<Vector3> onHit = null)
         {
             dir.y = 0; dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.forward;
-            var m = new Missile { pos = from, dir = dir, speed = speed, range = range, power = dmg, enemy = true, enemyHome = homing, enemyHitKey = hitKey, enemyTag = tag, enemyOnHit = onHit };
+            var m = new Missile { pos = from, dir = dir, speed = speed, range = range, power = dmg, enemy = true, enemySoundRank = 5, enemyHome = homing, enemyHitKey = hitKey, enemyTag = tag, enemyOnHit = onHit };
             m.fx = fxObj ? fxObj : FxPool.Play(fxKey, from, Quaternion.LookRotation(dir), 1.0f, range / Mathf.Max(1f, speed) + 1f);
             Live.Add(m);
         }
+        int enemySoundRank;
         float enemyHome; string enemyHitKey, enemyTag; System.Action<Vector3> enemyOnHit;
 
         public static void TickAll(float dt) { for (int i = Live.Count - 1; i >= 0; i--) if (!Live[i].Tick(dt)) Live.RemoveAt(i); }
@@ -576,7 +577,7 @@ namespace Gravemarch.Core
                 if (enemyHome > 0f && h && !h.Dead) { Vector3 want = h.transform.position + Vector3.up * 1.1f - pos; want.y = 0; if (want.sqrMagnitude > 0.01f) { var d2 = Vector3.RotateTowards(new Vector3(dir.x, 0, dir.z), want.normalized, dt * enemyHome, 0f); dir = d2.normalized; } }
                 if (h && !h.Dead && (h.transform.position + Vector3.up - pos).sqrMagnitude < 0.8f)
                 {
-                    Hero.HitTag = enemyTag ?? (arrow ? "arrow" : "bolt"); h.TakeHit(power, null); Hero.HitTag = null;
+                    Hero.HitTag = enemyTag ?? (arrow ? "arrow" : "bolt"); h.TakeHit(power, null, enemySoundRank); Hero.HitTag = null;
                     if (enemyHitKey != null) FxPool.Play(enemyHitKey, pos, Quaternion.identity, 0.8f, 1.2f);
                     End(); enemyOnHit?.Invoke(pos); return false;
                 }
