@@ -9,10 +9,18 @@ namespace Gravemarch.Core
     {
         public SkillDef def;
         public int level = 1;
-        public readonly List<RuneDef> runes = new();
+        public List<RuneDef> runes = new();
         public bool evolved;
         // round 17: upgrades taken per track (SkillTracks: damage, area, speed, count, extra), the Mastery and the Capstone
         public int[] up = new int[5]; public bool mastery, capstone;
+        public OwnedSkill CopyForBattle()
+        {
+            var copy = (OwnedSkill)MemberwiseClone();
+            copy.up = up == null ? new int[5] : (int[])up.Clone();
+            copy.runes = new List<RuneDef>(runes);
+            return copy;
+        }
+
         public int Upgrades { get { int n = 0; foreach (var u in up) n += u; return n; } }
         /// HUD pips and effect tiers: 1 + upgrades, at most 5; the Mastery is at least tier 2.
         public void Relevel() { level = Mathf.Clamp(1 + Upgrades, 1, 5); if (mastery && level < 2) level = 2; }
@@ -349,7 +357,7 @@ namespace Gravemarch.Core
 
         // ---------------------------------------------------------------- numbers
 
-        public float Cooldown(OwnedSkill s) => HasKeystone("bloodprice") ? 0.35f : s.def.cooldown * Mathf.Pow(0.94f, s.level - 1);
+        public float Cooldown(OwnedSkill s) => (HasKeystone("bloodprice") ? 0.35f : s.def.cooldown * Mathf.Pow(0.94f, s.level - 1)) * ShrineGifts.Multiplier(Gift.Cooldowns, .75f);
         public float LevelMult(OwnedSkill s) => 1f + 0.25f * (s.level - 1);
         public string Name(OwnedSkill s) => s.evolved && s.def.evolution != null ? BuildData.Evolution(s.def.evolution).name : s.def.name;
 

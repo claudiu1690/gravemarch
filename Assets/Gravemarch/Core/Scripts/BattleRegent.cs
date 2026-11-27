@@ -30,11 +30,17 @@ namespace Gravemarch.Core
         float nextBearerAt = -1f; int bearersSent;
         Gravemarch.FX.GMFxRegentBlade regentBlade; Transform regentHand;
         public const float CourtEvery = 20f, DuelTime = 30f, DuelCap = 0.20f, CourtXpUntil = 190f;   // round 30: level 13 by about the third banner (was 5:15)
-        const float RegentNightHp = 72000f; // r37 quick: fixed per tier, independent of conquest progress.
         internal Enemy Regent => regent ? regentE : null; // r37 quick: the hero targets the encounter's actual knight.
         // r37 quick: match Enemy.Hurt's spawn protection and the encounter's ward and death states.
         internal Enemy ExposedRegent => Regent && regentE.Alive && regentE.hp > 0f && !regentE.warded && !regentE.held &&
             !regentE.inTell && !(regentE.state == Enemy.State.Rising && regentE.timer < 0.25f) ? regentE : null;
+         public const float RegentNightHp = 72000f;
+        public const float RegentNightHpCarried = 1_900_000f;   // dispatcher r37: Fable: 100 x D (D = 25,227 DPS over a 25.2 s final fight of a level-79 / 14-held bot) gave 2,520,000 and a 66.3 s final fight; x 50 / 66.3 once -> 1,900,000
+        public static float RegentHealth(int tier, bool carried) =>
+            (carried ? RegentNightHpCarried : RegentNightHp) * Progression.TierHp(tier);
+        public static float RegentBlows(int tier) => 1.6f * Progression.TierDamage(tier);
+        float finalStartingHp, regentDeathAt = -1f;
+        readonly float[] duelShares = { -1f, -1f }; 
         Enemy regentE; readonly Enemy[] bearers = new Enemy[3]; readonly bool[] bearerOpen = new bool[3], bearerDown = new bool[3];
         public int bannersBroken; int duelsOwed; float duelStartAt = -1f, duelEndAt = -1f, duelFloorHp, nextCourt; int courtWave;
         bool regentAlone, regentWon;
@@ -70,6 +76,8 @@ namespace Gravemarch.Core
             }
             ArenaKinds();   // the armoured guards
             RegentLog.Clear(); bannersBroken = 0; duelsOwed = 0; duelStartAt = duelEndAt = -1f; regentAlone = regentWon = false;
+            regentDeathAt = -1f;
+            duelShares[0] = duelShares[1] = -1f;
             courtWave = 0; nextCourt = 4f;
             trickleAt = courtLogAt = 0f; trickleSpawned = 0; trickleAcc = 0f; CourtNearMin = 999; CourtNearMinAt = 0f; CourtTrickleTotal = 0; CourtLog.Clear();
             if (stairs.Length == 0) StandInStairs();
@@ -80,8 +88,10 @@ namespace Gravemarch.Core
             kRegent.models = new[] { "PaleRegent" }; kRegent.fallback = new[] { "PaleRegentColossus", "Colossus" }; kRegent.attackClip = "l_sweep";
             kBearer = EnemyKind.Captain.With("oathbearer", "Banner-bearer", EnemyKind.Captain.models, EnemyKind.Captain.scale * 1.2f, EnemyKind.Captain.fallback);
             kBearer.hp = EnemyKind.Captain.hp * 1.5f; kBearer.xp = 0;
-            // r37 quick: tier affects health only. His physical blows use the DK 4 duel multiplier.
-            regentE = horde.Spawn(kRegent, bossSeat, Look(bossSeat), true, RegentNightHp * TierHp / kRegent.hp, 1.6f * PactDmg);
+            float hp = RegentHealth(Gear.EnemyTier, ProgressionDebug.Carried);
+            float blows = RegentBlows(Gear.EnemyTier);
+            regentE = horde.Spawn(kRegent, bossSeat, Look(bossSeat), true, hp / kRegent.hp, blows);
+            if (regentE) Debug.Log($"[Rules] Regent tier {Gear.EnemyTier}, held {taken}, hero {Build.level}, hp {regentE.maxHp:F0}, blow {kRegent.damage * blows:F2} (x{blows:F2})");
             if (regentE) { regentE.held = true; regentE.warded = true; regentE.xpWorth = 0; boss = regentE; regentWard = Gravemarch.FX.GMFxRegent.Ward(regentE, true); }
             // round 30: no bearers at the start; the first comes up a stair at 0:30 (SendBearer)
             for (int i = 0; i < 3; i++) { bearers[i] = null; bearerOpen[i] = bearerDown[i] = false; bearerWard[i] = null; }
@@ -130,8 +140,8 @@ namespace Gravemarch.Core
             RegentLog.Add($"Regent {(regentE ? $"{regentE.maxHp:0} health" : "MISSING")}; bearer 1 at {FirstBearerAt:0} s, the next {NextBearerAfter:0} s after each duel");
         }
 
-        float HpMulR(float t) => (1.0f + 0.3f * DK) * (1f + 0.6f * Mathf.Clamp01(t / 360f)) * TierHp;
-        float DmgMulR(float t) => (1.7f + 0.25f * DK) * (1f + 0.4f * Mathf.Clamp01(t / 360f)) * (DK < 0.5f ? 0.82f : 1f) * TierDmg;
+        float HpMulR(float t) => 2.2f * (1f + 0.6f * Mathf.Clamp01(t / 360f)) * TierHp;
+        float DmgMulR(float t) => 2.7f * (1f + 0.4f * Mathf.Clamp01(t / 360f)) * TierDmg;
 
         /// Until World's Battle_PaleKeep: the dais at the far stair's mouth, the Oath-bearers left, right and near.
         void StandInDais()
@@ -199,6 +209,7 @@ namespace Gravemarch.Core
                     if (regentE.hp < duelFloorHp) regentE.hp = duelFloorHp;
                     if (time >= duelEndAt || regentE.hp <= duelFloorHp + 0.5f)
                     {
+                        duelShares[bannersBroken - 1] = CurrentDuelShare();
                         RegentLog.Add($"duel ended at {time:0} s: the Regent lost {(duelDmgStart - regentE.hp) / regentE.maxHp:P0} of his health");
                         duelEndAt = -1f; regentE.warded = true; regentE.held = true;
                         FxPool.Play("spawn_grave", regentE.Pos, Quaternion.identity, 1.2f, 1.5f);
@@ -226,14 +237,15 @@ namespace Gravemarch.Core
             else if (regentE) { GameState.BossName = "The Pale Regent"; GameState.Boss01 = regentE.Alive ? Mathf.Clamp01(regentE.hp / regentE.maxHp) : 0f; }
             if (regentAlone && regentE && !regentE.Alive && !regentWon)
             {
+                regentDeathAt = time;
                 regentWon = true; GameState.BearerAlive = false; GameState.NextBearerIn = 0f;
                 TintRegent(false);
                 if (hemDust) hemDust.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                 if (proof) proof.Queue(3, time, 0.35f);
                 RegentLog.Add($"the Regent fell at {time:0} s (level {Build?.level ?? 1})");
-                if (finalStart >= 0f && Hero.I)
+                if (finalStart >= 0f && time > finalStart && Hero.I)
                 {
-                    float secs = Mathf.Max(1f, time - finalStart), sd = SpellDamage() - finalSpellDmg0;
+                    float secs = time - finalStart, sd = SpellDamage() - finalSpellDmg0;
                     RegentLog.Add($"final fight {secs:0} s: spell damage taken {sd:0} ({sd * 60f / secs:0} a minute, {sd * 60f / secs / Hero.I.HpMax:P0} of his {Hero.I.HpMax:0} health a minute, with the autopilot's dodges)");
                 }
                 RegentLog.Add("spells cast " + string.Join(", ", SpellCasts.Select(kv => kv.Key + " " + kv.Value)) + "; hits " + string.Join(", ", SpellHits.Select(kv => kv.Key + " " + kv.Value)));
@@ -262,13 +274,29 @@ namespace Gravemarch.Core
             }
         }
 
+        float CurrentDuelShare() => Mathf.Max(0f, (duelDmgStart - regentE.hp) / regentE.maxHp);
+
+        internal void LogRegentResult(string outcome)
+        {
+            if (duelEndAt >= 0f && regentE && bannersBroken >= 1 && bannersBroken <= 2)
+                duelShares[bannersBroken - 1] = CurrentDuelShare();
+            string Share(float fraction) => fraction < 0f ? "unstarted" : $"{100f * fraction:F2}%";
+            float end = regentDeathAt >= 0f ? regentDeathAt : time;
+            float seconds = finalStart >= 0f ? Mathf.Max(0f, end - finalStart) : 0f;
+            float remaining = regentDeathAt >= 0f ? 0f : regentE ? Mathf.Max(0f, regentE.hp) : finalStartingHp;
+            float damage = finalStart >= 0f ? Mathf.Max(0f, finalStartingHp - remaining) : 0f;
+            Debug.Log($"[Rules] Regent result {outcome}, total {time:F3}s, banners {bannersBroken}/3, " +
+                $"duel 1 {Share(duelShares[0])}, duel 2 {Share(duelShares[1])}, last banner {finalStart:F3}s, " +
+                $"final seconds {seconds:F3}, final entry HP {finalStartingHp:F2}, damage {damage:F2}, DPS {(seconds > 0f ? damage / seconds : 0f):F3}, remaining HP {remaining:F2}");
+        }
+
         void StandAlone()
         {
             regentAlone = true; duelStartAt = -1f; duelEndAt = -1f;
             TintRegent(true);
             if (regentE) { regentE.held = false; regentE.warded = false; if (regentWard) Gravemarch.FX.GMFxRegent.Unward(regentWard, regentE.Pos); regentWard = null; }
             GameState.ObjectiveText = "SLAY THE PALE REGENT"; GameState.NextBearerIn = 0f; GameState.BearerAlive = false;
-            finalStart = time; finalSpellDmg0 = SpellDamage();
+            finalStartingHp = regentE ? regentE.hp : 0f; finalStart = time; finalSpellDmg0 = SpellDamage();
             Gravemarch.FX.GMFxRegent.SwordBright(regentBlade, true);
             SpellsFinal();
             GameEvents.Banner?.Invoke("THE PALE REGENT STANDS ALONE", "");

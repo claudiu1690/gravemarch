@@ -9,8 +9,8 @@ namespace Gravemarch.Core
     /// the scene's route); each is a 40-strong ambush and opens when 34 of them are dead. At the site: a captain and a
     /// necromancer (Cinder: Ember Captain and Ash Witch); on a Lord province the Lord comes instead of the captain and the
     /// duel is fought at the site; on a Treasure province the vault opens behind the guards.
-    /// XP comes only from what stands ahead, on a fixed budget (a full clear ends at about level 14, a rush through the walls
-    /// at about level 10); enemies ahead grow with distance, not time. The Pursuit: from 0:30 the province's faction spawns
+    /// Road enemies and site guards pay the current battle's pick budget. Enemy strength grows with distance.
+    /// From 0:30 the Pursuit spawns bodies from the province's faction
     /// 28 m behind the hero, gives nothing, and runs at 0.9 of his pace; at 6:00 it enrages.
     public partial class Battle
     {
@@ -128,8 +128,22 @@ namespace Gravemarch.Core
         public float RoadLength => routeLen;
         public int PursuersAlive => pursuers.Count(e => e && e.Alive);
 
+        float marchEntryLife, marchLowestLife;
+
+        void LogMarchResult(RunResult result)
+        {
+            var hero = Hero.I;
+            if (hero && hero.HpMax > 0f) marchLowestLife = Mathf.Min(marchLowestLife, hero.Hp / hero.HpMax);
+            float fraction = marchEntryLife > 0f ? result.damageTaken / marchEntryLife : 0f;
+            Debug.Log($"[Rules] March pressure: damage {result.damageTaken:F1}, entry life {marchEntryLife:F1}, " +
+                $"damage/entry {fraction:F3}, lowest life {marchLowestLife:F3}, " +
+                $"flasks {result.flasksUsed}, first pursuer contact {PursuitFirstContact:F1}s");
+        }
+
         void BeginMarch()
         {
+            marchEntryLife = Hero.I ? Hero.I.HpMax : 0f;
+            marchLowestLife = 1f;
             var pts = route.ToList();
             if (pts.Count == 0) pts.Add(heroStart);
             if ((pts[pts.Count - 1] - site).sqrMagnitude > 4f) pts.Add(site);
@@ -140,6 +154,7 @@ namespace Gravemarch.Core
             Vector3 c = route.Aggregate(Vector3.zero, (a, p) => a + p) / route.Length;
             horde.centre = c;
             horde.radius = route.Max(p => Flat(p - c).magnitude) + 30f;
+            Debug.Log($"[Rules] March held {taken}, entry {entryLevel}+{entryXp} XP, budget {fixedXpBudget} (carry schedule) for {BuildData.BattlePicks(taken)} picks, health x{Progression.MarchHealth(taken):F3}, blows x{Progression.MarchBlows(taken):F3}");
             furthest = 0; heroS = 0; climax = false; siteEnding = false; guardians.Clear(); activeWall = -1;
             PursuitEnraged = false; pursuitDmg = 1f; pursuitSpawnAt = 0f; pursuitSteps = 0; warned5 = false; pursuers.Clear(); PursuerKills = PursuerXp = RaisedXp = RoadXp = 0;
             pursuitWake = -1f; gapMin = 999f; PursuitFirstContact = -1f; PursuitWokeAt = -1f; for (int i = 0; i < 3; i++) { WallOpenedAt[i] = -1f; WallFrontGap[i] = -1f; }
@@ -219,8 +234,8 @@ namespace Gravemarch.Core
         }
 
         // ---- strength by distance (spec: "enemies ahead get stronger with distance, not time")
-        float RoadHp(float s) => (1.0f + 0.3f * DK) * (1f + 0.9f * Mathf.Clamp01(s / Mathf.Max(1f, routeLen))) * TierHp;
-        float RoadDmg(float s) => (1.7f + 0.25f * DK) * (1f + 0.4f * Mathf.Clamp01(s / Mathf.Max(1f, routeLen))) * (DK < 0.5f ? 0.82f : 1f) * TierDmg * PactDmg;
+        float RoadHp(float s) => Progression.MarchHealth(taken) * (1.0f + 0.3f * DK) * (1f + 0.9f * Mathf.Clamp01(s / Mathf.Max(1f, routeLen))) * TierHp;
+        float RoadDmg(float s) => Progression.MarchBlows(taken) * (1.7f + 0.25f * DK) * (1f + 0.4f * Mathf.Clamp01(s / Mathf.Max(1f, routeLen))) * (DK < 0.5f ? 0.82f : 1f) * TierDmg * PactDmg;
 
         Enemy SpawnAhead(EnemyKind k, Vector3 p, bool rise, float s, int xp)
         {
@@ -250,6 +265,7 @@ namespace Gravemarch.Core
         void MarchDirector(float dt)
         {
             var hero = Hero.I;
+            if (hero && hero.HpMax > 0f) marchLowestLife = Mathf.Min(marchLowestLife, hero.Hp / hero.HpMax);
             Vector3 hp = hero ? hero.transform.position : heroStart;
             heroS = Project(hp);
             float limit = float.MaxValue;
@@ -534,6 +550,8 @@ namespace Gravemarch.Core
             GameState.ObjectivePoint = alive ? alive.Pos : site;
             if (!alive && time - climaxAt >= 3f)
             {
+                // r37 Core A: Carry's weighted March payout is the one budget (no rules top-up here).
+                if (pendingLevels > 0 || GameState.Flow == FlowState.LevelUp) return;
                 siteEnding = true;
                 centre = site;   // the Lord's duel ring and the vault take the open ground at the site
                 if (!(endKind == "Treasure" || (endKind == "Lord" && lordDuel))) { Crumble(); After2(2.5f, Win); }

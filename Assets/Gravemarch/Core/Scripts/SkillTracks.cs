@@ -47,7 +47,7 @@ namespace Gravemarch.Core
 
         public static Def Get(OwnedSkill s) => s != null && Defs.TryGetValue(s.def.id, out var d) ? d : null;
         static int U(OwnedSkill s, int t) => s.up != null && t < s.up.Length ? s.up[t] : 0;
-        static float QH => 1f - 0.05f * Stats.Pass("quickhands");
+        static float QH => (1f - 0.05f * Stats.Pass("quickhands")) * ShrineGifts.Multiplier(Gift.Cooldowns, .75f);
 
         // ------------------------------------------------------------------ the numbers (Abilities reads these)
 

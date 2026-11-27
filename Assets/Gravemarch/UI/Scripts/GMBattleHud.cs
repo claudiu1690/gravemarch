@@ -88,7 +88,7 @@ public class GMBattleHud : MonoBehaviour
     public TMP_Text shrineLabel, shrineTimeLabel;
 
 
-    void Update() { Refresh(); }
+    void Update() { Refresh(); GMRuleMarkers.DrawGifts(this); }
 
     string lastObjective;
     float changedAt = -99f;
@@ -133,9 +133,9 @@ public class GMBattleHud : MonoBehaviour
         {
             socketsCanvas.overrideSorting = lift;
             if (lift) socketsCanvas.sortingOrder = liftedSortingOrder;
+            else if (GMSkillTip.Instance) GMSkillTip.Instance.Hide();
         }
         if (socketsRaycaster && socketsRaycaster.enabled != lift) socketsRaycaster.enabled = lift;
-        if (!lift && GMSkillTip.Instance != null) GMSkillTip.Instance.Hide();
         float hp01 = GameState.HpMax > 0f ? Mathf.Clamp01(GameState.Hp / GameState.HpMax) : 0f;
         if (healthFill) healthFill.fillAmount = hp01;
         if (healthSlider) healthSlider.normalizedValue = hp01;

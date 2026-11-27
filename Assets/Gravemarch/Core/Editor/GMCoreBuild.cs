@@ -64,6 +64,7 @@ namespace Gravemarch.CoreEditor
             R36GripSeats(lib);
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssetIfDirty(lib);
+            RulesR37GiftIcons.Bind();
             report.AppendLine("PaleRegent: R36Regent knight-king (Colossus kept as PaleRegentColossus)");
             Scenes();
             File.WriteAllText("docs/core_generate.txt", report.ToString());

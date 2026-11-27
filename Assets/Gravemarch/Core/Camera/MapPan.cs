@@ -181,6 +181,17 @@ namespace Gravemarch.Core
 
         // ------------------------------------------------------------------ autotest: a scripted drag and zoom
 
+        internal void FrameProvinceForProof(Vector3 province)
+        {
+            if (!ready || !cam || !AutoPilot.I) return;
+            zoom = zoomGoal = .72f;
+            Apply();
+            if (!Ground(cam.pixelRect.center, out var centre)) return;
+            pan.x += province.x - centre.x;
+            pan.z += province.z - centre.z;
+            Clamp(); Apply();
+        }
+
         public System.Collections.IEnumerator Demo(Vector2 from, Vector2 to, float seconds, float zoomTo)
         {
             demo = true; demoPointer = from; demoDown = false;

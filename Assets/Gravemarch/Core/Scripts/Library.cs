@@ -111,6 +111,10 @@ namespace Gravemarch.Core
             return l.fxMap.TryGetValue(key, out var e) ? e : null;
         }
 
+        #if UNITY_EDITOR
+        public void InvalidateIconCache() => iconMap = null;
+        #endif
+
         public static Sprite Icon(string key)
         {
             var l = I; if (!l) return null;

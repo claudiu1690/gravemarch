@@ -220,13 +220,18 @@ namespace Gravemarch.Core
         {
             if (GameState.Flow != FlowState.CreateHero) return;
             campaign = new Campaign { look = look ?? GameState.HeroDraft ?? new HeroLook() };
+            Stats.PublishPassives();   // r37 carry: a new campaign has a fresh build (passives live on it)
             freshEndingCampaign = true; // round 35 (Ending)
             if (preview) { Destroy(preview.gameObject); preview = null; }
             GameState.Skills.Clear();
             ToMap();
         }
 
-        void ToMap()
+        bool CanSaveCampaign => !QuickPlayActive && !ClipCapture.Active && (!AutoPilot.I || AutoPilot.QuickSaveProof);
+
+        void ToMap() => LoadConquestMap(null, true);
+
+        void LoadConquestMap(string selection, bool save)
         {
             StartCoroutine(Load(MapSceneName(), () =>
             {
@@ -235,11 +240,11 @@ namespace Gravemarch.Core
                 PublishSkills(); // Continue and rollback must be visible on the first map frame.
                 GameState.Provinces = campaign.Views();
                 PublishMap();
-                var first = GameState.Provinces.FirstOrDefault(p => p.attackable)?.id;
+                var first = selection != null && campaign.Find(selection) != null ? selection : GameState.Provinces.FirstOrDefault(p => p.attackable)?.id;
                 GameState.SelectedProvinceId = first;
                 if (first != null) SelectProvince(first);
                 UseMapCamera(true);
-                if (!AutoPilot.I && !ClipCapture.Active && !QuickPlayActive && !ConsumeQuickSaveSkip()) { campaign.Save(); GameState.HasSave = true; }
+                if (save && CanSaveCampaign) { campaign.Save(); GameState.HasSave = true; }
                 if (EndingMapReady(map)) return; // round 35 (Ending)
                 SetFlow(FlowState.ConquestMap);
                 if (pendingSite != null) { var s = pendingSite; pendingSite = null; SiteReward(s); }
@@ -345,9 +350,19 @@ namespace Gravemarch.Core
         readonly List<Gear.Piece> spoilChoice = new();
         string spoilSource = "";
 
+        internal void TakeBestSpoil()
+        {
+            if (spoilChoice.Count == 0) return;
+            float Budget(Gear.Piece p) => GearTable.Budget(GearTable.Get(p.id), p.rarity);
+            int best = 0;
+            for (int i = 1; i < spoilChoice.Count; i++)
+                if (Budget(spoilChoice[i]) > Budget(spoilChoice[best])) best = i;
+            ChooseSpoil(best);
+        }
+
         void ChooseSpoil(int i)
         {
-            if (i < 0 || i >= spoilChoice.Count) return;
+            if (QuickPlayActive || i < 0 || i >= spoilChoice.Count) return;
             var p = spoilChoice[i];
             spoilChoice.Clear(); GameState.SpoilsChoice = new List<GearView>();
             string where = Gear.Add(p, true, spoilSource);
@@ -368,7 +383,7 @@ namespace Gravemarch.Core
             var v = Gear.View(piece);
             battleFound.Add(v);
             GameEvents.GearFound?.Invoke(v, true);
-            if (!AutoPilot.I && !ClipCapture.Active && !QuickPlayActive && !ConsumeQuickSaveSkip()) campaign.Save();
+            if (CanSaveCampaign) campaign.Save();
             Debug.Log($"[GM] Warden's chest: {v.title} -> {where}");
             if (where == "worn" && Hero.I) { Hero.I.ResetGearLive(); DressBody(Hero.I.body, GearTable.Get(piece.id).slot); }   // the one slot: on the hero now
         }
@@ -431,12 +446,7 @@ namespace Gravemarch.Core
             var shown = found.Concat(GameState.SpoilsChoice).ToList();
             if (shown.Count > 0 && !FirstRegentVictory(r)) GameEvents.SpoilsOffered?.Invoke(shown, spoilChoice.Count > 0); // round 35 (Ending)
             // the autopilot (and a test run with no UI) keeps the offer with the biggest budget
-            if (AutoPilot.I && spoilChoice.Count > 0)
-            {
-                int best = 0; float bb = -1f;
-                for (int i = 0; i < spoilChoice.Count; i++) { float b = GearTable.Budget(GearTable.Get(spoilChoice[i].id), spoilChoice[i].rarity); if (b > bb) { bb = b; best = i; } }
-                ChooseSpoil(best);
-            }
+            if (AutoPilot.I && spoilChoice.Count > 0 && !(battle && battle.firstVault)) TakeBestSpoil();
         }
 
         /// The autopilot wears whatever has more budget than the worn piece of its slot (a player would compare too).
@@ -552,7 +562,7 @@ namespace Gravemarch.Core
         {
             if (campaign == null || string.IsNullOrEmpty(id) || !campaign.sigils.Contains(id)) return;
             campaign.carried = id; PublishMap();
-            if (!AutoPilot.I && !ClipCapture.Active && !QuickPlayActive && !ConsumeQuickSaveSkip()) campaign.Save();
+            if (CanSaveCampaign) campaign.Save();
         }
 
         void AttackProvince(string id)
@@ -579,6 +589,9 @@ namespace Gravemarch.Core
             var root = new GameObject("[Battle]");
             horde = root.AddComponent<Horde>();
             battle = root.AddComponent<Battle>();
+            campaign.lastLoss = null;
+            campaign.skullGains.Clear();
+            // r37 Core A: the rollback is carry's checkpoint (campaign.BeginBattleCarry below), not a rules snapshot.
             Battle.Build = campaign.build;
             battle.provinceName = attacking?.name ?? "Cold Harrow";
             battle.stronghold = attacking != null && attacking.stronghold;
@@ -595,14 +608,15 @@ namespace Gravemarch.Core
             battle.UseFaction(attacking != null ? attacking.faction : "Pale Court");   // round 15: the Cinder Host's demons
             battle.duration = Battle.OldThreat ? 480f : 360f;   // round 17 (owner approved option A): 6:00 in three acts
             // round 19: an offer left open on the map is settled before the next battle (the best budget kept, nothing dropped)
-            if (spoilChoice.Count > 0)
+            if (!QuickPlayActive && spoilChoice.Count > 0) TakeBestSpoil();
+            // On a fresh ledger the first piece is the vault choice.
+            battle.firstVault = attacking != null && !attacking.endClaimed && Gear.LedgerEmpty &&
+                ProgressionDebug.Held(campaign.provinces.Count(p => p.held && !p.start)) == 0 && attacking.kind == "Treasure";
+            if (battle.firstVault)
             {
-                int best = 0; float bb = -1f;
-                for (int i = 0; i < spoilChoice.Count; i++) { float b = GearTable.Budget(GearTable.Get(spoilChoice[i].id), spoilChoice[i].rarity); if (b > bb) { bb = b; best = i; } }
-                ChooseSpoil(best);
+                campaign.FixFirstLoot(attacking);
+                Debug.Log($"[Rules] first vault {attacking.id}: chest slot {attacking.chestSlot}, choices {string.Join(", ", attacking.endKeys)}");
             }
-            // round 19: the first battle of a new save is fixed (a helm in the Warden's chest, armour / weapon / gloves at the end)
-            if (attacking != null && Gear.LedgerEmpty && attacking.battle != "Arena" && !attacking.stronghold) campaign.FixFirstLoot(attacking);   // round 26: an Arena always pays its Champion (never a real first battle; tests start there)
             battle.chestReady = attacking != null && attacking.chestSlot >= 0 && !attacking.chestClaimed;
             ChestLooks(attacking);   // round 21 (Core B): the chest piece's rarity / Domain / model and the vault's light
             battleFound.Clear(); Hero.ResetSwingStats();
@@ -622,7 +636,7 @@ namespace Gravemarch.Core
             if (di >= 0 && di < av.Length - 1 && int.TryParse(av[di + 1], out var dOv)) depth = dOv;   // test override
             battle.depth = Mathf.Max(1, depth); GameState.ProvinceDepth = battle.depth;
             battle.threat = battle.depth;
-            battle.taken = campaign.provinces.Count(p => p.held && !p.start);   // round 17 (owner approved): threat follows provinces taken too
+            battle.taken = ProgressionDebug.Held(campaign.provinces.Count(p => p.held && !p.start));   // round 17 (owner approved): threat follows provinces taken too
             GameState.ProvinceDanger = Mathf.RoundToInt(battle.ThreatStep) + 1;
             GameState.EventTimes.Clear(); GameState.EventNames.Clear(); GameState.ActIndex = 1; GameState.ShrineActive = false;
             Hero.LordSigilOwned = AutoPilot.ForceSigil || !string.IsNullOrEmpty(campaign.carried);
@@ -756,6 +770,17 @@ namespace Gravemarch.Core
             GameState.HasObjectivePoint = false;
             SetFlow(FlowState.Battle);
             if (QuickPlayActive) QuickStartLevel();   // budget the encounter from the granted level
+            if (ProgressionDebug.StartLevel > 0)
+            {
+                ProgressionDebug.Deal(campaign.build, ProgressionDebug.StartLevel, rng, hero);
+                // r37 Core A: carry's checkpoint is the one rollback; the simulated incoming build becomes its baseline.
+                campaign.CommitBattleCarry(); campaign.BeginBattleCarry();
+                Battle.Build = campaign.build;
+                PublishSkills();
+            }
+            battle.skulls = ProgressionDebug.Skulls(attacking?.skulls ?? 0);
+            battle.entryLevel = campaign.build.level;
+            battle.entryXp = campaign.build.xp;
             battle.Begin(horde);
         }
 
@@ -862,12 +887,17 @@ namespace Gravemarch.Core
             GameState.GearLocked = false;
             // round 19: a chest piece that dropped but was not walked over, or a Warden still standing at a win: the piece is paid
             if (attacking != null && attacking.chestSlot >= 0 && !attacking.chestClaimed && (r.won || (battle && battle.PickupActive))) { int n0 = battleFound.Count; OnGearPickup(); for (int i = n0; i < battleFound.Count; i++) r.gearFound.Add(battleFound[i]); }
+            Battle.Build = campaign.build;
+            if (!r.won)
+            {
+                // Levels only increase inside a battle. The result keeps the peak; carry restored the entry build above.
+                Debug.Log($"[Rules] {(leavingBattle ? "voluntary exit" : "loss")}: entry level {battle.entryLevel}, peak level {r.level}, restored level {campaign.build.level} XP {campaign.build.xp}");
+                if (!leavingBattle && attacking != null && !QuickPlayActive && !ClipCapture.Active) Debug.Log(campaign.LoseProvince(attacking));
+            }
             if (r.won && attacking != null && !QuickPlayActive && !ClipCapture.Active)
             {
                 PayEnding(r);
-                attacking.held = true;
-                campaign.taken++;
-                if (attacking.stronghold || attacking.kind == "Boss") campaign.regionTaken = true; // round 35 (Ending)
+                campaign.TakeProvince(attacking);   // held, taken, skulls cleared, region (rules)
                 // A chest paid during settlement can save above. Until the province is held, it must save entry carry.
                 campaign.CommitBattleCarry();
                 // round 12: provinces pay Domain points (no more site cards); a Treasure province gives a placeholder spoil
@@ -879,7 +909,8 @@ namespace Gravemarch.Core
                 r.ranks = campaign.build.RankTable();
             }
             GameState.Provinces = campaign.Views();
-            if (!AutoPilot.I && !ClipCapture.Active && !QuickPlayActive && !ConsumeQuickSaveSkip()) { campaign.Save(); GameState.HasSave = true; }
+            if (CanSaveCampaign) { campaign.Save(); GameState.HasSave = true; }
+            if (leavingBattle) return;
             if (StartRegentEnding(r)) return; // round 35 (Ending): ownership and loot are durable before the shot
             ShowBattleResult(r);
         }
@@ -895,10 +926,23 @@ namespace Gravemarch.Core
         public RunResult LastResult;
         public string lastLoot = "";
 
+        bool leavingBattle;
+        bool SettlePausedExit()
+        {
+            if (GameState.Flow != FlowState.Paused || !battle || battle.over) return true;
+            // A death already in progress still follows the ordinary defeat flow.
+            if (hero && hero.Dead) { battle.DebugFinish(false); return false; }
+            leavingBattle = true;
+            try { battle.DebugFinish(false); }
+            finally { leavingBattle = false; }
+            return true;
+        }
+
         void ReturnToMap()
         {
             if (GameState.Flow != FlowState.Result && GameState.Flow != FlowState.Paused) return;
-            if (QuickPlayActive) { EndQuickPlay(); return; }   // round 28
+            if (!SettlePausedExit()) return;
+            if (QuickPlayActive) { EndQuickPlay(); return; }
             if (campaign == null) { Title(); return; }
             if (GameState.Flow == FlowState.Paused) AbandonBattleCarry();
             if (ReturnFromEndingResult()) return; // round 35 (Ending): already on the navigable map

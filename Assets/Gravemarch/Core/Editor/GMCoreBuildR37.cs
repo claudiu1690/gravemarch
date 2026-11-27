@@ -27,6 +27,29 @@ namespace Gravemarch.CoreEditor
             GMCoreBuild.BuildExe(false, "Builds/Player_r37_corea/Gravemarch.exe");
         }
 
+        /// Round 37 step 6 with rules merged: the same preparation (Generate binds the rules gift icons) and the rules save checks,
+        /// into its own test folder so a carry proof on Player_r37_corea can keep running. Never Build/.
+        public static void PlayerR37Step6Rules()
+        {
+            GMCoreBuildR36.Prepare();
+            Gravemarch.Core.Editor.GMAudioR37Quick.CheckMenu();
+            GMUIPrefabCheck.Run();
+            RulesR37Build.SaveChecks();
+            GMCoreBuild.BuildExe(false, "Builds/Player_r37_step6/Gravemarch.exe");
+        }
+
+        /// Round 37 step 6 final (ONLY after the lead's go): the preparation, item renders and checks, then Build/. BuildExe's
+        /// KeepPrevious mirrors Build/ into Build_previous/ first and refuses while Gravemarch.exe runs from either folder.
+        public static void PlayerR37Step6Final()
+        {
+            GMCoreBuildR36.Prepare();
+            GMItemRenders.All();
+            Gravemarch.Core.Editor.GMAudioR37Quick.CheckMenu();
+            GMUIPrefabCheck.Run();
+            RulesR37Build.SaveChecks();
+            GMCoreBuild.BuildExe(false, "Build/Gravemarch.exe");
+        }
+
         /// Round 37 fast build of the quick fixes (ONLY after the lead's go): the checks and the UI prefab check, then the player
         /// into Build/. BuildExe's KeepPrevious mirrors Build/ into Build_previous/ (robocopy /MIR) just before writing, and
         /// refuses (writing nothing) while Gravemarch.exe runs from either folder.

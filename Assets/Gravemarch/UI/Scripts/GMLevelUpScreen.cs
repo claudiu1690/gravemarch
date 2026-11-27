@@ -49,13 +49,13 @@ public class GMLevelUpScreen : MonoBehaviour
     {
         string k = GameState.ChoiceKind ?? "";
         shownKind = k;
-        bool on = k == "altar" || k == "guard" || k == "wager";
+        bool on = k == "gift" || k == "altar" || k == "guard" || k == "wager";
         if (choicePlate && choicePlate.activeSelf != on) choicePlate.SetActive(on);
         if (badge && badge.gameObject.activeSelf == on) badge.gameObject.SetActive(!on);
         if (caption && caption.gameObject.activeSelf == on) caption.gameObject.SetActive(!on);
         if (!on) return;
-        if (choiceTitle) choiceTitle.text = k == "altar" ? "The Altar" : k == "wager" ? "Wager" : "The Guard";
-        if (choiceLine) choiceLine.text = k == "altar" ? "Choose a pact, or walk away."
+        if (choiceTitle) choiceTitle.text = k == "gift" ? "Shrine gift" : k == "altar" ? "The Altar" : k == "wager" ? "Wager" : "The Guard";
+        if (choiceLine) choiceLine.text = k == "gift" ? "Choose one gift." : k == "altar" ? "Choose a pact, or walk away."
             : k == "wager" ? "Take a curse until the Arena ends for richer spoils from the Champion, or refuse. Dying loses the wagered loot."
             : "Call the guard for a harder last minute, or let them sleep.";
     }

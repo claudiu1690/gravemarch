@@ -104,7 +104,7 @@ namespace Gravemarch.Core
         }
         public static float CritDamage => 1.5f + 0.25f * Pass("cruelmark") + Gear.Pct("critdmg");
         public static float BrittleBonus => 0.05f * Pass("fragile");
-        public static float MoveSpeed => 1f + 0.06f * Pass("fleet") + Gear.Pct("move");
+        public static float MoveSpeed => (1f + 0.06f * Pass("fleet") + Gear.Pct("move")) * ShrineGifts.Multiplier(Gift.Speed, 1.15f);
 
         // ---------------------------------------------------------------- round 19: gear and the start cut (brief r19_gear, section 4)
         /// -oldstart: the round-18 sword (no foe limit, reach 2.6 / 2.9 / 3.2 m, +10% damage per level, today's crowd, Cleave 3.6 m).
@@ -123,16 +123,16 @@ namespace Gravemarch.Core
         // round 17: plus the passives (Whetstone, Tempered Plate, Long Winter's Reach, Biting Cold, Keen Eye, Leech, Fervour,
         // Splinters, Marrow), added on top of the Domain points
         // round 19: plus the worn gear's lines (Gear.Pct: percent lines summed over the six slots); Points include gear points
-        // The old Home roll paid two points at 4% apiece.
+        // The old Home roll paid two points at 4% apiece. (r37 rules: shrine gifts multiply on top)
         public const float MarshalBaseBonus = 0.08f;
-        public static float Damage => 1f + MarshalBaseBonus + 0.10f * Pass("whetstone") + Gear.Pct("damage") + CrownBonus;
-        public static float DamageTaken => Mathf.Max(0.4f, 1f - MarshalBaseBonus - 0.06f * Pass("plate") - Gear.Pct("taken"));
-        public static float Area => 1f + 0.04f * Pt(Domain.Frost) + 0.08f * Pass("reach") + Gear.Pct("area");
+        public static float Damage => (1f + MarshalBaseBonus + 0.10f * Pass("whetstone") + Gear.Pct("damage") + CrownBonus) * ShrineGifts.Multiplier(Gift.Damage, 1.25f);
+        public static float DamageTaken => (Mathf.Max(0.4f, 1f - MarshalBaseBonus - 0.06f * Pass("plate") - Gear.Pct("taken"))) * ShrineGifts.Multiplier(Gift.Protection, .8f);
+        public static float Area => (1f + 0.04f * Pt(Domain.Frost) + 0.08f * Pass("reach") + Gear.Pct("area")) * ShrineGifts.Multiplier(Gift.Area, 4f / 3f);
         public static float Slow => 1f + 0.04f * Pt(Domain.Frost) + 0.10f * Pass("bitingcold");
         public static float Crit => 0.03f * Pt(Domain.Hex) + 0.05f * Pass("keeneye") + Gear.Pct("crit");
         public static float CurseDamage => 0.04f * Pt(Domain.Hex);
-        public static float LifeSteal => 0.02f * Pt(Domain.Blood) + 0.01f * Pass("leech") + Gear.Pct("steal");
-        public static float AttackSpeed => 1f + 0.03f * Pt(Domain.Blood) + 0.06f * Pass("fervour") + Gear.Pct("aspeed");
+        public static float LifeSteal => 0.02f * Pt(Domain.Blood) + 0.01f * Pass("leech") + Gear.Pct("steal") + (ShrineGifts.Has(Gift.Leech) ? .05f : 0f);
+        public static float AttackSpeed => (1f + 0.03f * Pt(Domain.Blood) + 0.06f * Pass("fervour") + Gear.Pct("aspeed")) * ShrineGifts.Multiplier(Gift.Swings, 1.25f);
         public static int ExtraProjectiles => Pt(Domain.Bone) / 3 + Pass("splinters") + Gear.SumI("projcount");
         public static float ProjectileDamage => 1f + 0.04f * Pt(Domain.Bone) + 0.10f * Pass("marrow") + Gear.Pct("proj");
 
