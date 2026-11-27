@@ -21,11 +21,11 @@ public static class GMUIFake
             Skill("arc", "Riving Arc", "LMB", Domain.Blood, Form.Strike, 4, 0f, false, "Echo", "Hungering"),
             Skill("lance", "Grave Lance", "RMB", Domain.Bone, Form.Projectile, 3, 0.35f, false, "Volley"),
             Skill("rime", "Rime Circle", "Q", Domain.Frost, Form.Zone, 2, 0f, false),
-            Skill("host", "Cinder Hounds", "E", Domain.Ash, Form.Summon, 5, 0.72f, true, "Kindled", "Lingering", "Detonate"),
-            Skill("ward", "Iron Vigil", "R", Domain.Iron, Form.Ward, 1, 0f, false),
+            Skill("host", "Cinder Hounds", "E", Domain.Blood, Form.Summon, 5, 0.72f, true, "Kindled", "Lingering", "Detonate"),
+            Skill("bulwark", "Bulwark", "R", Domain.Iron, Form.Ward, 1, 0f, false),
         };
         GameState.Ultimate = Skill("ult", "Skybreaker", "X", Domain.Hex, Form.Zone, 1, 0f, false);
-        GameState.Ranks = new Dictionary<Domain, int> { { Domain.Bone, 2 }, { Domain.Frost, 1 }, { Domain.Hex, 1 }, { Domain.Ash, 3 }, { Domain.Blood, 4 }, { Domain.Iron, 0 } };
+        GameState.Ranks = new Dictionary<Domain, int> { { Domain.Bone, 2 }, { Domain.Frost, 1 }, { Domain.Hex, 1 }, { Domain.Blood, 4 } };
         GameState.ProvinceName = "Brandholt"; GameState.HasObjectivePoint = false; GameState.BattleKind = "Hold"; GameState.RunTime = 142; GameState.ObjectiveTimeLeft = 58;
         GameState.ObjectiveText = "HOLD THE FIELD"; GameState.Objective01 = 0.62f; GameState.Kills = 318;
         GameState.BossName = null; GameState.Boss01 = -1f;
@@ -63,7 +63,7 @@ public static class GMUIFake
         };
         GameState.SelectedProvinceId = "brandholt";
         GameState.MapProvincesHeld = 5; GameState.MapProvincesTotal = 20;
-        GameState.DomainPoints = new Dictionary<Domain, int> { { Domain.Bone, 2 }, { Domain.Frost, 0 }, { Domain.Hex, 2 }, { Domain.Ash, 0 }, { Domain.Blood, 0 }, { Domain.Iron, 3 } };
+        GameState.DomainPoints = new Dictionary<Domain, int> { { Domain.Bone, 2 }, { Domain.Frost, 3 }, { Domain.Hex, 2 }, { Domain.Blood, 0 } };
         GameState.Sigils = new List<SigilView>
         {
             new SigilView { id = "bone_tide", name = "Grave Tide", lordName = "The Lord of Cold Harrow", domain = Domain.Bone, effect = "A wave of bone sweeps out from you and knocks the horde back." },
@@ -81,14 +81,15 @@ public static class GMUIFake
             Skill("witchmark", "Witchmark", "", Domain.Hex, Form.Zone, 1, 0f, false),
             Skill("aegis", "Crimson Aegis", "", Domain.Blood, Form.Ward, 1, 0f, false),
         };
-        GameState.DomainStats = new Dictionary<Domain, string> { { Domain.Iron, "+8% damage, take 8% less damage" }, { Domain.Bone, "+1 projectile, pierce 1 more enemy" }, { Domain.Hex, "+6% critical chance" } };
-        GameState.DomainStatEach = new Dictionary<Domain, string> { { Domain.Frost, "+5% area, slows 4% more" }, { Domain.Blood, "+2% life steal, +3% attack speed" }, { Domain.Ash, "+4% burn damage" } };
+        GameState.DomainStats = new Dictionary<Domain, string> { { Domain.Bone, "+1 projectile, pierce 1 more enemy" }, { Domain.Hex, "+6% critical chance" } };
+        GameState.DomainStatEach = new Dictionary<Domain, string> { { Domain.Frost, "+5% area, slows 4% more" }, { Domain.Blood, "+2% life steal, +3% attack speed" } };
         GameState.HandOptions.RemoveRange(2, 4); GameState.HandSize = 1; GameState.HandPicks = new List<string> { "cleave" }; GameState.ProvinceDepth = 2;
     }
 
     /// state: 0 locked, 1 held, 2 open to attack. px, py: the banner's pixel position in World's 1920x1080 still.
     static ProvinceView P(string id, string name, string faction, string kind, string lord, Domain a, int na, Domain b, int nb, int state, int px, int py)
     {
+        (a, b) = ProvinceDomains.Migrate(id, a, b);
         return new ProvinceView
         {
             id = id, name = name, kind = kind, lordName = lord, pointsA = a, amountA = na, pointsB = b, amountB = nb, domain = a, faction = faction, site = "",
@@ -118,13 +119,13 @@ public static class GMUIFake
         };
     }
 
-    public static RunResult Result(bool won, string province = "Brandholt", Domain domain = Domain.Iron, string battle = "Hold", string siteName = "")
+    public static RunResult Result(bool won, string province = "Brandholt", Domain domain = Domain.Frost, string battle = "Hold", string siteName = "")
     {
         return new RunResult
         {
             won = won, provinceName = province, domain = domain, battle = battle, siteName = siteName, time = won ? 214 : 167, level = won ? 17 : 13, kills = won ? 486 : 301, elitesSlain = won ? 3 : 1,
             damageTaken = won ? 1840 : 2630, flasksUsed = won ? 2 : 3,
-            ranks = new Dictionary<Domain, int> { { Domain.Bone, 2 }, { Domain.Frost, 1 }, { Domain.Hex, 1 }, { Domain.Ash, 3 }, { Domain.Blood, 4 }, { Domain.Iron, 0 } },
+            ranks = new Dictionary<Domain, int> { { Domain.Bone, 2 }, { Domain.Frost, 1 }, { Domain.Hex, 1 }, { Domain.Blood, 4 } },
             damageShare = new List<(string skill, float share)> { ("Riving Arc", 0.41f), ("Cinder Hounds", 0.27f), ("Grave Lance", 0.17f), ("Rime Circle", 0.09f), ("Skybreaker", 0.06f) },
         };
     }

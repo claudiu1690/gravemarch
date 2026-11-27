@@ -26,7 +26,37 @@ namespace Gravemarch.Core
         }
 
         static OwnedSkill S(string id) => Battle.Build?.Owned(id);
-        static void Fired(string id) => GameEvents.SkillFired?.Invoke(id);   // round 16: the HUD socket's fire flash
+        static void Fired(string id, float? hitDamage = null)
+        {
+            var build = Battle.Build;
+            var skill = build?.Owned(id);
+            if (skill != null)
+            {
+                build.lastSkillId = id;
+                build.lastSkillDamage = hitDamage ?? Power(skill, Hero.I) *
+                    (skill.def.form == Form.Projectile ? Stats.ProjectileDamage : 1f);
+            }
+            GameEvents.SkillFired?.Invoke(id);
+        }
+
+        // Real ability timers are absolute timestamps. Kill, swing and shield-fill counters have no cooldown.
+        internal static int ShortenCooldowns(Build build, float seconds)
+        {
+            int changed = 0;
+            foreach (var skill in build.skills)
+            {
+                string id = skill.def.id;
+                if (On && next.TryGetValue(id, out var due) && due > Time.time)
+                { next[id] = Mathf.Max(Time.time, due - seconds); changed++; }
+                if (!On && skill.cd > 0f) { skill.cd = Mathf.Max(0f, skill.cd - seconds); changed++; }
+                if (On && id == "bulwark" && bulwarkAt > Time.time)
+                { bulwarkAt = Mathf.Max(Time.time, bulwarkAt - seconds); changed++; }
+                if (On && id == "gravecircle" && skill.mastery && circlePulseAt > Time.time)
+                { circlePulseAt = Mathf.Max(Time.time, circlePulseAt - seconds); changed++; }
+            }
+            return changed;
+        }
+
         static float Power(OwnedSkill s, Hero h) => SkillTracks.Power(s, h);   // round 17: one source for the hit and the card
         static float Faster(float baseSec, int level, float k = 0.9f) => baseSec * Mathf.Pow(k, level - 1);
         static bool Due(string id, float interval)
@@ -147,12 +177,13 @@ namespace Gravemarch.Core
                     // A coincident mastery pulse announces this activation through SkillFired.
                     if (circle != null && circleLevel == gc.level && Time.time >= circleRenewAt) GMAudio.Play("gravecircle.renew", p);
                     if (!pulseDue && (circle == null || circleLevel != gc.level)) GMAudio.Play("gravecircle");
+                    b.lastSkillId = "gravecircle"; b.lastSkillDamage = Power(gc, h);
                     circle = new ZoneFx(p, r, 1e6f, Power(gc, h), gc, "gravecircle", BuildData.DomainColour(Domain.Hex), h.transform);
                     circleLevel = gc.level; circleRenewAt = Time.time + 25f;   // the held Sigil ring lives 30 s
                 }
                 if (pulseDue)   // round 17: Grave Pulse is the Mastery (was level 4)
                 {
-                    circlePulseAt = Time.time + SkillTracks.Every(gc); Fired("gravecircle");
+                    circlePulseAt = Time.time + SkillTracks.Every(gc); Fired("gravecircle", Power(gc, h) * 2f);
                     FxPool.Play("burst_hex", p + Vector3.up * 0.4f, Quaternion.identity, r / 1.5f, 1.5f);
                     Skills.Area(p, r + 1.5f, Power(gc, h) * 2f, p, gc, stagger: true, knock: 1.5f, curse: 6f);
                 }
@@ -168,7 +199,7 @@ namespace Gravemarch.Core
                 else if (!h.AutoAimOn && h.hasAimPoint) d = Dir(p, h.aimPoint, fwd);
                 else if (Hero.DensestDirection(p, 7f, out d, h.RegentForAutoAim) == 0) { next["spikes"] = Time.time + 0.5f; d = Vector3.zero; }
                 if (AutoPilot.I && h.AutoAimOn) AutoPilot.I.AimChoice(target, reach, "spikes");
-                if (d != Vector3.zero) { SpikeLine(h, spikes, p, d, false); Fired("spikes"); }
+                if (d != Vector3.zero) { Fired("spikes", Power(spikes, h) * 0.7f); SpikeLine(h, spikes, p, d, false); }
             }
 
             var shards = S("shards");
@@ -318,7 +349,7 @@ namespace Gravemarch.Core
             var bul = S("bulwark");
             if (bul != null && bulwarkCharges > 0)
             {
-                bulwarkCharges--; Fired("bulwark");
+                bulwarkCharges--; Fired("bulwark", Power(bul, h) * 1.2f);
                 int max = SkillTracks.BulwarkCharges(bul);
                 if (bulwarkCharges < max && bulwarkAt < Time.time) bulwarkAt = Time.time + SkillTracks.Every(bul);
                 Vector3 p = h.transform.position;
@@ -350,7 +381,7 @@ namespace Gravemarch.Core
             float cap = AegisCap(h, s);
             if (aegisFill < cap) return;
             aegisFill = 0f; aegisBursting = true;
-            try { AegisBurst(h, s, cap); Fired("aegis"); } finally { aegisBursting = false; }
+            try { Fired("aegis", cap * 0.8f + Power(s, h)); AegisBurst(h, s, cap); } finally { aegisBursting = false; }
         }
         static bool aegisBursting;
 
@@ -365,7 +396,7 @@ namespace Gravemarch.Core
         public static void OnRoll(Hero h, Vector3 dir)
         {
             var s = S("spikes");
-            if (On && s != null) { GMAudio.Play("spikes", pressed: true); SpikeLine(h, s, h.transform.position, dir, true); }
+            if (On && s != null) { Fired("spikes", Power(s, h) * 0.7f); GMAudio.Play("spikes", pressed: true); SpikeLine(h, s, h.transform.position, dir, true); }
         }
 
         /// Red Harvest counts kills: a healing spin after every 12 (down to 6 at level 5).

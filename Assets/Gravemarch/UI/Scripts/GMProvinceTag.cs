@@ -67,8 +67,8 @@ public class GMProvinceTag : MonoBehaviour
         bool on = amount > 0;
         if (chip.activeSelf != on) chip.SetActive(on);
         if (!on) return;
-        var c = GMUIStyle.DomainColor(d);
-        if (!bright) c = Color.Lerp(c, new Color(0.45f, 0.42f, 0.55f), 0.35f);
+        var c = GMDomainLedger.Accent(d);
+        if (!bright) c = Color.Lerp(c, new Color32(140, 105, 72, 255), 0.35f);
         if (icon) { icon.sprite = GMUIStyle.DomainIcon(d); icon.color = c; }
         if (label) { label.text = "+" + amount; label.color = c; }
     }

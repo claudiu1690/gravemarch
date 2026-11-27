@@ -61,42 +61,42 @@ namespace Gravemarch.Core
         {
             const GearSlot W = GearSlot.Weapon, A = GearSlot.Armour, H = GearSlot.Helm, G = GearSlot.Gloves, B = GearSlot.Boots, T = GearSlot.Trinket;
             // ---------------------------------------------------------------- weapons
-            I("marshals_longsword", "Marshal's Longsword", W, Domain.Iron, "sword", L("damage", 6, 6, 9, 12), L("foes", 0, 1, 1, 2), L("reach", 0, 0, 0.2f, 0.2f));
+            I("marshals_longsword", "Marshal's Longsword", W, Domain.Bone, "sword", L("damage", 6, 6, 9, 12), L("foes", 0, 1, 1, 2), L("reach", 0, 0, 0.2f, 0.2f));
             I("headsmans_axe", "Headsman's Axe", W, Domain.Hex, "axe", L("critdmg", 16, 24, 32, 40), L("damage", 0, 3, 0, 0), L("foes", 0, 0, 1, 1), L("crit", 0, 0, 0, 4));
             I("rimecleaver", "Rimecleaver", W, Domain.Frost, "axe", L("damage", 3, 6, 6, 9), L("area", 4, 0, 0, 0), L("foes", 0, 1, 1, 2), L("domain:Frost", 0, 0, 1, 1));
             I("sanguine_falchion", "Sanguine Falchion", W, Domain.Blood, "sword", L("aspeed", 6, 6, 6, 9), L("damage", 0, 3, 3, 6), L("steal", 0, 1, 1, 2), L("foes", 0, 0, 1, 1));
             I("ossuary_mace", "Ossuary Mace", W, Domain.Bone, "mace", L("proj", 8, 8, 12, 16), L("foes", 0, 1, 1, 2), L("domain:Bone", 0, 0, 1, 1));
             // round 20 (owner 2026-11-20, brief r19_weapon_types choice 4B): a second mace with the warhammer look and a
             // non-relic greatsword; the ledger becomes 42
-            I("gallowgate_maul", "Gallowgate Maul", W, Domain.Iron, "mace", L("damage", 6, 6, 9, 9), L("taken", 0, 3, 3, 6), L("domain:Iron", 0, 1, 1, 1), L("foes", 0, 0, 0, 1));
+            I("gallowgate_maul", "Gallowgate Maul", W, Domain.Bone, "mace", L("damage", 6, 6, 9, 9), L("taken", 0, 3, 3, 6), L("domain:Bone", 0, 1, 1, 1), L("foes", 0, 0, 0, 1));
             I("executioners_greatsword", "Executioner's Greatsword", W, Domain.Blood, "sword", L("damage", 6, 6, 6, 9), L("aspeed", 0, 3, 6, 6), L("steal", 0, 0, 1, 1), L("foes", 0, 0, 0, 1));
             // ---------------------------------------------------------------- armour
-            I("gallowgate_plate", "Gallowgate Plate", A, Domain.Iron, "armour", L("taken", 6, 6, 6, 6), L("life", 0, 32, 0, 32), L("domain:Iron", 0, 0, 1, 2), L("skill:bulwark", 0, 0, 15, 15));
+            I("gallowgate_plate", "Gallowgate Plate", A, Domain.Blood, "armour", L("taken", 6, 6, 6, 6), L("life", 0, 32, 0, 32), L("domain:Blood", 0, 0, 1, 2), L("skill:bulwark", 0, 0, 15, 15));
             I("leech_knights_cuirass", "Leech-Knight's Cuirass", A, Domain.Blood, "armour2", L("life", 32, 32, 32, 48), L("steal", 0, 2, 0, 0), L("domain:Blood", 0, 0, 1, 2), L("skill:aegis", 0, 0, 20, 30));
             I("hexed_brigandine", "Hexed Brigandine", A, Domain.Hex, "armour", L("taken", 6, 6, 6, 9), L("crit", 0, 2, 2, 4), L("life", 0, 16, 32, 16), L("domain:Hex", 0, 0, 1, 2));
             I("rimewatch_hauberk", "Rimewatch Hauberk", A, Domain.Frost, "armour2", L("life", 32, 32, 32, 48), L("area", 0, 8, 8, 12), L("domain:Frost", 0, 0, 1, 2));
             I("bonewardens_mail", "Bonewarden's Mail", A, Domain.Bone, "armour", L("life", 32, 32, 48, 48), L("proj", 0, 8, 8, 12), L("domain:Bone", 0, 0, 1, 2));
             // ---------------------------------------------------------------- helms
             I("rimewatch_helm", "Rimewatch Helm", H, Domain.Frost, "helm", L("area", 8, 4, 4, 8), L("domain:Frost", 0, 2, 2, 3), L("skill:hoarfrost", 0, 0, 1, 2));
-            I("gallowgate_greathelm", "Gallowgate Greathelm", H, Domain.Iron, "helm", L("taken", 6, 6, 6, 9), L("domain:Iron", 0, 1, 1, 2), L("life", 0, 8, 32, 48));
+            I("gallowgate_greathelm", "Gallowgate Greathelm", H, Domain.Frost, "helm", L("taken", 6, 6, 6, 9), L("domain:Frost", 0, 1, 1, 2), L("life", 0, 8, 32, 48));
             I("witch_hunters_hood", "Witch-Hunter's Hood", H, Domain.Hex, "helm", L("crit", 4, 5, 6, 8), L("domain:Hex", 0, 1, 1, 2), L("skill:witchmark", 0, 0, 1, 1));
             I("tithe_circlet", "Tithe-Collector's Circlet", H, Domain.Blood, "helm", L("steal", 2, 2, 2, 3), L("domain:Blood", 0, 1, 1, 2), L("skill:harvest", 0, 0, 25, 25), L("life", 0, 8, 0, 0));
             I("ossuary_helm", "Ossuary Helm", H, Domain.Bone, "helm", L("proj", 8, 10, 8, 16), L("domain:Bone", 0, 1, 1, 2), L("skill:shards", 0, 0, 1, 1));
             // ---------------------------------------------------------------- gloves
             I("gravediggers_gauntlets", "Gravedigger's Gauntlets", G, Domain.Bone, "gloves", L("proj", 8, 10, 10, 12), L("domain:Bone", 0, 1, 1, 2), L("skill:spikes", 0, 0, 1, 2));
-            I("marshals_vambraces", "Marshal's Vambraces", G, Domain.Iron, "gloves", L("aspeed", 6, 6, 9, 12), L("damage", 0, 6, 3, 9), L("skill:cleave", 0, 0, 0.4f, 0.4f));
+            I("marshals_vambraces", "Marshal's Vambraces", G, Domain.Blood, "gloves", L("aspeed", 6, 6, 9, 12), L("damage", 0, 6, 3, 9), L("skill:cleave", 0, 0, 0.4f, 0.4f));
             I("frostbitten_grips", "Frostbitten Grips", G, Domain.Frost, "glove", L("area", 8, 8, 8, 12), L("skill:lance", 0, 1, 1, 2), L("domain:Frost", 0, 0, 1, 1));
             I("hexbinder_wraps", "Hexbinder Wraps", G, Domain.Hex, "glove", L("crit", 4, 4, 4, 6), L("critdmg", 0, 16, 16, 32), L("skill:gravecircle", 0, 0, 1, 1));
             I("butchers_gloves", "Butcher's Gloves", G, Domain.Blood, "gloves", L("aspeed", 6, 9, 9, 12), L("steal", 0, 1, 1, 2), L("skill:aegis", 0, 0, 20, 30));
             // ---------------------------------------------------------------- boots
             I("fenwalker_boots", "Fenwalker Boots", B, null, "boots", L("move", 4, 4, 6, 8), L("flaskfill", 0, 12, 0, 12), L("roll", 0, 0, 1, 1));
-            I("ironshod_sabatons", "Ironshod Sabatons", B, Domain.Iron, "boots", L("taken", 6, 6, 6, 9), L("move", 0, 4, 4, 6), L("domain:Iron", 0, 0, 1, 2));
+            I("ironshod_sabatons", "Ironshod Sabatons", B, Domain.Frost, "boots", L("taken", 6, 6, 6, 9), L("move", 0, 4, 4, 6), L("domain:Frost", 0, 0, 1, 2));
             I("rimestriders", "Rimestriders", B, Domain.Frost, "boot", L("move", 4, 4, 4, 6), L("area", 0, 8, 8, 12), L("domain:Frost", 0, 0, 1, 2));
             I("hexwalkers", "Hexwalkers", B, Domain.Hex, "boot", L("move", 4, 4, 4, 6), L("crit", 0, 4, 2, 6), L("roll", 0, 0, 1, 1));
             I("bonestep_greaves", "Bonestep Greaves", B, Domain.Bone, "boots", L("move", 4, 4, 4, 6), L("proj", 0, 8, 8, 12), L("domain:Bone", 0, 0, 1, 2));
             // ---------------------------------------------------------------- trinkets
             I("hexwrights_band", "Hexwright's Band", T, Domain.Hex, "ring", L("crit", 4, 4, 4, 4), L("critdmg", 0, 16, 16, 16), L("skill:witchmark", 0, 0, 1, 1), L("domain:Hex", 0, 0, 0, 2));
-            I("iron_oath_ring", "Iron Oath Ring", T, Domain.Iron, "ring2", L("damage", 6, 7, 12, 18), L("domain:Iron", 0, 1, 1, 2));
+            I("iron_oath_ring", "Iron Oath Ring", T, Domain.Hex, "ring2", L("damage", 6, 7, 12, 18), L("domain:Hex", 0, 1, 1, 2));
             I("hoarfrost_locket", "Hoarfrost Locket", T, Domain.Frost, "amulet", L("area", 8, 10, 8, 12), L("domain:Frost", 0, 1, 1, 1), L("skill:hoarfrost", 0, 0, 1, 2));
             I("reeves_vial", "Reeve's Vial", T, Domain.Blood, "amulet2", L("flaskfill", 12, 12, 12, 18), L("life", 0, 32, 32, 48), L("flask", 0, 0, 1, 1));
             I("knucklebone_charm", "Knucklebone Charm", T, Domain.Bone, "amulet", L("proj", 8, 10, 18, 12), L("domain:Bone", 0, 1, 1, 1), L("projcount", 0, 0, 0, 1));
@@ -113,7 +113,7 @@ namespace Gravemarch.Core
             R("winters_last_breath", "Winter's Last Breath", B, Domain.Frost, "boots", "lord:Frost",
                 "Your roll leaves frost for 3 s that Chills foes; frozen foes take {0}% more damage from everything", new float[] { 15, 20, 25, 35 },
                 L("move", 4, 4, 4, 6), L("domain:Frost", 0, 1, 2, 2));
-            R("ironoath_bulwark", "Ironoath Bulwark", A, Domain.Iron, "armour2", "lord:Iron",
+            R("ironoath_bulwark", "Ironoath Bulwark", A, Domain.Frost, "armour2", "lord:Frost",
                 "When a blow takes a tenth of your life, your next swing deals {0}% more damage", new float[] { 50, 60, 75, 100 },
                 L("life", 32, 32, 48, 64), L("taken", 0, 3, 6, 9));
             R("reeves_spurs", "The Reeve's Spurs", B, Domain.Blood, "boot", "lord:Blood",
@@ -125,10 +125,10 @@ namespace Gravemarch.Core
             R("margraves_gauntlets", "Margrave's Gauntlets", G, Domain.Blood, "gloves", "champion:Cinder",
                 "Your third swing makes the foes it strikes Bleed for {0}% of the hit over 3 s", new float[] { 20, 25, 30, 40 },
                 L("aspeed", 6, 6, 9, 9), L("domain:Blood", 0, 0, 1, 1));
-            R("champions_greatblade", "Champion's Greatblade", W, Domain.Iron, "sword", "champion:Pale",
+            R("champions_greatblade", "Champion's Greatblade", W, Domain.Hex, "sword", "champion:Pale",
                 "Heavy attacks hit every foe in reach and deal {0}% more damage", new float[] { 10, 20, 30, 40 },
                 L("damage", 6, 9, 9, 12), L("reach", 0, 0, 0.2f, 0.4f));
-            R("colossus_heart", "The Regent's Heart", A, Domain.Iron, "armour", "boss",
+            R("colossus_heart", "The Regent's Heart", A, Domain.Bone, "armour", "boss",
                 "Below a third of your life, you take {0}% less damage", new float[] { 15, 20, 25, 35 },
                 L("life", 32, 48, 48, 64), L("taken", 0, 0, 3, 6));
 

@@ -1,3 +1,4 @@
+using Gravemarch.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -27,6 +28,10 @@ public class GMMapScreen : MonoBehaviour
     public TMP_Text[] rewardLabels = new TMP_Text[2];
     public GameObject noSelection;
     public TMP_Text provinceName, stateLabel, kindLabel, lordLabel, factionLabel, paysLabel, hintLabel;
+    TMP_Text bonusPreview;
+    Button domainBonuses;
+    float previewHeight;
+    float BlocksTop => blocksTopY - previewHeight;
     public GameObject lordRow;
     public Image stateRibbon, kindIcon;
     public Button attack;
@@ -141,7 +146,7 @@ public class GMMapScreen : MonoBehaviour
     void OnEnable() { Wire(); }
     void Update()
     {
-        if (sliding) return;
+        if (sliding || GMDomainLedger.Current) return;
         Refresh();
         // G opens the Armoury from the map (gear changes only here, between battles)
         var kb = Keyboard.current;
@@ -178,7 +183,7 @@ public class GMMapScreen : MonoBehaviour
         int n = opts != null ? Mathf.Min(opts.Count, handOptions.Length) : 0;
         bool show = can && n > 0;
         if (handBlock && handBlock.activeSelf != show) handBlock.SetActive(show);
-        float y = blocksTopY;
+        float y = BlocksTop;
         // round 19: the province's loot, in plain lines ("Warden's chest: Helm", "Vault: choose 1 of 3")
         bool loot = currentLoot.Count > 0;
         if (lootBlock)
@@ -239,9 +244,9 @@ public class GMMapScreen : MonoBehaviour
         float natural = 0f; foreach (var b in blocks) natural += b.sizeDelta.y + 12f;
         var parent = prt.parent as RectTransform;
         float space = (parent ? parent.rect.height : 2160f) - cardTopMargin - cardBottomMargin;
-        float fixedPart = -blocksTopY + attackAreaHeight;
+        float fixedPart = -BlocksTop + attackAreaHeight;
         float k = natural <= 0f ? 1f : Mathf.Clamp((space - fixedPart) / natural, minBlockScale, 1f);
-        float y = blocksTopY;
+        float y = BlocksTop;
         foreach (var b in blocks)
         {
             b.localScale = Vector3.one * k;
@@ -251,7 +256,7 @@ public class GMMapScreen : MonoBehaviour
         float h = -y + attackAreaHeight;
         prt.sizeDelta = new Vector2(prt.sizeDelta.x, h);
         prt.localScale = Vector3.one * Mathf.Min(1f, space / Mathf.Max(1f, h));   // last resort: never past the screen
-        LastCardFit = $"natural {(-blocksTopY + natural + attackAreaHeight):0}, space {space:0}, blocks x{k:0.00}, card {h:0} x{prt.localScale.x:0.00}";
+        LastCardFit = $"natural {(-BlocksTop + natural + attackAreaHeight):0}, space {space:0}, blocks x{k:0.00}, card {h:0} x{prt.localScale.x:0.00}";
     }
     public static string LastCardFit = "";
 
@@ -274,16 +279,15 @@ public class GMMapScreen : MonoBehaviour
             chipDomain.Add(vis ? pool[i] : default);
             if (!vis) continue;
             var d = pool[i]; bool picked = chosen != null && chosen.Contains(d);
-            var c = GMUIStyle.DomainColor(d);
-            // round 27 (lead): chosen = filled in the Domain's colour, bright edge, white icon and words, a clear tick;
-            // not chosen = no fill, a faint edge, greyed icon and words
-            if (i < domainChipIcons.Length && domainChipIcons[i]) { domainChipIcons[i].sprite = GMUIStyle.DomainIcon(d); domainChipIcons[i].color = picked ? Color.white : new Color(0.55f, 0.52f, 0.5f, 0.45f); }
-            if (i < domainChipLabels.Length && domainChipLabels[i]) { domainChipLabels[i].text = GMUIStyle.DomainName(d); domainChipLabels[i].color = picked ? new Color32(0xFB, 0xF4, 0xE4, 255) : new Color(0.55f, 0.52f, 0.5f, 0.6f); }
+            var c = GMDomainLedger.Accent(d);
+            // Selected chips use the Domain fill and tick. Unselected chips use warm parchment.
+            if (i < domainChipIcons.Length && domainChipIcons[i]) { domainChipIcons[i].sprite = GMUIStyle.DomainIcon(d); domainChipIcons[i].color = picked ? Color.white : new Color32(193, 157, 113, 175); }
+            if (i < domainChipLabels.Length && domainChipLabels[i]) { domainChipLabels[i].text = GMUIStyle.DomainName(d); domainChipLabels[i].color = picked ? new Color32(0xFB, 0xF4, 0xE4, 255) : new Color32(211, 178, 139, 198); }
             if (i < domainChipPlates.Length && domainChipPlates[i])
             {
                 domainChipPlates[i].color = picked ? new Color(c.r * 0.62f, c.g * 0.62f, c.b * 0.62f, 1f) : new Color(0, 0, 0, 0.18f);
                 var ol = domainChipPlates[i].GetComponent<Outline>();
-                if (ol) ol.effectColor = picked ? new Color(Mathf.Min(1f, c.r * 1.2f), Mathf.Min(1f, c.g * 1.2f), Mathf.Min(1f, c.b * 1.2f), 1f) : new Color(0.5f, 0.47f, 0.44f, 0.35f);
+                if (ol) ol.effectColor = picked ? new Color(Mathf.Min(1f, c.r * 1.2f), Mathf.Min(1f, c.g * 1.2f), Mathf.Min(1f, c.b * 1.2f), 1f) : new Color32(161, 121, 75, 110);
             }
             if (i < domainChipTicks.Length && domainChipTicks[i] && domainChipTicks[i].gameObject.activeSelf != picked) domainChipTicks[i].gameObject.SetActive(picked);
         }
@@ -327,6 +331,48 @@ public class GMMapScreen : MonoBehaviour
         GameRequests.ChooseSigil?.Invoke(list[i].id);
     }
 
+    void RefreshBonusPreview(ProvinceView province)
+    {
+        string gains = "";
+        if (!province.held)
+        {
+            foreach (var bonus in BuildData.Dominions)
+            {
+                int gain = (bonus.domain == province.pointsA ? province.amountA : 0) +
+                           (bonus.domain == province.pointsB ? province.amountB : 0);
+                if (gain <= 0 || GMDomainLedger.On(bonus.domain, bonus.rank) ||
+                    GMDomainLedger.Points(bonus.domain) + gain < bonus.rank) continue;
+                string color = ColorUtility.ToHtmlStringRGB(GMDomainLedger.Accent(bonus.domain));
+                gains += (gains.Length > 0 ? "\n" : "") + $"<color=#{color}>{bonus.domain} {bonus.rank}: {bonus.name}</color>";
+            }
+        }
+        if (gains.Length == 0 || !hintLabel)
+        {
+            previewHeight = 0f;
+            if (bonusPreview && bonusPreview.gameObject.activeSelf) bonusPreview.gameObject.SetActive(false);
+            return;
+        }
+        string text = "<b>Taking it switches on</b>\n" + gains;
+        if (bonusPreview && bonusPreview.gameObject.activeSelf && bonusPreview.text == text) return;
+        if (!bonusPreview)
+        {
+            bonusPreview = Instantiate(hintLabel, hintLabel.transform.parent);
+            bonusPreview.name = "BonusPreview";
+            bonusPreview.color = GMUIStyle.Parchment;
+            bonusPreview.font = stateLabel.font;
+            bonusPreview.enableAutoSizing = false; bonusPreview.fontSize = 44;
+            bonusPreview.fontSharedMaterial = bonusPreview.font.material;
+            bonusPreview.lineSpacing = 0; bonusPreview.richText = true;
+            bonusPreview.alignment = TextAlignmentOptions.TopLeft;
+        }
+        bonusPreview.gameObject.SetActive(true);
+        bonusPreview.text = text;
+        var rt = bonusPreview.rectTransform;
+        previewHeight = 12f + bonusPreview.GetPreferredValues(bonusPreview.text, rt.rect.width, 0f).y;
+        rt.sizeDelta = new Vector2(rt.sizeDelta.x, previewHeight);
+        rt.anchoredPosition = new Vector2(hintLabel.rectTransform.anchoredPosition.x, blocksTopY);
+    }
+
     public void Refresh()
     {
         var list = GameState.Provinces;
@@ -361,10 +407,10 @@ public class GMMapScreen : MonoBehaviour
                 int amount = k == 0 ? sel.amountA : sel.amountB;
                 var dm = k == 0 ? sel.pointsA : sel.pointsB;
                 if (amount <= 0 || slot < 0) continue;
-                var c = GMUIStyle.DomainColor(dm);
+                var c = GMDomainLedger.Accent(dm);
                 if (rewardChips[slot]) rewardChips[slot].SetActive(true);
                 if (rewardIcons[slot]) { rewardIcons[slot].sprite = GMUIStyle.DomainIcon(dm); rewardIcons[slot].color = c; }
-                if (rewardLabels[slot]) { rewardLabels[slot].text = GMUIStyle.DomainName(dm) + " +" + amount; rewardLabels[slot].color = c; }
+                if (rewardLabels[slot]) { rewardLabels[slot].text = "+" + amount + " " + GMUIStyle.DomainName(dm); rewardLabels[slot].color = c; }
                 slot--;
             }
             for (; slot >= 0; slot--) if (rewardChips[slot]) rewardChips[slot].SetActive(false);
@@ -374,6 +420,7 @@ public class GMMapScreen : MonoBehaviour
                 : sel.kind == "Boss" && (sel.name ?? "") == "The Pale Keep" ? "Boss: The Pale Regent. Kill his three banner-bearers, then kill him."
                 : RoundsHold && sel.kind != "Boss" ? GMGrounds.CardHold + (sel.kind == "Lord" ? " " + GMUIStyle.KindHint(sel) : "")   // round 31: The Rounds
                 : GMUIStyle.KindHint(sel);
+            RefreshBonusPreview(sel);
             if (stateLabel) { stateLabel.text = GMProvinceTag.StateWords(sel).ToUpperInvariant(); stateLabel.color = GMProvinceTag.InkColor(sel); }
             if (stateRibbon) stateRibbon.color = GMProvinceTag.PlateColor(sel);
             bool open = sel.attackable && !sel.held;          // the card's blocks show for any province you can fight
@@ -412,9 +459,21 @@ public class GMMapScreen : MonoBehaviour
         var d = GameState.HeroDraft;
         if (heroName) heroName.text = d != null && !string.IsNullOrEmpty(d.name) ? d.name : "Marshal";
         if (heroLevel) heroLevel.text = "Level " + GameState.Level;
-        GMDomainRank.SetAll(points, GameState.DomainPoints);
+        if (pointsColumn && !domainBonuses)
+        {
+            var column = pointsColumn.transform;
+            var oldHint = column.Find("Caption_Hint");
+            if (oldHint) oldHint.gameObject.SetActive(false);
+            var caption = column.Find("Caption").GetComponent<TMP_Text>();
+            caption.fontSize = 42; caption.color = GMUIStyle.Parchment;
+            GMBuildSheet.TL(caption.rectTransform, 24, 9, 512, 54);
+            domainBonuses = GMDomainLedger.SectionButton(column, caption.font, 33, 827, 494, 83);
+        }
+        GMDomainRank.SetMapRows(points);
 
         if (!cam) cam = Camera.main;
+        var canvas = tagArea ? tagArea.GetComponentInParent<Canvas>() : null;
+        var uiCamera = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         float selX = 0f; bool selSeen = false;
         for (int i = 0; i < tags.Length; i++)
         {
@@ -428,7 +487,7 @@ public class GMMapScreen : MonoBehaviour
                 {
                     Vector3 sp = cam.WorldToScreenPoint(p.mapPosition);
                     on = sp.z > 0f;
-                    RectTransformUtility.ScreenPointToLocalPointInRectangle(tagArea, sp, null, out local);
+                    RectTransformUtility.ScreenPointToLocalPointInRectangle(tagArea, sp, uiCamera, out local);
                 }
                 else local = new Vector2(p.mapPosition.x, p.mapPosition.z);   // no camera (UI harness): map x,z is canvas x,y
                 if (on && p.id == GameState.SelectedProvinceId) { selX = local.x; selSeen = true; }

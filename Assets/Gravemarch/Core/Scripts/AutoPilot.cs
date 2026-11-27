@@ -10,7 +10,7 @@ using Unity.Profiling.LowLevel.Unsafe;
 
 namespace Gravemarch.Core
 {
-    /// Player autotest: `Gravemarch.exe -autotest <dir> [-crowd 140] [-plan random|iron|frost|hex|blood] [-battles 1]`.
+    /// Player autotest: `Gravemarch.exe -autotest <dir> [-crowd 140] [-plan random|bone|frost|hex|blood] [-battles 1]`.
     /// Plays Title -> create hero -> map -> battle -> result -> map, picks cards, writes report.txt (fps, kills, level,
     /// level-up timing, errors) and screenshots into <dir>, then quits. A weak player on purpose: it tests systems.
     public partial class AutoPilot : MonoBehaviour
@@ -206,7 +206,9 @@ namespace Gravemarch.Core
                     GameRequests.ChooseHand?.Invoke(hand);
                     GameRequests.SelectProvince?.Invoke(target.id);
                 }
-                Note($"attacking {target.name}: {target.kind}, pays {target.amountA} {target.pointsA} + {target.amountB} {target.pointsB}; card pool {string.Join("/", GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key.ToString()).Append("Iron").Distinct())}; Domain points before {string.Join(", ", GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key + " " + kv.Value))}");
+                // Fight logs the resolved card pool once the battle has installed its Domain selection.
+                var heldPoints = GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key + " " + kv.Value);
+                Note($"attacking {target.name}: {target.kind}, pays {target.amountA} {target.pointsA} + {target.amountB} {target.pointsB}; Domain points before {string.Join(", ", heldPoints.DefaultIfEmpty("none"))}");
                 GameRequests.AttackProvince?.Invoke(target.id);
                 yield return WaitFlow(FlowState.Battle, 60f);
                 yield return Fight();

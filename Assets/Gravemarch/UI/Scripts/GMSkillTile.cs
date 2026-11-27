@@ -27,7 +27,7 @@ public class GMSkillTile : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
     public Vector4 offCommon = new Vector4(56, 32, 54, 31), offLegendary = new Vector4(45, 42, 46, 43);
 
     public SkillView Skill { get; private set; }
-    bool legendary, hovered;
+    bool legendary, hovered, neutral;
     Color accent, edge;
     float t;
 
@@ -40,11 +40,13 @@ public class GMSkillTile : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         gameObject.SetActive(s != null);
         if (s == null) return;
         var d = s.domain;
-        accent = GMUIStyle.DomainColor(d); edge = GMUIStyle.CardEdge(d, false);
+        // r37 domains: shared skills and the Marshal attack use the neutral finish on the Build Sheet.
+        neutral = Gravemarch.Core.BuildData.Skill(s.id)?.noDomain == true;
+        accent = neutral ? GMUIStyle.NeutralAccent : GMUIStyle.DomainColor(d); edge = GMUIStyle.CardEdge(d, neutral);
         string mastery = GMSkillStats.Mastery(s);
         bool hasMastery = GMSkillStats.HasMastery(s);
         legendary = hasMastery || s.evolved;
-        if (cloth) cloth.Set(GMUIStyle.CardLit(d, false), GMUIStyle.CardBody(d, false), edge, accent);
+        if (cloth) cloth.Set(GMUIStyle.CardLit(d, neutral), GMUIStyle.CardBody(d, neutral), edge, accent);
         int form = Mathf.Clamp((int)s.form, 0, 4);
         if (emblem) { emblem.sprite = emblems[form]; emblem.color = A(accent, 0.18f); emblem.enabled = emblem.sprite != null; }
         if (plateFrame) { plateFrame.sprite = plateFrames[form]; plateFrame.rectTransform.localRotation = Quaternion.Euler(0, 0, plateTurns[form]); }
@@ -52,10 +54,10 @@ public class GMSkillTile : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         if (icon)
         {
             bool own = s.icon != null;
-            icon.sprite = own ? s.icon : GMUIStyle.DomainIcon(d); icon.color = own ? Color.white : accent;
+            icon.sprite = own ? s.icon : neutral ? emblems[form] : GMUIStyle.DomainIcon(d); icon.color = own ? Color.white : accent;
         }
         // frame: Domain metal x 0.85, or ember gold for a Legendary tile
-        var metal = GMUIStyle.CardMetal(d, false);
+        var metal = GMUIStyle.CardMetal(d, neutral);
         if (frame)
         {
             frame.sprite = legendary ? frameLegendary : frameCommon;
@@ -92,8 +94,8 @@ public class GMSkillTile : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         if (panelFill) panelFill.color = A(edge, 0.78f);
         if (footPlate) footPlate.color = A(edge, 0.9f);
         if (footRule) footRule.color = A(accent, 0.4f);
-        if (domainIcon) { domainIcon.sprite = GMUIStyle.DomainIcon(d); domainIcon.color = accent; }
-        if (domainLabel) { domainLabel.text = GMUIStyle.DomainName(d); domainLabel.color = accent; }
+        if (domainIcon) { domainIcon.enabled = !neutral; if (!neutral) domainIcon.sprite = GMUIStyle.DomainIcon(d); domainIcon.color = accent; }
+        if (domainLabel) { domainLabel.text = neutral ? (s.id == "cleave" ? "Marshal attack" : "Shared skill") : GMUIStyle.DomainName(d); domainLabel.color = accent; }
         if (runesLabel)
         {
             // runes only when the skill has some: never "No runes yet"
@@ -203,7 +205,7 @@ public class GMSkillTile : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         hovered = on;
         if (content) content.anchoredPosition = new Vector2(0, on ? 6f : 0f);
         if (panelRim) panelRim.color = A(accent, on ? 0.6f : 0.28f);
-        if (frame && !legendary) { var metal = GMUIStyle.CardMetal(Skill != null ? Skill.domain : Domain.Iron, false); frame.color = on ? metal : new Color(metal.r * 0.85f, metal.g * 0.85f, metal.b * 0.85f, 1f); }
+        if (frame && !legendary) { var metal = GMUIStyle.CardMetal(Skill != null ? Skill.domain : Domain.Iron, neutral); frame.color = on ? metal : new Color(metal.r * 0.85f, metal.g * 0.85f, metal.b * 0.85f, 1f); }
     }
 
     void Enter()

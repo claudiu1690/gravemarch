@@ -201,7 +201,16 @@ namespace Gravemarch.Core
         public bool Cursed => Time.time < curseUntil;
         public float brittleUntil;
         public bool Brittle => Time.time < brittleUntil;
-        public void ApplyBrittle(float seconds) { if (Alive) brittleUntil = Mathf.Max(brittleUntil, Time.time + seconds * (Battle.Build != null && Battle.Build.Dominion(Domain.Bone, 3) ? 2f : 1f)); }
+        public void ApplyBrittle(float seconds)
+        {
+            if (!Alive) return;
+            if (Battle.Build?.Dominion(Domain.Bone, 3) == true)
+            {
+                seconds *= 2f;
+                Battle.Build.LogBonus(Domain.Bone, 3, "extended Brittle");
+            }
+            brittleUntil = Mathf.Max(brittleUntil, Time.time + seconds);
+        }
         public bool Bleeding => Time.time < bleedUntil;
         public bool Frozen => Time.time < frozenUntil;
 
@@ -436,7 +445,12 @@ namespace Gravemarch.Core
             }
             float mult = 1f;
             if (Brittle) mult *= 1.2f + (Battle.Build != null && Battle.Build.Dominion(Domain.Bone, 3) ? 0.1f : 0f) + Stats.BrittleBonus;
-            if (Cursed) mult *= 1.2f + Stats.CurseDamage + (Battle.Build != null && Battle.Build.Dominion(Domain.Hex, 3) ? 0.15f : 0f);
+            if (Cursed)
+            {
+                bool marked = Battle.Build?.Dominion(Domain.Hex, 3) == true;
+                mult *= 1.2f + Stats.CurseDamage + (marked ? 0.15f : 0f);
+                if (marked) Battle.Build.LogBonus(Domain.Hex, 3, "amplified a hit");
+            }
             amount *= mult * Relics.FrozenTaken(this);   // round 19: Winter's Last Breath
             hp -= amount;
             Battle.ReportDamage(source, amount);
@@ -596,6 +610,7 @@ namespace Gravemarch.Core
             int need = Battle.Build != null && Battle.Build.Dominion(Domain.Frost, 3) ? 3 : 4;
             if (chill >= need)
             {
+                if (need == 3 && !Frozen && chill == 3) Battle.Build.LogBonus(Domain.Frost, 3, "froze a foe at three stacks");
                 chill = 0;
                 if (!Frozen) frozeAt = Time.time;
                 frozenUntil = Time.time + (kind.boss ? 0.6f : kind.elite || kind.captain ? 1.0f : 1.8f);

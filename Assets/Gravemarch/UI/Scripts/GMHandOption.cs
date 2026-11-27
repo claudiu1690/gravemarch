@@ -19,7 +19,9 @@ public class GMHandOption : MonoBehaviour
     public static string Describe(SkillView s)
     {
         string t = EffectField != null ? EffectField.GetValue(s) as string : null;
-        return string.IsNullOrEmpty(t) ? GMUIStyle.DomainName(s.domain) + " skill" : GMUIStyle.Plain(t);
+        if (!string.IsNullOrEmpty(t)) return GMUIStyle.Plain(t);
+        if (Gravemarch.Core.BuildData.Skill(s.id)?.noDomain == true) return s.id == "cleave" ? "Marshal attack" : "Shared skill";
+        return GMUIStyle.DomainName(s.domain) + " skill";
     }
 
     public void Set(SkillView s, bool picked, GMMapScreen owner)
@@ -28,11 +30,13 @@ public class GMHandOption : MonoBehaviour
         gameObject.SetActive(s != null);
         if (s == null) return;
         id = s.id;
-        var dc = GMUIStyle.DomainColor(s.domain);
+        bool shared = Gravemarch.Core.BuildData.Skill(s.id)?.noDomain == true;
+        var dc = shared ? GMUIStyle.NeutralAccent : GMUIStyle.DomainColor(s.domain);
         if (icon)
         {
             bool own = s.icon != null;
-            icon.sprite = own ? s.icon : GMUIStyle.DomainIcon(s.domain);
+            icon.enabled = own || !shared;
+            icon.sprite = own ? s.icon : shared ? null : GMUIStyle.DomainIcon(s.domain);
             icon.color = own ? Color.white : dc;
         }
         if (nameLabel) { nameLabel.text = s.name; nameLabel.color = dc; }

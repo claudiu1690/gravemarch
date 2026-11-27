@@ -292,7 +292,7 @@ namespace Gravemarch.Core
                     float v = l.v[p.rarity]; if (v == 0) continue;
                     if (l.stat.StartsWith("domain:"))
                     {
-                        if (!Enum.TryParse<Domain>(l.stat.Substring(7), out var dom)) continue;
+                        if (!Enum.TryParse<Domain>(l.stat.Substring(7), out var dom) || !BuildData.Domains.Contains(dom)) continue;
                         int add = Mathf.Min(Mathf.RoundToInt(v), 8 - domainTotal); if (add <= 0) continue;   // all worn gear together: at most +8
                         domainPts[dom] = (domainPts.TryGetValue(dom, out var c) ? c : 0) + add; domainTotal += add;
                         continue;

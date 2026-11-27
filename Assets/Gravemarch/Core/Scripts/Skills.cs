@@ -8,7 +8,8 @@ namespace Gravemarch.Core
     public static class Skills
     {
         static readonly List<Enemy> hits = new();
-        static float lastRiteAt;
+        static readonly Queue<(Vector3 at, float power)> rites = new();
+        static bool releasingRites;
 
         /// Round 7: the Sigil burst for a Domain (instead of tinting one burst).
         public static string BurstKey(Domain d) => d switch { Domain.Frost => "burst_frost", Domain.Hex => "burst_hex", Domain.Blood => "burst_blood", _ => "burst_iron" };
@@ -24,6 +25,11 @@ namespace Gravemarch.Core
             var b = Battle.Build; if (b == null || s == null) return;
             if (h && !repeat) GMAudio.Play(s.def.id, origin, pressed: Hero.Manual && !h.autopilot);
             float power = s.def.power * b.LevelMult(s) * Base(h) * mul;
+            if (!repeat && h)
+            {
+                b.lastSkillId = s.def.id;
+                b.lastSkillDamage = power * (s.def.form == Form.Projectile ? Stats.ProjectileDamage : s.def.id == "spikes" ? 0.7f : 1f);
+            }
             switch (s.def.form)
             {
                 case Form.Strike: Strike(h, s, origin, aim, power, repeat); break;
@@ -31,7 +37,6 @@ namespace Gravemarch.Core
                 case Form.Zone: Zone(h, s, origin, aim, power, repeat); break;
                 case Form.Ward: Ward(h, s, power); break;
             }
-            if (!repeat && h) b.lastSkillId = s.def.id;
         }
 
         // ------------------------------------------------------------------ Strike
@@ -308,14 +313,30 @@ namespace Gravemarch.Core
 
         public static void LastRite(Vector3 at)
         {
-            var b = Battle.Build;
-            if (b == null || Time.time - lastRiteAt < 1f || b.lastSkillId == null) return;
-            var s = b.Owned(b.lastSkillId); if (s == null) return;
-            lastRiteAt = Time.time;
-            var target = Horde.I ? Horde.I.Nearest(at, 12f) : null;
-            Vector3 aim = target ? (target.Pos - at) : Vector3.forward; aim.y = 0; aim = aim.sqrMagnitude > 0.01f ? aim.normalized : Vector3.forward;
-            FxPool.Play("curse_hit", at + Vector3.up, 0.8f, 1.2f);
-            Cast(Hero.I, s, at, aim, 0.6f, true);
+            var build = Battle.Build;
+            if (build?.lastSkillId == null || build.lastSkillDamage <= 0f || !Horde.I) return;
+            rites.Enqueue((at, build.lastSkillDamage));
+            if (releasingRites) return;
+            releasingRites = true;
+            try
+            {
+                var nearby = new List<Enemy>();
+                while (rites.Count > 0)
+                {
+                    var pulse = rites.Dequeue();
+                    FxPool.Play("burst_hex", pulse.at + Vector3.up, 1f, 1.2f);
+                    Horde.I.Query(pulse.at, 3f * Stats.Area, nearby);
+                    int n = 0;
+                    foreach (var e in nearby)
+                    {
+                        if (!e.Alive) continue;
+                        e.Hurt(pulse.power, pulse.at, false, 0f, false, "Last Rite");
+                        n++;
+                    }
+                    build.LogBonus(Domain.Hex, 9, "burst hit", n);
+                }
+            }
+            finally { rites.Clear(); releasingRites = false; }
         }
     }
 

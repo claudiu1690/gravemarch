@@ -62,25 +62,25 @@ public static class ConquestBuilder
     /// river between them, the Pale Keep at the top. Five rows; neighbours are derived from the painted borders.
     static readonly Prov[] ProvsWide =
     {
-        W("gallowgate", "Gallowgate", MH, "Home", Domain.Iron, Domain.Iron, 0f, -16.5f, "camp"),
+        W("gallowgate", "Gallowgate", MH, "Home", Domain.Bone, Domain.Frost, 0f, -16.5f, "camp"),
         W("blackfen", "Blackfen", PC, "Elite", Domain.Hex, Domain.Bone, -17f, -9.5f, "fen"),
         W("cold_harrow", "Cold Harrow", PC, "Treasure", Domain.Bone, Domain.Frost, -6f, -9.5f, "graves"),
-        W("redwater", "Redwater Ford", CH, "Treasure", Domain.Blood, Domain.Iron, 6f, -9.5f, "ford"),
-        W("cinderwick", "Cinderwick", CH, "Elite", Domain.Iron, Domain.Blood, 17f, -9.5f, "forge"),
+        W("redwater", "Redwater Ford", CH, "Treasure", Domain.Blood, Domain.Bone, 6f, -9.5f, "ford"),
+        W("cinderwick", "Cinderwick", CH, "Elite", Domain.Frost, Domain.Blood, 17f, -9.5f, "forge"),
         W("mirewake", "Mirewake", PC, "Treasure", Domain.Hex, Domain.Frost, -23f, -3f, "fen"),
         W("graven_hollow", "Graven Hollow", PC, "Lord", Domain.Bone, Domain.Hex, -11.5f, -3f, "shrine"),
-        W("emberford", "Emberford", CH, "Treasure", Domain.Blood, Domain.Iron, 0f, -3f, "pyre"),
-        W("brandholt", "Brandholt", CH, "Lord", Domain.Iron, Domain.Blood, 11.5f, -3f, "forge"),
-        W("scorchmoor", "Scorchmoor", CH, "Treasure", Domain.Blood, Domain.Iron, 23f, -3f, "pyre"),
+        W("emberford", "Emberford", CH, "Treasure", Domain.Blood, Domain.Frost, 0f, -3f, "pyre"),
+        W("brandholt", "Brandholt", CH, "Lord", Domain.Frost, Domain.Blood, 11.5f, -3f, "forge"),
+        W("scorchmoor", "Scorchmoor", CH, "Treasure", Domain.Blood, Domain.Hex, 23f, -3f, "pyre"),
         W("rimewatch", "Rimewatch", PC, "Elite", Domain.Frost, Domain.Bone, -17f, 3.5f, "tower"),
         W("hollowfane", "Hollowfane", PC, "Elite", Domain.Hex, Domain.Frost, -6f, 3.5f, "shrine"),
-        W("vesper_abbey", "Vesper Abbey", CH, "Elite", Domain.Iron, Domain.Blood, 6f, 3.5f, "abbey"),
-        W("ironmaw", "Ironmaw", CH, "Treasure", Domain.Iron, Domain.Blood, 17f, 3.5f, "tower"),
+        W("vesper_abbey", "Vesper Abbey", CH, "Elite", Domain.Hex, Domain.Blood, 6f, 3.5f, "abbey"),
+        W("ironmaw", "Ironmaw", CH, "Treasure", Domain.Frost, Domain.Blood, 17f, 3.5f, "tower"),
         W("hoarfell", "Hoarfell", PC, "Treasure", Domain.Frost, Domain.Hex, -23f, 10f, "tower"),
         W("marrowgate", "Marrowgate", PC, "Lord", Domain.Bone, Domain.Frost, -11.5f, 10f, "graves"),
         W("pale_causeway", "The Pale Causeway", PC, "Lord", Domain.Bone, Domain.Hex, 0f, 9.5f, "gate"),
-        W("sanguine_stair", "The Sanguine Stair", CH, "Lord", Domain.Blood, Domain.Iron, 11.5f, 10f, "ford"),
-        W("cinder_seat", "The Cinder Seat", CH, "Elite", Domain.Iron, Domain.Blood, 23f, 10f, "seat"),
+        W("sanguine_stair", "The Sanguine Stair", CH, "Lord", Domain.Blood, Domain.Bone, 11.5f, 10f, "ford"),
+        W("cinder_seat", "The Cinder Seat", CH, "Elite", Domain.Blood, Domain.Frost, 23f, 10f, "seat"),
         W("pale_keep", "The Pale Keep", PC, "Boss", Domain.Bone, Domain.Hex, 0f, 15f, "keep"),
     };
     static readonly string[] BattleScenes = { "Battle_ColdHarrow", "Battle_Blackfen", "Battle_Cinderwick", "Battle_Rimewatch", "Battle_VesperAbbey" };
@@ -89,13 +89,13 @@ public static class ConquestBuilder
 
     static readonly Prov[] ProvsStd =
     {
-        new Prov { id = "gallowgate", name = "Gallowgate", domain = Domain.Iron, site = ProvinceSite.Muster, pos = new Vector2(-15.5f, -8f), start = true, a = Hex("4C6624"), b = Hex("627A2C"), c = Hex("54401F") },
+        new Prov { id = "gallowgate", name = "Gallowgate", domain = Domain.Bone, site = ProvinceSite.Muster, pos = new Vector2(-15.5f, -8f), start = true, a = Hex("4C6624"), b = Hex("627A2C"), c = Hex("54401F") },
         new Prov { id = "cold_harrow", name = "Cold Harrow", domain = Domain.Bone, site = ProvinceSite.Crypt, pos = new Vector2(-6.5f, -7f), a = Hex("22492A"), b = Hex("2E5E2E"), c = Hex("2A1F1C") },
         new Prov { id = "blackfen", name = "Blackfen", domain = Domain.Hex, site = ProvinceSite.Shrine, pos = new Vector2(-13.5f, 0.5f), a = Hex("163C32"), b = Hex("1D5238"), c = Hex("2A2046") },
         new Prov { id = "redwater", name = "Redwater Ford", domain = Domain.Blood, site = ProvinceSite.Muster, pos = new Vector2(-0.5f, 0f), a = Hex("59201F"), b = Hex("712A26"), c = Hex("3C2C1C") },
-        new Prov { id = "cinderwick", name = "Cinderwick", domain = Domain.Ash, site = ProvinceSite.Forge, pos = new Vector2(8f, -7.5f), a = Hex("221A1E"), b = Hex("30232A"), c = Hex("5E2412") },
+        new Prov { id = "cinderwick", name = "Cinderwick", domain = Domain.Blood, site = ProvinceSite.Forge, pos = new Vector2(8f, -7.5f), a = Hex("221A1E"), b = Hex("30232A"), c = Hex("5E2412") },
         new Prov { id = "rimewatch", name = "Rimewatch", domain = Domain.Frost, site = ProvinceSite.Armoury, pos = new Vector2(-5f, 8f), a = Hex("93AEC6"), b = Hex("7896BA"), c = Hex("516C9E") },
-        new Prov { id = "vesper_abbey", name = "Vesper Abbey", domain = Domain.Iron, site = ProvinceSite.Shrine, pos = new Vector2(9.5f, 0.5f), a = Hex("63571F"), b = Hex("7A6B28"), c = Hex("465022") },
+        new Prov { id = "vesper_abbey", name = "Vesper Abbey", domain = Domain.Hex, site = ProvinceSite.Shrine, pos = new Vector2(9.5f, 0.5f), a = Hex("63571F"), b = Hex("7A6B28"), c = Hex("465022") },
         new Prov { id = "pale_keep", name = "The Pale Keep", domain = Domain.Bone, site = ProvinceSite.Keep, pos = new Vector2(13f, 7f), stronghold = true, a = Hex("262244"), b = Hex("332F58"), c = Hex("185644") },
     };
 

@@ -110,8 +110,8 @@ public static class GMUIHarness19
         // ---- the Build Sheet gear strip (pause)
         GMSkillStats.FakeHeroStats = () => new List<GMHeroStat>
         {
-            new GMHeroStat { label = "Life", now = "742 / 1100" }, new GMHeroStat { label = "Damage", now = "+21%", hasDomain = true, domain = Domain.Iron },
-            new GMHeroStat { label = "Damage taken", now = "12% less", hasDomain = true, domain = Domain.Iron }, new GMHeroStat { label = "Attack speed", now = "+0%", hasDomain = true, domain = Domain.Blood, atBase = true },
+            new GMHeroStat { label = "Life", now = "742 / 1100" }, new GMHeroStat { label = "Damage", now = "+21%", hasDomain = false },
+            new GMHeroStat { label = "Damage taken", now = "12% less", hasDomain = false }, new GMHeroStat { label = "Attack speed", now = "+0%", hasDomain = true, domain = Domain.Blood, atBase = true },
             new GMHeroStat { label = "Critical hit chance", now = "10%", hasDomain = true, domain = Domain.Hex }, new GMHeroStat { label = "Foes per swing", now = "3" },
             new GMHeroStat { label = "Area", now = "+13%", hasDomain = true, domain = Domain.Frost }, new GMHeroStat { label = "Projectile damage", now = "+8%", hasDomain = true, domain = Domain.Bone },
             new GMHeroStat { label = "Move speed", now = "+4%" }, new GMHeroStat { label = "Flasks", now = "2 of 3" },
@@ -215,15 +215,15 @@ public static class GMUIHarness19
 
     static void Data()
     {
-        D("longsword", "Marshal’s Longsword", 0, Domain.Iron, L("Damage", "+6%", "+6%", "+9%", "+12%"), L("Foes per swing", "", "+1", "+1", "+2"), L("Reach", "", "", "+0.2 m", "+0.2 m"));
+        D("longsword", "Marshal’s Longsword", 0, Domain.Bone, L("Damage", "+6%", "+6%", "+9%", "+12%"), L("Foes per swing", "", "+1", "+1", "+2"), L("Reach", "", "", "+0.2 m", "+0.2 m"));
         D("headsman", "Headsman’s Axe", 0, Domain.Hex, L("Critical hit damage", "+16%", "+24%", "+32%", "+40%"), L("Damage", "", "+3%", "", ""), L("Foes per swing", "", "", "+1", "+1"), L("Critical hit chance", "", "", "", "+4%"));
         D("rimewatch", "Rimewatch Helm", 2, Domain.Frost, L("Area", "+8%", "+4%", "+4%", "+8%"), L("Frost points", "", "+2", "+2", "+3"), L("Hoarfrost lasts", "", "", "1 s longer", "2 s longer"));
-        D("gallowgate", "Gallowgate Plate", 1, Domain.Iron, L("Damage taken", "6% less", "6% less", "6% less", "6% less"), L("Life", "", "+32", "", "+32"), L("Iron points", "", "", "+1", "+2"), L("Bulwark’s ward returns", "", "", "15% faster", "15% faster"));
+        D("gallowgate", "Gallowgate Plate", 1, Domain.Blood, L("Damage taken", "6% less", "6% less", "6% less", "6% less"), L("Life", "", "+32", "", "+32"), L("Blood points", "", "", "+1", "+2"), L("Bulwark’s ward returns", "", "", "15% faster", "15% faster"));
         D("leech", "Leech-Knight’s Cuirass", 1, Domain.Blood, L("Life", "+32", "+32", "+32", "+48"), L("Life steal", "", "+2%", "", ""), L("Blood points", "", "", "+1", "+2"), L("Crimson Aegis shield", "", "", "20% bigger", "30% bigger"));
         D("gravedigger", "Gravedigger’s Gauntlets", 3, Domain.Bone, L("Projectile damage", "+8%", "+10%", "+10%", "+12%"), L("Bone points", "", "+1", "+1", "+2"), L("Grave Spikes", "", "", "+1 spike", "+2 spikes"));
         D("fenwalker", "Fenwalker Boots", 4, null, L("Move speed", "+4%", "+4%", "+6%", "+8%"), L("Flasks fill", "", "12% faster", "", "12% faster"), L("Roll charges", "", "", "+1", "+1"));
         D("hexwright", "Hexwright’s Band", 5, Domain.Hex, L("Critical hit chance", "+4%", "+4%", "+4%", "+4%"), L("Critical hit damage", "", "+16%", "+16%", "+16%"), L("Witchmark jumps to", "", "", "1 more foe", "1 more foe"), L("Hex points", "", "", "", "+2"));
-        D("maul", "Gallowgate Maul", 0, Domain.Iron, L("Damage", "+6%", "+6%", "+9%", "+9%"), L("Damage taken", "", "3% less", "3% less", "6% less"), L("Iron points", "", "+1", "+1", "+1"));
+        D("maul", "Gallowgate Maul", 0, Domain.Bone, L("Damage", "+6%", "+6%", "+9%", "+9%"), L("Damage taken", "", "3% less", "3% less", "6% less"), L("Bone points", "", "+1", "+1", "+1"));
         D("greatsword", "Executioner\u2019s Greatsword", 0, Domain.Blood, L("Damage", "+6%", "+6%", "+6%", "+9%"), L("Attack speed", "", "+3%", "+6%", "+6%"), L("Life steal", "", "", "+1%", "+1%"));
         R("crown", "Crown of the Pale Warden", 2, null, "Falls from the Hollow Warden, lord of Graven Hollow", "When a captain, elite or Warden dies, you deal {0} more damage for 10 s.", new[] { "20%", "25%", "30%", "40%" }, L("Life", "+32", "+32", "+48", "+64"), L("Damage taken", "", "6% less", "9% less", "12% less"));
         R("oathbreaker", "Oathbreaker", 0, null, "Falls from the dark lord", "After you cast your Sigil, your next {0} swings hit every foe in reach for double damage.", new[] { "5", "6", "8", "10" }, L("Damage", "+6%", "+9%", "+12%", "+15%"), L("Reach", "", "+0.2 m", "+0.2 m", "+0.4 m"));
@@ -250,7 +250,7 @@ public static class GMUIHarness19
         };
         foreach (var d in defs.Values)
             ledger.Add(new GMLedgerEntry { id = d.id, name = d.name, slot = d.slot, hasDomain = d.hasDomain, domain = d.domain, relic = d.relic, source = d.source, owned = owned.TryGetValue(d.id, out var ow) ? ow : new bool[4] });
-        Domain[] doms = { Domain.Iron, Domain.Frost, Domain.Hex, Domain.Blood, Domain.Bone };
+        var doms = Gravemarch.Core.BuildData.Domains;
         for (int sl = 0; sl < 6 && ledger.Count < 34; sl++)
             foreach (var dm in doms)
             {
@@ -270,7 +270,7 @@ public static class GMUIHarness19
             {
                 case "brandholt": GMGear.FakeLoot(p, "Warden’s chest: Helm", "Lord: Crown of the Pale Warden"); break;
                 case "redwater": GMGear.FakeLoot(p, "Warden’s chest: Gloves", "Vault: choose 1 of 3"); break;
-                case "cinderwick": GMGear.FakeLoot(p, "Warden’s chest: Boots", "Champion: one Iron piece"); break;
+                case "cinderwick": GMGear.FakeLoot(p, "Warden’s chest: Boots", "Champion: one Frost piece"); break;
                 case "blackfen": GMGear.FakeLoot(p, "Champion: one Hex piece"); break;
                 case "rimewatch": GMGear.FakeLoot(p, "Warden’s chest: Weapon"); break;
             }

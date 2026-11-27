@@ -247,10 +247,10 @@ public static partial class GMUIBuilder
         back.rectTransform.Stretch(); back.rectTransform.localScale = new Vector3(-1, 1, 1);
         var head = Txt("Label_Header", col, "Domains", FDisplay, 84, Hex("#F6E7C8"), TextAlignmentOptions.Right);
         head.rectTransform.At(1f, 1f, 1f, 1f, -90, -50, 500, 100);
-        hud.ranks = new GMDomainRank[6];
-        for (int i = 0; i < 6; i++)
+        hud.ranks = new GMDomainRank[Gravemarch.Core.BuildData.Domains.Length];
+        for (int i = 0; i < hud.ranks.Length; i++)
         {
-            var d = (Domain)i;
+            var d = Gravemarch.Core.BuildData.Domains[i];
             var c = GMUIStyle.DomainColor(d);
             var row = Node("Rank_" + d, col);
             row.At(1f, 1f, 1f, 1f, -80, -170 - i * 108, 480, 100);
@@ -670,10 +670,11 @@ public static partial class GMUIBuilder
         dom.rectTransform.At(0f, 1f, 0f, 1f, 50, -314, 560, 936);
         Texture(dom);
         Txt("Caption", dom.transform, "YOUR DOMAIN POINTS", FLabel, 32, Dim, TextAlignmentOptions.Left).Spaced(4).rectTransform.At(0f, 1f, 0f, 1f, 24, -10, 520, 44);
-        m.points = new GMDomainRank[6];
-        for (int i = 0; i < 6; i++)
+        var domains = Gravemarch.Core.BuildData.Domains;
+        m.points = new GMDomainRank[domains.Length];
+        for (int i = 0; i < domains.Length; i++)
         {
-            var d = (Domain)i;
+            var d = domains[i];
             var row = Node("Row_" + d, dom.transform); row.At(0f, 1f, 0f, 1f, 16, -62 - i * 128, 528, 124);
             var badge = RankBadge(row, d, 96, false);
             badge.RT().At(0f, 0.5f, 0f, 0.5f, 8, 0, 96, 96);
@@ -684,9 +685,6 @@ public static partial class GMUIBuilder
             badge.givesLabel = gives;
             m.points[i] = badge;
         }
-        var why = Txt("Caption_Hint", dom.transform, "Provinces pay points. Points are your stats and decide which skills appear.", FBody, 32, Dim, TextAlignmentOptions.TopLeft);
-        why.Wrap(); why.lineSpacing = -10; why.rectTransform.At(0f, 0f, 0f, 0f, 24, 10, 516, 96);
-
         // legend along the bottom edge: tag colours, kind icons, and the land colours on the map
         var lg = PlateImg("Legend", s, "#1A1008EE");
         lg.rectTransform.At(0f, 0f, 0f, 0f, 50, 40, 1480, 196);

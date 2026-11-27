@@ -70,7 +70,6 @@ namespace Gravemarch.Core
         public bool regionTaken;
         public string lastProvince;
 
-        public Campaign() { build.provinceRanks = d => provinces.Count(p => p.held && p.domain == d); }
 
         // ---------------------------------------------------------------- save (JSON in persistentDataPath)
 
@@ -82,6 +81,7 @@ namespace Gravemarch.Core
             public List<string> sigils = new(), rolls = new(); public string carried = ""; public int mapSeed = 12345;
             public List<string> hand = new(), loot = new();
             public List<string> battleDomains = new();   // round 27: the last "Domains for this battle" choice
+            public int[] earnedDomains; // r37 domains: thresholds earned this conquest, including worn gear.
             public bool unlockAll;                        // round 28 (debug panel): every province can be attacked
             public List<string> lootRolls = new();   // round 19: "id|chestSlot|chestKey|endKind|end1;end2;end3|chestClaimed|endClaimed"
         }
@@ -95,8 +95,26 @@ namespace Gravemarch.Core
 
         public void Save()
         {
-            try { System.IO.File.WriteAllText(SavePath, ToJson()); }
+            try { System.IO.File.WriteAllText(SavePath, ToJson()); build.bonusesChanged = false; }
             catch (System.Exception e) { Debug.LogWarning("[Campaign] save failed: " + e.Message); }
+        }
+
+        // r37 domains: a gear swap can unlock a bonus in a paused battle. Update the saved thresholds
+        // without checkpointing this battle's unfinished card picks or province.
+        internal void SaveEarnedDomains()
+        {
+            if (!build.bonusesChanged || !HasSave) return;
+            try
+            {
+                var checkpoint = JsonUtility.FromJson<SaveData>(System.IO.File.ReadAllText(SavePath));
+                if (checkpoint == null) return;
+                checkpoint.earnedDomains = build.earned;
+                string temp = SavePath + ".domain-" + System.Guid.NewGuid().ToString("N");
+                System.IO.File.WriteAllText(temp, JsonUtility.ToJson(checkpoint, true));
+                System.IO.File.Replace(temp, SavePath, null);
+                build.bonusesChanged = false;
+            }
+            catch (System.Exception ex) { Debug.LogWarning("[Campaign] could not save Domain bonuses: " + ex.Message); }
         }
 
         /// Round 28 (debug panel): the save as text, so quick play can put the campaign back exactly as it was.
@@ -111,6 +129,7 @@ namespace Gravemarch.Core
                 d.sigils = sigils.ToList(); d.carried = carried; d.mapSeed = mapSeed; d.hand = hand.ToList(); d.loot = loot.ToList(); d.battleDomains = battleDomains.ToList();
                 d.rolls = provinces.Count > 0 ? provinces.Select(p => $"{p.id}|{p.kind}|{p.pointsA}|{p.pointsB}|{p.amountA}|{p.amountB}").ToList() : (pendingRolls ?? new List<string>());
                 d.lootRolls = provinces.Count > 0 ? provinces.Where(p => p.lootRolled).Select(p => $"{p.id}|{p.chestSlot}|{p.chestKey}|{p.endKind}|{string.Join(";", p.endKeys)}|{(p.chestClaimed ? 1 : 0)}|{(p.endClaimed ? 1 : 0)}").ToList() : (pendingLoot ?? new List<string>());
+                d.earnedDomains = build.earned; // r37 domains: preserve bonuses across gear changes and reloads.
                 d.unlockAll = unlockAll;
                 return JsonUtility.ToJson(d, true);
             }
@@ -125,6 +144,11 @@ namespace Gravemarch.Core
                 var d = JsonUtility.FromJson<SaveData>(json);
                 if (d == null || d.look == null) return null;
                 var c = new Campaign { look = d.look, taken = d.taken, regionTaken = d.regionTaken, lastProvince = d.lastProvince, unlockAll = d.unlockAll };
+                // r37 domains: old saves derive their thresholds on the first real map sync.
+                if (d.earnedDomains != null)
+                    foreach (var domain in BuildData.Domains)
+                        if ((int)domain < d.earnedDomains.Length)
+                            c.build.earned[(int)domain] = Mathf.Clamp(d.earnedDomains[(int)domain] / 3 * 3, 0, 9);
                 c.build.skills.Clear();
                 foreach (var s in d.skills)
                 {
@@ -141,7 +165,12 @@ namespace Gravemarch.Core
                 if (d.sigils != null) c.sigils.AddRange(d.sigils);
                 c.carried = d.carried ?? ""; c.mapSeed = d.mapSeed; c.pendingRolls = d.rolls;
                 if (d.hand != null) c.hand.AddRange(d.hand);
-                if (d.battleDomains != null) c.battleDomains.AddRange(d.battleDomains);
+                // r37 domains: keep an old explicit battle selection usable after retiring Iron and Ash.
+                if (d.battleDomains != null) foreach (var name in d.battleDomains)
+                {
+                    string current = name switch { "Iron" => "Frost", "Ash" => "Blood", _ => name };
+                    if (!c.battleDomains.Contains(current)) c.battleDomains.Add(current);
+                }
                 if (d.loot != null) c.loot.AddRange(d.loot);
                 c.pendingLoot = d.lootRolls;
                 // round 19: the round-13 placeholder loot and the old armoury become Worn pieces once (brief section 8, migration)
@@ -176,8 +205,11 @@ namespace Gravemarch.Core
             Debug.Log("[Campaign] kinds: " + string.Join(", ", provinces.Select(x => x.id + "=" + x.kind + (x.endKind.Length > 0 ? "/" + x.endKind : ""))) + "; Lord " + provinces.Count(x => x.kind == "Lord") + ", Elite " + provinces.Count(x => x.kind == "Elite") + ", Treasure " + provinces.Count(x => x.kind == "Treasure"));
                 return;
             }
-            if (provinces.Count == 0 || provinces.Any(p => anchors.All(a => a.id != p.id)))
+            // r37 domains: normalize existing scene anchors in memory, including editor renders without Awake.
+            foreach (var anchor in anchors) ConquestMap.UpdateDomains(anchor);
+            if (provinces.Count != anchors.Count || provinces.Any(p => anchors.All(a => a.id != p.id)))
             {
+                pendingHeld ??= new HashSet<string>(provinces.Where(p => p.held).Select(p => p.id)); // r37 domains: replacing stand-in anchors.
                 provinces.Clear();
                 foreach (var a in anchors)
                     provinces.Add(new Province
@@ -235,13 +267,13 @@ namespace Gravemarch.Core
             void Add(string id, string name, Domain d, string site, bool start, bool sh, params string[] n) =>
                 provinces.Add(new Province { id = id, name = name, domain = d, site = site, start = start, held = start, stronghold = sh, neighbours = n, battleScene = "Battle_ColdHarrow", mapPos = new Vector3(provinces.Count * 6f - 15f, 0, (provinces.Count % 2) * 5f) });
             // the same region as World's maps (World/README.md section 5), used only when no map scene is loaded
-            Add("gallowgate", "Gallowgate", Domain.Iron, "Muster", true, false, "cold_harrow", "blackfen");
+            Add("gallowgate", "Gallowgate", Domain.Bone, "Muster", true, false, "cold_harrow", "blackfen");
             Add("cold_harrow", "Cold Harrow", Domain.Bone, "Crypt", false, false, "gallowgate", "blackfen", "redwater", "cinderwick");
             Add("blackfen", "Blackfen", Domain.Hex, "Shrine", false, false, "gallowgate", "cold_harrow", "rimewatch");
             Add("redwater", "Redwater Ford", Domain.Blood, "Muster", false, false, "cold_harrow", "cinderwick", "rimewatch", "vesper_abbey");
-            Add("cinderwick", "Cinderwick", Domain.Ash, "Forge", false, false, "cold_harrow", "redwater", "vesper_abbey");
+            Add("cinderwick", "Cinderwick", Domain.Blood, "Forge", false, false, "cold_harrow", "redwater", "vesper_abbey");
             Add("rimewatch", "Rimewatch", Domain.Frost, "Armoury", false, false, "blackfen", "redwater", "pale_keep");
-            Add("vesper_abbey", "Vesper Abbey", Domain.Iron, "Shrine", false, false, "redwater", "cinderwick", "pale_keep");
+            Add("vesper_abbey", "Vesper Abbey", Domain.Hex, "Shrine", false, false, "redwater", "cinderwick", "pale_keep");
             Add("pale_keep", "The Pale Keep", Domain.Bone, "Keep", false, true, "rimewatch", "vesper_abbey");
         }
 
@@ -276,20 +308,19 @@ namespace Gravemarch.Core
                 if (Arenas26.Contains(p.id)) { p.kind = "Elite"; anchorKind.Add(p.id); }   // an Arena is always an Elite (its Champion)
             }
             var db = F("domainB", "secondDomain", "pointsB", "domain2");
-            if (db != null && System.Enum.TryParse<Domain>(db, out var d2)) { p.pointsB = d2; p.bFromAnchor = true; p.rolled = false; }
+            if (db != null && System.Enum.TryParse<Domain>(db, out var d2)) { if (!p.rolled) p.pointsB = d2; p.bFromAnchor = true; }
             var ln = F("lordName"); if (ln != null) p.lordName = ln;
         }
 
-        static int Hash(string s) { unchecked { int h = 23; foreach (char ch in s) h = h * 31 + ch; return h; } }
+        static int Hash(string s) => ProvinceDomains.Hash(s);
         static Domain PointDomain(Domain d) => d == Domain.Ash ? Domain.Blood : d;   // Ash has no skills or stat yet: it pays Blood
 
         /// Kinds (placeholder until World's anchors carry them) and the rolled rewards: 2 points of the province's Domain
-        /// and 0 or 1 of a second (Lords 2+1, the Boss 3+2, Home 2 Iron). Rolled once per map, saved.
+        /// and 0 or 1 of a second (Lords 2+1, the Boss 3+2, Home 0). Rolled once per map, saved.
         void RollAll()
         {
             var saved = new Dictionary<string, string[]>();
             if (pendingRolls != null) { foreach (var r in pendingRolls) { var f = r.Split('|'); if (f.Length == 6) saved[f[0]] = f; } pendingRolls = null; }
-            Domain[] cycle = { Domain.Bone, Domain.Frost, Domain.Hex, Domain.Blood, Domain.Iron };
             string[] kinds = { "Lord", "Treasure", "Elite" };
             int idx = 0;
             foreach (var p in provinces.OrderBy(x => x.id == "cold_harrow" ? "" : x.id))
@@ -297,22 +328,23 @@ namespace Gravemarch.Core
                 if (saved.TryGetValue(p.id, out var f))
                 {
                     p.kind = f[1]; System.Enum.TryParse(f[2], out p.pointsA); System.Enum.TryParse(f[3], out p.pointsB);
+                    // r37 domains: preserve the old roll amounts, ownership and loot. Home pays zero.
+                    (p.pointsA, p.pointsB) = ProvinceDomains.Migrate(p.id, p.pointsA, p.pointsB);
                     int.TryParse(f[4], out p.amountA); int.TryParse(f[5], out p.amountB); p.rolled = true;
                 }
-                if (p.rolled) continue;
+                if (p.rolled)
+                {
+                    if (p.start) p.amountA = p.amountB = 0;
+                    if (string.IsNullOrEmpty(p.lordName) && (p.kind == "Boss" || p.kind == "Lord"))
+                        p.lordName = p.stronghold ? "The Pale Regent" : LordName(p, new System.Random(mapSeed ^ Hash(p.id)));
+                    continue;
+                }
                 if (p.start) p.kind = "Home";
                 else if (p.stronghold) p.kind = "Boss";
                 else if (p.kind == "Treasure" && !anchorKind.Contains(p.id)) p.kind = p.id == "cold_harrow" ? "Lord" : kinds[idx++ % kinds.Length];
                 var rng = new System.Random(mapSeed ^ Hash(p.id));
-                p.pointsA = PointDomain(p.domain);
-                if (!p.bFromAnchor || p.pointsB == p.pointsA)
-                {
-                    int s = rng.Next(cycle.Length);
-                    for (int i = 0; i < cycle.Length; i++) { var c = cycle[(s + i) % cycle.Length]; if (c != p.pointsA) { p.pointsB = c; break; } }
-                }
-                p.amountA = p.kind == "Boss" ? 3 : 2;
-                p.amountB = p.kind == "Home" ? 0 : p.kind == "Boss" ? 2 : p.kind == "Lord" ? 1 : rng.Next(2);
-                if (p.kind == "Home") p.pointsA = Domain.Iron;
+                (p.pointsA, p.pointsB, p.amountA, p.amountB) = ProvinceDomains.Roll(
+                    p.id, p.domain, p.pointsB, p.bFromAnchor, p.kind, rng); // r37 domains
                 if ((p.kind == "Lord" || p.kind == "Boss") && string.IsNullOrEmpty(p.lordName)) p.lordName = p.kind == "Boss" ? "The Pale Regent" : LordName(p, rng);
                 p.rolled = true;
             }
@@ -377,7 +409,7 @@ namespace Gravemarch.Core
         {
             string id = p.endKind switch
             {
-                "lord" => PointDomain(p.pointsA) switch { Domain.Bone => "crown_pale_warden", Domain.Hex => "oathbreaker", Domain.Frost => "winters_last_breath", Domain.Blood => "reeves_spurs", _ => "ironoath_bulwark" },
+                "lord" => PointDomain(p.pointsA) switch { Domain.Bone => "crown_pale_warden", Domain.Hex => "oathbreaker", Domain.Frost when p.id == "brandholt" => "ironoath_bulwark", Domain.Frost => "winters_last_breath", Domain.Blood => "reeves_spurs", _ => "" },
                 "champion" => p.faction != null && p.faction.Contains("Cinder") ? "margraves_gauntlets" : PointDomain(p.domain) == Domain.Hex ? "black_verdict_signet" : "champions_greatblade",
                 "boss" => new[] { "marrow_reliquary", "colossus_heart" }.Concat(GearTable.Items.Where(i => i.relic).Select(i => i.id)).FirstOrDefault(r => !Gear.OwnsItem(r)) ?? "",
                 _ => "",
@@ -410,10 +442,10 @@ namespace Gravemarch.Core
             string[] names = p.pointsA switch
             {
                 Domain.Bone => new[] { "Vael Marrowcrown", "Osric the Ossuary King" },
+                Domain.Frost when p.id == "brandholt" => new[] { "Kord Ironoath", "Hadrin the Iron Warden" }, // r37 domains: Brandholt now pays Frost.
                 Domain.Frost => new[] { "Hrimgar the Pale Warden", "Isolde Rimeheart" },
                 Domain.Hex => new[] { "Ysolde of the Black Verdict", "Malachar Gravecant" },
                 Domain.Blood => new[] { "Brand the Reeve", "Sanguis the Tithe-Taker" },
-                Domain.Iron => new[] { "Kord Ironoath", "Hadrin the Iron Warden" },
                 _ => new[] { "The Ember Lord", "Cinder Margrave" },
             };
             int s = rng.Next(names.Length);
@@ -421,18 +453,18 @@ namespace Gravemarch.Core
             return names[s] + " of " + p.name;
         }
 
-        /// Your stats on this map: the Domain points of every province you hold (Home included).
-        public Dictionary<Domain, int> DomainPoints()
+        /// Your stats on this map: the Domain points of every province you hold (Home contributes zero).
+        public Dictionary<Domain, int> DomainPoints(bool observe = true)
         {
             var d = new Dictionary<Domain, int>();
-            foreach (var p in provinces.Where(x => x.held))
+            foreach (var p in provinces.Where(x => x.held && !x.start))
             {
                 d[p.pointsA] = (d.TryGetValue(p.pointsA, out var a) ? a : 0) + p.amountA;
                 if (p.amountB > 0) d[p.pointsB] = (d.TryGetValue(p.pointsB, out var b) ? b : 0) + p.amountB;
             }
-            if (!d.ContainsKey(Domain.Iron) || d[Domain.Iron] < 1) d[Domain.Iron] = d.TryGetValue(Domain.Iron, out var i0) ? Mathf.Max(i0, 1) : 1;   // Home's Iron
             // round 19: gear's Domain points are real points (stats, the card pool, the opening hand); at most +8 from all gear
             foreach (var kv in Gear.DomainPoints()) d[kv.Key] = (d.TryGetValue(kv.Key, out var g) ? g : 0) + kv.Value;
+            if (observe) build.ObservePoints(d); // r37 domains: hypothetical gear previews never earn thresholds.
             return d;
         }
 
@@ -464,8 +496,9 @@ namespace Gravemarch.Core
         /// Abilities from the Domains you have points in.
         public List<SkillDef> HandOptions()
         {
+            // r37 domains: shared/Marshal skills are eligible even at Home.
             var pts = DomainPoints();
-            return BuildData.Skills.Where(s => pts.TryGetValue(s.domain, out var v) && v > 0 && (HandFilter == null || System.Array.IndexOf(HandFilter, s.domain) >= 0)).ToList();
+            return BuildData.Skills.Where(s => s.noDomain || pts.TryGetValue(s.domain, out var v) && v > 0 && (HandFilter == null || System.Array.IndexOf(HandFilter, s.domain) >= 0)).ToList();
         }
         /// Round 27 (bring three Domains): the last choice (Domain names), and the filter the chosen three put on the hand.
         public readonly List<string> battleDomains = new();

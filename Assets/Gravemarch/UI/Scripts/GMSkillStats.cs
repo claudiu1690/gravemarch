@@ -234,7 +234,7 @@ public static class GMSkillStats
     public static bool DomainOf(string label, out Domain d)
     {
         string l = (label ?? "").ToLowerInvariant(); d = Domain.Iron;
-        if (l.StartsWith("damage")) { d = Domain.Iron; return true; }
+        if (l.StartsWith("damage")) return false; // r37 domains: the Marshal has base attack and defence.
         if (l.Contains("attack speed") || l.Contains("life steal")) { d = Domain.Blood; return true; }
         if (l.Contains("critical") || l.Contains("curse")) { d = Domain.Hex; return true; }
         if (l.Contains("area") || l.Contains("slow")) { d = Domain.Frost; return true; }
