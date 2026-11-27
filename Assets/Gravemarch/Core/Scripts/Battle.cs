@@ -162,6 +162,7 @@ namespace Gravemarch.Core
         {
             float dt = Time.deltaTime;
             if (dt <= 0) return;
+            RestoreHeraldFrameLimit();
             FxPool.Tick();
             ZoneFx.TickAll();
             Missile.TickAll(dt);
@@ -315,7 +316,7 @@ namespace Gravemarch.Core
                     GameEvents.Herald?.Invoke(beat.kind, beat.where);
                     AutoPilot.I?.PlanHerald(this, beat);
                 }
-                if (time < beat.at || beat.HasHerald && time + .001f < beat.heraldAt + BattlePlan.HeraldLead) continue;
+                if (beat.HasHerald ? WaitingForArrival(beat.heraldAt + BattlePlan.HeraldLead) : time < beat.at) continue;
                 if (beat.kind == "lord") continue; // the duel owns the entrance
                 beat.complete = true;
                 int before = spawnTotal;
@@ -323,6 +324,32 @@ namespace Gravemarch.Core
                 AutoPilot.I?.PlanEvent(this, beat, spawnTotal - before);
             }
         }
+
+        // A long render frame can otherwise step straight over an announced arrival.
+        // Limit only the incoming simulation frame that could cross it. All actors and
+        // the proof observe the same Unity delta, including after a pause or a hitch.
+        float savedHeraldFrameLimit;
+        bool WaitingForArrival(float arrival)
+        {
+            float remaining = arrival - time;
+            if (remaining <= 0f) return false;
+            float limit = Mathf.Max(remaining, Mathf.Max(Time.fixedDeltaTime, .1f));
+            if (limit < Time.maximumDeltaTime)
+            {
+                if (savedHeraldFrameLimit == 0f) savedHeraldFrameLimit = Time.maximumDeltaTime;
+                Time.maximumDeltaTime = limit;
+            }
+            return true;
+        }
+
+        void RestoreHeraldFrameLimit()
+        {
+            if (savedHeraldFrameLimit == 0f) return;
+            Time.maximumDeltaTime = savedHeraldFrameLimit;
+            savedHeraldFrameLimit = 0f;
+        }
+
+        void OnDisable() => RestoreHeraldFrameLimit();
 
         int CaptainSlotsUsed()
         {
@@ -1125,8 +1152,11 @@ namespace Gravemarch.Core
                 ringFx = FxPool.Play("duel_ring", duelCentre, Quaternion.identity, 1f, 900f);
                 return;
             }
-            if (duelPhase == 1 && time >= duelStart + BattlePlan.LordEntrance)
+            if (duelPhase == 1)
             {
+                var lordBeat = BattlePlan.Current.beats.Find(b => b.kind == "lord");
+                float arrival = lordBeat?.heraldAt >= 0 ? lordBeat.heraldAt + BattlePlan.HeraldLead : duelStart + BattlePlan.LordEntrance;
+                if (WaitingForArrival(arrival)) return;
                 duelPhase = 2;
                 foreach (var e in Enemy.All.ToArray()) if (e.Alive && !e.kind.boss && horde) horde.Despawn(e);   // nothing may join the duel
                 var h = Hero.I;
@@ -1134,7 +1164,6 @@ namespace Gravemarch.Core
                 // the lord rises on the far side of the ring's centre from the hero, 5 m past it
                 Vector3 away = duelCentre - hp; away.y = 0; away = away.sqrMagnitude > 0.25f ? away.normalized : Vector3.forward;
                 Vector3 lp = duelCentre + away * 5f;
-                var lordBeat = BattlePlan.Current.beats.Find(b => b.kind == "lord");
                 if (lordBeat?.heraldAt >= 0) lp = lordBeat.where;
                 if (roundsLordGate) lp = roundsLordAt;   // round 32: he walks in through the gate
                 lp.y = Horde.GroundY(lp, duelCentre.y);

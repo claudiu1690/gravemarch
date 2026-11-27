@@ -320,7 +320,7 @@ namespace Gravemarch.Core
             army = n >= 3 && !p.start ? p.army : "", armyLine = n >= 3 && !p.start ? BattlePlan.MapLine(p.army, p) : "",
             eventName = n >= 3 ? p.eventName : "", eventLine = n >= 3 ? BattlePlan.MapLine(p.eventName, p) : "",
             risks = BattlePlan.CanChoose(n, p) && !p.held ? BattlePlan.Risks.ToList() : new List<string>(),
-            riskLines = BattlePlan.CanChoose(n, p) && !p.held ? BattlePlan.Risks.Select(r => $"{BattlePlan.Description(r)} +{BattlePlan.IronPerRisk * 100:0}% Grave-iron from this battle.").ToList() : new List<string>(),
+            riskLines = BattlePlan.CanChoose(n, p) && !p.held ? BattlePlan.Risks.Select(r => $"{BattlePlan.Description(r)} Pays +{BattlePlan.IronPerRisk * 100:0}% Grave-iron from this battle.").ToList() : new List<string>(),
             risksTaken = n >= 6 ? p.risksTaken.ToList() : new List<string>(),
             isStronghold = p.stronghold, mapPosition = p.mapPos, battle = p.battle,
             kind = p.kind, pointsA = p.pointsA, pointsB = p.pointsB, amountA = p.amountA, amountB = p.amountB, lordName = p.lordName, depth = Depth(p),

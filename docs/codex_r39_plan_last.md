@@ -1,0 +1,9 @@
+Round 39 Plan pass 2 is ready for Core A. The [runbook](E:/Projects/Gravemarch_lanes/carry/docs/r39_plan_commands.md) defaults to ten player launches: three uninterrupted five-battle carries, six screenshot cases, and the seed‑2 battle‑5 Herald regression.
+
+- [AutoPilotR39Plan.cs](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/Core/Scripts/AutoPilotR39Plan.cs) bypasses staging for carry runs. Subject shots check framing, projected height, and clear head and chest sightlines. Peak shots require eight visible bodies. A missing required PNG fails its player.
+- [Battle.cs](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/Core/Scripts/Battle.cs) schedules arrival from the actual Herald and limits the simulation step that could overshoot it. The regression injects a 350 ms stall before the second captain.
+- [Campaign.cs](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/Core/Scripts/Campaign.cs) and [BattlePlan.cs](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/Core/Scripts/BattlePlan.cs) supply the requested risk wording and the brief’s exact army and event lines, including on Cinder provinces.
+
+**Validation:** Roslyn compiled the player, editor runtime, and editor-method assemblies. PowerShell dry-runs verified all ten targeted launches. Against the archived logs, the checker accepted `10/8/7/5/7` and rejected the 4.27 s Herald and both missing PNGs. `git diff --check` passed. The protected carry, XP, picks, and contract diff was empty. Item 5 stays with Opening.
+
+**Pending:** Core A’s Unity build, live measurements, and visual inspection of the ten PNGs. Automatic review blocked removal of the [local validation scratch folder](E:/Projects/Gravemarch_lanes/carry/Library/R39PlanValidation_20261127_182144_170).

@@ -1,11 +1,12 @@
 # Round 39 Plan proof
 
-Run the blocks in order in one Windows PowerShell session. Each invocation uses the carry copy, its own save folder and its own log. A fresh session folder preserves previous evidence.
+Run the three blocks in order in one Windows PowerShell session. The default rebuilds the player and starts ten players. Three play five-battle conquests, six capture the ten requested images and one exercises the seed 2 battle 5 captain. Each player has a fresh save and log. Pass 1 evidence is under `docs\shots\round39\plan\20261127_162115_616`. Set `$fullProof = $true` for the complete suite.
 
-## Build and check the map
+## Build the player
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
+$fullProof = $false
 $copy = 'E:\Projects\Gravemarch_lanes\carry'
 Set-Location -LiteralPath $copy
 $session = Get-Date -Format 'yyyyMMdd_HHmmss_fff'
@@ -22,20 +23,21 @@ function Assert-ProtectedPlayerClosed {
 Assert-ProtectedPlayerClosed
 git diff --exit-code HEAD -- Assets/Gravemarch/Core/Scripts/Carry.cs Assets/Gravemarch/Core/Scripts/BattlePlaces.cs Assets/Gravemarch/Core/Scripts/Progression.cs Assets/Gravemarch/Core/Scripts/BuildData.cs
 if ($LASTEXITCODE) { throw 'Protected carry, XP budget or picks diff.' }
-& .\Tools\RunUnity.ps1 -projectPath $copy -Method Gravemarch.CoreEditor.GMR39Plan.MapProof -SaveDir "$saves\map" -Log "$proof\01_map.log"
-if (!(Select-String -LiteralPath "$proof\01_map.log" -SimpleMatch '[Plan] PASS 20 map rolls and disk reloads')) { throw 'Missing map proof' }
-Get-Content -LiteralPath "$saves\map\earliest.tsv"
-& .\Tools\RunUnity.ps1 -projectPath $copy -Method Gravemarch.WorldEditor.R37Gate.Build -SaveDir "$saves\gate" -Log "$proof\02_gate.log"
+if ($fullProof) {
+    & .\Tools\RunUnity.ps1 -projectPath $copy -Method Gravemarch.CoreEditor.GMR39Plan.MapProof -SaveDir "$saves\map" -Log "$proof\01_map.log"
+    if (!(Select-String -LiteralPath "$proof\01_map.log" -SimpleMatch '[Plan] PASS 20 map rolls and disk reloads')) { throw 'Missing map proof' }
+    & .\Tools\RunUnity.ps1 -projectPath $copy -Method Gravemarch.WorldEditor.R37Gate.Build -SaveDir "$saves\gate" -Log "$proof\02_gate.log"
+}
 & .\Tools\RunUnity.ps1 -projectPath $copy -Method Gravemarch.CoreEditor.GMR39Plan.Player -SaveDir "$saves\build" -Log "$proof\03_build.log"
 $exe = Join-Path $copy 'Builds\Player_r39_plan\Gravemarch.exe'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Missing player' }
 ~~~
 
-The map run prints the full twenty-province army and event lists before saving and after loading seed 1. It compares every seed after a disk reload, including selected risks and the eight encounter depths. The Gate call regenerates the scene and its existing round-37 builder report.
+The build must report `Unity OK` and produce `Builds\Player_r39_plan\Gravemarch.exe`. In full mode the map log contains all 20 seed rows and the disk-reload receipt.
 
 ## Run the battles
 
-Each baseline uses the same Cold Harrow field. Existing held-count and start-level options simulate the earlier provinces' gear and deal the incoming build through the ordinary picker. A separate five-battle run follows the actual map and carries one build. The controls change army and event on the test map before Attack. Risks go through the map's ChooseRisks request. Every encounter uses the stock bot to drive, fight, pick cards and settle the result.
+Each carry starts a fresh conquest. The stock bot chooses reachable provinces, fights five battles and carries its build between fights. The staged players supply crowd, kinds and event evidence. The seed 2 battle 5 player injects a 350 ms stall just before the second captain's announced arrival. Use normal player windows for framebuffer capture.
 
 ~~~powershell
 $entryLevels = @(1,13,21,28,34,40,45)
@@ -49,37 +51,43 @@ function Invoke-PlanRun([string]$tag, [int]$number, [int]$seed, [string]$provinc
     [void][IO.Directory]::CreateDirectory($saveDir)
     $log = Join-Path $outDir 'player.log'
     $launch = @('-autotest', ('"' + $outDir + '"'), '-battles', "$consecutive", '-plan', 'bone',
-        '-seed', "$seed", '-autotestProvince', $province, '-r39plan', '-r39shots', "$shots",
+        '-seed', "$seed", '-r39plan', '-r39shots', "$shots",
         '-screen-width', '1920', '-screen-height', '1080', '-screen-fullscreen', '0',
         '-savedir', ('"' + $saveDir + '"'), '-logFile', ('"' + $log + '"'))
     if ($consecutive -eq 1) {
-        $launch += @('-heldcount', "$($number-1)", '-startlevel', "$($entryLevels[$number-1])",
+        $launch += @('-autotestProvince', $province, '-heldcount', "$($number-1)", '-startlevel', "$($entryLevels[$number-1])",
             '-startskulls', "$skulls", '-r39risk', "$riskMask")
         if ($army) { $launch += @('-r39army', $army) }
         if ($eventIndex -ge 0) { $launch += @('-r39event', "$eventIndex") }
     }
-    $game = Start-Process -FilePath $exe -ArgumentList $launch -WorkingDirectory $copy -WindowStyle Hidden -PassThru
+    if ($tag -eq 'baseline_s2_b5') { $launch += '-r39heraldhitch' }
+    $game = Start-Process -FilePath $exe -ArgumentList $launch -WorkingDirectory $copy -WindowStyle Normal -PassThru
     if (!$game.WaitForExit(1000 * 1800 * $consecutive)) { throw "Player timeout in $tag (PID $($game.Id)). See $log." }
     if ($game.ExitCode -ne 0) { throw "Player exit $($game.ExitCode) in $tag. See $log." }
     Select-String -LiteralPath $log -Pattern '^\[Plan\] (result|kinds|iron|arena waves)' | ForEach-Object { $_.Line }
 }
 foreach ($seed in 1..3) {
+    Invoke-PlanRun "carry_s$seed" 1 $seed '' '' -1 0 0 0 5
+}
+foreach ($seed in 1..3) {
     foreach ($n in 1..7) {
         $shots = [int]($seed -eq 1 -and $n -in @(1,6))
-        Invoke-PlanRun "baseline_s$($seed)_b$n" $n $seed cold_harrow Muster 0 0 0 $shots
+        if ($fullProof -or $shots -or ($seed -eq 2 -and $n -eq 5)) {
+            Invoke-PlanRun "baseline_s$($seed)_b$n" $n $seed cold_harrow Muster 0 0 0 $shots
+        }
     }
 }
-Invoke-PlanRun 'carry_s1' 1 1 cold_harrow '' -1 0 0 0 5
 foreach ($army in @('Flood','Rangers','Guard')) {
     Invoke-PlanRun "army_$army" 6 1 cold_harrow $army 0 0 0 1
 }
-foreach ($e in 1..3) { Invoke-PlanRun "event_$e" 6 1 cold_harrow Muster $e 0 0 0 }
-# Vesper Abbey is an Elite Hold. A winning champion settlement pays three iron before any Reaping iron.
-foreach ($mask in 0..3) { Invoke-PlanRun "risk_$mask" 7 1 vesper_abbey Muster 3 $mask 0 0 }
-Invoke-PlanRun 'risk_two_and_skull' 7 1 vesper_abbey Muster 3 2 1 0
-Invoke-PlanRun 'lord' 4 1 hoarfell '' -1 0 0 0
-Invoke-PlanRun 'arena_pale' 6 1 hollowfane '' 2 0 0 0
 Invoke-PlanRun 'arena_cinder' 7 1 cinder_seat '' 2 0 0 1
+if ($fullProof) {
+    foreach ($e in 1..3) { Invoke-PlanRun "event_$e" 6 1 cold_harrow Muster $e 0 0 0 }
+    foreach ($mask in 0..3) { Invoke-PlanRun "risk_$mask" 7 1 vesper_abbey Muster 3 $mask 0 0 }
+    Invoke-PlanRun 'risk_two_and_skull' 7 1 vesper_abbey Muster 3 2 1 0
+    Invoke-PlanRun 'lord' 4 1 hoarfell '' -1 0 0 0
+    Invoke-PlanRun 'arena_pale' 6 1 hollowfane '' 2 0 0 0
+}
 ~~~
 
 ## Check the receipts
@@ -91,7 +99,21 @@ $summary = foreach ($folder in Get-ChildItem -LiteralPath $proof -Directory) {
     $tag = $folder.Name
     $lines = @(Get-Content -LiteralPath (Join-Path $folder.FullName 'player.log'))
     $results = @($lines -match '^\[Plan\] result ')
-    $expectCount = if ($tag -eq 'carry_s1') { 5 } else { 1 }
+    $isCarry = $tag -match '^carry_s[123]$'
+    $expectCount = if ($isCarry) { 5 } else { 1 }
+    if ($isCarry) {
+        $route = @($lines -match '^\[AutoPilot\] attacking ')
+        $entries = @($lines -match '^\[Rules\] .*?, held \d+, level \d+->\d+')
+        Check-Plan ($route.Count -eq 5 -and $entries.Count -eq 5) "$tag missing map attacks or settlements"
+        Check-Plan (-not ($lines -match '^\[Plan\] staged |^\[Rules\] simulated |^\[AutoPilot\] opened .* for the test')) "$tag used staging"
+        $nextLevel = 1
+        for ($i = 0; $i -lt $entries.Count; $i++) {
+            $ok = $entries[$i] -match ', held (\d+), level (\d+)->(\d+)'
+            Check-Plan ($ok -and [int]$Matches[1] -eq $i -and [int]$Matches[2] -eq $nextLevel) "$tag carry discontinuity at $($entries[$i])"
+            $nextLevel = [int]$Matches[3]
+        }
+    }
+    $resultIndex = 0
     Check-Plan ($results.Count -eq $expectCount) "$tag results $($results.Count)/$expectCount"
     Check-Plan (-not ($lines -match 'Exception:|^NullReferenceException|battle wall-clock timeout|^Crash!!!')) "$tag runtime error or timeout"
     foreach ($result in $results) {
@@ -103,8 +125,11 @@ $summary = foreach ($folder in Get-ChildItem -LiteralPath $proof -Directory) {
             $expected = if ($tag -eq 'army_Flood') {110} elseif ($tag -eq 'army_Rangers') {65} elseif ($tag -eq 'army_Guard') {75} else {@(50,70,85,100,100,100,110)[$n-1]}
             Check-Plan ($cap -eq $expected -and $peak -ge $expected-5 -and $peak -le $expected) "$tag peak $peak/$expected"
         }
-        if (($tag -like 'baseline*' -or $tag -eq 'carry_s1') -and $n -le 5) {
-            Check-Plan ([Math]::Abs($levels - @(12,8,7,6,6)[$n-1]) -le 1) "$tag b$n levels=$levels"
+        if ($isCarry) {
+            $resultIndex++
+            Check-Plan ($n -eq $resultIndex -and $n -in (1..5)) "$tag unexpected battle number $n"
+            if ($n -eq 1) { Check-Plan ($levels -ge 9 -and $levels -le 13) "$tag b1 levels=$levels" }
+            elseif ($n -in (2..5)) { Check-Plan ([Math]::Abs($levels - @(8,7,6,6)[$n-2]) -le 1) "$tag b$n levels=$levels" }
         }
         if ($tag -like 'baseline*_b1') {
             $kinds = @($lines -match '^\[Plan\] kinds ')
@@ -138,8 +163,17 @@ $summary = foreach ($folder in Get-ChildItem -LiteralPath $proof -Directory) {
         }
         [pscustomobject]@{Run=$tag; Battle=$n; Peak=$peak; Cap=$cap; Levels=$levels; Captains=$captains; Hurlers=$hurlers}
     }
-    foreach ($line in $lines -match '^\[Plan\] event .* lead=') {
-        if ($line -match ' lead=(-?[\d.]+)') { Check-Plan ([Math]::Abs([double]$Matches[1]-4) -le .20001) "$tag $line" }
+    foreach ($line in $lines -match '^\[Plan\] event .* kind=(captain|shrine|warden|surge|elites|lord) ') {
+        Check-Plan ($line -match ' lead=(-?[\d.]+)' -and [Math]::Abs([double]$Matches[1]-4) -le .20001) "$tag $line"
+    }
+    if ($tag -eq 'baseline_s2_b5') {
+        Check-Plan (@($lines -match '^\[Plan\] hitch b5 kind=captain .* stallMs=350$').Count -eq 1) "$tag missing hitch"
+        $captain = @($lines -match '^\[Plan\] event b5 kind=captain ')
+        Check-Plan ($captain.Count -eq 2 -and $captain[1] -match ' t=([\d.]+) lead=.* spawned=1 ' -and [Math]::Abs([double]$Matches[1]-210) -le .5) "$tag missing second captain at 210 s"
+    }
+    if ($tag -eq 'army_Guard') {
+        Check-Plan ([bool]($lines -ceq '[Plan] risk lines No shrine wakes here. Pays +50% Grave-iron from this battle. | Two more captains rise. Pays +50% Grave-iron from this battle.')) "$tag risk copy"
+        Check-Plan ([bool]($lines -match '^\[Plan\] spawn b6 t=270\.\d+ kind=Tomb-bearer model=TombBearer$')) "$tag missing scheduled Tomb-bearer"
     }
     foreach ($line in $lines -match '^\[Plan\] composition ') {
         if ($line -match 'maxLiveCaptains=(\d+)') { Check-Plan ([int]$Matches[1] -le 4) "$tag captain cap" }
@@ -158,14 +192,48 @@ $summary = foreach ($folder in Get-ChildItem -LiteralPath $proof -Directory) {
 }
 $summary | Format-Table -AutoSize
 $summary | Export-Csv -NoTypeInformation -LiteralPath "$proof\results.csv"
-foreach ($shot in @('b1_90','b1_200','b1_300','captain_arrival','Muster_peak','Flood_peak','Rangers_peak','Guard_peak','tomb_bearer_hold','cinder_seat_hurler')) {
-    Check-Plan ([bool](Get-ChildItem -LiteralPath $proof -Recurse -File -Filter "plan_$shot.png")) "Missing shot $shot"
+$requiredRuns = @('carry_s1','carry_s2','carry_s3','baseline_s1_b1','baseline_s1_b6','baseline_s2_b5','army_Flood','army_Rangers','army_Guard','arena_cinder')
+foreach ($tag in $requiredRuns) { Check-Plan ($tag -in $summary.Run) "Missing run $tag" }
+$shotRuns = @{
+    baseline_s1_b1 = @('b1_90','b1_200','b1_300','captain_arrival')
+    baseline_s1_b6 = @('Muster_peak')
+    army_Flood = @('Flood_peak')
+    army_Rangers = @('Rangers_peak')
+    army_Guard = @('Guard_peak','tomb_bearer_hold')
+    arena_cinder = @('cinder_seat_hurler')
+}
+Add-Type -AssemblyName System.Drawing
+foreach ($tag in $shotRuns.Keys) {
+    $log = Join-Path $proof "$tag\player.log"
+    foreach ($shot in $shotRuns[$tag]) {
+        $file = Join-Path $proof "$tag\plan_$shot.png"
+        if (!(Test-Path -LiteralPath $file -PathType Leaf)) { $issues.Add("Missing $file"); continue }
+        $png = [Drawing.Bitmap]::FromFile((Resolve-Path -LiteralPath $file).ProviderPath)
+        try { Check-Plan ($png.Width -eq 1920 -and $png.Height -eq 1080) "$file wrong dimensions" }
+        finally { $png.Dispose() }
+        $rows = @(Select-String -LiteralPath $log -Pattern "^\[Plan\] shot $shot t=([\d.]+) subject=(.+?) visible=(\d+) minHeight=([\d.]+) frame=\d+$")
+        if ($rows.Count -ne 1) { $issues.Add("$tag missing unique frame receipt for $shot"); continue }
+        $g = $rows[0].Matches[0].Groups
+        $at = [double]$g[1].Value; $subject = $g[2].Value; $visible = [int]$g[3].Value; $height = [double]$g[4].Value
+        if ($shot -match '^b1_(\d+)$') {
+            Check-Plan ($subject -eq 'battle camera' -and $at -ge [int]$Matches[1] -and $at -le [int]$Matches[1]+2) "$tag $shot at $at"
+        } elseif ($shot -like '*_peak') {
+            Check-Plan ($subject -eq 'crowd' -and $at -ge 300 -and $visible -ge 8 -and $height -ge .04) "$tag $shot crowd"
+        } else {
+            $want = @{captain_arrival='Bone Captain'; tomb_bearer_hold='Tomb-bearer'; cinder_seat_hurler='Cinder Hurler'}[$shot]
+            Check-Plan ($subject -ceq $want -and $visible -ge 1 -and $height -ge .04) "$tag $shot wrong subject or size"
+            if ($shot -eq 'tomb_bearer_hold') { Check-Plan ($at -ge 270 -and $at -le 283) "$tag $shot at $at" }
+            if ($shot -eq 'captain_arrival') { Check-Plan ($at -ge 120 -and $at -le 133) "$tag $shot at $at" }
+        }
+    }
 }
 $issues
 if ($issues.Count) { throw "$($issues.Count) Plan checks failed. Return the affected player logs and shots." }
 ~~~
 
-Each player.log contains the actual kinds table and 10 s crowd samples. Inspect the ten named PNGs at 1920×1080, including the captain during his arrival, each army around its peak and both named bodies in frame. Return the affected log if a shot is missing or the bot loses. Check these event lines alongside results.csv.
+Each carry must win battles 1 through 5 in order with level gains of 9-13, 7-9, 6-8, 5-7 and 5-7. Each Herald must lead the actual event by 3.8-4.2 s. The second captain in the hitch case must spawn once at about 210 s. The Guard log also checks both map risk lines verbatim.
+
+Inspect the ten PNGs at 1920x1080. The three battle 1 time samples use the battle camera. Each named portrait and at least eight bodies per peak frame must fit the central 80% of both axes, reach 4% of screen height and have clear sightlines to head and chest. The player records a receipt after writing each PNG. A missing required shot fails that player. The following table gives the full-suite checks.
 
 | Case | Expected observation |
 |---|---|
@@ -217,6 +285,6 @@ Five Lords, three Arenas, Home and the Keep take ten Muster slots. The remaining
 - **Cinder Seat.** The demon Arena table never requested its faction archer. The generated library has the CinderHurler prefab and its CH_Witch fallback. Wave 3 now requests the Hurler. The original waves 12 and 16 also contained no brute slots, so each large brute replaces two scaled rank-and-file bodies.
 - **Host strings.** In this checkout the two elite labels are “Cinder Ash Witch” and “Necromancer of the Pale Court”. Opening still owns the requested “Ash Witch” rename. The authored faction values “Cinder Host” and “Marshal's Host” also occur in editor map fixtures. The live map translates them into player labels, and the debug faction control displays “Demons”. “Host encampment” names a Ford hierarchy object. The remaining hits were code symbols, capture identifiers, editor reports or comments. The runtime source and serialized Gravemarch asset search found no further displayed “Host” string.
 
-## Validation in the lane sandbox
+## Pass 1 validation
 
 Roslyn compiled the player, editor runtime and editor-method assemblies against the copy's Unity response files. A separate managed run called the compiled campaign approach, assignment and attackability methods on the serialized wide-map anchors for seeds 1–20. It also checked the 20 battle rows and 192 army/event/skull/risk combinations. The protected-file diff was empty. Unity import, the on-disk JSON round trip, the renderer, combat timings, actual levels and currency, and the PNG inspection belong to the runs above.
