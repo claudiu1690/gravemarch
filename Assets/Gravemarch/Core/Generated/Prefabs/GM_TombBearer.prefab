@@ -627,7 +627,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2331569993848124800}
+  m_Father: {fileID: 8996844565780281777}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2382013853399210585
 GameObject:
@@ -692,6 +692,66 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8874098146224531969}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2499359820171428732
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8996844565780281777}
+  - component: {fileID: 4961167988302055483}
+  m_Layer: 0
+  m_Name: R35_HandheldSocket
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8996844565780281777
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2499359820171428732}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.40326375, y: 0.54257786, z: 0.43956202, w: 0.591416}
+  m_LocalPosition: {x: 1.2837623, y: 1.375561, z: 0.028097006}
+  m_LocalScale: {x: 0.81999993, y: 0.82, z: 0.82}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7560130315812566884}
+  m_Father: {fileID: 5292884117537456496}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1773428102 &4961167988302055483
+ParentConstraint:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2499359820171428732}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Weight: 1
+  m_TranslationAtRest: {x: 1.2837623, y: 1.375561, z: 0.028097006}
+  m_RotationAtRest: {x: 0, y: 85.068, z: 73.242}
+  m_TranslationOffsets:
+  - {x: 0.014141626, y: 0.17439671, z: 0.036319}
+  m_RotationOffsets:
+  - {x: 270.98755, y: 347.4751, z: 169.80705}
+  m_AffectTranslationX: 1
+  m_AffectTranslationY: 1
+  m_AffectTranslationZ: 1
+  m_AffectRotationX: 1
+  m_AffectRotationY: 1
+  m_AffectRotationZ: 1
+  m_Active: 1
+  m_IsLocked: 1
+  m_Sources:
+  - sourceTransform: {fileID: 4852565803027050816}
+    weight: 1
 --- !u!1 &2742099266572392495
 GameObject:
   m_ObjectHideFlags: 0
@@ -1266,7 +1326,7 @@ Transform:
   - {fileID: 8582624246955252821}
   - {fileID: 6497717654690708774}
   - {fileID: 8948987965141991996}
-  - {fileID: 6166698125144684601}
+  - {fileID: 7618609684917509006}
   m_Father: {fileID: 4139292230280467274}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5817884699669633921
@@ -1587,66 +1647,6 @@ Transform:
   - {fileID: 7150821027581998960}
   m_Father: {fileID: 4864436616205893700}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &7788127181217614777
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2331569993848124800}
-  - component: {fileID: 3457272322116379417}
-  m_Layer: 0
-  m_Name: R35_HandheldSocket
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2331569993848124800
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7788127181217614777}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.40326375, y: 0.54257786, z: 0.43956202, w: 0.591416}
-  m_LocalPosition: {x: 1.2837623, y: 1.375561, z: 0.028097006}
-  m_LocalScale: {x: 0.81999993, y: 0.82, z: 0.82}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 7560130315812566884}
-  m_Father: {fileID: 5292884117537456496}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1773428102 &3457272322116379417
-ParentConstraint:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7788127181217614777}
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Weight: 1
-  m_TranslationAtRest: {x: 1.2837623, y: 1.375561, z: 0.028097006}
-  m_RotationAtRest: {x: 0, y: 85.068, z: 73.242}
-  m_TranslationOffsets:
-  - {x: 0.014141626, y: 0.17439671, z: 0.036319}
-  m_RotationOffsets:
-  - {x: 270.98755, y: 347.4751, z: 169.80705}
-  m_AffectTranslationX: 1
-  m_AffectTranslationY: 1
-  m_AffectTranslationZ: 1
-  m_AffectRotationX: 1
-  m_AffectRotationY: 1
-  m_AffectRotationZ: 1
-  m_Active: 1
-  m_IsLocked: 1
-  m_Sources:
-  - sourceTransform: {fileID: 4852565803027050816}
-    weight: 1
 --- !u!1 &7855347293157304312
 GameObject:
   m_ObjectHideFlags: 0
@@ -1743,7 +1743,7 @@ Transform:
   - {fileID: 1221046233666921230}
   - {fileID: 4747570784548649466}
   - {fileID: 7175381277133267552}
-  - {fileID: 2331569993848124800}
+  - {fileID: 8996844565780281777}
   - {fileID: 2377573968610362817}
   m_Father: {fileID: 6597301757234272257}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -2119,7 +2119,7 @@ Transform:
   - {fileID: 59001708572288838}
   m_Father: {fileID: 4852565803027050816}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &8746549000938656632
+--- !u!1001 &4994427771606544591
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -2193,8 +2193,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: a324de0beaf17de4298b3a56badd346a, type: 3}
---- !u!4 &6166698125144684601 stripped
+--- !u!4 &7618609684917509006 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3239628256100477761, guid: a324de0beaf17de4298b3a56badd346a, type: 3}
-  m_PrefabInstance: {fileID: 8746549000938656632}
+  m_PrefabInstance: {fileID: 4994427771606544591}
   m_PrefabAsset: {fileID: 0}
