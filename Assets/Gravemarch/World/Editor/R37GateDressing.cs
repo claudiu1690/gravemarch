@@ -460,15 +460,7 @@ namespace Gravemarch.WorldEditor
                         Model(Prop+"Statue_03",yard,s*8.5f,252.9f,180,BoundsOf(plinth).max.y-.02f,scale:.70f);
                     Fire(yard,s*6.6f,247.5f,1.75f,1.4f,courtBasket:true);
                 }
-                const float bannerX=-5.8f;
-                var banner=Piece(Prop+"Banner_02",yard,bannerX,253.72f,3.1f,4.55f,.4f,baseY:6.85f,finish:"Captured");
-                if (banner)
-                {
-                    var b=BoundsOf(banner);
-                    Slit(yard,bannerX,b.min.z-.04f,b.center.y-.65f,.25f,1.3f);
-                    Slit(yard,bannerX-.31f,b.min.z-.04f,b.center.y+.04f,.18f,.56f);
-                    Slit(yard,bannerX+.31f,b.min.z-.04f,b.center.y+.04f,.18f,.56f);
-                }
+                // The keep banner at (-5.8, 253.72) was within 26 m of the captain's assembly point.
             }
 
             public void NightWatch()

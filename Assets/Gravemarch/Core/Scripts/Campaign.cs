@@ -22,13 +22,15 @@ namespace Gravemarch.Core
             // Warden's chest. chestKey / endKeys = "itemId:rarity". endKind: vault, champion, lord, boss or "".
             public int chestSlot = -1; public string chestKey = "", endKind = ""; public List<string> endKeys = new();
             public int skulls;
+            public string army, eventName;
+            public List<string> risksTaken = new();
             public bool chestClaimed, endClaimed, lootRolled;
-            public Province Clone() { var c = (Province)MemberwiseClone(); c.endKeys = new List<string>(endKeys); return c; }   // round 28: quick play
+            public Province Clone() { var c = (Province)MemberwiseClone(); c.risksTaken = new List<string>(risksTaken); c.endKeys = new List<string>(endKeys); return c; }   // round 28: quick play
         }
 
         public readonly List<string> sigils = new();   // collected Lord's Sigils (by Domain id: "bone", "frost", ...)
         public string carried = "";                     // the one carried into battle
-        public int mapSeed = 12345;
+        public int mapSeed = System.Guid.NewGuid().GetHashCode();
         public readonly List<string> loot = new();      // round 13: loot kept between battles and maps (names; placeholders)
 
         public HeroLook look = new();
@@ -83,10 +85,14 @@ namespace Gravemarch.Core
             public int[] earnedDomains; // r37 domains: thresholds earned this conquest, including worn gear.
             public bool unlockAll;                        // round 28 (debug panel): every province can be attacked
             public List<string> skulls = new(), encounterOverrides = new();
+            public List<string> provincePlans;
+            public bool legacyRoads;
             public string pendingDefeat;
             public List<string> defeatGains;
             public List<string> lootRolls = new();   // round 19: "id|chestSlot|chestKey|endKind|end1;end2;end3|chestClaimed|endClaimed"
         }
+        List<string> pendingPlans;
+        bool legacyRoads;
         List<string> pendingLoot;
         List<string> pendingRolls;
         HashSet<string> pendingHeld;
@@ -140,6 +146,9 @@ namespace Gravemarch.Core
                 d.lootRolls = provinces.Count > 0 ? provinces.Where(p => p.lootRolled).Select(p => $"{p.id}|{p.chestSlot}|{p.chestKey}|{p.endKind}|{string.Join(";", p.endKeys)}|{(p.chestClaimed ? 1 : 0)}|{(p.endClaimed ? 1 : 0)}").ToList() : (pendingLoot ?? new List<string>());
                 d.earnedDomains = build.earned; // r37 domains: preserve bonuses across gear changes and reloads.
                 d.skulls = provinces.Count == 0 ? pendingSkulls ?? new List<string>() : provinces.Where(p => p.skulls > 0).Select(p => $"{p.id}|{p.skulls}").ToList();
+                d.provincePlans = provinces.Count == 0 ? pendingPlans : provinces.Select(p =>
+                    string.Join("|", p.id, p.army, p.eventName, string.Join(";", p.risksTaken))).ToList();
+                d.legacyRoads = legacyRoads;
                 d.encounterOverrides = encounterOverrides.Values.ToList();
                 d.pendingDefeat = pendingDefeat;
                 if (!string.IsNullOrEmpty(pendingDefeat)) d.defeatGains = skullGains.ToList();
@@ -177,6 +186,8 @@ namespace Gravemarch.Core
                     if (!c.battleDomains.Contains(current)) c.battleDomains.Add(current);
                 }
                 if (d.loot != null) c.loot.AddRange(d.loot);
+                c.pendingPlans = d.provincePlans;
+                c.legacyRoads = d.legacyRoads || d.provincePlans == null && d.rolls?.Count > 0;
                 c.pendingLoot = d.lootRolls;
                 c.pendingSkulls = d.skulls;
                 foreach (var entry in d.encounterOverrides ?? new List<string>()) c.encounterOverrides[entry.Split('|')[0]] = entry;
@@ -209,6 +220,7 @@ namespace Gravemarch.Core
                 if (provinces.Count == 0)
                 {
                     StandIn();
+                    ExtendSmallMap();
                     foreach (var p in provinces) ApplyKindOverrides(p);
                 }
                 if (pendingHeld != null) { foreach (var p in provinces) p.held = p.start || pendingHeld.Contains(p.id); pendingHeld = null; }
@@ -219,7 +231,9 @@ namespace Gravemarch.Core
             }
             // r37 domains: normalize existing scene anchors in memory, including editor renders without Awake.
             foreach (var anchor in anchors) ConquestMap.UpdateDomains(anchor);
-            if (provinces.Count != anchors.Count || provinces.Any(p => anchors.All(a => a.id != p.id)))
+            bool hasApproach = !legacyRoads && !OldBattles && anchors.Count == 8 && Find("mirewake") != null;
+            if (provinces.Count != anchors.Count + (hasApproach ? 1 : 0) ||
+                anchors.Any(a => Find(a.id) == null))
             {
                 pendingHeld ??= new HashSet<string>(provinces.Where(p => p.held).Select(p => p.id)); // r37 domains: replacing stand-in anchors.
                 provinces.Clear();
@@ -231,6 +245,7 @@ namespace Gravemarch.Core
                         neighbours = a.neighbours ?? new string[0], stronghold = a.isStronghold, start = a.isStart, held = a.isStart, mapPos = a.transform.position,
                     });
             }
+            ExtendSmallMap();
             if (pendingHeld != null) { foreach (var p in provinces) p.held = p.start || pendingHeld.Contains(p.id); pendingHeld = null; }
             foreach (var a in anchors) ReadKind(a);
 
@@ -296,13 +311,95 @@ namespace Gravemarch.Core
             }
         }
 
-        public List<ProvinceView> Views() => provinces.Select(p => new ProvinceView
+        public List<ProvinceView> Views()
+        {
+            int n = ProgressionDebug.Held(provinces.Count(p => p.held && !p.start)) + 1;
+            return provinces.Select(p => new ProvinceView
         {
             id = p.id, name = p.name, domain = p.domain, faction = p.faction, site = p.site, held = p.held, attackable = Attackable(p),
+            army = n >= 3 && !p.start ? p.army : "", armyLine = n >= 3 && !p.start ? BattlePlan.MapLine(p.army, p) : "",
+            eventName = n >= 3 ? p.eventName : "", eventLine = n >= 3 ? BattlePlan.MapLine(p.eventName, p) : "",
+            risks = BattlePlan.CanChoose(n, p) && !p.held ? BattlePlan.Risks.ToList() : new List<string>(),
+            riskLines = BattlePlan.CanChoose(n, p) && !p.held ? BattlePlan.Risks.Select(r => $"{BattlePlan.Description(r)} +{BattlePlan.IronPerRisk * 100:0}% Grave-iron from this battle.").ToList() : new List<string>(),
+            risksTaken = n >= 6 ? p.risksTaken.ToList() : new List<string>(),
             isStronghold = p.stronghold, mapPosition = p.mapPos, battle = p.battle,
             kind = p.kind, pointsA = p.pointsA, pointsB = p.pointsB, amountA = p.amountA, amountB = p.amountB, lordName = p.lordName, depth = Depth(p),
             loot = LootLines(p), lootChest = p.chestSlot >= 0 && !p.chestClaimed, lootEnd = p.endClaimed ? "" : p.endKind, danger = Mathf.RoundToInt(Mathf.Max(Depth(p) - 1, 0.75f * provinces.Count(q => q.held && !q.start))) + 1,   // round 13; round 17: threat follows provinces taken
-        }).ToList();
+            }).ToList();
+        }
+
+        // The eight-site fallback originally contains six fights, including three Lords and an Arena.
+        // Insert the existing Mirewake Hold on the Blackfen road so all four special encounters fit.
+        void ExtendSmallMap()
+        {
+            if (legacyRoads || OldBattles || provinces.Count != 8 || Find("mirewake") != null) return;
+            var near = Find("blackfen"); var far = Find("rimewatch");
+            if (near == null || far == null || !near.neighbours.Contains(far.id)) return;
+            var pass = new Province { id = "mirewake", name = "Mirewake", domain = Domain.Hex, site = "Crypt",
+                kind = "Treasure", battle = "Hold", battleScene = "Battle_ColdHarrow", neighbours = new[] { near.id, far.id },
+                mapPos = (near.mapPos + far.mapPos) * .5f };
+            near.neighbours = near.neighbours.Select(n => n == far.id ? pass.id : n).ToArray();
+            far.neighbours = far.neighbours.Select(n => n == near.id ? pass.id : n).ToArray();
+            provinces.Add(pass); anchorKind.Add(pass.id);
+        }
+
+        // The wide map has no natural sixth layer. Close four shortcut roads at generation,
+        // then move shallow encounters to legal destinations in ResolveHomeEncounters.
+        void RollApproaches()
+        {
+            if (legacyRoads || OldBattles) return;
+            void Cut(string a, string b)
+            {
+                var left = Find(a); var right = Find(b);
+                if (left == null || right == null) return;
+                left.neighbours = left.neighbours.Where(n => n != b).ToArray();
+                right.neighbours = right.neighbours.Where(n => n != a).ToArray();
+            }
+            if (Find("cinder_seat") != null)
+            {
+                Cut("gallowgate", "redwater"); Cut("cold_harrow", "emberford");
+                Cut("graven_hollow", "hollowfane"); Cut("marrowgate", "rimewatch");
+            }
+            else if (provinces.Count == 9 && Find("mirewake") != null)
+            {
+                string[] road = { "gallowgate", "cold_harrow", "blackfen", "mirewake", "rimewatch", "redwater", "cinderwick", "vesper_abbey" };
+                foreach (var p in provinces.Where(q => !q.stronghold))
+                    foreach (var id in p.neighbours.ToArray())
+                        if (Find(id)?.stronghold != true && Mathf.Abs(System.Array.IndexOf(road, p.id) - System.Array.IndexOf(road, id)) != 1)
+                            Cut(p.id, id);
+            }
+        }
+
+        void RollProvincePlans()
+        {
+            if (provinces.All(p => p.army != null)) return;
+            var rng = new System.Random(mapSeed ^ 0x394a);
+            var shuffled = provinces.OrderBy(p => p.id, System.StringComparer.Ordinal).OrderBy(_ => rng.Next()).ToList();
+            foreach (var p in shuffled) p.army = BattlePlan.Muster;
+            var free = shuffled.Where(p => !BattlePlan.FixedMuster(p)).ToList();
+            var armies = new[] { BattlePlan.Guard, BattlePlan.Flood, BattlePlan.Rangers };
+            for (int i = 0; i < 12; i++)
+            {
+                string army = armies[i % armies.Length];
+                var p = free.FirstOrDefault(q => army != BattlePlan.Guard || Depth(q) >= 4);
+                if (p == null) continue;
+                p.army = army; free.Remove(p);
+            }
+            foreach (var p in shuffled)
+            {
+                var pool = p.battle == "Hold" ? BattlePlan.Events : new[] { BattlePlan.RunnerPacks, BattlePlan.CaptainsGuard };
+                if (p.army == BattlePlan.Flood) pool = p.battle == "Hold" ? new[] { BattlePlan.SecondSurge, BattlePlan.RestlessShrine } : new[] { BattlePlan.SecondSurge };
+                p.eventName = p.start || p.stronghold ? "" : pool[rng.Next(pool.Length)];
+            }
+            foreach (string row in pendingPlans ?? Enumerable.Empty<string>())
+            {
+                var f = row.Split('|');
+                if (f.Length != 4 || Find(f[0]) is not Province p) continue;
+                p.army = f[1]; p.eventName = f[2];
+                p.risksTaken = BattlePlan.Risks.Intersect(f[3].Split(';')).ToList();
+            }
+            pendingPlans = null;
+        }
 
         // ---------------------------------------------------------------- round 12: kinds, points, Sigils
 
@@ -513,7 +610,7 @@ namespace Gravemarch.Core
             while (q.Count > 0)
             {
                 var c = q.Dequeue();
-                if (!adj.TryGetValue(c, out var ns)) continue;
+                if (Find(c)?.stronghold == true || !adj.TryGetValue(c, out var ns)) continue;
                 foreach (var n in ns) if (!dist.ContainsKey(n)) { dist[n] = dist[c] + 1; q.Enqueue(n); }
             }
             return dist.TryGetValue(target.id, out var d) ? d : 1;

@@ -21,7 +21,7 @@ namespace Gravemarch.Core
         public const int ArenaWaveCount = 20;
         public int wave;                     // the wave fighting now (or just cleared)
         float waveStart; bool waveCleared, breakOn, cardsPhase; float breakLeft = -1f; int multiUntil;
-        readonly List<(float at, EnemyKind k, Vector3 p, int worth, float hpX, bool big, int portal)> spawnQueue = new();
+        readonly List<(float at, EnemyKind k, Vector3 p, int worth, float hpX, bool big, int portal, int wave)> spawnQueue = new();
         /// Round 29 (owner: "too little enemies per wave"): the wave table's horde counts are multiplied by this (elites,
         /// captains, the Warden, the Champion and the Tyrant stay as they are). -arenamul X overrides it for tests.
         public const float ArenaHordeMul = 1.6f;
@@ -95,7 +95,7 @@ namespace Gravemarch.Core
             ArenaKinds();
             PortalLog.Clear(); for (int i = 0; i < portalUntil.Length; i++) portalUntil[i] = 0f;
             wagers.Clear(); wagerOffered.Clear(); TwoCardPicks = 0; Hero.HealMul = 1f; ArenaLog.Clear();
-            wave = 0; breakOn = false; cardsPhase = false; breakLeft = 2.5f; waveCleared = true; multiUntil = 0;
+            wave = 0; breakOn = false; cardsPhase = false; breakLeft = 3f; waveCleared = true; multiUntil = 0;
             GameState.BattleKind = "Arena"; GameState.ArenaWave = 0; GameState.ArenaWaves = ArenaWaveCount;
             GameState.ArenaBreak = true; GameState.ArenaBreakLeft = breakLeft; GameState.ArenaQueuedPicks = 0;
             GameState.ArenaWagers = new List<string>();
@@ -138,7 +138,7 @@ namespace Gravemarch.Core
         {
             switch (w)
             {
-                case 1: yield return (kHorde, 30, "s0"); break;
+                case 1: yield return (kHorde, 8, "s0"); break;
                 case 2: yield return (Runner, 8, "s1"); yield return (Runner, 8, "s3"); break;
                 case 3: yield return (Archer, 12, "far"); yield return (kHorde, 10, "s0"); break;
                 case 4: yield return (aArmoured, 20, "line:0"); break;
@@ -161,15 +161,15 @@ namespace Gravemarch.Core
             }
         }
 
-        /// Round 27: the approved table, demons (no fast and no ranged body: their Arena asks about weight).
+        /// Demon Arena roster. The Hurler uses the faction archer slot.
         IEnumerable<(EnemyKind k, int n, string at)> DemonWave(int w)
         {
             var garg = aWraith; var fiend = aArmoured;
             switch (w)
             {
-                case 1: yield return (kHorde, 30, "s0"); break;
+                case 1: yield return (kHorde, 8, "s0"); break;
                 case 2: yield return (kHorde, 24, "all"); break;
-                case 3: yield return (garg, 4, "s0"); break;
+                case 3: yield return (garg, 4, "s0"); yield return (Archer, 4, "far"); break;
                 case 4: yield return (fiend, 12, "line:0"); break;
                 case 5: yield return (kCaptain, 1, "s0"); yield return (kHorde, 20, "s1"); yield return (kHorde, 20, "s3"); break;
                 case 6: yield return (kElite, 1, "s0"); yield return (kHorde, 16, "s2"); break;
@@ -202,7 +202,14 @@ namespace Gravemarch.Core
             GameState.ArenaWave = w; GameState.ArenaBreak = false; GameState.ArenaBreakLeft = 0f;
             GameState.ObjectiveText = w == ArenaWaveCount ? "SLAY THE CHAMPION" : "CLEAR THE WAVE";
             if (Curse(0)) Horde.SpeedMul = (1.15f + 0.04f * DK) * 1.2f;
-            var groups = WaveDef(w).Select(g => (k: g.k, n: IsBig(g.k) ? g.n : Mathf.Max(1, Mathf.RoundToInt(g.n * HordeMul * Progression.ArenaBodies(taken))), at: g.at)).ToList();
+            var groups = WaveDef(w).Select(g => (k: g.k, n: w == 1 || IsBig(g.k) ? g.n : Mathf.Max(1, Mathf.RoundToInt(g.n * HordeMul * Progression.ArenaBodies(taken))), at: g.at)).ToList();
+            if (w == 12 || w == 16)
+            {
+                // These waves had no brute entries. Replace two scaled rank-and-file slots with one large brute.
+                var donor = groups[0];
+                groups[0] = (donor.k, Mathf.Max(0, donor.n - 2), donor.at);
+                groups.Add((aBigBrute, 1, donor.at));
+            }
             if (skulls > 0 && w == Progression.CaptainWave) AddSkullGroup(kCaptain, 1);
             if (skulls > 1 && w == Progression.EliteWave) AddSkullGroup(kElite, Progression.SkullEliteCount);
             void AddSkullGroup(EnemyKind kind, int n)
@@ -270,7 +277,7 @@ namespace Gravemarch.Core
                     int q = streamIdx[side]++;
                     delay = big ? 0.6f : 0.14f * q;
                 }
-                spawnQueue.Add((time + delay + 0.005f * idx, k, p, worth, hpX, big, portal));
+                spawnQueue.Add((time + delay + 0.005f * idx, k, p, worth, hpX, big, portal, w));
                 paid += worth; idx++;
             }
             for (int si = 0; si < S; si++)
@@ -328,12 +335,19 @@ namespace Gravemarch.Core
 
         void ArenaDirector(float dt)
         {
+            if (wave == 0)
+            {
+                breakLeft = Mathf.Max(0f, 3f - time);
+                GameState.ArenaBreakLeft = breakLeft;
+                if (breakLeft > 0f) return;
+                StartWave(1);
+            }
             // spawn what is due
             for (int i = spawnQueue.Count - 1; i >= 0; i--)
             {
                 var q = spawnQueue[i];
                 if (time < q.at) continue;
-                if (horde.Alive >= crowdCap) { spawnQueue[i] = (time + 0.3f, q.k, q.p, q.worth, q.hpX, q.big, q.portal); continue; }
+                if (LiveBodies() >= crowdCap) { spawnQueue[i] = (time + 0.3f, q.k, q.p, q.worth, q.hpX, q.big, q.portal, q.wave); continue; }
                 spawnQueue.RemoveAt(i);
                 Enemy e;
                 if (q.k == kChampion)
@@ -354,7 +368,11 @@ namespace Gravemarch.Core
                     Horde.NoRiseFx = false; Horde.NextTell = 0.8f;
                     if (e && q.k.warden) { warden = e; GameState.BossName = q.k.name; GameState.Boss01 = 1f; }
                 }
-                if (e) e.xpWorth = q.worth;
+                if (e)
+                {
+                    e.xpWorth = q.worth;
+                    AutoPilot.I?.PlanArenaSpawn(this, q.wave, e);
+                }
             }
             // (test: a Cinder Arena let waves 3-6 run on the timer; hurlers backing away from the hero went down a stair and
             // off the terrace, where nobody fights) a body that stays off the terrace for 6 s has fled: it leaves the field
@@ -375,7 +393,6 @@ namespace Gravemarch.Core
             else if (warden) GameState.Boss01 = warden.Alive ? Mathf.Clamp01(warden.hp / warden.maxHp) : 0f;
 
             // the next wave: 16 -> 17 -> 18 two seconds apart; any wave not cleared by 45 s is followed anyway (no break)
-            if (wave == 0) { breakLeft -= dt; GameState.ArenaBreakLeft = Mathf.Max(0f, breakLeft); if (breakLeft <= 0f) StartWave(1); return; }
             bool fieldClear = spawnQueue.Count == 0 && horde.Alive == 0;
             if (!breakOn)
             {

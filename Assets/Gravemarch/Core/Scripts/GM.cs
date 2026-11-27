@@ -57,6 +57,7 @@ namespace Gravemarch.Core
                 if (m != null) mapScene = m;
                 titleScene = lib.sceneNames.FirstOrDefault(s => s.StartsWith("Title_"));
             }
+            GameRequests.ChooseRisks = ChooseRisks;
             GameRequests.ChooseCard = ChooseCard;
             GameRequests.ChooseBattleDomains = ChooseBattleDomains;   // round 27
             GameRequests.ChooseSigil = ChooseSigil;
@@ -227,6 +228,7 @@ namespace Gravemarch.Core
         {
             if (GameState.Flow != FlowState.CreateHero) return;
             campaign = new Campaign { look = look ?? GameState.HeroDraft ?? new HeroLook() };
+            if (AutoPilot.I && AutoPilot.Seed >= 0) campaign.mapSeed = AutoPilot.Seed;
             Stats.PublishPassives();   // r37 carry: a new campaign has a fresh build (passives live on it)
             freshEndingCampaign = true; // round 35 (Ending)
             if (preview) { Destroy(preview.gameObject); preview = null; }
@@ -460,6 +462,7 @@ namespace Gravemarch.Core
                         Take(extra);
                     }
                     Gear.AddGraveIron(3);
+                    battle.championIron = 3;
                     break;
                 }
                 case "lord":
@@ -582,6 +585,17 @@ namespace Gravemarch.Core
             GameState.Loot = campaign.loot.ToList();
             var sel = campaign.Find(GameState.SelectedProvinceId ?? "");
             if (sel != null) GameState.ProvinceDepth = campaign.Depth(sel);
+        }
+
+        void ChooseRisks(List<string> selected)
+        {
+            if (GameState.Flow != FlowState.ConquestMap || campaign == null || loading) return;
+            var p = campaign.Find(GameState.SelectedProvinceId);
+            int n = ProgressionDebug.Held(campaign.provinces.Count(q => q.held && !q.start)) + 1;
+            if (p == null || p.held || !BattlePlan.CanChoose(n, p)) return;
+            p.risksTaken = BattlePlan.Risks.Intersect(selected ?? Enumerable.Empty<string>()).ToList();
+            GameState.Provinces = campaign.Views();
+            if (CanSaveCampaign) campaign.Save();
         }
 
         void ChooseSigil(string id)
@@ -810,7 +824,7 @@ namespace Gravemarch.Core
             battle.skulls = ProgressionDebug.Skulls(attacking?.skulls ?? 0);
             battle.entryLevel = campaign.build.level;
             battle.entryXp = campaign.build.xp;
-            battle.Begin(horde);
+            battle.Begin(horde, attacking);
         }
 
         /// A stand-in march on an arena: from the hero start, weaving through the field, to the gate (the site).
@@ -937,6 +951,7 @@ namespace Gravemarch.Core
                 PublishMap();
                 r.ranks = campaign.build.RankTable();
             }
+            battle.PayRiskIron(r);
             GameState.Provinces = campaign.Views();
             if (CanSaveCampaign) { campaign.Save(); GameState.HasSave = true; }
             if (leavingBattle) return;
