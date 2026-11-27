@@ -17,7 +17,7 @@ public sealed partial class GMConquestUI
         internal Image plate, landRing;
         internal TMP_Text value;
         internal RewardChip[] chips;
-        internal bool projected, behindPanel;
+        internal bool projected, behindPanel, armyMark;
         internal readonly List<Rect> parts = new(5);
 
         internal bool Overlaps(Rect panel)

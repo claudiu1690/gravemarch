@@ -60,6 +60,27 @@ public sealed partial class GMConquestUI
         native.pivot = native.anchorMin = native.anchorMax = new Vector2(0, 1);
         native.anchoredPosition = Vector2.zero;
         native.localScale = Vector3.one * .5f;
+        bool armyMark = SpecialArmy(p);
+        if (armyMark)
+        {
+            // Share the name line. The chips below already set the width of most tags.
+            var name = tag.nameLabel.rectTransform;
+            var line = GMDomainLedger.Rect(name.parent, "Province and army");
+            line.SetSiblingIndex(name.GetSiblingIndex());
+            var group = line.gameObject.AddComponent<HorizontalLayoutGroup>();
+            group.childAlignment = TextAnchor.MiddleLeft;
+            group.childForceExpandWidth = group.childForceExpandHeight = false;
+            group.spacing = 6;
+            name.SetParent(line, false);
+            var mark = Instantiate(tag.kindIcon, line, false);
+            mark.name = "Army mark";
+            mark.sprite = GMMapArt.Current.Sprite(GMMapArt.Swords);
+            mark.preserveAspect = true;
+            mark.color = GMProvinceTag.InkColor(p);
+            var slot = mark.GetComponent<LayoutElement>();
+            slot.minWidth = slot.preferredWidth = slot.minHeight = slot.preferredHeight = 42;
+            Bind(mark.rectTransform, "army-mark/" + p.id, () => ArmyTip(p), 1, province: p.id);
+        }
         var face = Face(native, "tag/" + p.id, () => GMMapWords.Tag(p), 1, () => SelectProvince(p), province: p.id);
         face.transform.SetAsFirstSibling(); // chips and kind own their smaller targets
         Bind(tag.kindIcon.rectTransform, "kind/" + p.id,
@@ -75,7 +96,7 @@ public sealed partial class GMConquestUI
         root.sizeDelta = native.rect.size * .5f;
         float width = root.sizeDelta.x, height = root.sizeDelta.y;
         tag.selectedRing.enabled = true;
-        var view = new TagView { province = p, root = root, plate = tag.plate, ring = tag.selectedRing.rectTransform };
+        var view = new TagView { province = p, root = root, plate = tag.plate, ring = tag.selectedRing.rectTransform, armyMark = armyMark };
         view.markerRoot = w.Box(groundMarks, p.name, 0, 0, width, height);
         view.ring.SetParent(GMMapWidgets.NativeArt(view.markerRoot), false);
         var ground = w.Box(view.markerRoot, "Province ring", (width - 66) / 2, height + 2, 66, 23);
