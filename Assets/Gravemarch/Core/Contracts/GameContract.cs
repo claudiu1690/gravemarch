@@ -131,9 +131,10 @@ public class ProvinceView
     public string lootEnd = "";           // "vault", "champion", "lord", "boss" or "" (the ending's reward mark)
     // (Core A, additive 2026-11-27, round 39, step 7) written by the Plan lane, shown by the Map lane. army: "The Muster",
     // "The Flood", "The Rangers", "The Guard" ("" in battles 1-2); armyLine its map line; eventName / eventLine the battle's
-    // event ("" for none); risks: the opt-in risks this province offers ("No Shrine", "Two Captains"; empty when none)
+    // event ("" for none); risks: the opt-in risks this province offers ("No Shrine", "Two Captains"; empty when none),
+    // riskLines: the same order, the rule and what it pays in plain words; risksTaken: the ones chosen (kept in the save)
     public string army = "", armyLine = "", eventName = "", eventLine = "";
-    public List<string> risks = new();
+    public List<string> risks = new(), riskLines = new(), risksTaken = new();
 }
 
 /// (Core A, additive 2026-11-24, round 31, The Rounds, as agreed with UI through the lead) one ground of a Hold: kind
