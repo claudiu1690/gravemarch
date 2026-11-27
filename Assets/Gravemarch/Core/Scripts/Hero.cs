@@ -300,6 +300,7 @@ namespace Gravemarch.Core
             TypeSwings = TypeFoes = TypeKills = 0; WardenSwingDmg = 0f; stanceOf = null;   // round 20
             ResetMotion();   // round 21
             Hp = HpMax; Flasks = FlasksMax; Dodges = DodgesMax; state = State.Free; ultimate01 = 0;
+            GameState.Hp = Hp; GameState.HpMax = HpMax;   // r37 Core A: the HUD has real life before the first Update (a pause at 0:00 showed "0 / 0")
             damageTaken = 0; flasksUsed = 0; ward = null; aegisLeft = 0;
             StrikeTime = SpellTime = Dmg = StrikeDmg = SpellDmg = 0; Hits = StrikeHits = SpellHits = DodgesUsed = 0; RootedInStrike = MoveInputInStrike = 0;
             flaskFill = 0f; FlasksRefilled = 0; GameState.FlaskFill01 = 0f; Abilities.Reset();
