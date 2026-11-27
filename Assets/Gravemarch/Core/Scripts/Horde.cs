@@ -423,6 +423,7 @@ namespace Gravemarch.Core
 
         void Think(Enemy e, float dt, Hero h, Vector3 hp)
         {
+            if (e.state == Enemy.State.Wander || e.state == Enemy.State.Startle) return;
             var k = e.kind;
             Vector3 p = e.Pos;
             Vector3 to = hp - p; to.y = 0;

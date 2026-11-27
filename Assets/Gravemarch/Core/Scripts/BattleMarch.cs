@@ -10,8 +10,8 @@ namespace Gravemarch.Core
     /// necromancer (Cinder: Ember Captain and Ash Witch); on a Lord province the Lord comes instead of the captain and the
     /// duel is fought at the site; on a Treasure province the vault opens behind the guards.
     /// Road enemies and site guards pay the current battle's pick budget. Enemy strength grows with distance.
-    /// From 0:30 the Pursuit spawns bodies from the province's faction
-    /// 28 m behind the hero, gives nothing, and runs at 0.9 of his pace; at 6:00 it enrages.
+    /// From the first road group's startle the Pursuit spawns bodies from the province's faction
+    /// behind the hero, gives nothing, and runs at 0.9 of his pace; at 6:00 it enrages.
     public partial class Battle
     {
         public bool march;
@@ -104,10 +104,8 @@ namespace Gravemarch.Core
 
         // ---- the Pursuit
         public const float PursuitStart = 30f, EnrageAt = 360f;
-        // round 25 (owner: "the purple units that don't give xp, come before i could break the next wall. it's too soon";
-        // lead: start after the first wall falls, about 40 m back, a normal pace is not caught before the next wall, one who
-        // stands still is): the Pursuit wakes when wall 1 opens (or at PursuitLatest if it still stands), 40 m behind the
-        // hero, and follows a front that walks up the road at FrontPace. Pursuers ahead of the front walk at its pace; they
+        // The first road startle wakes the Pursuit 40 m behind the hero. Its front walks up
+        // the road at FrontPace. Pursuers ahead of the front walk at its pace; they
         // run at the hero (0.9 of his run) only once the front is within FrontReach of him. Enraged (6:00) they all run.
         public const float PursuitLatest = 90f, PursuitBack = 40f, FrontPace = 1.0f, FrontReach = 12f, FrontLag = 70f;
         public float pursuitWake = -1f, frontS; float gapMin = 999f;
@@ -190,7 +188,25 @@ namespace Gravemarch.Core
             GameState.ObjectiveText = "MARCH TO THE " + siteLabel;
             GameEvents.Banner?.Invoke(provinceName.ToUpperInvariant(), "Fight up the road to the " + siteLabel.ToLowerInvariant() + ".");
             Debug.Log($"[Battle] march: road {routeLen:0} m, walls at {string.Join(" / ", wallS.Select(s => s.ToString("0")))} m, end {endKind}, faction {faction}");
-            for (int i = 0; i < 8; i++) RoadSpawn(true);
+            if (Quiet) return;
+            StartOpeningClock();
+            nav?.TickFlow(heroStart);
+            for (int group = 0; group < 2; group++)
+            {
+                float s = Mathf.Min(group == 0 ? 21f : 38f, wallS[0] * (group == 0 ? .46f : .82f));
+                var post = PointAt(s, out var ahead);
+                var across = Vector3.Cross(Vector3.up, ahead);
+                OpeningHomes[group] = post;
+                for (int i = 0; i < 4; i++)
+                {
+                    var p = post + across * ((i % 2 == 0 ? -1 : 1) * 1.5f) + ahead * ((i / 2 - .5f) * 2.4f);
+                    if (!GroundOpening(ref p)) p = Beside(s, .5f, 2f);
+                    var e = SpawnAhead(HordeKind(), p, false, s, XpRoadBody);
+                    if (!e) continue;
+                    roadSpawned[0]++;
+                    SetWanderer(e, group, post);
+                }
+            }
         }
 
         static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
@@ -247,12 +263,12 @@ namespace Gravemarch.Core
         int Stretch(float s) { for (int w = 0; w < 3; w++) if (s < wallS[w]) return w; return 3; }
 
         /// A road enemy ahead of the hero, in the stretch he is on, from that stretch's fixed pool.
-        void RoadSpawn(bool start = false)
+        void RoadSpawn()
         {
             int st = Stretch(furthest);
             if (roadSpawned[st] >= RoadPerStretch) return;
             float stop = st < 3 ? wallS[st] - 3f : routeLen - 8f;
-            float s = start ? Random.Range(10f, 30f) : furthest + Random.Range(14f, 34f);
+            float s = furthest + Random.Range(14f, 34f);
             if (s > stop) s = Mathf.Max(furthest + 6f, stop - Random.Range(0f, 8f));
             roadSpawned[st]++;
             var options = ambush.Where(a => { float q = Project(a); return q > furthest + 8f && q < stop && Stretch(q) == st; }).ToArray();
@@ -388,11 +404,7 @@ namespace Gravemarch.Core
         {
             pursuers.RemoveAll(e => !e || !e.Alive || !e.pursuer);
             if (climax || siteEnding || !Hero.I) return;
-            if (pursuitWake < 0f)
-            {
-                if (wallState[0] != 2 && time < PursuitLatest && time < EnrageAt) return;
-                pursuitWake = time; PursuitWokeAt = time; frontS = heroS - PursuitBack;
-            }
+            if (pursuitWake < 0f) return; // the first road group starts the Pursuit
             // the front: FrontPace up the road, never more than FrontLag behind the hero; enraged it runs at the hero
             frontS += (PursuitEnraged ? Hero.I.RunSpeed * 0.9f : FrontPace) * UnityEngine.Time.deltaTime;
             frontS = Mathf.Clamp(frontS, heroS - FrontLag, heroS);
@@ -424,7 +436,7 @@ namespace Gravemarch.Core
             }
             // a pursuer left far behind (the hero outran it) comes back in at the front
             foreach (var e in pursuers.ToArray()) if (Project(e.Pos) < Mathf.Min(frontS, heroS - PursuitBack) - 30f) { Gravemarch.FX.GMFxPursuit.Unmark(e); horde.Despawn(e); pursuers.Remove(e); }
-            int want = PursuitTarget(PursuitStart + (time - pursuitWake), time), n = 0;
+            int want = PursuitTarget(PursuitStart + time, time), n = 0; // the March clock starts at pursuitWake
             // (first test: a bot that stood still killed 5,600 pursuers in 11 minutes and never died: they came in a stream of
             // fresh bodies, three a frame. Now three a second at most, and the enraged ones get tougher with the damage step)
             if (time < pursuitSpawnAt) n = 99;

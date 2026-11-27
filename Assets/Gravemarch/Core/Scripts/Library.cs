@@ -102,6 +102,17 @@ namespace Gravemarch.Core
             if (l.clipMap == null) { l.clipMap = new(); foreach (var c in l.clips) l.clipMap[c.key] = c; }
             return l.clipMap.TryGetValue(key, out var e) ? e : null;
         }
+        // The build processor includes these five FBX takes on Boot's transient registration component.
+        // Merge into the same runtime lookup used by every enemy gesture, without editing the generated asset.
+        public static void RegisterOpeningClips(AnimationClip[] takes)
+        {
+            var lib = I;
+            if (!lib || takes == null) return;
+            Clip("e_idle"); // initialise the library map before extending it
+            foreach (var take in takes)
+                if (take) lib.clipMap[take.name] = new ClipEntry { key = take.name, clip = take };
+        }
+
         public static AnimationClip AnimClip(string key) => Clip(key)?.clip;
 
         public static GameObject Fx(string key)

@@ -156,6 +156,7 @@ namespace Gravemarch.Core
             OpeningBegin();   // round 39 seam: the Opening lane's quiet start (BattleOpening.cs)
             openField = !NoOpenTune && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Battle_GallowsHeath";   // round 32 (Gallows Heath tune)
             RoundsPrepare();   // round 32: The Rounds' order and slots (BattleRounds.cs), before the places are laid out
+            if (OpeningPlacesPending) return;   // round 39: the places (the Reliquary camp) wait for wake (BattleOpening.cs)
             BeginPlaces();   // round 21 (Core C): places on the field and the Reaping (BattlePlaces.cs)
             RoundsStart();
         }
