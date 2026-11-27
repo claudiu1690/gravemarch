@@ -1,7 +1,7 @@
 {
  "title": "Gravemarch: road to Early Access",
  "updated": "2026-11-27",
- "now": "Round 38 done (2026-11-27): your 9 round 37 review notes fixed and the new conquest map (option B, old map art) are in Build/; Build_previous/ holds the fixes build without the new map. Waiting on your play-through, then step 7 (Fable has written its build brief; 11 open questions for you).",
+ "now": "Round 39 done (2026-11-27 22:40): step 7 \"Battles that open quietly and differ\" is in Build/ (quiet openings, no Hold timer, sky in three steps, war horn, crowd plan per battle, armies, events, risks on the map). Build_previous/ holds round 38. Waiting on your play: is battle 5 more fun than battle 1; does the startle read; does the horn sound right.",
  "steps": [
   {
    "n": 0,
@@ -706,7 +706,7 @@
   {
    "n": 7,
    "name": "Battles that open quietly and differ",
-   "status": "todo",
+   "status": "done",
    "goal": "No battle starts with every enemy on you, and each battle has its own job.",
    "items": [
     [
@@ -714,27 +714,27 @@
      "Round 38 (your round 37 review): menu music, enemy sounds, battle music volume, flask sounds, mace finisher texture break, loss panel and skulls shown on the map, Redwater Gate edge, new conquest map (option B with the old map art; hover/click shows every Domain bonus)"
     ],
     [
-     "todo",
+     "done",
      "Quiet opening on every battle kind: a few Risen Soldiers wander, startle when they see you (try Look_L/R_Scared, Fear01), wake others, then the summoning starts (by itself at 0:30)"
     ],
     [
-     "todo",
+     "done",
      "The six-minute count starts at the first startle or at 0:30"
     ],
     [
-     "todo",
+     "done",
      "No visible timer on Holds: the sky darkens in three steps, a war horn before big events, a short text line when a place wakes; the shrine countdown goes"
     ],
     [
-     "todo",
+     "done",
      "Battle 1: Risen Soldiers and one Bone Captain at 2:00, a peak of 50 (first try); crowd tables for battles 2 to 6, the cap of 110 from battle 7"
     ],
     [
-     "todo",
+     "done",
      "Features and enemies introduced slowly, battle by battle (table in progression_design.md)"
     ],
     [
-     "todo",
+     "done",
      "A different army per province, opt-in risks (No Shrine, Two Captains) and one event per battle, shown on the map"
     ],
     [
@@ -746,7 +746,7 @@
      "From step 5: Your picks from round 35: does the music suit; sword sound; the new looks and names; Gallows Heath now ochre/olive (was orange)"
     ],
     [
-     "todo",
+     "done",
      "From step 5: Tomb-bearer and Slag Golem have no wave slot yet, and the Cinder Hurler never shows in the Cinder Seat; Redwater Ford keeps red banners near its captain (your call)"
     ],
     [
@@ -768,6 +768,10 @@
     [
      "done",
      "From step 5: Redwater Ford rejected: replaced by Redwater Gate (the breach), round 37"
+    ],
+    [
+     "done",
+     "Round 39 (2026-11-27): built in four Codex lanes; levels per battle measured 9-10/8/4-7/5-7/7-8 (you: good enough)"
     ]
    ]
   },
