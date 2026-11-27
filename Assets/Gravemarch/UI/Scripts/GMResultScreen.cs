@@ -142,6 +142,7 @@ public class GMResultScreen : MonoBehaviour
     }
 
     RunResult result;
+    int shownLevel;   // round 39: a loss shows the level the hero is back at, never a level below the entry
     readonly float[] shares = new float[5];
     bool wired, hasReward;
     float t = 99f;
@@ -161,6 +162,14 @@ public class GMResultScreen : MonoBehaviour
         if (r == null) return;
         if (Gravemarch.Core.GM.ShowingEndingResult) ShowEndingMap();
         result = r;
+        // round 39: on a real loss the carry rolls back, so the last tile reads the level the hero returns at
+        bool rolledBack = !r.won && !Gravemarch.Core.GM.QuickPlayActive;
+        shownLevel = rolledBack ? GameState.Level : r.level;
+        if (statValues.Length > 3 && statValues[3])
+        {
+            var caption = statValues[3].transform.parent.Find("Caption")?.GetComponent<TMP_Text>();
+            if (caption) caption.text = rolledBack ? "LEVEL BACK TO" : "LEVEL REACHED";
+        }
         if (fieldLabel)
         {
             var lines = new System.Collections.Generic.List<string>();
@@ -268,7 +277,7 @@ public class GMResultScreen : MonoBehaviour
         Stat(0, GMUIStyle.Clock(result.time * c));
         Stat(1, Mathf.RoundToInt(result.kills * c).ToString("N0"));
         Stat(2, Mathf.RoundToInt(result.elitesSlain * c).ToString());
-        Stat(3, Mathf.RoundToInt(result.level * c).ToString());
+        Stat(3, (result.won ? Mathf.RoundToInt(shownLevel * c) : shownLevel).ToString());   // a loss never counts up through levels below the one you return at
 
         float g = Ease(Seg(time, 1.5f, 2.2f));
         if (shareGroup) shareGroup.alpha = Seg(time, 1.4f, 1.7f);
