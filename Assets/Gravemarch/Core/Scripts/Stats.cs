@@ -68,6 +68,18 @@ namespace Gravemarch.Core
             Add("Life", h ? $"{Mathf.RoundToInt(h.Hp)} / {Mathf.RoundToInt(h.HpMax)}" : Mathf.RoundToInt(StartingLife(lv)).ToString(), "", h ? h.HpMax > 320.5f : StartingLife(lv) > 320.5f,
                 lv > 1 ? $"Level {lv}: +{12L * (lv - 1)}" : "", Pass("vigour") > 0 ? $"Vigour x{Pass("vigour")}" : "", Gr("life"));
             Add("Flasks", h ? $"{h.Flasks} / {h.FlasksMax}" : StartingFlasks.ToString(), "", h ? h.FlasksMax > 3 : StartingFlasks > 3, Pass("secondwind") > 0 ? $"Second Wind x{Pass("secondwind")}: +{Pass("secondwind")}" : "", Gr("flask"));
+            // The sheet renders these rows independently of the six belt tiles.
+            var build = CurrentBuild;
+            if (build != null)
+            {
+                var attack = build.attack;
+                var track = SkillTracks.Get(attack);
+                string effect = attack.evolved ? BuildData.Evolution(attack.def.evolution).line : attack.def.line;
+                Add("Weapon attack", build.Name(attack), "", attack.level > 1 || attack.evolved,
+                    $"Level {attack.level} · Upgrades {attack.Upgrades}. {effect}",
+                    attack.mastery ? track.masteryLine : "", attack.capstone ? track.capstoneLine : "",
+                    string.Join(", ", attack.runes.Select(rune => rune.name)));
+            }
             // round 19: the sword's reach and foes per swing, and every Domain's points split into provinces and gear
             if (Hero.UseTypes)
             {

@@ -36,7 +36,7 @@ namespace Gravemarch.Core
             new SkillDef { id = "lance", name = "Rime Lance", domain = Domain.Frost, form = Form.Projectile, cooldown = 2.5f, power = 1.6f, icon = "ice",
                 line = "An ice lance flies at your target, piercing foes and Chilling them.", evolution = "winterspear" },
             new SkillDef { id = "hoarfrost", name = "Hoarfrost Field", domain = Domain.Frost, form = Form.Zone, cooldown = 6f, power = 0.55f, icon = "cold",
-                line = "Frost settles on the thickest crowd, hurting and Chilling." },
+                line = "A field of frost damages and Chills enemies caught inside." },
             new SkillDef { id = "witchmark", name = "Witchmark", domain = Domain.Hex, form = Form.Projectile, cooldown = 3f, power = 1.5f, icon = "curse",
                 line = "A seeking bolt Curses a foe; the Curse jumps on when it dies." },
             new SkillDef { id = "gravecircle", name = "Grave Circle", domain = Domain.Hex, form = Form.Zone, cooldown = 5f, power = 0.5f, icon = "curse3",

@@ -46,13 +46,14 @@ namespace Gravemarch.Core
             reaping?.Results(r);
         }
 
-        /// Battle.OnEnemyKilled hook: XP for a counted kill (Act III x2) and the Reaping's tally.
+        /// XP for a counted kill, including the field's Act III multiplier, and the Reaping's tally.
         int KillXp(Enemy e)
         {
             reaping?.OnKill();
             if (arena || regent) return e.noXp ? 0 : Mathf.Max(0, e.xpWorth);   // round 27: the Regent's court on its budget   // round 26: the Arena's fixed budget; the raised give none
-            if (march) return e.noXp ? 0 : MarchAward(e.xpWorth >= 0 ? e.xpWorth : e.kind.xp);   // round 23: the road's fixed budget; pursuers and the raised give none
-            return places ? places.KillXp(e) : e.kind.xp;
+            int baseXp = e.noXp ? 0 : e.xpWorth >= 0 ? e.xpWorth : e.kind.xp;
+            if (march) return MarchAward(baseXp);
+            return places ? places.KillXp(e, baseXp) : baseXp;
         }
 
         /// OpenShrine hook: the n-th shrine of the battle wakes at its fixed spot.
@@ -71,17 +72,24 @@ namespace Gravemarch.Core
         /// bodies are reserved out of the 110 cap"), so they neither fill the horde's target nor push it over the cap.
         int CampReserved => places ? places.CampAlive : 0;
 
-        long entryXp, fixedXpBudget;
+        long entryTotalXp, fixedXpBudget;
         int depthRemainder;
+        int holdTargetLevel, surplusRemainder;
+        long holdTargetXp;
+        internal long HoldXpWithheld { get; private set; }
         internal int HoldKillXp { get; private set; }
         internal int DepthBonusXp { get; private set; }
         void SetEntryXpBudget()
         {
             int level = Build?.level ?? 1;
-            entryXp = BuildData.CumXp(level) + (Build?.xp ?? 0);
+            entryTotalXp = BuildData.CumXp(level) + (Build?.xp ?? 0);
             int target = (int)System.Math.Min(int.MaxValue, (long)level + BuildData.BattlePicks(taken));
-            fixedXpBudget = BuildData.CumXp(target) - BuildData.CumXp(level);
+            holdTargetLevel = !OldThreat && !march && !arena && !regent ? target : 0;
+            holdTargetXp = BuildData.CumXp(target);
+            fixedXpBudget = holdTargetXp - BuildData.CumXp(level);
             if (target == int.MaxValue) fixedXpBudget = System.Math.Max(0L, fixedXpBudget - (Build?.xp ?? 0));
+            surplusRemainder = depthRemainder = HoldKillXp = DepthBonusXp = 0;
+            HoldXpWithheld = 0;
         }
 
         // Accumulate fifths. Even a 1-XP soldier earns the full depth premium over five kills.
@@ -98,14 +106,29 @@ namespace Gravemarch.Core
 
         double RemainingBudget(double progress)
         {
-            long earned = BuildData.CumXp(Build.level) + Build.xp - entryXp;
+            long earned = BuildData.CumXp(Build.level) + Build.xp - entryTotalXp;
             return System.Math.Max(0d, fixedXpBudget * progress - earned);
         }
 
-        /// XP from a place (urns, the Reliquary): through the same level loop as kills.
-        public void GiveXp(int xp)
+        // Pay a Hold's target picks at full rate, then bank seven twentieths of every excess XP.
+        // Reading the live level here also counts whole levels granted by a pact toward the target.
+        int PaceHoldXp(Build build, int xp)
         {
-            var build = Build; if (build == null || over || xp <= 0) return;
+            long room = build.level >= holdTargetLevel ? 0 : holdTargetXp - BuildData.CumXp(build.level) - build.xp;
+            if (xp <= room) return xp;
+            int full = (int)System.Math.Max(0L, room);
+            long surplus = 7L * (xp - full) + surplusRemainder;
+            surplusRemainder = (int)(surplus % 20);
+            int paid = full + (int)(surplus / 20);
+            HoldXpWithheld += xp - paid;
+            return paid;
+        }
+
+        /// Kill and place awards share the level loop. Return the amount credited for pickup text.
+        public int GiveXp(int xp)
+        {
+            var build = Build; if (build == null || over || xp <= 0 || build.level == int.MaxValue) return 0;
+            if (holdTargetLevel > 0) xp = PaceHoldXp(build, xp);
             long remaining = (long)build.xp + xp;
             while (build.level < int.MaxValue && remaining >= BuildData.XpToNext(build.level))
             {
@@ -113,6 +136,7 @@ namespace Gravemarch.Core
                 build.level++; pendingLevels++; ArmLevelUp();
             }
             build.xp = build.level == int.MaxValue ? 0 : (int)remaining;
+            return build.level == int.MaxValue ? xp - (int)remaining : xp;
         }
 
         /// The blood pact's "Gain 2 levels": whole levels (the XP toward the next is kept). Returns the XP they were worth.

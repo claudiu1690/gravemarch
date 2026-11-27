@@ -151,7 +151,7 @@ namespace Gravemarch.Core
             foreach (var pa in SkillTracks.Passives)
             {
                 if (PassiveCount(pa.id) >= pa.times || pa.id == "marrow" || pa.id == "splinters") continue;
-                if (pa.id == "quickhands" && !skills.Any(s => SkillTracks.Every(s) > 0f)) continue;
+                if (pa.id == "quickhands" && !skills.Any(s => SkillTracks.Every(s) > 0f && (s.def.id != "gravecircle" || s.mastery))) continue;
                 if (pa.id == "bitingcold" && !skills.Any(s => s.def.domain == Domain.Frost)) continue;
                 if (pa.id == "fragile" && !skills.Any(s => s.def.domain == Domain.Bone)) continue;
                 if (pa.domain.HasValue && Stats.Pt(pa.domain.Value) < 1) continue;
@@ -198,7 +198,7 @@ namespace Gravemarch.Core
             switch (o.kind)
             {
                 case CardKind.NewSkill:
-                    v.title = o.skill.name; v.subtitle = "New skill";
+                    v.title = o.skill.name; v.subtitle = $"Belt slot {skills.Count + 1} of {MaxSlots}";
                     v.effect = o.skill.line; v.icon = Library.Icon(o.skill.icon);
                     v.footer = ""; break;   // round 15 (owner): no rank numbers or "at 3" teasers on cards
                 case CardKind.SkillLevel:
@@ -243,7 +243,7 @@ namespace Gravemarch.Core
                 case CardKind.NewSkill:
                 {
                     var fresh = new OwnedSkill { def = o.skill };
-                    v.title = o.skill.name; v.subtitle = "New skill"; v.effect = o.skill.line; v.icon = Library.Icon(o.skill.icon);
+                    v.title = o.skill.name; v.subtitle = $"Belt slot {skills.Count + 1} of {MaxSlots}"; v.effect = o.skill.line; v.icon = Library.Icon(o.skill.icon);
                     v.stats = Top(SkillTracks.Rows(fresh, h)); v.rarity = 0;
                     break;
                 }
@@ -270,7 +270,7 @@ namespace Gravemarch.Core
                     break;
                 case CardKind.Passive:
                 {
-                    int n = Stats.Pass(o.passive.id);
+                    int n = PassiveCount(o.passive.id);
                     var (label, now) = SkillTracks.PassiveRow(o.passive.id, n);
                     var (_, next) = SkillTracks.PassiveRow(o.passive.id, n + 1);
                     v.title = o.passive.name; v.subtitle = o.passive.sub; v.effect = "";
@@ -349,30 +349,33 @@ namespace Gravemarch.Core
         public float LevelMult(OwnedSkill s) => 1f + 0.25f * (s.level - 1);
         public string Name(OwnedSkill s) => s.evolved && s.def.evolution != null ? BuildData.Evolution(s.def.evolution).name : s.def.name;
 
-        public void FillViews(List<SkillView> list)
+        public void FillViews(List<SkillView> list, bool refreshStats = false)
         {
             while (list.Count > skills.Count) list.RemoveAt(list.Count - 1);
-            if (Time.frameCount % 15 == 0)
+            refreshStats |= Time.frameCount % 15 == 0;
+            if (refreshStats)
             {
                 // round 17 (build sheet): the hero's stat rows and the keystones held
                 if (Hero.I && Battle.I && !Battle.I.over) GameState.HeroStats = Stats.HeroRows(Hero.I);
-                if (GameState.Keystones.Count != keystones.Count)
+                if (GameState.Keystones.Count != keystones.Count || (keystones.Count > 0 && !GameState.Keystones.Select(k => k.id).SequenceEqual(keystones.Select(k => k.id))))
                     GameState.Keystones = keystones.Select(k => new PassiveView { id = k.id, name = k.name, line = k.line, noDomain = true, icon = "keystone", count = 1 }).ToList();
             }
             for (int i = 0; i < skills.Count; i++)
             {
                 if (list.Count <= i) list.Add(new SkillView());
                 var s = skills[i]; var v = list[i];
-                if (v.id != s.def.id || !v.icon) v.icon = Library.Icon(s.def.icon);
+                bool changed = v.id != s.def.id;
+                if (changed || !v.icon) v.icon = Library.Icon(s.def.icon);
                 v.id = s.def.id; v.name = Name(s); v.key = GameInput.UsingGamepad ? GameInput.Glyph(Act.Skill1 + i) : Keys[i];
                 v.domain = s.def.domain; v.form = s.def.form; v.level = s.level; v.evolved = s.evolved;
-                if (Abilities.On && Time.frameCount % 15 == 0) v.stats = SkillTracks.Rows(s, Hero.I);   // round 17 (refreshed 4 times a second)
+                if (Abilities.On && (changed || refreshStats)) v.stats = SkillTracks.Rows(s, Hero.I);
                 var td = SkillTracks.Get(s);
                 v.mastery = s.mastery; v.masteryEffect = s.mastery && td != null ? td.masteryLine + (s.capstone && td.capstoneLine != null ? " " + td.capstoneLine : "") : "";
                 v.masteryName = s.mastery && td != null ? td.mastery + (s.capstone && td.capstone != null ? " and " + td.capstone : "") : "";
                 v.effect = s.def.line ?? ""; v.maxLevel = 5;   // round 16 (UI)
                 v.cooldown01 = Abilities.On ? Abilities.Cooldown01(s) : s.cd <= 0 ? 0 : Mathf.Clamp01(s.cd / Mathf.Max(0.01f, s.lastCdTotal));   // round 15
-                if (v.runes.Count != s.runes.Count) { v.runes.Clear(); foreach (var r in s.runes) v.runes.Add(r.name); }
+                if (changed || v.runes.Count != s.runes.Count || (refreshStats && s.runes.Count > 0 && !v.runes.SequenceEqual(s.runes.Select(r => r.name))))
+                { v.runes.Clear(); foreach (var r in s.runes) v.runes.Add(r.name); }
             }
         }
     }

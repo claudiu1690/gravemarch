@@ -176,8 +176,10 @@ namespace Gravemarch.Core
             SampleNav();
             PickupTick();
             LevelUpGate();
-            PlacesTick(dt);   // round 21 (Core C): urns, shrine spots, the Reliquary, the altar, the Reaping
+            PlacesTick(dt);
             Publish();
+            // A picker can pause this very frame. Let the player answer before a Hold ending opens its Sigil choice.
+            if (GameState.Flow == FlowState.LevelUp || GameState.SigilChoiceOpen) return;
 
             if (march || arena || regent) { if (orbFlying) OrbTick(dt); return; }   // a march is won at its site, an Arena at wave 20; never on a timer
             if (orbFlying) OrbTick(dt);
@@ -234,7 +236,7 @@ namespace Gravemarch.Core
             (60f, "Captain"), (105f, "Shrine"), (150f, "Archers"), (180f, "Warden"), (240f, "Surge"), (270f, "Shrine"), (300f, "Reaping"), (315f, "Elites"), (360f, "Ending"),   // round 21 (Core C): the Reaping at 5:00
         };
 
-        /// A free card pick (shrine, the Warden's chest): through the level-up gate, so it waits for a safe moment.
+        /// A free card pick waits for the same safe moment as an earned level.
         public void GrantPick() { pendingLevels++; if (levelUpAt < 0) levelUpAt = Time.time + 0.4f; }
 
         void PublishActs()
@@ -888,6 +890,7 @@ namespace Gravemarch.Core
         {
             recentLands.RemoveAll(t => t < Time.time - 2f);
             if (levelUpAt < 0 || Time.time < levelUpAt || pendingLevels <= 0) return;
+            if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
             if (Hero.I && Hero.I.Dead) return;
             if (Time.time < cardHoldUntil) return;   // round 21 (Core B): the Warden's chest is giving its piece; the card waits
             if (arena && !cardsPhase) return;        // round 26: no card during a wave; banked levels are paid in the break

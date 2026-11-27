@@ -54,6 +54,8 @@ namespace Gravemarch.Core
             var campaign = GM.I.campaign;
             var b = campaign.build;
             var checkpoint = Path.Combine(saveDir, "expected_carry.json");
+            if (GameState.Level != b.level || !Mathf.Approximately(GameState.Xp01, b.xp / (float)BuildData.XpToNext(b.level)))
+            { FailCarry("map level or partial XP differs from the saved build"); yield break; }
             if (GameState.HandSize != 0 || GameState.HandOptions.Count != 0) { FailCarry("opening hand published"); yield break; }
             if (phase == "legacy")
             {
@@ -96,6 +98,8 @@ namespace Gravemarch.Core
                 yield return WaitFlow(FlowState.Battle, 120);
                 if (GameState.Flow != FlowState.Battle || entry != Fingerprint(b))
                 { FailCarry("battle entry changed the carry"); yield break; }
+                if (!Mathf.Approximately(Hero.I.HpMax, Stats.StartingLife(b.level)) || !Mathf.Approximately(Hero.I.Hp, Hero.I.HpMax))
+                { FailCarry("battle entry life differs from carried level, Vigour and gear"); yield break; }
                 CarryLine($"Battle {proofBattle} {target.id} {target.battle}, depth {Battle.I.depth}, slots in {b.skills.Count}/6, HP {Hero.I.HpMax}, entry {entry}");
                 if (phase == "loss" || phase == "slots")
                 {
@@ -103,13 +107,18 @@ namespace Gravemarch.Core
                     {
                         foreach (var skill in BuildData.Skills.Where(s => b.Owned(s.id) == null).Take(Build.MaxSlots - b.skills.Count))
                             b.skills.Add(new OwnedSkill { def = skill });
+                        if (b.skills.Count != Build.MaxSlots) { FailCarry("six-slot setup"); yield break; }
                         var rng = new System.Random(37);
                         for (int i = 0; i < 256; i++)
                             if (b.RollOffers(rng).Any(o => o.kind == CardKind.NewSkill || (o.view.footer ?? "").StartsWith("Replaces")))
                             { FailCarry("new skill or replacement at six slots"); yield break; }
                         CarryLine($"TEST AID: filled {b.skills.Count} slots plus attack. 256 real hands contained zero new skills or replacements.");
                     }
+                    float lifeBefore = Hero.I.Hp, maxBefore = Hero.I.HpMax;
                     Battle.I.GiveLevels(1);
+                    float levelLife = 12f * Mathf.Pow(1.12f, b.PassiveCount("vigour"));
+                    if (!Mathf.Approximately(Hero.I.HpMax, maxBefore + levelLife) || !Mathf.Approximately(Hero.I.Hp, lifeBefore + levelLife))
+                    { FailCarry("level gain after a carried entry applied the wrong life increment"); yield break; }
                     b.Apply(new Offer { kind = CardKind.SkillLevel, skill = b.attack.def, track = SkillTracks.Dmg });
                     b.Apply(new Offer { kind = CardKind.Passive, passive = SkillTracks.Passives.First(p => p.id == "fleet") });
                     CarryLine("TEST AID: forced level, attack upgrade and stat card before exit: " + Fingerprint(b));
@@ -119,6 +128,14 @@ namespace Gravemarch.Core
                     if (phase == "slots")
                     {
                         GameRequests.Pause();
+                        yield return null;
+                        var sheet = GMUIRoot.Instance?.pause?.sheet;
+                        if (!sheet || !sheet.isActiveAndEnabled ||
+                            !sheet.tilesB.Where(t => t && t.gameObject.activeInHierarchy).Select(t => t.Skill?.id).SequenceEqual(b.skills.Select(s => s.def.id)) ||
+                            !sheet.statsB.Any(row => row.rt.gameObject.activeInHierarchy && row.label.text == "Weapon attack" && row.value.text == b.Name(b.attack)))
+                        { FailCarry("pause sheet is missing a belt skill or the weapon attack"); yield break; }
+                        CarryShot("six_slots_build_sheet");
+                        yield return null;
                         GameRequests.QuitToTitle();
                         yield return WaitFlow(FlowState.Title, 90);
                         if (GameState.Flow != FlowState.Title || Fingerprint(b) != entry) { FailCarry("quit rollback"); yield break; }
@@ -144,7 +161,9 @@ namespace Gravemarch.Core
                         FinishCarry(); yield break;
                     }
                     Battle.I.DebugFinish(false);
-                    if (GM.I.LastResult?.won != false || Fingerprint(b) != entry) { FailCarry("loss rollback"); yield break; }
+                    if (GM.I.LastResult?.won != false || GM.I.LastResult.level != levelIn + 1 || Fingerprint(b) != entry ||
+                        GameState.Level != levelIn || !Mathf.Approximately(GameState.Xp01, b.xp / (float)BuildData.XpToNext(b.level)))
+                    { FailCarry("loss rollback or published defeat level"); yield break; }
                     CarryLine("Loss restored entry exactly: " + Fingerprint(b));
                     FinishCarry(); yield break;
                 }
@@ -176,7 +195,8 @@ namespace Gravemarch.Core
                 }
                 string victory = Fingerprint(b);
                 var cards = cardLog.Skip(logStart).Where(s => System.Text.RegularExpressions.Regex.IsMatch(s, @"^L\d+: ")).ToList();
-                CarryLine($"Level {levelIn} -> {b.level}; level picks {b.level - levelIn} / target {BuildData.BattlePicks(proofBattle - 1)}; actual build cards chosen {cards.Count} (includes pre-Rules shrine cards); earned XP {BuildData.CumXp(b.level) + b.xp - xpIn}; Hold kills before depth {Battle.I.HoldKillXp}, depth bonus {Battle.I.DepthBonusXp}; slots out {b.skills.Count}/6; exit {Fingerprint(b)}");
+                CarryLine($"Level {levelIn} -> {b.level}; level picks {b.level - levelIn} / target {BuildData.BattlePicks(proofBattle - 1)}; build cards chosen {cards.Count}; earned XP {BuildData.CumXp(b.level) + b.xp - xpIn}; Hold kills before depth {Battle.I.HoldKillXp}, depth bonus {Battle.I.DepthBonusXp}; slots out {b.skills.Count}/6; exit {Fingerprint(b)}");
+                if (Battle.I.places) CarryLine(Battle.I.places.XpLine(proofBattle));
                 foreach (var line in cards) CarryLine(line);
                 if (GameState.SpoilsChoice.Count > 0) GameRequests.ChooseSpoil(0);
                 GameRequests.ReturnToMap();

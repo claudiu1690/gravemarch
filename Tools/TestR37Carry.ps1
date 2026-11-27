@@ -1,7 +1,8 @@
+param([string]$Player = '')   # relative to the lane, e.g. Builds\Player_r37_carry\Gravemarch.exe
 # Launch each stage in its own windowed player process. The build method is Gravemarch.CoreEditor.GMCoreBuild.PlayerR37CarryTest.
 $ErrorActionPreference = 'Stop'
 $lane = Split-Path -Parent $PSScriptRoot
-$player = Join-Path $lane 'Builds\Player_r37_carry_test\Gravemarch.exe'
+$player = Join-Path $lane $(if ($Player) { $Player } else { 'Builds\Player_r37_carry_test\Gravemarch.exe' })
 if (-not (Test-Path -LiteralPath $player -PathType Leaf)) { throw "Missing carry test player: $player" }
 $proof = Join-Path $lane ('docs\carry_r37\runs\' + [Guid]::NewGuid().ToString('N'))
 $shots = Join-Path $lane 'docs\shots\r37_carry'
@@ -31,7 +32,7 @@ foreach ($phase in 'fresh','continue','loss','slots','legacy') {
         throw "Carry proof failed during $phase. See $playerLog and $report."
     }
 }
-foreach ($shot in 'map_no_hand','battle_2_hud','battle_2_picker','continue_map') {
+foreach ($shot in 'map_no_hand','battle_2_hud','battle_2_picker','continue_map','six_slots_build_sheet') {
     $imagePath = Join-Path $shots ($shot + '.png')
     if ((Get-Item -LiteralPath $imagePath).LastWriteTimeUtc -lt $started) { throw "Stale screenshot: $imagePath" }
     $png = [IO.File]::ReadAllBytes($imagePath)

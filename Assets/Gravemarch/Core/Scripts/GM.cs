@@ -232,6 +232,7 @@ namespace Gravemarch.Core
             {
                 var map = FindAnyObjectByType<ConquestMap>();
                 campaign.SyncFromMap(map);
+                PublishSkills(); // Continue and rollback must be visible on the first map frame.
                 GameState.Provinces = campaign.Views();
                 PublishMap();
                 var first = GameState.Provinces.FirstOrDefault(p => p.attackable)?.id;
@@ -830,7 +831,12 @@ namespace Gravemarch.Core
 
         void OnBattleFinished(RunResult r)
         {
-            if (!r.won || QuickPlayActive || ClipCapture.Active) campaign.RevertBattleCarry();
+            if (!r.won || QuickPlayActive || ClipCapture.Active)
+            {
+                campaign.RevertBattleCarry();
+                PublishSkills(); // The defeat verdict reads the retained level as soon as the result opens.
+                Stats.PublishPassives();
+            }
             LastResult = r;
             r.gearFound.AddRange(battleFound);   // round 19: the Warden's chest piece is kept win or lose
             GameState.GearLocked = false;
@@ -1006,7 +1012,13 @@ namespace Gravemarch.Core
             foreach (var a in FindObjectsByType<ProvinceAnchor>(FindObjectsSortMode.None)) a.SetSelected(a.id == id);
         }
 
-        void Pause() { if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return; beforePause = GameState.Flow; SetFlow(FlowState.Paused); }
+        void Pause()
+        {
+            if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
+            beforePause = GameState.Flow;
+            campaign?.build.FillViews(GameState.Skills, true);
+            SetFlow(FlowState.Paused);
+        }
         void Resume() { if (GameState.Flow != FlowState.Paused) return; SetFlow(beforePause); }
         void AbandonBattleCarry()
         {
@@ -1039,6 +1051,7 @@ namespace Gravemarch.Core
             if (offers.Count == 0) { offers = null; after?.Invoke(); return; }
             afterCards = after;
             beforeCards = GameState.Flow == FlowState.LevelUp ? beforeCards : GameState.Flow;
+            GameState.Level = b.level; // The picker reads this synchronously when offered, including the final banked choice.
             SetFlow(FlowState.LevelUp);
             GameEvents.LevelUpOffered?.Invoke(offers.Select(o => o.view).ToList());
         }

@@ -210,7 +210,7 @@ namespace Gravemarch.Core
             new Passive { id = "fleet", name = "Fleet", sub = "Faster", domain = null, times = 4 },
             new Passive { id = "quickhands", name = "Quick Hands", sub = "Skills come sooner", domain = null, times = 4 },
             new Passive { id = "secondwind", name = "Second Wind", sub = "One more flask", domain = null, times = 2, rarity = 1 },
-            new Passive { id = "quickstep", name = "Quickstep", sub = "Faster rolls", domain = null, times = 3 },
+            new Passive { id = "quickstep", name = "Quickstep", sub = "Roll again sooner", domain = null, times = 3 },
         };
 
         /// The passive's one row: what n picks give (label, value).
@@ -227,11 +227,11 @@ namespace Gravemarch.Core
             "splinters" => ("Projectiles", $"+{n} on every projectile skill"),
             "marrow" => ("Projectile damage", $"+{n * 10}%"),
             "fragile" => ("Brittle foes take", $"+{n * 5}% more"),
-            "vigour" => ("Maximum life", $"+{n * 12}%"),
+            "vigour" => ("Maximum life", $"+{Mathf.RoundToInt(100f * (Mathf.Pow(1.12f, n) - 1f))}%"),
             "fleet" => ("Move speed", $"+{n * 6}%"),
-            "quickhands" => ("Skills come back", $"{n * 5}% faster"),
+            "quickhands" => ("Skill cooldown", $"-{n * 5}%"),
             "secondwind" => ("Flask charges", $"+{n}"),
-            "quickstep" => ("The roll comes back", $"{n * 15}% faster"),
+            "quickstep" => ("Roll recharge time", $"-{n * 15}%"),
             _ => ("", ""),
         };
 

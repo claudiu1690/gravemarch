@@ -144,6 +144,13 @@ namespace Gravemarch.CoreEditor
             GMCoreBuildR36.Prepare();
             BuildExe(false, "Builds/Player_r37_carry_test/Gravemarch.exe");
         }
+        /// Round 37 carry lane: the lane's end-of-lane proof player (GM_DEBUG on, as the finals). Never Build/.
+        public static void PlayerR37Carry()
+        {
+            GMCoreBuildR36.Prepare();
+            GMUIPrefabCheck.Run();
+            BuildExe(false, "Builds/Player_r37_carry/Gravemarch.exe");
+        }
 
         /// Round 34 (Core A): the combined test player (Codex Sound + Codex Fixes) with the sound bank audit first. Never Build/.
         public static void PlayerR34Test() { Gravemarch.Core.Editor.GMAudioAudit.Check(); GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); BuildExe(false, "Builds/Player_r34_test/Gravemarch.exe"); }
