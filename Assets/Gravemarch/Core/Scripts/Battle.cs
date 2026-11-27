@@ -1216,10 +1216,8 @@ namespace Gravemarch.Core
             RoundsResult(r);   // round 32   // round 21 (Core C): urns, Reliquary piece, pact, the Reaping
             Debug.Log($"[Rules] {r.battle} at {provinceName}, held {taken}, level {entryLevel}->{r.level}, table {Progression.Picks(taken)}, time {time:F1}, won {won}" +
                 (lordSpawnAt > 0f ? $", duel {(lordDiedAt > 0f ? lordDiedAt : time) - lordSpawnAt:F1} s" : ""));
-            if (regent && !won)
-                Debug.Log(finalStart >= 0f && regentE
-                    ? $"[Rules] Regent final loss after {time - finalStart:F3}s, damage {Mathf.Max(0f, finalStartingHp - regentE.hp):F2}, remaining HP {regentE.hp:F2}"
-                    : $"[Rules] Regent loss before the final fight, {bannersBroken}/3 banners at {time:F1}s");
+            if (regent) LogRegentResult(won ? "win" : "loss");
+            if (march) LogMarchResult(r);
             gifts.End();
             Finished?.Invoke(r);
         }

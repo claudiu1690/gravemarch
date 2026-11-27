@@ -31,12 +31,13 @@ namespace Gravemarch.Core
         Gravemarch.FX.GMFxRegentBlade regentBlade; Transform regentHand;
         public const float CourtEvery = 20f, DuelTime = 30f, DuelCap = 0.20f, CourtXpUntil = 190f;   // round 30: level 13 by about the third banner (was 5:15)
         public const float RegentNightHp = 72000f;
-        // Calibration uses the legacy baseline until a reference fight supplies its measured DPS.
-        public const float RegentNightHpCarried = RegentNightHp;
+        // 100 seconds of the reference L79 hero's measured 10,678 DPS, rounded for the next proof.
+        public const float RegentNightHpCarried = 1_070_000f;
         public static float RegentHealth(int tier, bool carried) =>
             (carried ? RegentNightHpCarried : RegentNightHp) * Progression.TierHp(tier);
         public static float RegentBlows(int tier) => 1.6f * Progression.TierDamage(tier);
-        float finalStartingHp;
+        float finalStartingHp, regentDeathAt = -1f;
+        readonly float[] duelShares = { -1f, -1f };
         Enemy regentE; readonly Enemy[] bearers = new Enemy[3]; readonly bool[] bearerOpen = new bool[3], bearerDown = new bool[3];
         public int bannersBroken; int duelsOwed; float duelStartAt = -1f, duelEndAt = -1f, duelFloorHp, nextCourt; int courtWave;
         bool regentAlone, regentWon;
@@ -72,6 +73,8 @@ namespace Gravemarch.Core
             }
             ArenaKinds();   // the armoured guards
             RegentLog.Clear(); bannersBroken = 0; duelsOwed = 0; duelStartAt = duelEndAt = -1f; regentAlone = regentWon = false;
+            regentDeathAt = -1f;
+            duelShares[0] = duelShares[1] = -1f;
             courtWave = 0; nextCourt = 4f; arenaXpCarry = 0f;
             trickleAt = courtLogAt = 0f; trickleSpawned = 0; trickleAcc = 0f; CourtNearMin = 999; CourtNearMinAt = 0f; CourtTrickleTotal = 0; CourtLog.Clear();
             if (stairs.Length == 0) StandInStairs();
@@ -203,6 +206,7 @@ namespace Gravemarch.Core
                     if (regentE.hp < duelFloorHp) regentE.hp = duelFloorHp;
                     if (time >= duelEndAt || regentE.hp <= duelFloorHp + 0.5f)
                     {
+                        duelShares[bannersBroken - 1] = CurrentDuelShare();
                         RegentLog.Add($"duel ended at {time:0} s: the Regent lost {(duelDmgStart - regentE.hp) / regentE.maxHp:P0} of his health");
                         duelEndAt = -1f; regentE.warded = true; regentE.held = true;
                         FxPool.Play("spawn_grave", regentE.Pos, Quaternion.identity, 1.2f, 1.5f);
@@ -230,15 +234,15 @@ namespace Gravemarch.Core
             else if (regentE) { GameState.BossName = "The Pale Regent"; GameState.Boss01 = regentE.Alive ? Mathf.Clamp01(regentE.hp / regentE.maxHp) : 0f; }
             if (regentAlone && regentE && !regentE.Alive && !regentWon)
             {
+                regentDeathAt = time;
                 regentWon = true; GameState.BearerAlive = false; GameState.NextBearerIn = 0f;
                 TintRegent(false);
                 if (hemDust) hemDust.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                 if (proof) proof.Queue(3, time, 0.35f);
                 RegentLog.Add($"the Regent fell at {time:0} s (level {Build?.level ?? 1})");
-                if (finalStart >= 0f && Hero.I)
+                if (finalStart >= 0f && time > finalStart && Hero.I)
                 {
-                    float secs = Mathf.Max(1f, time - finalStart), sd = SpellDamage() - finalSpellDmg0;
-                    Debug.Log($"[Rules] Regent final damage {finalStartingHp:F2}, seconds {secs:F3}, DPS {finalStartingHp / secs:F3}");
+                    float secs = time - finalStart, sd = SpellDamage() - finalSpellDmg0;
                     RegentLog.Add($"final fight {secs:0} s: spell damage taken {sd:0} ({sd * 60f / secs:0} a minute, {sd * 60f / secs / Hero.I.HpMax:P0} of his {Hero.I.HpMax:0} health a minute, with the autopilot's dodges)");
                 }
                 RegentLog.Add("spells cast " + string.Join(", ", SpellCasts.Select(kv => kv.Key + " " + kv.Value)) + "; hits " + string.Join(", ", SpellHits.Select(kv => kv.Key + " " + kv.Value)));
@@ -265,6 +269,22 @@ namespace Gravemarch.Core
                 horde.KillAll(false);
                 After2(2.5f, Win);
             }
+        }
+
+        float CurrentDuelShare() => Mathf.Max(0f, (duelDmgStart - regentE.hp) / regentE.maxHp);
+
+        internal void LogRegentResult(string outcome)
+        {
+            if (duelEndAt >= 0f && regentE && bannersBroken >= 1 && bannersBroken <= 2)
+                duelShares[bannersBroken - 1] = CurrentDuelShare();
+            string Share(float fraction) => fraction < 0f ? "unstarted" : $"{100f * fraction:F2}%";
+            float end = regentDeathAt >= 0f ? regentDeathAt : time;
+            float seconds = finalStart >= 0f ? Mathf.Max(0f, end - finalStart) : 0f;
+            float remaining = regentDeathAt >= 0f ? 0f : regentE ? Mathf.Max(0f, regentE.hp) : finalStartingHp;
+            float damage = finalStart >= 0f ? Mathf.Max(0f, finalStartingHp - remaining) : 0f;
+            Debug.Log($"[Rules] Regent result {outcome}, total {time:F3}s, banners {bannersBroken}/3, " +
+                $"duel 1 {Share(duelShares[0])}, duel 2 {Share(duelShares[1])}, last banner {finalStart:F3}s, " +
+                $"final seconds {seconds:F3}, final entry HP {finalStartingHp:F2}, damage {damage:F2}, DPS {(seconds > 0f ? damage / seconds : 0f):F3}, remaining HP {remaining:F2}");
         }
 
         void StandAlone()

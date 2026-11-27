@@ -42,7 +42,7 @@ namespace Gravemarch.Core
             var e = horde.Spawn(kind, p, Look(p), true, hp, damage);
             if (!e) return false;
             e.xpWorth = 0;
-            Debug.Log($"[Rules] {provinceName} skulls {skulls}: extra {kind.name} spawned at {time:F1}s");
+            Debug.Log($"[Rules] {provinceName} skulls {skulls}: extra {kind.name} spawned at {time:F1}s, rank {e.Rank}");
             return true;
         }
     }

@@ -135,8 +135,22 @@ namespace Gravemarch.Core
         public float RoadLength => routeLen;
         public int PursuersAlive => pursuers.Count(e => e && e.Alive);
 
+        float marchEntryLife, marchLowestLife;
+
+        void LogMarchResult(RunResult result)
+        {
+            var hero = Hero.I;
+            if (hero && hero.HpMax > 0f) marchLowestLife = Mathf.Min(marchLowestLife, hero.Hp / hero.HpMax);
+            float fraction = marchEntryLife > 0f ? result.damageTaken / marchEntryLife : 0f;
+            Debug.Log($"[Rules] March pressure: damage {result.damageTaken:F1}, entry life {marchEntryLife:F1}, " +
+                $"damage/entry {fraction:F3}, lowest life {marchLowestLife:F3}, " +
+                $"flasks {result.flasksUsed}, first pursuer contact {PursuitFirstContact:F1}s");
+        }
+
         void BeginMarch()
         {
+            marchEntryLife = Hero.I ? Hero.I.HpMax : 0f;
+            marchLowestLife = 1f;
             var pts = route.ToList();
             if (pts.Count == 0) pts.Add(heroStart);
             if ((pts[pts.Count - 1] - site).sqrMagnitude > 4f) pts.Add(site);
@@ -148,7 +162,7 @@ namespace Gravemarch.Core
             horde.centre = c;
             horde.radius = route.Max(p => Flat(p - c).magnitude) + 30f;
             marchBudget = Mathf.Max(0, Progression.XpFor(entryLevel, Progression.Picks(taken)) - entryXp);
-            Debug.Log($"[Rules] March held {taken}, entry {entryLevel}+{entryXp} XP, budget {marchBudget} for {Progression.Picks(taken)} picks");
+            Debug.Log($"[Rules] March held {taken}, entry {entryLevel}+{entryXp} XP, budget {marchBudget} for {Progression.Picks(taken)} picks, health x{Progression.MarchHealth(taken):F3}, blows x{Progression.MarchBlows(taken):F3}");
             furthest = 0; heroS = 0; climax = false; siteEnding = false; guardians.Clear(); activeWall = -1;
             PursuitEnraged = false; pursuitDmg = 1f; pursuitSpawnAt = 0f; pursuitSteps = 0; warned5 = false; pursuers.Clear(); PursuerKills = PursuerXp = RaisedXp = RoadXp = 0;
             pursuitWake = -1f; gapMin = 999f; PursuitFirstContact = -1f; PursuitWokeAt = -1f; for (int i = 0; i < 3; i++) { WallOpenedAt[i] = -1f; WallFrontGap[i] = -1f; }
@@ -228,8 +242,8 @@ namespace Gravemarch.Core
         }
 
         // ---- strength by distance (spec: "enemies ahead get stronger with distance, not time")
-        float RoadHp(float s) => (1.0f + 0.3f * DK) * (1f + 0.9f * Mathf.Clamp01(s / Mathf.Max(1f, routeLen))) * TierHp;
-        float RoadDmg(float s) => (1.7f + 0.25f * DK) * (1f + 0.4f * Mathf.Clamp01(s / Mathf.Max(1f, routeLen))) * (DK < 0.5f ? 0.82f : 1f) * TierDmg * PactDmg;
+        float RoadHp(float s) => Progression.MarchHealth(taken) * (1.0f + 0.3f * DK) * (1f + 0.9f * Mathf.Clamp01(s / Mathf.Max(1f, routeLen))) * TierHp;
+        float RoadDmg(float s) => Progression.MarchBlows(taken) * (1.7f + 0.25f * DK) * (1f + 0.4f * Mathf.Clamp01(s / Mathf.Max(1f, routeLen))) * (DK < 0.5f ? 0.82f : 1f) * TierDmg * PactDmg;
 
         Enemy SpawnAhead(EnemyKind k, Vector3 p, bool rise, float s, int xp)
         {
@@ -259,6 +273,7 @@ namespace Gravemarch.Core
         void MarchDirector(float dt)
         {
             var hero = Hero.I;
+            if (hero && hero.HpMax > 0f) marchLowestLife = Mathf.Min(marchLowestLife, hero.Hp / hero.HpMax);
             Vector3 hp = hero ? hero.transform.position : heroStart;
             heroS = Project(hp);
             float limit = float.MaxValue;

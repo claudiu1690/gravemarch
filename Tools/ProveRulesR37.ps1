@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)]
-    [ValidateSet('Build','SaveChecks','Hold','Hold1080','QuickPlay','Loss','Skull1','Skull2','Lord3','Lord10','Arena','March','Regent79','Regent34','Storm79','Storm34')]
+    [ValidateSet('Build','SaveChecks','Hold','Hold1080','QuickPlay','Loss','Skull1','Skull2','Lord3','Lord10','Arena','March','RegentBaseline','Regent79','Regent34','Storm79','Storm34')]
     [string]$Case
 )
 
@@ -30,6 +30,7 @@ $cases = @{
     Lord10   = @('graven_hollow','-startlevel','63','-heldcount','10')
     Arena    = @('rimewatch','-startlevel','40','-heldcount','5')
     March    = @('redwater','-startlevel','40','-heldcount','5')
+    RegentBaseline = @('pale_keep','-loseat','12')
     Regent79 = @('pale_keep','-startlevel','79','-heldcount','14')
     Regent34 = @('pale_keep','-startlevel','34','-heldcount','5')
     Storm79  = @('pale_keep','-startlevel','79','-heldcount','14','-enemytier','2')
@@ -71,8 +72,26 @@ if ($Case -eq 'Loss') {
         throw "Rollback did not discard earned levels: $($rollback.Line)"
     }
 }
+if (Select-String -LiteralPath $log -Pattern 'battle wall-clock timeout|gift layout FAIL' -Quiet) {
+    throw "$Case recorded a timeout or HUD collision. Inspect $log"
+}
+if ($Case -eq 'Skull2') {
+    $elitePair = @(Select-String -LiteralPath $log -Pattern 'skulls 2: extra Necromancer of the Pale Court spawned at 315\.\d+s, rank 2')
+    if ($elitePair.Count -ne 2) { throw "Expected two rank-2 Pale Court elites at 5:15, got $($elitePair.Count)." }
+}
+if ($Case -eq 'March') {
+    $pressure = Select-String -LiteralPath $log -Pattern 'damage/entry ([\d.]+), lowest life ([\d.]+), flasks (\d+)' | Select-Object -Last 1
+    if (-not $pressure) { throw 'Missing March damage, lowest life and flask measurements.' }
+    $fields = $pressure.Matches[0].Groups
+    $damageLife = [double]::Parse($fields[1].Value,[Globalization.CultureInfo]::InvariantCulture)
+    $lowest = [double]::Parse($fields[2].Value,[Globalization.CultureInfo]::InvariantCulture)
+    if ($damageLife -lt .20 -or $damageLife -gt .50 -or ([int]$fields[3].Value -eq 0 -and $lowest -gt .55)) {
+        Write-Warning "March missed the pressure target. $($pressure.Line)"
+    }
+    if ($damageLife -eq 0) { throw "March again ended without damage. Inspect $log" }
+}
 $need = switch ($Case) {
-    { $_ -in 'Hold','Hold1080' } { 'shrine gift .* applied', 'expired at battle end', 'first vault .*chest slot -1', 'won True' }
+    { $_ -in 'Hold','Hold1080' } { 'shrine gift .* applied', 'expired at battle end', 'first vault .*chest slot -1', 'won True', "gift layout PASS ${width}x${height}" }
     'Loss'     { 'lost cold_harrow .*graven_hollow .*0->1' }
     'QuickPlay' { 'Quick Play win restored campaign and gear True, save and gear files untouched True',
         'Quick Play loss restored campaign and gear True, save and gear files untouched True',
@@ -83,10 +102,11 @@ $need = switch ($Case) {
     'Lord10'   { 'Lord held 10, expected 63', 'duel [0-9.]+ s' }
     'Arena'    { 'Arena at .*held 5, level 40->45, table 5, .*won True' }
     'March'    { 'March at .*held 5, level 40->45, table 5, .*won True' }
-    'Regent79' { 'Regent tier 1, held 14', 'Regent final damage .* DPS ' }
-    'Regent34' { 'Regent tier 1, held 5', 'Regent (final damage|final loss|loss before the final fight)' }
-    'Storm79'  { 'Regent tier 2, held 14' }
-    'Storm34'  { 'Regent tier 2, held 5' }
+    'RegentBaseline' { 'Regent tier 1, held \d+, hero \d+, hp 72000, blow 67\.20', 'Regent result loss' }
+    'Regent79' { 'Regent tier 1, held 14, hero 79, hp 1070000, blow 67\.20', 'Regent result win, .*banners 3/3, duel 1 .*duel 2 .*final seconds [1-9].* DPS ' }
+    'Regent34' { 'Regent tier 1, held 5, hero 34, hp 1070000, blow 67\.20', 'Regent result (win|loss), .*duel 1 .*duel 2 .*final seconds .* DPS ' }
+    'Storm79'  { 'Regent tier 2, held 14, hero 79, hp 1712000, blow 87\.36', 'Regent result (win|loss), .*duel 1 .*duel 2 .*final seconds .* DPS ' }
+    'Storm34'  { 'Regent tier 2, held 5, hero 34, hp 1712000, blow 87\.36', 'Regent result (win|loss), .*duel 1 .*duel 2 .*final seconds .* DPS ' }
 }
 foreach ($pattern in $need) {
     if (-not (Select-String -LiteralPath $log -Pattern $pattern -Quiet)) {

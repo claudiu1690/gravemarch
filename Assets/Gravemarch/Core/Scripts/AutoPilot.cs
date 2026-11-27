@@ -386,7 +386,13 @@ namespace Gravemarch.Core
                 Note($"battle start: threat {Battle.I.threat}, plan {plan}, depth {Battle.I.depth}, hand {string.Join(", ", Battle.Build.skills.Select(s => s.def.name + " L" + s.level))} (hand size {GameState.HandSize}), card pool {string.Join("/", (Build.AllowedDomains ?? new Domain[0]).Select(d => d.ToString()))}, level {Battle.Build.level}");
             while (GameState.Flow == FlowState.Battle || GameState.Flow == FlowState.LevelUp)
             {
-                if (Time.realtimeSinceStartup - startReal > (Battle.I && Battle.I.arena ? 1500f : Mathf.Max(420f, (Battle.I ? Battle.I.duration : 210f) + 360f))) { Note("battle wall-clock timeout"); break; }   // round 12: 8-minute battles
+                float wallLimit = Battle.I && (Battle.I.arena || Battle.I.regent) ? 1500f : Mathf.Max(420f, (Battle.I ? Battle.I.duration : 210f) + 360f);
+                if (Time.realtimeSinceStartup - startReal > wallLimit)
+                {
+                    if (Battle.I && Battle.I.regent) Battle.I.LogRegentResult("timeout");
+                    Note("battle wall-clock timeout");
+                    break;
+                }
                 if (GameState.Flow == FlowState.LevelUp)
                 {
                     yield return new WaitForSecondsRealtime(0.7f);
@@ -398,6 +404,8 @@ namespace Gravemarch.Core
                     if (gift)
                     {
                         yield return new WaitForSecondsRealtime(.5f);
+                        if (Battle.I && Battle.I.gifts.Held.Count == 2 && Environment.GetCommandLineArgs().Contains("-giftpause"))
+                            GMRuleMarkers.LogGiftLayout(GMUIRoot.Instance ? GMUIRoot.Instance.battle : null);
                         Shot("37_shrine_hud");
                         yield return new WaitForEndOfFrame();
                         if (GameState.Flow == FlowState.Battle && Environment.GetCommandLineArgs().Contains("-giftpause"))

@@ -20,6 +20,8 @@ namespace Gravemarch.Core
         public const float SkullCaptainAt = 120f, SkullElitesAt = 315f;
         public static float LordHealth(int held) => 14850f * (1f + .085f * (ExpectedLevel(held) - 1));
         public static float LordBlows(int held) => 1f + .034f * (ExpectedLevel(held) - 1);
+        public static float MarchHealth(int held) => 1f + .10f * (ExpectedLevel(held) - 1);
+        public static float MarchBlows(int held) => 1f + .025f * (ExpectedLevel(held) - 1);
         public static float ArenaHealth(int held, float waveProgress) => (1f + .065f * (ExpectedLevel(held) - 1)) * (1f + waveProgress);
         public static float ArenaBlows(int held, float waveProgress) => (1.4f + .045f * (ExpectedLevel(held) - 1)) * (1f + .5f * waveProgress);
         public static float ArenaBodies(int held) => 1f + .0025f * (ExpectedLevel(held) - 1);
