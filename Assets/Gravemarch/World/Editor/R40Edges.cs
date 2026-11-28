@@ -57,29 +57,16 @@ namespace Gravemarch.WorldEditor
                 foreach (string field in Fields)
                 {
                     var scene = EditorSceneManager.OpenScene(ScenePath(field), OpenSceneMode.Single);
-                    var old = scene.GetRootGameObjects().SingleOrDefault(o => o.name == Root);
-                    if (old) Object.DestroyImmediate(old);
-                    var renderers = scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<MeshRenderer>())
-                        .Where(r => r.enabled && r.shadowCastingMode != ShadowCastingMode.ShadowsOnly).ToArray();
                     var markers = scene.GetRootGameObjects().Select(o => o.GetComponent<BattleMarkers>()).Single(m => m);
                     float radius = markers.radius;
                     Vector2 halfExtents = markers.halfExtents;
-                    var root = new GameObject(Root).transform;
-                    var site = new Site(field, markers, renderers, root);
-                    using (var terrain = new TerrainSurface(field, renderers))
-                    {
-                        site.Ground(terrain);
-                        site.Dress(terrain);
-                    }
-                    foreach (var r in renderers.Where(r => r.bounds.size.y > 8f &&
-                        (field == "PaleKeep" || r.name.IndexOf("Tower", StringComparison.OrdinalIgnoreCase) >= 0)))
-                        Debug.Log($"[Edges] tall {field} {r.name} centre={r.bounds.center:F1} height={r.bounds.size.y:F1} top={r.bounds.max.y:F1}");
+                    var site = Rebuild(scene,field,markers);
                     EditorSceneManager.MarkSceneDirty(scene);
                     if (!EditorSceneManager.SaveScene(scene)) throw new IOException(scene.path);
                     // Generated meshes/materials are local objects in the scene. Verify the disk round trip.
                     var saved = EditorSceneManager.OpenScene(scene.path, OpenSceneMode.Single);
                     Validate(saved);
-                    Debug.Log($"[Edges] built {field} radius={radius:F1} halfExtents={halfExtents:F1} skirt={site.width:F0}x{site.length:F0}m band=42m props={site.placed}");
+                    Debug.Log($"[Edges] built {field} radius={radius:F1} halfExtents={halfExtents:F1} skirt={site.width:F0}x{site.length:F0}m {site.Band} props={site.placed}");
                 }
             }
             finally
@@ -88,6 +75,57 @@ namespace Gravemarch.WorldEditor
                     EditorSceneManager.RestoreSceneManagerSetup(previous);
                 else EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             }
+        }
+
+        static Site Rebuild(Scene scene,string field,BattleMarkers markers)
+        {
+            var old = scene.GetRootGameObjects().SingleOrDefault(o => o.name==Root);
+            if (old) Object.DestroyImmediate(old);
+            var renderers = scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<MeshRenderer>())
+                .Where(r => r.enabled && r.shadowCastingMode!=ShadowCastingMode.ShadowsOnly).ToArray();
+            var site = new Site(field,markers,renderers,new GameObject(Root).transform);
+            using (var terrain = new TerrainSurface(field,renderers))
+            {
+                site.Ground(terrain);
+                site.Dress(terrain);
+            }
+            foreach (var r in renderers.Where(r => r.bounds.size.y>8 &&
+                (field=="PaleKeep" || r.name.IndexOf("Tower",StringComparison.OrdinalIgnoreCase)>=0)))
+                Debug.Log($"[Edges] tall {field} {r.name} centre={r.bounds.center:F1} height={r.bounds.size.y:F1} top={r.bounds.max.y:F1}");
+            return site;
+        }
+
+        internal static void VerifyRepeat(Scene scene,string field,BattleMarkers markers)
+        {
+            string[] Rows()
+            {
+                var root=scene.GetRootGameObjects().Single(o => o.name==Root);
+                return root.GetComponentsInChildren<MeshFilter>().Select(f =>
+                {
+                    var t=f.transform;
+                    return FormattableString.Invariant($"{t.name} {f.sharedMesh.name} {f.sharedMesh.vertexCount} {t.localPosition:F3} {t.localRotation:F3} {t.localScale:F3} {string.Join("|",f.GetComponent<MeshRenderer>().sharedMaterials.Select(m => m.name))}");
+                }).ToArray();
+            }
+            Validate(scene);
+            var expected=Rows();
+            // The two scene-local surfaces are regenerated. Compare their geometry as well as prop poses.
+            Mesh Surface(string name) => scene.GetRootGameObjects().Single(o => o.name==Root).transform.Find(name).GetComponent<MeshFilter>().sharedMesh;
+            var surfaces=new[]{"Skirt","Distance shade"}.Select(n =>
+            {
+                var mesh=Surface(n);
+                return (name:n,vertices:mesh.vertices,triangles:mesh.triangles,uv:mesh.uv,colours:mesh.colors32);
+            }).ToArray();
+            Rebuild(scene,field,markers);
+            Validate(scene);
+            if (!expected.SequenceEqual(Rows())) throw new InvalidDataException("Repeat edge dressing differs: "+field);
+            foreach (var before in surfaces)
+            {
+                var mesh=Surface(before.name);
+                if (!before.vertices.SequenceEqual(mesh.vertices) || !before.triangles.SequenceEqual(mesh.triangles) ||
+                    !before.uv.SequenceEqual(mesh.uv) || !before.colours.SequenceEqual(mesh.colors32))
+                    throw new InvalidDataException($"Repeat {before.name} differs: {field}");
+            }
+            Debug.Log($"[Edges] repeat {field} meshes={expected.Length} PASS");
         }
 
         internal static void Validate(Scene scene)
@@ -147,6 +185,7 @@ namespace Gravemarch.WorldEditor
         sealed class TerrainSurface : IDisposable
         {
             readonly List<MeshCollider> surfaces = new();
+            readonly Dictionary<MeshRenderer,MeshCollider> backingMeshes = new();
             readonly Bounds extent;
             readonly bool hall;
             public readonly Material material;
@@ -181,7 +220,31 @@ namespace Gravemarch.WorldEditor
                 }
                 catch { Dispose(); throw; }
             }
-            public void Dispose() { foreach (var c in surfaces) if (c) Object.DestroyImmediate(c.gameObject); }
+            public void Dispose()
+            {
+                foreach (var c in surfaces.Concat(backingMeshes.Values)) if (c) Object.DestroyImmediate(c.gameObject);
+            }
+
+            // Probe the visible surface, including broad cliffs and distant hills whose centres
+            // lie outside the sightline. Never count empty space inside a renderer's bounding box.
+            public bool BackingHit(MeshRenderer r,Vector2 p,out Vector3 point)
+            {
+                point=default;
+                var b=r.bounds;
+                if (p.x<b.min.x || p.x>b.max.x || p.y<b.min.z || p.y>b.max.z) return false;
+                if (!backingMeshes.TryGetValue(r,out var collider))
+                {
+                    var probe=new GameObject("R40 backing probe"){hideFlags=HideFlags.HideAndDontSave};
+                    probe.transform.SetParent(r.transform,false);
+                    collider=probe.AddComponent<MeshCollider>();
+                    backingMeshes.Add(r,collider);
+                    collider.sharedMesh=r.GetComponent<MeshFilter>().sharedMesh;
+                    Physics.SyncTransforms();
+                }
+                if (!collider.Raycast(new Ray(At(p,b.max.y+1),Vector3.down),out var hit,b.size.y+2)) return false;
+                point=hit.point;
+                return true;
+            }
             // Keep depressions and the bailey clear. At the end of a painted landscape, trace its
             // actual rim height and carry that contour downhill over the next 26 m.
             public float JoinRim(Vector2 p,float bed)
@@ -210,6 +273,10 @@ namespace Gravemarch.WorldEditor
             readonly Transform root;
             readonly Vector2[] boundary;
             readonly Vector2 min, max;
+            readonly bool round;
+            readonly Vector2 centre;
+            readonly float walkRadius;
+            public string Band => round ? $"band={walkRadius:F0}-{walkRadius+30:F0}m skirtRadius={width*.5f:F0}m" : "band=42m";
             readonly MeshRenderer[] authored;
             readonly System.Random rng;
             public float width => max.x - min.x;
@@ -220,15 +287,19 @@ namespace Gravemarch.WorldEditor
             public Site(string field, BattleMarkers m, MeshRenderer[] authored, Transform root)
             {
                 this.field = field; this.root = root; this.authored = authored;
+                centre = XZ(m.centre);
+                walkRadius = m.radius;
+                round = m.gameObject.scene.GetRootGameObjects().Any(o => o.name == R40Grow.Root);
                 boundary = Outline(m);
                 var padding = Vector2.one * 130f;
-                min = boundary.Aggregate(Vector2.Min) - padding;
-                max = boundary.Aggregate(Vector2.Max) + padding;
+                min = round ? centre - Vector2.one*(walkRadius+100f) : boundary.Aggregate(Vector2.Min) - padding;
+                max = round ? centre + Vector2.one*(walkRadius+100f) : boundary.Aggregate(Vector2.Max) + padding;
                 rng = new System.Random(4031 + Array.IndexOf(Fields,field));
             }
 
             float Distance(Vector2 p)
             {
+                if (round) return Vector2.Distance(p,centre)-walkRadius;
                 bool inside = false;
                 float sq = float.PositiveInfinity;
                 for (int i = 0, j = boundary.Length-1; i < boundary.Length; j = i++)
@@ -261,6 +332,12 @@ namespace Gravemarch.WorldEditor
                 {
                     int i = z*(nx+1)+x;
                     var p = new Vector2(Mathf.Lerp(min.x,max.x,(float)x/nx),Mathf.Lerp(min.y,max.y,(float)z/nz));
+                    if (round)
+                    {
+                        // Concentric square rings mapped to a disk. The outer vertices are all 150 m out.
+                        var offset = p-centre;
+                        p = centre + offset.normalized*Mathf.Max(Mathf.Abs(offset.x), Mathf.Abs(offset.y));
+                    }
                     float d = Distance(p), y = SkirtY(s,p,d);
                     v[i] = At(p,y);
                     uv[i] = field == "KeepTerrace" ? p*.125f : new Vector2(
@@ -337,10 +414,10 @@ namespace Gravemarch.WorldEditor
                 var obstacles = authored.Select(r => r.bounds).Where(b => b.size.y > .65f &&
                     b.size.x < 50 && b.size.z < 50).ToList();
                 bool plateau = field == "PaleKeep" || field == "KeepTerrace";
-                void Place(int slot,Vector2 p,float size,float yaw,bool cliff = false)
+                MeshRenderer Place(int slot,Vector2 p,float size,float yaw,bool cliff = false)
                 {
                     float d = Distance(p);
-                    if (d < 4f) return;
+                    if (d < 4f) return null;
                     var model = art[slot];
                     var r = Draw(cliff ? "Escarpment" : "Outfield",model.filter.sharedMesh,model.mats);
                     var t = r.transform;
@@ -361,10 +438,13 @@ namespace Gravemarch.WorldEditor
                         new Vector3(r.bounds.center.x,r.bounds.min.y,r.bounds.center.z);
                     bool acrossStairs = cliff && (Mathf.Abs(r.bounds.center.x)-r.bounds.extents.x < 6f ||
                         Mathf.Abs(r.bounds.center.z)-r.bounds.extents.z < 6f);
-                    if (acrossStairs || Distance(XZ(r.bounds.center)) < new Vector2(b.x,b.z).magnitude*.5f+.75f ||
+                    float footprint = new Vector2(b.x,b.z).magnitude*.5f;
+                    if (acrossStairs || Distance(XZ(r.bounds.center)) < footprint+.75f ||
+                        (round && Distance(XZ(r.bounds.center))+footprint > 30f) ||
                         (!cliff && obstacles.Any(bounds => bounds.Intersects(r.bounds))))
-                    { Object.DestroyImmediate(t.gameObject); return; }
+                    { Object.DestroyImmediate(t.gameObject); return null; }
                     obstacles.Add(r.bounds); placed++;
+                    return r;
                 }
 
                 // A lower broken scarp outside the terrace and behind its stair landings. Leave the
@@ -384,12 +464,77 @@ namespace Gravemarch.WorldEditor
                 {
                     var p = new Vector2(x+RandomRange(-4,4),z+RandomRange(-4,4));
                     float d = Distance(p);
-                    if (d < 5 || d > 70 || (d > 44 && rng.Next(3) != 0)) continue;
+                    if (d < 5 || d > (round ? 30 : 70) || (d > 44 && rng.Next(3) != 0)) continue;
                     float angle = RandomRange(0,360);
                     var along = new Vector2(Mathf.Cos(angle*Mathf.Deg2Rad),Mathf.Sin(angle*Mathf.Deg2Rad));
                     Place(rng.Next(4)==0 ? 1 : 0,p,RandomRange(3.6f,7.4f),angle);
                     Place(1,p+along*3.7f,RandomRange(1.7f,3.8f),angle+RandomRange(12,76));
                     Place(2,p-along*3.1f,RandomRange(1.6f,3.4f),RandomRange(0,360));
+                }
+
+                if (!round) return;
+                var backdrop = authored.Where(r => r.name!="GroundVisual" && r.bounds.size.y>.75f &&
+                        r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh && r.sharedMaterial && r.sharedMaterial.renderQueue<3000)
+                    .Concat(root.GetComponentsInChildren<MeshRenderer>().Where(r => r.name=="Outfield")).ToList();
+                foreach (var r in authored.Where(r => r.bounds.size.x<100 && r.bounds.size.z<100))
+                {
+                    Vector2 off = XZ(r.bounds.center)-centre;
+                    var half = XZ(r.bounds.extents);
+                    var abs = new Vector2(Mathf.Abs(off.x),Mathf.Abs(off.y));
+                    if (Vector2.Max(Vector2.zero,abs-half).magnitude>walkRadius+15 || (abs+half).magnitude<walkRadius-15) continue;
+                    var basePoint=XZ(r.bounds.center);
+                    float height=r.bounds.max.y-s.Height(basePoint,SkirtY(s,basePoint,Distance(basePoint)));
+                    if (height<=8) continue; // includes short battlements mounted on tall walls
+                    Vector2 forward=off.normalized, side=new Vector2(-forward.y,forward.x);
+                    float requiredDepth=Mathf.Max(off.magnitude+4,walkRadius+14);
+                    var lod=r.GetComponentInParent<LODGroup>();
+                    Vector3 support=default;
+                    bool Behind(MeshRenderer other)
+                    {
+                        if (other==r) return false;
+                        var b=other.bounds;
+                        var v=XZ(b.center)-centre;
+                        float depth=Vector2.Dot(v,forward), lateral=Vector2.Dot(v,side);
+                        float Span(Vector2 axis) => Mathf.Abs(axis.x)*b.extents.x+Mathf.Abs(axis.y)*b.extents.z;
+                        float start=Mathf.Max(requiredDepth,depth-Span(forward)), end=Mathf.Min(width*.5f-3,depth+Span(forward));
+                        float left=Mathf.Max(-9,lateral-Span(side)), right=Mathf.Min(9,lateral+Span(side));
+                        if (start>=end || left>=right || (lod && other.GetComponentInParent<LODGroup>()==lod)) return false;
+                        bool Hit(float along,float across)
+                        {
+                            var p=centre+forward*along+side*across;
+                            if (Vector2.Distance(p,centre)>=width*.5f-3 || !s.BackingHit(other,p,out var hit)) return false;
+                            if (hit.y<s.Height(p,SkirtY(s,p,Distance(p)))+.75f) return false;
+                            support=hit;
+                            return true;
+                        }
+                        if (Hit(Mathf.Clamp(depth,start,end),Mathf.Clamp(lateral,left,right))) return true;
+                        int rows=Mathf.CeilToInt((end-start)/1.5f), cols=Mathf.CeilToInt((right-left)/1.5f);
+                        for (int i=0;i<rows;i++)
+                        for (int j=0;j<cols;j++)
+                            if (Hit(Mathf.Lerp(start,end,(i+.5f)/rows),Mathf.Lerp(left,right,(j+.5f)/cols))) return true;
+                        return false;
+                    }
+                    var back = backdrop.FirstOrDefault(Behind);
+                    if (!back)
+                    {
+                        // Only search sites that can meet the required depth. A broad landmark
+                        // can leave a narrow pocket for a smaller tree or ruin at the outer edge.
+                        foreach (float size in new[]{4.8f,3.4f,2.4f})
+                        {
+                            for (float depth=walkRadius+29; !back && depth>=requiredDepth; depth-=1f)
+                            foreach (float lateral in new[]{0f,-3,3,-6,6,-8,8})
+                            {
+                                var p=centre+forward*depth+side*lateral;
+                                var candidate=Place(size>4 ? 0 : 1,p,size,RandomRange(0,360));
+                                if (!candidate) continue;
+                                backdrop.Add(candidate);
+                                if (Behind(candidate)) { back=candidate; break; }
+                            }
+                            if (back) break;
+                        }
+                    }
+                    if (!back) throw new InvalidDataException($"Missing outward dressing for {field}/{r.name} at {r.bounds.center}, required depth {requiredDepth:F1}m");
+                    Debug.Log($"[Fields] backed {field} {r.name} topAboveGround={height:F1}m at={r.bounds.center:F1} behind={back.name} hit={support:F2}");
                 }
             }
         }
