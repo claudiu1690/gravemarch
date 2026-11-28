@@ -35,12 +35,7 @@ internal static class GMMapWords
     internal static IEnumerable<DominionDef> Bonuses(Domain d) => BuildData.Dominions.Where(b => b.domain == d);
     internal static IEnumerable<DominionDef> Unlocks(Domain d, int gain) => Bonuses(d)
         .Where(b => !GMDomainLedger.On(d, b.rank) && Points(d) + gain >= b.rank);
-    internal static string Switches(ProvinceView p, string empty)
-    {
-        var lines = Pays(p).SelectMany(d => Unlocks(d, Gain(p, d))).Select(b => b.name + ". " + b.line).ToArray();
-        return lines.Length == 0 ? empty : string.Join("\n", lines);
-    }
-    internal static string Change(Domain d, int gain) => $"{d} {Points(d)} → {Points(d) + gain}";
+    internal static string Change(Domain d, int gain) => $"{d} {Points(d)} -> {Points(d) + gain}";
     internal static DominionDef Next(Domain d, int after) => Bonuses(d).FirstOrDefault(b => !GMDomainLedger.On(d, b.rank) && b.rank > after);
     internal static string Now(Domain d) => Points(d) == 0 ?
         $"You have no {d} points. No {d} skills or cards are offered yet." :
@@ -103,13 +98,77 @@ internal static class GMMapWords
             delta += ", +1 projectile";
         return DomainText(d, $"Win here: +{gain} {d}", Change(d, gain) + "\nAdds " + delta.Replace(", +", " and +") + "." +
             (Points(d) == 0 ? $"\n{d} skills and cards can be offered from then on." : "") +
-            string.Concat(Unlocks(d, gain).Select(b => "\nSwitches on: " + b.name + ". " + b.line)) +
+            string.Concat(Unlocks(d, gain).Select(b => "\nUnlocks " + b.name + ": " + b.line)) +
             (next == null ? "" : $"\nNext: {next.name} at {next.rank} ({next.rank - after} more after this)."));
     }
+    internal static MapTip Unlock(DominionDef b)
+    {
+        var threshold = Threshold(b.domain, b.rank);
+        return new(threshold.title, $"Win here and {b.name} turns on. {b.line}", threshold.ink, threshold.icon);
+    }
+
+    // Read the same saved roll and claim flags as the payout. Warden loot is suppressed
+    // on a first vault because FixFirstLoot replaces that roll when battle starts.
+    internal static IEnumerable<(string label, MapTip tip)> GearRewards(ProvinceView view)
+    {
+        var map = GM.I?.campaign;
+        var p = map?.Find(view.id);
+        if (view.held || p == null) yield break;
+        var chest = GMUIStyle.KindIcon("Treasure");
+        if (p.chestSlot >= 0 && !p.chestClaimed && !(map.taken == 0 && view.attackable && view.kind == "Treasure" && Gear.LedgerEmpty))
+        {
+            string item = (GearSlot)p.chestSlot switch
+            {
+                GearSlot.Armour => "a suit of armour", GearSlot.Gloves => "a pair of gloves", GearSlot.Boots => "a pair of boots",
+                var slot => "a " + slot.ToString().ToLowerInvariant()
+            };
+            yield return (char.ToUpperInvariant(item[0]) + item.Substring(1) + ", from the Warden's chest",
+                new("Warden's chest", $"Kill the Warden and his chest drops {item}.", icon: chest));
+        }
+        if (p.endClaimed || string.IsNullOrEmpty(p.endKind)) yield break;
+        string id = Campaign.RelicFor(p);
+        string name = string.IsNullOrEmpty(id) ? null : GearTable.Get(id).name;
+        const string choice = "Pick 1 of 3 pieces of gear";
+        switch (p.endKind)
+        {
+            case "vault":
+                yield return (choice + ", from the vault", new("The vault", "Win and the vault opens. You see 3 pieces of gear and keep one.", icon: chest));
+                break;
+            case "champion":
+                string piece = $"{(p.domain == Domain.Ash ? Domain.Blood : p.domain)} piece";
+                string prize = name ?? "a " + piece;
+                yield return ((name ?? ("A " + piece + " and Grave-iron")) + ", from the Champion",
+                    new(name ?? "Champion's gear", $"Kill the Champion and take {prize}. You also get 3 Grave-iron.", icon: GMUIStyle.KindIcon("Elite")));
+                break;
+            case "lord":
+                yield return ((name ?? "A piece of gear") + ", from the Lord",
+                    new(name ?? "Lord's gear", $"Win the duel and take {name ?? "a piece of gear"}.", icon: GMMapArt.Current?.Sprite(GMMapArt.Helm)));
+                break;
+            case "boss":
+                yield return (choice + (name == null ? "" : ", and " + name) + ", from the Regent",
+                    new("The Regent's spoils", "Defeat the Regent. You see 3 pieces of gear and keep one." +
+                        (name == null ? "" : " You also take " + name + "."), icon: GMUIStyle.KindIcon("Boss")));
+                break;
+        }
+    }
+    internal static MapTip GearTip(ProvinceView p) => new("Gear", string.Join("\n", GearRewards(p).Select(r => r.label)));
+    static string RiskPay => $"+{BattlePlan.IronPerRisk * 100:0}% Grave-iron";
+    internal static string RiskLabel(string name) => name + " · " + RiskPay;
+    internal static MapTip Risk(ProvinceView p, string name)
+    {
+        int index = p.risks.IndexOf(name);
+        string rule = index >= 0 && index < (p.riskLines?.Count ?? 0) ? p.riskLines[index] : BattlePlan.Description(name);
+        const string payout = " Pays ";
+        int suffix = rule.IndexOf(payout, StringComparison.Ordinal);
+        if (suffix >= 0) rule = rule.Substring(0, suffix);
+        return new(name, rule + " Each risk you take adds " + RiskPay + " from this battle.");
+    }
+
     internal static string Kind(ProvinceView p) => p.kind == "Elite" ? "Champion" : p.kind == "Boss" ? "Regent" : p.kind;
     internal static bool Ranked(ProvinceView p) => p.kind == "Elite" || p.kind == "Lord" || p.kind == "Boss";
     internal static int Skulls(ProvinceView p) => GM.I?.campaign?.Find(p.id)?.skulls ?? 0;
-    internal static string SkullCount(int n) => n == 0 ? "no skulls" : n + (n == 1 ? " skull" : " skulls");
+    internal const string SkullTitle = "Reinforced after your loss";
+    static string SkullCount(int n) => n switch { 0 => "no skulls", 1 => "one skull", 2 => "two skulls", _ => n + " skulls" };
     internal static bool Demons(ProvinceView p) => p.faction != null && p.faction.Contains("Cinder");
     internal static string EnemyLabel(ProvinceView p) => p.kind == "Home" ? "Home garrison" : "Enemy: " + (Demons(p) ? "demons" : "the dead");
     internal static MapTip Enemy(ProvinceView p)
@@ -127,38 +186,49 @@ internal static class GMMapWords
     internal static MapTip Tag(ProvinceView p)
     {
         string state = GMProvinceTag.StateWords(p).ToLowerInvariant();
-        string reward = p.held ? "Yours. Its points are counted." : "Win: " + string.Join(", ", Pays(p).Select(d => Change(d, Gain(p, d)))) +
-            "\nSwitches on: " + Switches(p, "nothing yet");
-        return new(p.name, $"{p.battle} · {Kind(p)} · {state}\n{reward}\nDanger {p.danger} · {SkullCount(Skulls(p))}\nClick to see the battle");
+        string reward = p.held ? "Yours. Its points are counted." : "Win: " +
+            string.Join(", ", Pays(p).Select(d => $"+{Gain(p, d)} {d} ({Change(d, Gain(p, d))})")) + "." +
+            string.Concat(Pays(p).SelectMany(d => Unlocks(d, Gain(p, d))).Select(b => " Unlocks " + b.name + "."));
+        string loss = Skulls(p) > 0 ? "\n" + SkullDescription(p) : "";
+        return new(p.name, $"{p.battle} · {Kind(p)} · {state}\n{reward}\nDanger {p.danger}{loss}\nClick to see the battle");
     }
-    internal static string SkullEffect(ProvinceView p)
+    internal static string SkullEffect(ProvinceView p) => Reinforcements(p, Skulls(p) > 1);
+    static string Reinforcements(ProvinceView p, bool twoSkulls)
     {
-        bool two = Skulls(p) > 1;
-        if (p.battle == "Arena") return $"One more {Captain(p)} in wave {Progression.CaptainWave}" +
-            (two ? $" and {Progression.SkullEliteCount} more elites in wave {Progression.EliteWave}." : ".");
-        string when = GMUIStyle.Clock(Progression.SkullCaptainAt);
-        if (p.battle == "March") when += " or when the first gate opens";
-        return two ? $"One more {Captain(p)} at {when} and {Progression.SkullEliteCount} more elites at {GMUIStyle.Clock(Progression.SkullElitesAt)}." :
-            $"One more {Captain(p)} rises here at {when}.";
+        string effect = $"One more {(p == null ? "captain" : Captain(p))} joins the next battle {CaptainTime(p)}.";
+        return twoSkulls ? $"{effect} The second skull brings {EliteCount()} more elites {EliteTime(p)}." : effect;
     }
+    static string EliteCount() => Progression.SkullEliteCount == 2 ? "two" : Progression.SkullEliteCount.ToString();
+    static string EliteTime(ProvinceView p) => p?.battle == "Arena" ? $"in wave {Progression.EliteWave}" : $"at {GMUIStyle.Clock(Progression.SkullElitesAt)}";
+    static string CaptainTime(ProvinceView p) => p?.battle == "Arena" ? $"in wave {Progression.CaptainWave}" :
+        $"at {GMUIStyle.Clock(Progression.SkullCaptainAt)}" + (p?.battle == "March" ? " or when the first gate opens, whichever comes first" : "");
+    internal static string SkullRow(ProvinceView p) => (Skulls(p) == 1 ? "Loss skull: " : "2 loss skulls: ") +
+        $"one more {Captain(p)} {CaptainTime(p)}" + (Skulls(p) > 1 ? $" and {Progression.SkullEliteCount} more elites {EliteTime(p)}" : "") + ".";
     static Campaign lossCampaign;
     static readonly Dictionary<string, string> lossSources = new();
     internal static void ObserveLoss(Campaign campaign)
     {
         if (campaign != lossCampaign) { lossSources.Clear(); lossCampaign = campaign; }
-        if (campaign?.lastLoss == null) return;
-        var lost = campaign.Find(campaign.lastLoss);
+        string origin = campaign?.lastLoss ?? campaign?.pendingDefeat;
+        if (string.IsNullOrEmpty(origin)) return;
+        var lost = campaign.Find(origin);
         if (lost != null) foreach (var id in campaign.skullGains) lossSources[id] = lost.name;
     }
-    internal static MapTip Skull(ProvinceView p)
+    internal static string SkullDescription(ProvinceView p)
     {
-        string origin = lossSources.TryGetValue(p.id, out string lost) ?
-            $"You lost at {lost}, which borders this province and shares its Domain." :
-            "You lost at a bordering province that shares its Domain.";
-        return new(SkullCount(Skulls(p)), SkullEffect(p) + "\n" + origin + "\nThe skull stays until you take this province. " +
-            (Progression.SkullCap == 2 ? "Two" : Progression.SkullCap.ToString()) + " at most.", Red,
-            GMMapUi.Option == MapUiOption.B ? Library.Icon("dead") : GMMapArt.Current.Sprite(GMMapArt.Skull));
+        if (!lossSources.TryGetValue(p.id, out string lost) && GM.I?.campaign is Campaign map && map.Find(p.id) is Campaign.Province site)
+        {
+            // Older saves retain the count. A single eligible neighbour identifies the battle unambiguously.
+            var neighbours = map.provinces.Where(q => !q.start && q != site && q.domain == site.domain &&
+                (site.neighbours.Contains(q.id) || q.neighbours.Contains(p.id))).Take(2).ToArray();
+            if (neighbours.Length == 1) lost = neighbours[0].name;
+        }
+        int n = Skulls(p);
+        string origin = lost == null ? "a loss in a bordering province" : $"your loss at {lost}";
+        return $"After {origin}, {p.name} has {SkullCount(n)}.\n{SkullEffect(p)}\nTake this province to clear {(n == 1 ? "the skull" : "both skulls")}.";
     }
+    internal static MapTip Skull(ProvinceView p) => new(SkullTitle, SkullDescription(p), Red,
+            GMMapUi.Option == MapUiOption.B ? Library.Icon("dead") : GMMapArt.Current.Sprite(GMMapArt.Skull));
     internal static MapTip Danger(ProvinceView p)
     {
         float step = Battle.MapThreat(p.depth, Taken);
@@ -181,7 +251,7 @@ internal static class GMMapWords
         return new("Armoury", $"Change your worn gear. Gear gives up to {Gear.DomainPointCap} Domain points. Yours gives: {(worn.Length == 0 ? "none" : worn)}.");
     }
     internal static readonly string[] Keys = { "Yours", "Open to attack", "Locked", "Home", "Lord", "Treasure", "Champion", "Regent", "Loss skull", "Land" };
-    internal static MapTip Key(string key) => new(key, key switch
+    internal static MapTip Key(string key) => new(key == "Loss skull" ? SkullTitle : key, key switch
     {
         "Yours" => "Its points are already counted.",
         "Open to attack" => "Open to attack: it borders a province you hold.",
@@ -191,7 +261,10 @@ internal static class GMMapWords
         "Treasure" => "Open the vault and choose a piece of gear.",
         "Champion" => "A champion leads the horde here.",
         "Regent" => "Defeat the Pale Regent to take the kingdom.",
-        "Loss skull" => "A loss in a bordering province calls reinforcements here.",
+        "Loss skull" => "A loss can leave a skull on each bordering province of the same Domain.\n" +
+            Reinforcements(null, true) + " " +
+            $"The first gate can bring the captain sooner in a March. In an Arena, they join in waves {Progression.CaptainWave} and {Progression.EliteWave}.\n" +
+            "Take the marked province to clear its skulls.",
         _ => "Ember land is yours. Green edge: the dead. Red edge: demons."
     });
 }

@@ -9,12 +9,13 @@ using static GMMapWidgets;
 
 public sealed partial class GMConquestUI
 {
-    // The serialized card and its controls are loaned to B's layout while visible.
+    // The serialized card and its controls are loaned to the conquest layout while visible.
     // Restore them before discarding a layout, so subsequent selections still
     // populate the original references (including the persistent toggle listeners).
     readonly List<Action> returnCardParts = new();
     int cardPage, sourcePage;
     ProvinceView cardProvince;
+    RectTransform provinceCardFrame;
     string cardArmy, cardEvent;
     readonly List<(string risk, Toggle toggle, TMP_Text state, Outline frame)> riskButtons = new();
 
@@ -28,7 +29,7 @@ public sealed partial class GMConquestUI
         var views = GameState.Provinces;
         if (tagViews.Count != (views?.Count ?? 0)) return false;
         for (int i = 0; i < tagViews.Count; i++)
-            if (tagViews[i].province != views[i] || tagViews[i].armyMark != SpecialArmy(views[i])) return false;
+            if (tagViews[i].province != views[i] || (w.Classic && tagViews[i].armyMark != SpecialArmy(views[i]))) return false;
         var p = cardProvince;
         if (p == null) return true;
         if (p.army != cardArmy || p.eventName != cardEvent || RiskCount(p) != riskButtons.Count) return false;
@@ -65,6 +66,7 @@ public sealed partial class GMConquestUI
         returnCardParts.Clear();
         riskButtons.Clear();
         cardProvince = null;
+        provinceCardFrame = null;
     }
 
     void Borrow(RectTransform part, Transform parent, float x, float y, float width, float height, float scale = .5f)
@@ -85,14 +87,28 @@ public sealed partial class GMConquestUI
         part.gameObject.SetActive(true);
     }
 
-    void ClassicProvinceCard(ProvinceView p)
+    void ProvinceCard(ProvinceView p)
     {
-        const float width = 396, inset = 15, inner = width - 2 * inset, maxHeight = 1038;
+        const float inset = 15;
+        const float riskSide = 6, riskGap = 8, tickSlot = 50, stateWidth = 56, padding = 12;
+        int risks = RiskCount(p);
+        float width = p.isStronghold ? 616 : 488;
+        if (risks > 0)
+        {
+            // Each of the paired plates has its own state and check mark. Measure
+            // the longest caption in the prefab font before reserving those slots.
+            var type = screen.domainChipLabels[0];
+            float labelWidth = p.risks.Max(r => type.GetPreferredValues(GMMapWords.RiskLabel(r), Mathf.Infinity, Mathf.Infinity).x);
+            width = Mathf.Max(width, Mathf.Ceil(labelWidth) + padding * 2 + tickSlot + stateWidth + 2 * (riskSide + inset) + riskGap);
+        }
+        float inner = width - 2 * inset;
+        float top = Option == MapUiOption.C ? 72 : 20, maxHeight = 1058 - top;
         screen.RefreshProvince(p);
         cardProvince = p;
         cardArmy = p.army;
         cardEvent = p.eventName;
-        var shell = w.Box(layout, "Province card", 1920 - width - 24, 20, width, maxHeight);
+        var shell = w.Box(layout, "Province card", 1920 - width - 24, top, width, maxHeight);
+        provinceCardFrame = shell;
         w.Image(shell, null, Oak).raycastTarget = true;
         var panel = (RectTransform)screen.provincePanel.transform;
         Borrow(panel, shell, 0, 0, width, maxHeight);
@@ -125,147 +141,128 @@ public sealed partial class GMConquestUI
             returnCardParts.Add(() => Discard(hit));
             return hit;
         }
-        RectTransform OriginalRow(TMP_Text field, string id, Func<MapTip> tip)
+        void Detail(string label, string id, Func<MapTip> tip, Color ink, Sprite icon = null, bool singleLine = false)
         {
-            var original = (RectTransform)field.transform.parent;
-            var row = Row(original.name, 33);
-            Borrow(original, row, 0, 0, inner, 33);
-            Inspect(original, id, tip);
-            return original;
-        }
-        void Line(string label, string id, Func<MapTip> tip, Color ink)
-        {
-            var row = Row(id, 30);
-            var text = w.Text(row, label, 9, 2, inner - 18, 30, 19, ink);
-            float h = FitHeight(text, inner - 18);
-            row.sizeDelta = new Vector2(inner, h + 4);
+            var row = Row(id, 34);
+            w.ClassicPlate(row, screen.rewardChips[0].GetComponent<Image>());
+            float left = icon ? 43 : 10, available = inner - left - 10;
+            var text = w.Text(row, label, left, 3, available, 28, 20, ink);
+            if (singleLine)
+                FitLine(text);
+            else
+            {
+                text.enableAutoSizing = false;
+                text.textWrappingMode = TextWrappingModes.Normal;
+                float h = Mathf.Max(28, FitHeight(text, available));
+                text.rectTransform.sizeDelta = new Vector2(available, h);
+                row.sizeDelta = new Vector2(inner, h + 6);
+            }
+            if (icon) w.Icon(row, icon, 9, (row.rect.height - 26) / 2, 26, ink);
             Bind(row, id, tip, 2);
+        }
+        void CaptionPlate(RectTransform row, string label)
+        {
+            w.ClassicPlate(row, screen.lootBlock.GetComponent<Image>());
+            var caption = Instantiate(screen.lootBlock.transform.Find("Caption").GetComponent<TMP_Text>(), row, false);
+            caption.gameObject.SetActive(true);
+            caption.text = label.ToUpperInvariant();
+            NativePosition(caption.rectTransform, 9, 0, inner - 18, row.rect.height);
+            caption.enableAutoSizing = false;
         }
         void Heading(string label, string id, Func<MapTip> tip)
         {
             var row = Row(label, 33);
-            w.ClassicPlate(row, screen.lootBlock.GetComponent<Image>());
-            var caption = Instantiate(screen.lootBlock.transform.Find("Caption").GetComponent<TMP_Text>(), row, false);
-            caption.text = label.ToUpperInvariant();
-            NativePosition(caption.rectTransform, 9, 0, inner - 18, 33);
-            caption.enableAutoSizing = false;
+            CaptionPlate(row, label);
             Bind(row, id, tip, 2);
         }
 
-        OriginalRow(screen.kindLabel, "card-kind", () => new(GMMapWords.Kind(p), GMMapWords.BattleLine(p)));
-        screen.kindLabel.text = p.battle + " · " + GMMapWords.Kind(p);
-        screen.kindIcon.sprite = KindIcon(p);
-        if (p.kind == "Lord")
-        {
-            var mark = Inspect(screen.kindIcon.rectTransform, "card-lord-mark", () => GMMapWords.Lord(p));
-            mark.transform.parent.SetAsLastSibling();
-        }
+        var summary = Row("Battle and danger", 36);
+        w.ClassicPlate(summary, screen.kindLabel.transform.parent.GetComponent<Image>());
+        float dangerWidth = 171, kindWidth = inner - dangerWidth;
+        var kind = w.Box(summary, "Battle kind", 0, 0, kindWidth, 36);
+        Bind(kind, "card-kind", () => new(GMMapWords.Kind(p), GMMapWords.BattleLine(p)), 2);
+        var mark = w.Icon(kind, KindIcon(p), 9, 5, 26, GMMapWords.Ranked(p) ? GMMapWords.Red : Bronze);
+        if (p.kind == "Lord") Bind(mark.rectTransform, "card-lord-mark", () => GMMapWords.Lord(p), 2);
+        FitLine(w.Text(kind, p.battle + " · " + GMMapWords.Kind(p), 43, 0, kindWidth - 48, 36, 22, Paper, true));
+        var danger = w.Box(summary, "Danger", kindWidth, 0, dangerWidth, 36);
+        Bind(danger, "card-danger/" + p.id, () => GMMapWords.Danger(p), 2);
+        FitLine(w.Text(danger, "Danger " + p.danger, 0, 0, 78, 36, 19, Paper));
+        for (int i = 0; i < screen.dangerPips.Length; i++)
+            Borrow(screen.dangerPips[i].rectTransform, danger, 80 + i * 17, 10, 16, 16);
+        Detail(GMMapWords.EnemyLabel(p), "card-enemy", () => GMMapWords.Enemy(p), screen.factionLabel.color);
         if (!string.IsNullOrEmpty(p.lordName))
-        {
-            OriginalRow(screen.lordLabel, "card-lord", () => p.kind == "Lord" ? GMMapWords.Lord(p) : GMMapWords.Key("Regent"));
-            // Leave the caption its own column even for the longest Lord name.
-            GMBuildSheet.TL(screen.lordLabel.rectTransform, 128, 0, inner * 2 - 149, 66);
-        }
-        var faction = OriginalRow(screen.factionLabel, "card-enemy", () => GMMapWords.Enemy(p));
-        faction.Find("Caption").GetComponent<TMP_Text>().text = "Enemy";
-        screen.factionLabel.text = p.kind == "Home" ? "Home garrison" : GMMapWords.Demons(p) ? "The demons" : "The dead";
-        var danger = OriginalRow(screen.dangerLabel, "card-danger/" + p.id, () => GMMapWords.Danger(p));
-        danger.Find("Caption").GetComponent<TMP_Text>().text = "Danger " + p.danger;
+            Detail(p.lordName, "card-lord", () => p.kind == "Lord" ? GMMapWords.Lord(p) : GMMapWords.Key("Regent"), GMMapWords.Red);
         if (p.held || !p.attackable)
-            Line(p.held ? "Yours. " + (p.kind == "Home" ? "This is your home province." : "Its points are counted: " +
+            Detail(p.held ? "Yours. " + (p.kind == "Home" ? "This is your home province." : "Its points are counted: " +
                 string.Join(", ", GMMapWords.Pays(p).Select(d => $"+{GMMapWords.Gain(p, d)} {d}")) + ".") :
                 "Locked. Take a province that borders it first.", "card-state", () => GMMapWords.Tag(p), Paper);
 
         if (!p.held)
         {
-            Heading("If you win", "card-win", () => new("If you win", "Points are rolled for each province, so some pay more than others."));
+            Heading("Rewards", "card-win", () => new("Rewards", "What you take when you win this battle. Domain points are rolled per province, so some pay more."));
             foreach (var d in GMMapWords.Pays(p))
             {
                 int gain = GMMapWords.Gain(p, d), after = GMMapWords.Points(d) + gain;
-                var row = Row("Reward " + d, 51);
+                var next = GMMapWords.Next(d, after);
+                var row = Row("Reward " + d, next == null ? 34 : 56);
                 w.ClassicPlate(row, screen.rewardChips[0].GetComponent<Image>());
                 var color = GMUIStyle.DomainColor(d);
-                w.Icon(row, GMMapWords.DomainIcon(d), 9, 6, 24, color);
-                w.Text(row, $"+{gain} {d}", 38, 1, 124, 26, 21, color, true);
-                w.Text(row, GMMapWords.Change(d, gain), 162, 1, inner - 172, 26, 21, Paper, true, TextAlignmentOptions.Right);
-                var next = GMMapWords.Next(d, after);
-                var label = w.Text(row, next == null ? "All thresholds reached" : $"{next.rank - after} more for {next.name}",
-                    38, 26, inner - 46, 25, 19, Dim);
-                if (next != null) Bind(label.rectTransform, "reward-threshold/" + d, () => GMMapWords.Threshold(d, next.rank), 2);
+                w.Icon(row, GMMapWords.DomainIcon(d), 9, 4, 26, color);
+                FitLine(w.Text(row, $"+{gain} {d}", 43, 1, 135, 30, 21, color, true));
+                FitLine(w.Text(row, GMMapWords.Change(d, gain), 184, 1, inner - 195, 30, 21, Paper, true, TextAlignmentOptions.Right));
+                if (next != null)
+                {
+                    var label = w.Text(row, $"{next.rank - after} more for {next.name}", 43, 30, inner - 54, 24, 19, Dim);
+                    FitLine(label);
+                    Bind(label.rectTransform, "reward-threshold/" + d, () => GMMapWords.Threshold(d, next.rank), 2);
+                }
                 Bind(row, "reward/" + d, () => GMMapWords.Reward(p, d), 2);
             }
-            var gains = GMMapWords.Pays(p).SelectMany(d => GMMapWords.Unlocks(d, GMMapWords.Gain(p, d))).ToArray();
-            if (gains.Length == 0) Line("Switches on now: nothing", "card-bonuses", () => GMMapWords.Tag(p), Dim);
-            foreach (var b in gains) Line("Switches on now: <b>" + b.name + "</b>. " + b.line, "unlock/" + b.name,
-                () => GMMapWords.Threshold(b.domain, b.rank), Paper);
-
-            var loot = GMGear.Loot(p);
-            if (loot.Count > 0)
+            foreach (var b in GMMapWords.Pays(p).SelectMany(d => GMMapWords.Unlocks(d, GMMapWords.Gain(p, d))))
             {
-                var original = (RectTransform)screen.lootBlock.transform;
-                var lines = new List<TMP_Text>(loot.Count);
-                float yLoot = 54;
-                for (int i = 0; i < loot.Count; i++)
-                {
-                    var text = i == 0 ? screen.lootText : Instantiate(screen.lootText, original, false);
-                    lines.Add(text);
-                    if (i > 0) returnCardParts.Add(() => Discard(text));
-                    string line = loot[i];
-                    text.text = line; text.enableAutoSizing = false; text.textWrappingMode = TextWrappingModes.Normal;
-                    float h = FitHeight(text, inner * 2 - 44);
-                    GMBuildSheet.TL(text.rectTransform, 22, yLoot, inner * 2 - 44, h);
-                    yLoot += h;
-                }
-                var row = Row("Loot", (yLoot + 8) / 2);
-                Borrow(original, row, 0, 0, inner, row.rect.height);
-                // Add hit faces after cloning the text so no clone inherits another line's action.
-                for (int i = 0; i < lines.Count; i++)
-                {
-                    string line = lines[i].text;
-                    Inspect(lines[i].rectTransform, "card-loot/" + i, () => new("Loot here", line));
-                }
+                var tip = GMMapWords.Unlock(b);
+                Detail("Unlocks " + b.name, "unlock/" + b.name, () => tip, tip.ink, tip.icon, true);
             }
-            Line($"Levels: about {Progression.Picks(GMMapWords.Taken)} picks here", "card-levels", GMMapWords.Level, Paper);
+            int i = 0;
+            foreach (var reward in GMMapWords.GearRewards(p))
+                Detail(reward.label, "card-loot/" + i++, () => reward.tip, Paper, reward.tip.icon, true);
         }
-        Heading("The battle", "card-battle", () => new(p.battle, GMMapWords.BattleLine(p)));
-        Line(GMMapWords.BattleLine(p), "card-battle-line", () => new(p.battle, GMMapWords.BattleLine(p)), Paper);
-        int skulls = GMMapWords.Skulls(p);
-        Line(skulls > 0 ? $"Skulls: {skulls}. " + GMMapWords.SkullEffect(p) : "Skulls: none", "card-skulls",
-            () => skulls > 0 ? GMMapWords.Skull(p) : new("Skulls: none", "No reinforcements from a lost battle."), skulls > 0 ? GMMapWords.Red : Dim);
-        void BattleRow(string label, string id, Func<MapTip> tip)
-        {
-            var row = Row(label, 33);
-            w.ClassicPlate(row, screen.factionLabel.transform.parent.GetComponent<Image>());
-            w.Text(row, label, 9, 1, inner - 18, 31, 22, Paper);
-            Bind(row, id, tip, 2);
-        }
-        if (!string.IsNullOrEmpty(p.army)) BattleRow("Army: " + p.army, "card-army", () => ArmyTip(p));
+        Heading("The fight", "card-battle", () => new(p.battle, GMMapWords.BattleLine(p)));
+        Detail(GMMapWords.BattleLine(p), "card-battle-line", () => new(p.battle, GMMapWords.BattleLine(p)), Paper, KindIcon(p));
+        if (!string.IsNullOrEmpty(p.army))
+            Detail($"Army: {p.army}. {p.armyLine}", "card-army", () => ArmyTip(p), Paper, GMMapArt.Current.Sprite(GMMapArt.Swords));
         if (!string.IsNullOrEmpty(p.eventName))
-            BattleRow("Event: " + p.eventName, "card-event", () => new("Event: " + p.eventName, p.eventLine));
+            Detail($"Event: {p.eventName}. {p.eventLine}", "card-event", () => new("Event: " + p.eventName, p.eventLine),
+                Paper, GMMapArt.Current.Sprite(GMMapArt.Mark + "Flag_01_Clean"));
+        if (GMMapWords.Skulls(p) > 0)
+            Detail(GMMapWords.SkullRow(p), "card-skulls", () => GMMapWords.Skull(p), Paper, GMMapWords.Skull(p).icon);
 
         if (p.attackable && !p.held && GameState.BattleDomainPool?.Count >= 4)
         {
             var original = (RectTransform)screen.domainBlock.transform;
             float h = original.sizeDelta.y / 2;
-            var row = Row("Domains for this battle", h);
+            var row = Row("Card Domains this battle", h);
             Borrow(original, row, 0, 0, inner, h);
             screen.domainCaption.enableAutoSizing = false;
             screen.domainCaption.fontSize = screen.domainCaption.fontSizeMax;
             screen.domainCaption.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, inner * 2 - 40);
+            int columns = GMMapScreen.DomainColumns;
+            float step = (inner * 2 - 16) / columns;
             for (int i = 0; i < GameState.BattleDomainPool.Count && i < screen.domainChips.Length; i++)
             {
                 var d = GameState.BattleDomainPool[i];
                 bool on = GameState.BattleDomains.Contains(d);
                 var chip = (RectTransform)screen.domainChips[i].transform;
                 screen.domainChipIcons[i].sprite = GMMapWords.DomainIcon(d);
-                GMBuildSheet.TL(chip, 12 + i % 3 * (inner * 2 - 24) / 3, 56 + i / 3 * 72, (inner * 2 - 44) / 3, 64);
+                GMBuildSheet.TL(chip, 12 + i % columns * step, screen.domainHeaderHeight + i / columns * screen.domainRowHeight, step - 8, 64);
                 var label = screen.domainChipLabels[i];
-                label.enableAutoSizing = false; label.fontSize = label.fontSizeMax;
+                FitLine(label);
                 label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, chip.rect.width - 112);
                 Inspect(chip, "toggle/" + d, () => GMMapWords.DomainText(d, d.ToString(), (on ? "On. " : "Off. ") +
                     d + " skills and cards " + (on ? "can" : "cannot") + " be offered in this battle. Three Domains at most."),
                     () => screen.ToggleBattleDomain(d));
             }
+            screen.domainWarn.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, inner * 2 - 40);
             screen.domainHint.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, inner * 2 - 40);
         }
         if (p.attackable && GameState.Sigils?.Count > 0)
@@ -296,7 +293,6 @@ public sealed partial class GMConquestUI
         }
 
         const float navigation = 42, gap = 3;
-        int risks = RiskCount(p);
         const float riskHeader = 30, riskStep = 40, riskHeight = 32;
         // The Attack frame extends 60 native units above its hit area at .625 scale.
         // Reserve that ornament and a gap below the last chip, on every card page.
@@ -313,9 +309,13 @@ public sealed partial class GMConquestUI
         var pageOf = new List<int>();
         int page = 0;
         float y = bodyTop;
-        foreach (var row in rows)
+        for (int i = 0; i < rows.Count; i++)
         {
-            if (y > bodyTop && y + row.rect.height > end) { page++; y = bodyTop; }
+            var row = rows[i];
+            float needed = row.rect.height;
+            if ((row.name == "Rewards" || row.name == "The fight") && i + 1 < rows.Count)
+                needed += gap + rows[i + 1].rect.height;
+            if (y > bodyTop && y + needed > end) { page++; y = bodyTop; }
             row.anchoredPosition = new Vector2(inset, -y);
             pageRows.Add((viewport, row));
             y += row.rect.height + gap;
@@ -329,17 +329,15 @@ public sealed partial class GMConquestUI
         if (risks > 0)
         {
             var group = w.Box(shell, "Risks", inset, height - footer, inner, riskRowsHeight);
-            w.Text(group, "Risks", 9, 0, inner - 18, riskHeader, 22, GMUIStyle.Gold, true);
-            const float side = 6, between = 8;
-            float chipWidth = (inner - 2 * side - between) / 2;
+            CaptionPlate(w.Box(group, "Heading", 0, 0, inner, riskHeader - 3), "Risks");
+            float chipWidth = (inner - 2 * riskSide - riskGap) / 2;
             // Spare Domain chips retain the prefab's neutral plate when the live chips take their Domain colours.
             var chipPlate = screen.domainChipPlates.FirstOrDefault(im => im && !im.transform.parent.gameObject.activeSelf)
                 ?? screen.domainChipPlates[0];
             for (int i = 0; i < risks; i++)
             {
-                int index = i;
                 string risk = p.risks[i];
-                var chip = w.Box(group, risk, side + i % 2 * (chipWidth + between), riskHeader + i / 2 * riskStep, chipWidth, riskHeight);
+                var chip = w.Box(group, risk, riskSide + i % 2 * (chipWidth + riskGap), riskHeader + i / 2 * riskStep, chipWidth, riskHeight);
                 var native = GMDomainLedger.Rect(chip, "Domain chip");
                 NativePosition(native, 0, 0, chipWidth, riskHeight);
                 // Borrow only the Domain chip's visual parts. Its button has a saved Domain listener.
@@ -347,12 +345,11 @@ public sealed partial class GMConquestUI
                 var frame = plate.GetComponent<Outline>();
                 frame.useGraphicAlpha = false;
                 var label = Instantiate(screen.domainChipLabels[0], native, false);
-                label.text = risk;
+                label.text = GMMapWords.RiskLabel(risk);
                 label.enableAutoSizing = false;
                 label.fontSize = label.fontSizeMax;
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 label.color = Paper;
-                const float tickSlot = 50, stateWidth = 56, padding = 12;
                 float stateX = native.rect.width - tickSlot - stateWidth;
                 GMBuildSheet.TL(label.rectTransform, padding, 0, stateX - padding, native.rect.height);
                 var state = Instantiate(label, native, false);
@@ -371,7 +368,7 @@ public sealed partial class GMConquestUI
                 riskButtons.Add((risk, toggle, state, frame));
                 // The B2 hit handles pointer, submit and hover for the complete chip.
                 foreach (var art in native.GetComponentsInChildren<Graphic>(true)) art.raycastTarget = false;
-                Bind(chip, "risk/" + risk, () => new(risk, index < (p.riskLines?.Count ?? 0) ? p.riskLines[index] : ""),
+                Bind(chip, "risk/" + risk, () => GMMapWords.Risk(p, risk),
                     2, () => toggle.isOn = !toggle.isOn);
             }
             SyncBattleRows();
@@ -381,6 +378,13 @@ public sealed partial class GMConquestUI
         var action = Inspect((RectTransform)screen.attack.transform, "attack",
             () => new(screen.attackLabel.text, can ? "Attack " + p.name + "." : GMProvinceTag.StateWords(p)), () => screen.attack.onClick.Invoke());
         action.interactable = can;
+    }
+
+    static void FitLine(TMP_Text text)
+    {
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.fontSizeMin = .7f * text.fontSizeMax;
+        text.enableAutoSizing = true;
     }
 
     static float FitHeight(TMP_Text label, float width)

@@ -204,11 +204,17 @@ public class GMMapScreen : MonoBehaviour
         bool loot = currentLoot.Count > 0;
         if (lootBlock)
         {
+            var caption = lootBlock.transform.Find("Caption");
+            if (caption) caption.gameObject.SetActive(false);
             if (lootBlock.activeSelf != loot) lootBlock.SetActive(loot);
             if (loot)
             {
-                if (lootText) lootText.text = string.Join("\n", currentLoot);
-                float lh = 58f + 44f * currentLoot.Count;
+                if (lootText)
+                {
+                    lootText.text = string.Join("\n", currentLoot);
+                    GMBuildSheet.TL(lootText.rectTransform, 70, 8, 526, lootText.GetPreferredValues(lootText.text, 526, Mathf.Infinity).y + 4);
+                }
+                float lh = 16 + (lootText ? lootText.rectTransform.rect.height : 44f * currentLoot.Count);
                 var lrt = (RectTransform)lootBlock.transform;
                 lrt.sizeDelta = new Vector2(lrt.sizeDelta.x, lh);
                 lrt.anchoredPosition = new Vector2(lrt.anchoredPosition.x, y);
@@ -279,6 +285,7 @@ public class GMMapScreen : MonoBehaviour
     /// Round 27 (spec r23 section 8): when the battle's pool holds four or more Domains, pick the three this battle draws
     /// its cards and opening hand from. Three are always chosen (Core fills from the last choice, then your highest);
     /// clicking another drops the oldest pick, as the starting skills do. Returns the y below the block.
+    internal static int DomainColumns => Screen.width < 1600 ? 2 : 3;
     float RefreshDomains(bool can, float y)
     {
         var pool = GameState.BattleDomainPool; var chosen = GameState.BattleDomains;
@@ -294,6 +301,16 @@ public class GMMapScreen : MonoBehaviour
             if (b.gameObject.activeSelf != vis) b.gameObject.SetActive(vis);
             chipDomain.Add(vis ? pool[i] : default);
             if (!vis) continue;
+            if (!B2Map)
+            {
+                float step = (((RectTransform)domainBlock.transform).rect.width - 16) / DomainColumns;
+                GMBuildSheet.TL((RectTransform)b.transform, 12 + i % DomainColumns * step, domainHeaderHeight + i / DomainColumns * domainRowHeight, step - 8, 64);
+                var label = domainChipLabels[i];
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                label.fontSizeMin = .7f * label.fontSizeMax;
+                label.enableAutoSizing = true;
+                label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, step - 120);
+            }
             var d = pool[i]; bool picked = chosen != null && chosen.Contains(d);
             var c = GMDomainLedger.Accent(d);
             // Selected chips use the Domain fill and tick. Unselected chips use warm parchment.
@@ -308,12 +325,12 @@ public class GMMapScreen : MonoBehaviour
             if (i < domainChipTicks.Length && domainChipTicks[i] && domainChipTicks[i].gameObject.activeSelf != picked) domainChipTicks[i].gameObject.SetActive(picked);
         }
         int onCount = chosen != null ? chosen.Count : 0;
-        if (domainCaption) domainCaption.text = "DOMAINS FOR THIS BATTLE: " + onCount + " OF 3 ON";
+        if (domainCaption) domainCaption.text = "CARD DOMAINS THIS BATTLE  (up to 3)";
         // round 31: the warning line ("at most", or none on) sits under the chips, above the hint; it takes room only when shown
         string warn = Time.unscaledTime < domainWarnUntil ? AtMostLine : onCount == 0 ? NoneOnLine : "";
         bool showWarn = warn.Length > 0 && domainWarn;
         if (domainWarn) { if (domainWarn.gameObject.activeSelf != showWarn) domainWarn.gameObject.SetActive(showWarn); domainWarn.text = warn; }
-        int rows = (n + 2) / 3;
+        int rows = (n + DomainColumns - 1) / DomainColumns;
         float h = domainHeaderHeight + rows * domainRowHeight + domainFooterHeight + (showWarn ? domainWarnHeight : 0f);
         if (domainWarn) ((RectTransform)domainWarn.transform).anchoredPosition = new Vector2(20, -(domainHeaderHeight + rows * domainRowHeight) + 2f);
         var rt = (RectTransform)domainBlock.transform;
@@ -364,7 +381,7 @@ public class GMMapScreen : MonoBehaviour
                 if (gain <= 0 || GMDomainLedger.On(bonus.domain, bonus.rank) ||
                     GMDomainLedger.Points(bonus.domain) + gain < bonus.rank) continue;
                 string color = ColorUtility.ToHtmlStringRGB(GMDomainLedger.Accent(bonus.domain));
-                gains += (gains.Length > 0 ? "\n" : "") + $"<color=#{color}>{bonus.domain} {bonus.rank}: {bonus.name}</color>";
+                gains += (gains.Length > 0 ? "\n" : "") + $"<color=#{color}>Unlocks {bonus.name}</color>";
             }
         }
         if (gains.Length == 0 || !hintLabel)
@@ -373,7 +390,7 @@ public class GMMapScreen : MonoBehaviour
             if (bonusPreview && bonusPreview.gameObject.activeSelf) bonusPreview.gameObject.SetActive(false);
             return;
         }
-        string text = "<b>Taking it switches on</b>\n" + gains;
+        string text = gains;
         if (bonusPreview && bonusPreview.gameObject.activeSelf && bonusPreview.text == text) return;
         if (!bonusPreview)
         {
@@ -396,6 +413,7 @@ public class GMMapScreen : MonoBehaviour
 
     public void Refresh()
     {
+        GMMapWords.ObserveLoss(GM.I?.campaign);
         if (B2Map)
         {
             if (!conquest) conquest = GMConquestUI.Create(this);
@@ -515,8 +533,13 @@ public class GMMapScreen : MonoBehaviour
             for (int i = 0; i < dangerPips.Length; i++)
                 if (dangerPips[i]) dangerPips[i].color = i < depth ? new Color32(0xFF, 0x7A, 0x2E, 255) : new Color32(0x4A, 0x3A, 0x2A, 255);
             if (dangerLabel) dangerLabel.text = depth > dangerPips.Length ? "+" + (depth - dangerPips.Length) : "";
-            currentLoot = sel.held ? new System.Collections.Generic.List<string>() : GMGear.Loot(sel);
-            GMRuleMarkers.AddSkullLine(sel.id, currentLoot);
+            currentLoot.Clear();
+            if (!B2Map && !sel.held)
+            {
+                if (GM.I?.campaign?.Find(sel.id) == null) currentLoot.AddRange(GMGear.Loot(sel));
+                else foreach (var reward in GMMapWords.GearRewards(sel)) currentLoot.Add(reward.label);
+                GMRuleMarkers.AddSkullLine(sel.id, currentLoot);
+            }
             RefreshHand(open);
 
             // the Sigil carried into this battle
@@ -553,8 +576,8 @@ public class GMMapScreen : MonoBehaviour
         var rows = new System.Collections.Generic.List<string> { $"Level back to {map.build.level}." };
         foreach (var id in map.skullGains)
         {
-            var p = map.Find(id);
-            if (p != null) rows.Add($"{p.name} gained a skull (now {p.skulls}/2): {GMRuleMarkers.SkullEffect(p.skulls)}");
+            var p = GameState.Provinces?.Find(view => view.id == id);
+            if (p != null) rows.Add($"{p.name} gained a skull (now {GMMapWords.Skulls(p)}/2): {GMMapWords.SkullEffect(p)}");
         }
         if (rows.Count == 1)
             rows.Add($"No bordering {lost.domain} province qualified, so no province gained a skull.");

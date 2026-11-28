@@ -90,7 +90,7 @@ public sealed partial class GMConquestUI
             Chip(tag.chipA, tag.chipAIcon, p.pointsA, p.amountA);
             Chip(tag.chipB, tag.chipBIcon, p.pointsB, p.amountB);
             if (tag.lootChip.activeSelf) Bind((RectTransform)tag.lootChip.transform, "loot/" + p.id,
-                () => new("Loot", string.Join("\n", GMGear.Loot(p))), 1, province: p.id);
+                () => GMMapWords.GearTip(p), 1, province: p.id);
         }
         LayoutRebuilder.ForceRebuildLayoutImmediate(native);
         root.sizeDelta = native.rect.size * .5f;
