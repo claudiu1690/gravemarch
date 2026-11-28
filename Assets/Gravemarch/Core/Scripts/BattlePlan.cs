@@ -21,6 +21,10 @@ namespace Gravemarch.Core
             public float at, heraldAt = -1f;
             public int count;
             public bool complete;
+            // (Core A, round 40 Purge seam) in a Purge: share = the part of the roll that must be dead for this beat (0.75 = the captain);
+            // placed = it stands on the field from the start (extra captains, the Warden, elites, guarded shrines). Plan lane fills them.
+            public float share = -1f;
+            public bool placed;
             public Vector3 where;
             public bool HasHerald => kind is "captain" or "shrine" or "warden" or "surge" or "elites" or "lord";
             public string Name => char.ToUpperInvariant(kind[0]) + kind.Substring(1);
@@ -42,6 +46,11 @@ namespace Gravemarch.Core
         static readonly Dictionary<int, PackSettings> packFields = new() { { 1, new PackSettings() } };
         public static BattlePlan Current { get; internal set; } = For(1, null);
         public PackSettings Packs { get; private set; }
+        // (Core A, round 40 Purge seam; docs/briefs/r40_purge_build.md sections 1-2) filled by the Plan lane for a Purge, 0 = not a Purge plan yet:
+        // Roll = bodies that belong to the field before the captain; Standing = how many stand at once; PackMin/PackMax = pack sizes;
+        // PackSpacing = metres between homes; Calls / CallSize = the captain's summons; KillsToWin = the roll plus calls (XP progress).
+        public int Roll, Standing, PackMin, PackMax, Calls, CallSize, KillsToWin;
+        public float PackSpacing;
         public bool TwoSides => Number == 1 && Packs == null;
         public bool Camp => Packs == null && Number >= 4 && Army != Flood;
         public bool Altar => Number >= 5;
