@@ -112,7 +112,12 @@ namespace Gravemarch.Core
 
         public void Begin(Horde h, Campaign.Province province = null)
         {
-            SetEntryXpBudget();
+            purge = !Quiet && !march && !arena && !regent && !stronghold && !OldThreat &&
+                (province == null || province.battle == "Hold" && !province.stronghold);
+            GameState.FieldLeft = -1;
+            GameState.FieldRoll = 0;
+            GameState.CaptainCame = false;
+            GameState.LastPacks.Clear();
             horde = h; horde.centre = centre; horde.radius = fieldRadius + 1.5f;
             // round 18 (owner: "mobs hit an invisible wall", "they go through hills"): the horde walks the hero's ground
             {
@@ -127,7 +132,10 @@ namespace Gravemarch.Core
             // round 9 test: -holdtime N shortens the hold (to reach the lord duel quickly)
             var av = Environment.GetCommandLineArgs(); int hi = Array.IndexOf(av, "-holdtime");
             if (hi >= 0 && hi < av.Length - 1 && float.TryParse(av[hi + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ht)) duration = ht;
+            if (purge && AutoPilot.I) province = AutoPilot.I.PurgeProofProvince(province);
             BattlePlan.Current = BattlePlan.For(taken + 1, province, skulls, duration, lordDuel, WardenArg >= 0 ? WardenArg : BattlePlan.Act2);
+            if (purge) ConfigurePurge();
+            SetEntryXpBudget();
             if (march && (taken < 2 || BattlePlan.Current.Army == BattlePlan.Flood)) kArcher = null;
             forcedLossAt = ProgressionDebug.LoseAt;
             time = 0; kills = 0; over = false; share.Clear();
@@ -146,6 +154,18 @@ namespace Gravemarch.Core
             if (arena) { BeginArena(); PublishPlan(); return; }   // round 26
             if (regent) { BeginRegent(); return; }   // round 27: the Pale Regent
             if (march) { BeginMarch(); PublishPlan(); return; }
+            if (purge)
+            {
+                openField = !NoOpenTune && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Battle_GallowsHeath";
+                RoundsPrepare();
+                rounds = false;
+                FieldPlaces.PlanHook = null;
+                GameState.ObjectiveText = "PURGE THE FIELD";
+                GameEvents.Banner?.Invoke(provinceName.ToUpperInvariant(), "Purge the field. Approach a patrol to engage it.");
+                OpeningBegin();
+                GameState.SurgeActive = false;
+                return;
+            }
             bool willRound = PackRules == null && ActsOn && !NoRounds && !stronghold && !FieldPlaces.Off && FindAnyObjectByType<BattleMarkers>() is BattleMarkers bmk && bmk.placeSlots.Count(t => t) >= 6;   // round 32: The Rounds' opening line (spec section 5)
             GameEvents.Banner?.Invoke(provinceName.ToUpperInvariant(), stronghold ? "The Pale Regent holds the Keep. Break his three banners, then kill him."
                 : PackRules != null ? "Hold the field. Approach a patrol to engage it."
@@ -211,7 +231,7 @@ namespace Gravemarch.Core
                 }
                 if (GameState.SurgeActive && time >= surgeUntil) GameState.SurgeActive = false;
             }
-            if (arena) ArenaDirector(dt); else if (regent) RegentDirector(dt); else if (march) MarchDirector(dt); else Director(dt);
+            if (arena) ArenaDirector(dt); else if (regent) RegentDirector(dt); else if (march) MarchDirector(dt); else if (purge) PurgeTick(dt); else Director(dt);
             if (over) { Publish(); return; }   // the Regent can open the final banked picker on this frame
             SampleNav();
             PickupTick();
@@ -223,6 +243,11 @@ namespace Gravemarch.Core
 
             if (march || arena || regent) { if (orbFlying) OrbTick(dt); return; }   // a march is won at its site, an Arena at wave 20; never on a timer
             if (orbFlying) OrbTick(dt);
+            if (purge)
+            {
+                if (purgeCleared) PurgeEnding();
+                return;
+            }
             if (!stronghold && time >= duration)
             {
                 if (endKind == "Treasure") TreasureDirector();
@@ -246,7 +271,7 @@ namespace Gravemarch.Core
         /// Round 17: enemy strength by depth only for now (the lead: "threat follows provinces taken" waits for the owner).
         public int threat = 1;
         public static bool OldThreat { get; } = Environment.GetCommandLineArgs().Any(a => a == "-oldthreat");   // round-15 numbers, for comparison
-        float TT => Mathf.Clamp01(time / Mathf.Max(1f, duration));
+        float TT => purge ? 0f : Mathf.Clamp01(time / Mathf.Max(1f, duration));
 
         int PlannedLimit => arena || regent || march && BattlePlan.Current.Army == BattlePlan.Muster
             ? crowdCap : Mathf.Min(crowdCap, BattlePlan.Current.Peak);
@@ -1061,15 +1086,34 @@ namespace Gravemarch.Core
         /// Necromancer's summon: n skeletons claw out of the ground round a point.
         public void Raise(Vector3 at, int n, float r)
         {
-            if (PackRules != null) return;
-            if (!OldThreat) n = Mathf.Min(n, Mathf.Max(0, PlannedLimit - LiveBodies()));   // round 17: raises respect the crowd cap (249 alive seen)
+            if (purge || PackRules != null) return;
+            if (!OldThreat) n = Mathf.Min(n, Mathf.Max(0, PlannedLimit - LiveBodies()));
+            Raise(at, n, r, false);
+        }
+
+        // The Purge director alone spends summons. A blocked arc contracts toward
+        // its caller so a wall cannot swallow part of the advertised call.
+        void Raise(Vector3 at, int n, float radius, bool captainCall)
+        {
             for (int i = 0; i < n; i++)
             {
-                float a = (i / (float)n) * Mathf.PI * 2 + UnityEngine.Random.value;
-                Vector3 p = at + new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * r;
-                if (nav != null && !nav.Snap(p, 2f, out p)) continue;   // round 18: never inside a wall or a hill
-                Horde.NextTell = 0.8f;
-                horde.Spawn(kHorde, p, Look(p), true, HpMul(), DmgMul());
+                float angle = i * 2f * Mathf.PI / n + UnityEngine.Random.value;
+                Vector3 offset = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * radius;
+                Vector3 p = at + offset;
+                if (captainCall)
+                {
+                    for (int j = 0; j < 4 && (!nav.IsWalk(p) || !nav.Reached(p) || !PurgeBodyFits(p)); j++)
+                    { offset *= .5f; p = at + offset; }
+                    if (!nav.IsWalk(p) || !nav.Reached(p) || !PurgeBodyFits(p)) p = at;
+                }
+                else if (nav != null && !nav.Snap(p, 2f, out p)) continue;
+                var e = RiseAt(kHorde, p);
+                if (captainCall)
+                {
+                    if (!e) throw new InvalidOperationException("Missing Purge summon");
+                    e.xpWorth = PackRules.soldierXp;
+                    e.purgeMarchGroup = callsRaised + 1;
+                }
             }
         }
 
@@ -1078,6 +1122,7 @@ namespace Gravemarch.Core
         public static void OnEnemyKilled(Enemy e)
         {
             var b = I;
+            if (b && b.purge && !b.over && !b.sweeping) b.PurgeDeath(e);
             if (b && !b.over && !b.sweeping && !Quiet && e.pack != null) b.FieldBodyKilled(e);
             if (b && !b.over && !b.sweeping) { Abilities.OnKill(e); Hero.I?.KillCredit(e); Relics.OnKill(e); }   // round 19: relics   // round 11 (also in clip capture)
             if (!b || b.over || Quiet || b.sweeping) return;     // the end-of-battle sweep (and the recede) is not kills
@@ -1280,6 +1325,7 @@ namespace Gravemarch.Core
         /// The horde crumbles (no XP), outward from the hero.
         void Crumble()
         {
+            if (purge) return;
             Vector3 hp = Hero.I ? Hero.I.transform.position : centre;
             sweeping = true;
             foreach (var e in Enemy.All.ToArray())
@@ -1302,7 +1348,7 @@ namespace Gravemarch.Core
             if (endPhase == 0)
             {
                 endPhase = 1; endAt = time;
-                GameEvents.Banner?.Invoke(Host ? "THE DEMONS FALL BACK" : "THE DEAD FALL BACK", "The vault lies open.");
+                if (!purge) GameEvents.Banner?.Invoke(Host ? "THE DEMONS FALL BACK" : "THE DEAD FALL BACK", "The vault lies open.");
                 GameState.ObjectiveText = "CLAIM THE VAULT";
                 Crumble();
                 duelCentre = OpenCentre();
@@ -1484,6 +1530,7 @@ namespace Gravemarch.Core
             if (march) LogMarchResult(r);
             gifts.End();
             AutoPilot.I?.PlanResult(this, r);
+            if (purge) AutoPilot.I?.PurgeResult(this, r);
             Finished?.Invoke(r);
         }
 
@@ -1507,6 +1554,12 @@ namespace Gravemarch.Core
             {
                 GameState.ObjectiveTimeLeft = 0f;
                 GameState.Objective01 = MarchObjective01();
+            }
+            else if (purge)
+            {
+                GameState.ObjectiveTimeLeft = 0;
+                GameState.Objective01 = (float)PlacedDead / GameState.FieldRoll;
+                if (duelPhase >= 2 && lord) GameState.Objective01 = 1f - Mathf.Clamp01(lord.hp / lord.maxHp);
             }
             else
             {

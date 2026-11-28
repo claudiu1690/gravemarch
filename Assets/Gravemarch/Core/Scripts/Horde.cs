@@ -356,7 +356,10 @@ namespace Gravemarch.Core
                     continue;
                 }
                 alive++;
-                TickStatus(e, dt);
+                bool farStanding = e.FarStanding(hp);
+                e.SleepFieldAnimation(farStanding);
+                if (farStanding && ((Time.frameCount + e.serial) & 3) != 0) continue;
+                TickStatus(e, farStanding ? dt * 4f : dt);
                 if (!e.Alive) continue;
                 Think(e, dt, hero, hp);
             }
@@ -837,7 +840,7 @@ namespace Gravemarch.Core
         bool Necro(Enemy e, float dt, Hero h, float dist, Vector3 dir, ref Vector3 move)
         {
             var k = e.kind;
-            if (Time.time >= e.specialAt && Battle.I)
+            if (Time.time >= e.specialAt && Battle.I && !Battle.I.purge)
             {
                 e.specialAt = Time.time + 8f;
                 StartAttack(e, "e_cast", 1.0f, "summon");

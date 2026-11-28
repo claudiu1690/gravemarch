@@ -22,6 +22,7 @@ namespace Gravemarch.Core
 
         internal void DriveField(Hero h, Battle b)
         {
+            if (b.purge) { DrivePurge(h, b); return; }
             if (b.over || b.time >= b.duration || GameState.Flow != FlowState.Battle) return;
             if (fieldProof == null && (Arg("-openingproof") != null || Arg("-openingbot") == "stand" || plan == "idle")) return;
 #if GM_DEBUG
@@ -77,6 +78,7 @@ namespace Gravemarch.Core
 
         void OnEnable()
         {
+            if (purgeProof != null) StartCoroutine(PurgeProof());
             if (fieldProof != null) StartCoroutine(FieldPictures());
         }
 
@@ -191,6 +193,7 @@ namespace Gravemarch.Core
 
         internal void FieldPulled(Battle.FieldPack g)
         {
+            if (purgeProof == "film") filmedPulls++;
             if (fieldProof != "pair") return;
             filmPulls++;
             FieldCheck(g == filmPack && g.Living == 2, "an unrelated pack entered the pair film");

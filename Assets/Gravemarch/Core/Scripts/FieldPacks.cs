@@ -9,7 +9,8 @@ namespace Gravemarch.Core
         {
             internal int id;
             internal Vector3 home;
-            internal bool patrol, alert, returning, captain;
+            internal bool patrol, alert, returning, captain, marching;
+            internal bool placeGuard, namedPost, entryPack;
             internal float lastSeen, relayAt;
             internal readonly List<Enemy> members = new(4);
             internal int Living
@@ -23,7 +24,7 @@ namespace Gravemarch.Core
             }
         }
 
-        internal BattlePlan.PackSettings PackRules => BattlePlan.Current.Packs;
+        internal BattlePlan.PackSettings PackRules => purge ? purgePackRules : BattlePlan.Current.Packs;
         internal readonly List<FieldPack> field = new();
         readonly List<Vector3> fieldCells = new();
         readonly RaycastHit[] fieldHits = new RaycastHit[32];
@@ -58,8 +59,8 @@ namespace Gravemarch.Core
         internal float LongestGap { get; private set; }
         internal float GapSum { get; private set; }
 
-        static void FieldLog(System.FormattableString message) =>
-            Debug.Log("[B1] " + System.FormattableString.Invariant(message));
+        void FieldLog(System.FormattableString message) =>
+            Debug.Log((purge ? "[Purge] " : "[B1] ") + System.FormattableString.Invariant(message));
 
         void PlaceField()
         {
@@ -105,7 +106,7 @@ namespace Gravemarch.Core
         }
 
         bool FindPackSite(int size, int foreground, bool walks, bool captain, bool refill, int mirror,
-            List<Vector3> reserved, out (Vector3 home, Vector3 leg, Vector3 spread) site)
+            List<Vector3> reserved, out (Vector3 home, Vector3 leg, Vector3 spread) site, Vector3? fixedHome = null)
         {
             site = default;
             if (fieldCells.Count == 0) return false;
@@ -127,19 +128,25 @@ namespace Gravemarch.Core
                 FieldLine(eye, p + Vector3.up * 1.25f, true);
 
             int trials = foreground == 2 ? 4800 : foreground >= 0 ? 1600 : 420;
+            if (fixedHome.HasValue) trials = 20;
             for (int tr = 0; tr < trials; tr++)
             {
                 Vector3 home;
-                if (foreground >= 0)
+                if (fixedHome.HasValue) home = fixedHome.Value;
+                else if (foreground >= 0)
                 {
                     float x = foreground == 2 ? Random.Range(1.7f, 4.5f) : (foreground == 0 ? -1 : 1) * Random.Range(8.3f, 10.7f);
                     float z = foreground == 2 ? Random.Range(7.1f, 9.1f) : Random.Range(-2.5f, 2f);
+                    if (purge) z = Random.Range(2.5f, 5.5f);
                     home = heroStart + ahead * z + right * (x * mirror);
                 }
                 else if (captain && tr < 40) home = captainSpot + right * Random.Range(-2f, 2f) + ahead * Random.Range(-2f, 2f);
                 else if (refill && tr < 60 && sources.Count > 0) home = sources[Random.Range(0, sources.Count)];
                 else home = fieldCells[Random.Range(0, fieldCells.Count)];
                 if (!GroundOpening(ref home)) continue;
+                if (purge && (!PurgeHomeClear(home) || foreground >= 0 && Flat(home - heroStart).sqrMagnitude > 121f)) continue;
+                if (purge && BattlePlan.Current.Number == 1 && size >= 3 &&
+                    Flat(home - heroStart).sqrMagnitude < purgeOuterDistance * purgeOuterDistance) continue;
                 float clearance = 100f;
                 foreach (var other in field) if (other.Living > 0) clearance = Mathf.Min(clearance, Flat(other.home - home).magnitude);
                 if (reserved != null) foreach (var point in reserved) clearance = Mathf.Min(clearance, Flat(point - home).magnitude);
@@ -155,6 +162,7 @@ namespace Gravemarch.Core
                 {
                     var offset = PackOffset(spread, m);
                     Vector3 a = home + offset, b = a + delta;
+                    if (purge && (!PurgeHomeClear(a) || !PurgeHomeClear(b))) { legal = false; break; }
                     if (!nav.IsWalk(a) || !nav.IsWalk(b) || !nav.Reached(a) || !FieldClear(a, b)) { legal = false; break; }
                     a.y = nav.Height(a, home.y);
                     b.y = nav.Height(b, home.y);
@@ -192,17 +200,20 @@ namespace Gravemarch.Core
                 }
                 if (!legal) continue;
                 float score = Mathf.Min(20f, clearance) + Random.Range(0f, 3f);
+                if (purge && BattlePlan.Current.Number > 1)
+                    score -= 3f * Mathf.Abs(size - SizeAtDistance(home));
                 if (captain) score -= Mathf.Min(60, Flat(home - captainSpot).magnitude);
                 if (foreground >= 0 || captain && tr < 40) score = 1000;
                 if (score > bestScore) { bestScore = score; best = home; leg = delta; wing = spread; }
-                if (score >= 1000) break;
+                if (score >= 1000 || fixedHome.HasValue) break;
             }
             if (float.IsNegativeInfinity(bestScore)) return false;
             site = (best, leg, wing);
             return true;
         }
 
-        bool SpawnPack((Vector3 home, Vector3 leg, Vector3 spread) site, int size, int foreground, bool walks, bool captain, bool refill)
+        bool SpawnPack((Vector3 home, Vector3 leg, Vector3 spread) site, int size, int foreground, bool walks, bool captain, bool refill,
+            EnemyKind[] roster = null)
         {
             var (best, leg, wing) = site;
             var hero = Hero.I.transform.position;
@@ -214,29 +225,40 @@ namespace Gravemarch.Core
                 Vector3 p = best + PackOffset(wing, m);
                 p.y = nav.Height(p, best.y);
                 var face = walks ? leg : FlatV(p - hero);
-                var kind = captain && m == 0 ? kCaptain : kHorde;
+                var kind = roster != null ? roster[m] : captain && m == 0 ? kCaptain : kHorde;
                 Horde.NextTell = .8f;
-                var e = horde.Spawn(kind, p, Quaternion.LookRotation(face), refill, HpMul(), DmgMul());
+                var e = horde.Spawn(kind, p, Quaternion.LookRotation(face), refill && !purge, HpMul(), DmgMul());
                 if (!e) { Debug.LogError($"[B1] missing model for {kind.name}"); continue; }
                 if (captain && m == 0) fieldCaptain = e;
                 e.pack = pack; e.openingGroup = pack.id;
                 e.wanderHome = p; e.patrolEnd = p + leg; e.wanderGoal = e.patrolEnd; e.pauseUntil = -1;
                 if (kind == kHorde) e.xpWorth = PackRules.soldierXp;
                 pack.members.Add(e); PlacedTotal++;
-                if (!refill)
+                if (!refill || purge)
                 {
                     e.state = Enemy.State.Wander;
                     if (foreground == 2) PauseLook(e, 3.65f);
                     else if (walks) e.anim.Move(PackRules.walkSpeed * kind.speed);
                     else PauseLook(e);
                 }
-                if (AutoPilot.I) FieldLog($"place id={e.serial} pack={pack.id} kind={kind.id} refill={refill} distance={Flat(p - hero).magnitude:F2} visible={(refill && OnScreen(GM.I.cam, p))} home={best:F2} leg={leg.magnitude:F2}");
+                if (purge && refill) AuditSecondLine(e);
+                if (AutoPilot.I) FieldLog($"place id={e.serial} pack={pack.id} kind={kind.id} refill={refill} distance={Flat(p - hero).magnitude:F2} visible={OnScreen(GM.I.cam, p)} home={best:F2} leg={leg.magnitude:F2}");
             }
             return pack.Living == size;
         }
 
-        static Vector3 PackOffset(Vector3 wing, int i) => i == 0 ? Vector3.zero : i == 1 ? wing :
-            i == 2 ? -wing : Vector3.Cross(Vector3.up, wing);
+        static Vector3 PackOffset(Vector3 wing, int i)
+        {
+            if (i == 0) return Vector3.zero;
+            if (i == 1) return wing;
+            if (i == 2) return -wing;
+            var forward = Vector3.Cross(Vector3.up, wing);
+            if (i == 3) return forward;
+            if (i == 4) return -forward;
+            // Additional ranks alternate left and right, clear of the first five bodies.
+            int row = (i - 5) / 4 + 1;
+            return wing * ((i & 1) == 1 ? row : -row) + forward * ((i - 5) % 4 < 2 ? row : -row);
+        }
 
         bool FieldLine(Vector3 a, Vector3 b, bool view = false)
         {
@@ -265,10 +287,17 @@ namespace Gravemarch.Core
         void PullPack(Enemy first, string cause)
         {
             var pack = first.pack;
+            if (purge && cause != "last" && !FieldVisible(first.Pos)) return;
             if (pack != null && pack.alert && first.state == Enemy.State.Wander) { FieldStartle(first, cause); return; }
             if (pack == null || pack.alert || !first.Alive || over || endPhase != 0 || duelPhase != 0) return;
             bool combatWasQuiet = FieldChasing == 0;
             pack.alert = true; pack.returning = false;
+            if (purge && pack.placeGuard && places && places.CampAlive > 0 && places.reliquary != null &&
+                Flat(first.Pos - places.reliquary.pos).sqrMagnitude < 64f)
+            {
+                // Release FieldPlaces' fixed-post constraint. Each squad still owns its alert.
+                places.SendMessage("WakeCamp", SendMessageOptions.RequireReceiver);
+            }
             pack.lastSeen = OpeningAge; pack.relayAt = OpeningAge + StartleLength;
             foreach (var e in pack.members)
             {
@@ -277,15 +306,17 @@ namespace Gravemarch.Core
                 e.routeHome.Clear();
             }
             var n = pack.Living;
-            LargestPull = Mathf.Max(LargestPull, n);
+            if (!purge || QuietPurge) LargestPull = Mathf.Max(LargestPull, n);
+
             AutoPilot.I?.FieldPulled(pack);
             if (AutoPilot.I)
             {
                 FieldLog($"aggro pack={pack.id} size={n} cause={cause} age={OpeningAge:F3} clock={time:F3}");
-                if (combatWasQuiet && lastClear >= 0)
+                if (combatWasQuiet && lastClear >= 0 && (!purge || QuietPurge))
                 {
                     float gap = OpeningAge - lastClear;
                     FieldGapCount++; GapSum += gap;
+                    if (gap > 8f) gapsOverEight++;
                     ShortestGap = Mathf.Min(ShortestGap, gap); LongestGap = Mathf.Max(LongestGap, gap);
                     FieldLog($"gap {gap:F3}");
                 }
@@ -297,17 +328,52 @@ namespace Gravemarch.Core
         void FieldStartle(Enemy e, string cause)
         {
             if (e.state == Enemy.State.Rising) return;
+            if (purge)
+            {
+                bool visible = FieldVisible(e.Pos);
+                if (!e.pack.marching && !visible) return;
+                e.SleepFieldAnimation(false);
+                if (AutoPilot.I) FieldLog($"startle id={e.serial} pack={e.pack.id} cause={cause} visible={visible} last={e.pack.marching}");
+            }
             Startle(e, cause, OpeningAge);
+            if (purge)
+            {
+                if (!e.pack.marching && !FieldVisible(e.Pos)) offscreenWakes++;
+                if (AutoPilot.I && QuietPurge)
+                {
+                    int chasing = 0;
+                    foreach (var body in Enemy.All)
+                        if (body && body.Alive && body.state != Enemy.State.Wander && body.state != Enemy.State.Rising) chasing++;
+                    quietChasingPeak = Mathf.Max(quietChasingPeak, chasing);
+                }
+            }
             openingBodies.Add((e, e.serial));
         }
 
-        // Reserved for a future field-wide event. No clock or encounter calls this.
         internal void WakeField(string cause)
         {
+            if (!purge || lastMarch || !captainSlain || GameState.FieldLeft > 8) return;
+            lastMarch = true;
+            FieldLog($"last count={GameState.FieldLeft} age={OpeningAge:F3} packs={GameState.LastPacks.Count}");
+            SendLastPack(cause);
+        }
+
+        void SendLastPack(string cause)
+        {
             foreach (var pack in field)
+            {
+                if (pack.marching || pack.Living == 0) continue;
+                pack.marching = true;
                 foreach (var e in pack.members)
-                    if (e && e.pack == pack && e.Alive && e.state == Enemy.State.Wander)
-                    { PullPack(e, cause); break; }
+                {
+                    if (!e || e.pack != pack || !e.Alive) continue;
+                    if (!pack.alert || e.state == Enemy.State.Wander) PullPack(e, cause);
+                    break;
+                }
+                FieldLog($"lastPack pack={pack.id} age={OpeningAge:F3}");
+                lastPackDelay = 2f;
+                return;
+            }
         }
 
         void TickField(float dt, float age)
@@ -323,6 +389,14 @@ namespace Gravemarch.Core
                 foreach (var e in pack.members)
                 {
                     if (!e || e.pack != pack || !e.Alive || e.state == Enemy.State.Rising) continue;
+                    float bodyDt = dt;
+                    if (purge)
+                    {
+                        e.fieldTickDt += dt;
+                        if (e.FarStanding(hero) && ((Time.frameCount + e.serial) & 3) != 0) continue;
+                        bodyDt = e.fieldTickDt;
+                        e.fieldTickDt = 0;
+                    }
                     if (pack.returning)
                     {
                         if (e.returningHome) ReturnFieldBody(e, dt);
@@ -330,18 +404,18 @@ namespace Gravemarch.Core
                     }
                     else if (pack.alert)
                     {
-                        if (e.state == Enemy.State.Wander && age >= pack.relayAt) FieldStartle(e, "partner");
-                        if (sense && !pack.captain)
+                        if (e.state == Enemy.State.Wander && age >= pack.relayAt && (!purge || pack.marching || FieldVisible(e.Pos))) FieldStartle(e, "partner");
+                        if (sense && !pack.captain && !pack.marching)
                         {
                             seen |= PackSees(e, hero, false);
                             far |= Flat(e.Pos - pack.home).sqrMagnitude >= PackRules.leash * PackRules.leash;
                         }
                     }
                     else if (sense && PackSees(e, hero, true)) PullPack(e, "sight");
-                    else if (e.state == Enemy.State.Wander) FieldWander(e, pack.patrol, dt, age);
+                    else if (e.state == Enemy.State.Wander) FieldWander(e, pack.patrol, bodyDt, age);
                 }
                 if (pack.returning && allHome) pack.returning = false;
-                if (!sense || !pack.alert || pack.captain) continue;
+                if (!sense || !pack.alert || pack.captain || pack.marching) continue;
                 if (seen) pack.lastSeen = age;
                 if (far || age - pack.lastSeen >= PackRules.loseSight) LeashPack(pack);
             }
@@ -415,6 +489,7 @@ namespace Gravemarch.Core
                 e.returningHome = true; e.routeStep = 0;
                 FieldRoute(e.Pos, e.wanderHome, e.routeHome);
             }
+            if (purge && FieldChasing == 0) lastClear = OpeningAge;
             if (AutoPilot.I) FieldLog($"leash pack={pack.id} age={OpeningAge:F3}");
         }
 
@@ -477,7 +552,8 @@ namespace Gravemarch.Core
         void FieldBodyKilled(Enemy e)
         {
             PlacedDead++;
-            if (e.pack.Living == 0 && FieldChasing == 0) lastClear = OpeningAge;
+            if (purge) PurgeRollDeath();
+            if (e.pack.Living == 0 && FieldChasing == 0 && (!purge || e.pack.alert)) lastClear = OpeningAge;
         }
 
         void AnnounceFieldCaptain(BattlePlan.Beat beat)

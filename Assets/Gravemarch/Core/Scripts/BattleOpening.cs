@@ -23,8 +23,8 @@ namespace Gravemarch.Core
         internal string WakeCause { get; private set; }
         internal float FirstGraveAge { get; private set; } = -1f;
         internal float OpeningAge => (float)(Time.timeAsDouble - openingStart);
-        internal bool OpeningPlacesPending => openingRunning && !march && WakeAge < 0;
-        internal bool WaitingForOpening => openingRunning && WakeAge < 0;
+        internal bool OpeningPlacesPending => !purge && openingRunning && !march && WakeAge < 0;
+        internal bool WaitingForOpening => !purge && openingRunning && WakeAge < 0;
         internal readonly Vector3[] OpeningHomes = new Vector3[2];
 
         void StartOpeningClock()
@@ -49,6 +49,7 @@ namespace Gravemarch.Core
         {
             StartOpeningClock();
             nav?.TickFlow(heroStart);
+            if (purge) { PlacePurge(); return; }
             if (PackRules != null) { PlaceField(); return; }
             // Search the actual walk grid for complete trios before committing either group.
             // At a corner the two approaches can flank the hero without being 180 degrees apart.
@@ -270,7 +271,7 @@ namespace Gravemarch.Core
             if (!hero || GameState.Flow != FlowState.Battle) return WakeAge >= 0;
             var age = OpeningAge;
             float? forceAt = AutoPilot.OpeningForceAt;
-            if (WakeAge < 0 && age >= (forceAt ?? (march ? float.PositiveInfinity : 30f)))
+            if (!purge && WakeAge < 0 && age >= (forceAt ?? (march ? float.PositiveInfinity : 30f)))
             {
                 if (!march) WakeOpening(forceAt.HasValue ? "forced" : "timer", age);
                 else
@@ -315,7 +316,7 @@ namespace Gravemarch.Core
                 // (Battle.ActsDirector / Director, round 39 Plan merge), through the plan's place filter.
                 OpenGrave();
             }
-            return WakeAge >= 0 && wakeFrame != Time.frameCount;
+            return purge || WakeAge >= 0 && wakeFrame != Time.frameCount;
         }
     }
 }
