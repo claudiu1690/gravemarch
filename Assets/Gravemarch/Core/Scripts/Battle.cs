@@ -1091,30 +1091,53 @@ namespace Gravemarch.Core
             Raise(at, n, r, false);
         }
 
-        // The Purge director alone spends summons. A blocked arc contracts toward
-        // its caller so a wall cannot swallow part of the advertised call.
-        void Raise(Vector3 at, int n, float radius, bool captainCall)
+        // A captain raises his wave on walkable arcs around himself. Validate a
+        // whole call before spending it so a wall or the hero cannot eat a summon.
+        bool Raise(Vector3 at, int n, float radius, bool captainCall)
         {
+            var arc = captainCall ? new List<Vector3>(n * 4) : null;
+            if (captainCall)
+            {
+                var hero = Hero.I.transform.position;
+                float phase = UnityEngine.Random.value * Mathf.PI * 2f;
+                for (int i = 0; i < n * 4; i++)
+                {
+                    float a = phase + i * (2f * Mathf.PI / (n * 4));
+                    var dir = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
+                    for (int ring = 0; ring < 3; ring++)
+                    {
+                        var p = at + dir * (radius - .8f * ring);
+                        if (!nav.IsWalk(p) || !nav.Reached(p) || !PurgeBodyFits(p) ||
+                            Flat(p - hero).sqrMagnitude < 2.75f * 2.75f || !nav.Clear(at, p)) continue;
+                        p.y = nav.Height(p, at.y);
+                        arc.Add(p); break;
+                    }
+                }
+                if (arc.Count == 0) return false;
+            }
+            // Draw the front rank from around the ring as the wave rises.
+            int guardStride = Mathf.Max(1, n / purgeGuardRank.Length);
             for (int i = 0; i < n; i++)
             {
-                float angle = i * 2f * Mathf.PI / n + UnityEngine.Random.value;
-                Vector3 offset = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * radius;
-                Vector3 p = at + offset;
-                if (captainCall)
+                Vector3 p;
+                if (captainCall) p = arc[i * arc.Count / n];
+                else
                 {
-                    for (int j = 0; j < 4 && (!nav.IsWalk(p) || !nav.Reached(p) || !PurgeBodyFits(p)); j++)
-                    { offset *= .5f; p = at + offset; }
-                    if (!nav.IsWalk(p) || !nav.Reached(p) || !PurgeBodyFits(p)) p = at;
+                    float angle = i * 2f * Mathf.PI / n + UnityEngine.Random.value;
+                    p = at + new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * radius;
+                    if (nav != null && !nav.Snap(p, 2f, out p)) continue;
                 }
-                else if (nav != null && !nav.Snap(p, 2f, out p)) continue;
                 var e = RiseAt(kHorde, p);
                 if (captainCall)
                 {
                     if (!e) throw new InvalidOperationException("Missing Purge summon");
                     e.xpWorth = PackRules.soldierXp;
                     e.purgeMarchGroup = callsRaised + 1;
+                    if (i % guardStride == 0) EnlistPurgeGuard(e);
+                    if (AutoPilot.I) nearestCallBody = Mathf.Min(nearestCallBody, Flat(e.Pos - Hero.I.transform.position).magnitude);
                 }
             }
+            return true;
         }
 
         // ------------------------------------------------------------------ kills, XP, level-ups

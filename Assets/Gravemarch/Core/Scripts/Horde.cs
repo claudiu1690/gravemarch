@@ -521,6 +521,7 @@ namespace Gravemarch.Core
                     if (e.held) { Face(e, dir, 3f, dt); break; }   // round 27: the Regent on his dais, a warded Oath-bearer
                     if (k.behaviour == "regent" && Regent(e, dist, dir)) break;
                     if (Battle.I && (Battle.I.PlaceDormant(e, dist) || Battle.I.RoundsDormant(e))) break;   // round 32: The Rounds' standing guards   // round 21 (Core C): the Reliquary's camp stands until woken (FieldPlaces)
+                    if (k.captain && Battle.I && Battle.I.purge && Battle.I.RallyMove(e, slow, out move)) break;
                     if ((k.captain || k.elite) && k.behaviour != "boss" && k.behaviour != "lord" && EliteSlam(e, dist)) break;
                     if (k.behaviour == "archer" && Archer(e, dt, h, dist, dir, ref move)) break;
                     if (k.behaviour == "necro" && Necro(e, dt, h, dist, dir, ref move)) break;
@@ -535,6 +536,7 @@ namespace Gravemarch.Core
                         else if (k.elite || k.captain || k.warden) GMAudio.Play("elite.tell", e.Pos);
                         break;
                     }
+                    if (e.purgeGuardSlot != 0 && Battle.I && Battle.I.FormGuardRank(e, slow, out move)) break;
                     // approach a personal slot round the hero so the crowd surrounds instead of stacking
                     Vector3 target = hp;
                     float want = k.range * e.scaleMul * 0.85f + heroR;

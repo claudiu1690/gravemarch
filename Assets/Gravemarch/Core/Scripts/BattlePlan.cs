@@ -49,7 +49,6 @@ namespace Gravemarch.Core
             public float leash = 20f, loseSight = 6f, refillEvery = 10f, refillDistance = 25f;
         }
         static readonly Dictionary<int, PackSettings> packFields = new() { { 1, new PackSettings() } };
-        public static BattlePlan Current { get; internal set; } = For(1, null);
         public PackSettings Packs { get; private set; }
         // Roll and Standing count pre-arrival bodies. KillsToWin also includes incoming
         // captains, their escort, summons and the Lord when the province has a duel.
@@ -62,7 +61,10 @@ namespace Gravemarch.Core
         // Whole-roll pack quotas, ordered from the start outwards. Named groups draw from this
         // roll too. Neither a shrine's eight guards nor a second-line body is an extra kill.
         public int[] PackSizes = Array.Empty<int>(), CallSizes = Array.Empty<int>();
-        public static readonly float[] CallHealthShares = { .8f, .6f, .4f, .2f };
+        const int PurgeCallCount = 14;
+        public static readonly float[] CallHealthShares = Enumerable.Range(1, PurgeCallCount - 1)
+            .Select(i => (PurgeCallCount - i) / (float)PurgeCallCount).ToArray();
+        public static BattlePlan Current { get; internal set; } = For(1, null);
         public const float FirstCallDistance = 15f, CallRadius = 4f;
         public enum Member { Soldier, Runner, Heavy, Ranger, Wraith }
         public Member[][] PackMembers = Array.Empty<Member[]>();
@@ -186,28 +188,31 @@ namespace Gravemarch.Core
         void BuildPurge(Campaign.Province province, int skulls, bool lord, string[] risks, float armyScale)
         {
             bool narrow = province?.battleScene is "Battle_VesperAbbey" or "Battle_Cinderwick";
-            var (roll, wide, road, spacing, size) = Number switch
+            // Keep fewer homes occupied at once. The rest of the fixed roll is found
+            // on subsequent circuits, including repeated visits to the narrow roads.
+            var (roll, roadRoll, wide, road, spacing, size) = Number switch
             {
-                1 => (80, 80, 24, 13, 8),
-                2 => (100, 90, 30, 13, 10),
-                3 => (120, 100, 34, 15, 10),
-                _ => (144, 104, 36, 17, 12)
+                1 => (144, 156, 44, 18, 18, 14),
+                2 => (184, 192, 56, 22, 18, 16),
+                3 => (220, 224, 64, 26, 19, 18),
+                _ => (276, 264, 72, 32, 19, 20)
             };
-            Roll = Mathf.RoundToInt(roll * armyScale * (lord ? .8f : 1f));
+            Roll = Mathf.RoundToInt((narrow ? roadRoll : roll) * armyScale * (lord ? .8f : 1f));
             Standing = Mathf.Min(Roll, narrow ? road : wide);
-            PackSpacing = narrow ? (Number < 4 ? 11 : 13) : spacing;
+            PackSpacing = narrow ? (Number < 3 ? 12 : 13) : spacing;
             Peak = 110;
-            // Entries count packs of each successive size. The fourth row has 36 packs / 144 bodies.
+            // Numbers of packs by increasing size. The plain first roll has 69 homes:
+            // 12 singles, 42 pairs, 12 trios and three fours.
             var counts = Number switch
             {
-                1 => new[] { 20, 18, 8 }, 2 => new[] { 20, 20 },
-                3 => new[] { 10, 20, 10 }, _ => new[] { 12, 15, 6, 3 }
+                1 => new[] { 12, 42, 12, 3 }, 2 => new[] { 50, 28 },
+                3 => new[] { 44, 28, 12 }, _ => new[] { 32, 22, 10, 5 }
             };
             PackMin = Number == 1 ? 1 : Number <= 3 ? 2 : 3;
             bool flood = Army == Flood;
             if (flood) { PackMin = 5; counts = new[] { 1, 1, 1, 1 }; }
             PackMax = PackMin + counts.Length - 1;
-            PackSizes = SizeRoll(counts);
+            PackSizes = ResizePacks(counts.SelectMany((count, i) => Enumerable.Repeat(PackMin + i, count)).ToArray(), Roll);
             Packs = new PackSettings { initialBodies = Standing, homes = PackSizes.Length, cap = Peak,
                 refillBelow = Standing, spacing = PackSpacing, refillDistance = 22f, refillEvery = 2f };
             RangersEvery = Army == Rangers ? 1 : !flood && Number >= 3 ? 3 : 0;
@@ -262,22 +267,26 @@ namespace Gravemarch.Core
             Add("act3", placed: false, arrival: true);
             Add("reaping", placed: false, arrival: true);
             Add(lord ? "lord" : "ending", placed: false, clear: true);
-            Calls = 5;
+            Calls = 1 + CallHealthShares.Length;
             CallSize = size;
             CallSizes = Enumerable.Repeat(size, Calls).ToArray();
             if (Event == SecondSurge) { CallSizes[0] *= 2; CallSizes[2] *= 2; }
             KillsToWin = Roll + captain.count + captain.guards + CallSizes.Sum() + (lord ? 1 : 0);
         }
 
-        int[] SizeRoll(int[] counts)
+        // Enrolled guards and named posts spend roll bodies before ordinary homes.
+        internal int[] ResizePacks(int[] template, int bodies)
         {
-            var template = counts.SelectMany((count, i) => Enumerable.Repeat(PackMin + i, count)).ToArray();
-            if (template.Sum() == Roll) return template;
-            int packCount = Mathf.Clamp(Mathf.RoundToInt(Roll / (float)template.Average()),
-                Mathf.CeilToInt(Roll / (float)PackMax), Roll / PackMin);
+            if (bodies <= 0) return Array.Empty<int>();
+            if (bodies < PackMin) return new[] { bodies };
+            if (template.Sum() == bodies) return template;
+            int minHomes = Mathf.CeilToInt(bodies / (float)PackMax);
+            if (minHomes > bodies / PackMin)
+                return new[] { bodies - PackMin * (minHomes - 1) }.Concat(Enumerable.Repeat(PackMin, minHomes - 1)).ToArray();
+            int packCount = Mathf.Clamp(Mathf.RoundToInt(bodies / (float)template.Average()), minHomes, bodies / PackMin);
             var sizes = new int[packCount];
             for (int i = 0; i < sizes.Length; i++) sizes[i] = template[i * template.Length / packCount];
-            int difference = Roll - sizes.Sum();
+            int difference = bodies - sizes.Sum();
             for (int i = 0; difference != 0; i = (i + 1) % sizes.Length)
             {
                 int step = Math.Sign(difference);

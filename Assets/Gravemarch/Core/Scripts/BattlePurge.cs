@@ -16,11 +16,16 @@ namespace Gravemarch.Core
         readonly Queue<(Vector3 position, int number, int size)> pendingCalls = new();
         Vector3 purgeGate;
         float purgeOuterDistance, farthestHome;
+        Vector3 rallyPoint;
+        float rallyMoveUntil;
+        internal float nearestCallBody = float.PositiveInfinity;
         Enemy purgeCaptain;
+        readonly Enemy[] purgeGuardRank = new Enemy[6];
+        internal int guardBlocks, liveCaptainCalls;
         BattlePlan.Beat arrivalBeat;
         float heraldLeft, refillLeft, lastPackDelay;
         int arrivalCount, callsQueued, initialStanding, heraldFrame;
-        internal int killsAtArrival, levelsAtArrival;
+        internal int killsAtArrival, levelsAtArrival, rollAtHerald;
         internal bool FixturePlan => fakePurge;
         bool fakePurge, captainSlain, purgeCleared;
         Random.State refillRandom;
@@ -50,7 +55,7 @@ namespace Gravemarch.Core
                 plan.Standing = small ? (first ? 24 : 36) : (first ? 80 : 104);
                 plan.PackMin = first ? 1 : 3;
                 plan.PackMax = first ? 3 : 6;
-                plan.PackSpacing = small ? (first ? 11 : 13) : (first ? 13 : 17);
+                plan.PackSpacing = small ? (first ? 12 : 13) : (first ? 13 : 17);
                 plan.Calls = 5;
                 plan.CallSize = first ? 8 : 12;
                 plan.KillsToWin = plan.Roll + 1 + 2 + plan.Calls * plan.CallSize;
@@ -91,13 +96,16 @@ namespace Gravemarch.Core
             return true;
         }
 
-        Vector3 PurgeGround(Vector3 p)
+        Vector3 PurgeGround(Vector3 p, float heroClearance = 0f)
         {
-            if (nav.Snap(p, 2f, out var q) && nav.Reached(q) && PurgeBodyFits(q)) return q;
+            bool Clear(Vector3 point) => heroClearance <= 0f ||
+                Flat(point - Hero.I.transform.position).sqrMagnitude >= heroClearance * heroClearance;
+            if (nav.Snap(p, 2f, out var q) && nav.Reached(q) && PurgeBodyFits(q) && Clear(q)) return q;
             Vector3 closest = heroStart;
             float best = float.PositiveInfinity;
             foreach (var cell in fieldCells)
             {
+                if (!Clear(cell)) continue;
                 float d = Flat(cell - p).sqrMagnitude;
                 if (d < best) { best = d; closest = cell; }
             }
@@ -137,7 +145,6 @@ namespace Gravemarch.Core
                 foreach (var beat in plan.beats.Where(beat => beat.placed).OrderByDescending(beat => beat.kind == "warden"))
                     PlaceNamedBeat(beat);
 
-                PlacePendingPosts(false);
                 MakePurgeSizes(SecondLine - pendingPosts.Sum(post => post.size));
                 int target = PurgePerf ? 104 : StandingTarget;
                 for (int side = 0; side < 2 && purgeSizes.Count > 0; side++)
@@ -154,6 +161,7 @@ namespace Gravemarch.Core
                         purgeSizes.RemoveAt(index);
                     }
                 }
+                PlacePendingPosts(false);
                 var homes = PurgeLayout();
                 foreach (var home in homes)
                 {
@@ -207,18 +215,24 @@ namespace Gravemarch.Core
 
         void PlaceNamedBeat(BattlePlan.Beat beat)
         {
-            // Shrine guards and their gifts belong to FieldPlaces. Ranger/wraith shares
-            // are mixed into ordinary packs below.
+            if (beat.kind == "shrine" && places && beat.shrineGuards != null)
+            {
+                // FieldPlaces publishes the site and observes each enrolled serial's death.
+                int squad = BattlePlan.Current.Number == 1 &&
+                    Flat(beat.where - heroStart).magnitude < purgeOuterDistance + 8f ? 2 : BattlePlan.Current.PackMax;
+                for (int left = beat.guards; left > 0; left -= squad)
+                    pendingPosts.Add((beat, kHorde, Mathf.Min(squad, left), beat.where));
+                return;
+            }
             if (beat.kind is not ("captain" or "warden" or "elites" or "heavy" or "runners")) return;
-            int groups = beat.kind == "runners" ? 1 : Mathf.Max(1, beat.count);
+            int groups = beat.kind is "runners" or "elites" ? 1 : Mathf.Max(1, beat.count);
             for (int g = 0; g < groups; g++)
             {
                 var lead = beat.kind switch {
                     "captain" => kCaptain, "warden" => kWarden, "elites" => kElite,
                     "heavy" => ArenaBigBruteLook(Host, kHeavy), _ => kRunner ?? kHorde
                 };
-                int size = beat.kind switch { "captain" => 5, "warden" => 9, "elites" => Random.Range(2, 5),
-                    "runners" => Mathf.Max(1, beat.count), _ => 1 };
+                int size = beat.kind is "runners" or "elites" ? Mathf.Max(1, beat.count) : 1 + beat.guards;
                 size = Mathf.Min(size, SecondLine - pendingPosts.Sum(post => post.size));
                 if (size <= 0) return;
                 Vector3 preferred = captainSpot;
@@ -257,18 +271,20 @@ namespace Gravemarch.Core
                             captain = post.lead.captain || post.lead.warden };
                         field.Add(squad);
                     }
-                    var kind = i == 0 || post.beat.kind == "runners" ? post.lead : kHorde;
+                    var kind = i == 0 || post.beat.kind is "runners" or "elites" ? post.lead : kHorde;
                     var e = horde.Spawn(kind, p, face, false, HpMul() * (kind.warden ? 2 : 1), DmgMul());
                     if (!e) throw new InvalidOperationException("Missing placed Purge enemy " + kind.name);
                     e.pack = squad; e.openingGroup = squad.id; e.state = Enemy.State.Wander;
                     e.wanderHome = e.patrolEnd = p;
                     squad.members.Add(e); PauseLook(e); PlacedTotal++;
+                    if (post.beat.kind == "shrine") post.beat.shrineGuards.Add(e.serial);
+                    if (kind == kHorde) e.xpWorth = PackRules.soldierXp;
                     if (kind.warden) { warden = e; wardenDone = true; }
                     if (refill) AuditSecondLine(e);
                     if (AutoPilot.I) FieldLog($"place id={e.serial} pack={squad.id} kind={kind.id} refill={refill} distance={Flat(p - Hero.I.transform.position).magnitude:F2} visible={OnScreen(GM.I.cam, p)} home={home:F2} leg=0");
                 }
                 pendingPosts.RemoveAt(index);
-                post.beat.where = home;
+                if (post.beat.kind != "shrine") post.beat.where = home;
                 post.beat.complete = !pendingPosts.Any(other => other.beat == post.beat);
                 FieldLog($"post kind={post.beat.kind} bodies={post.size} home={home:F2} refill={refill}");
             }
@@ -295,6 +311,8 @@ namespace Gravemarch.Core
                     var p = point - face * row * .95f + wing * row * (i % 2 == 0 ? 1.1f : -1.1f);
                     fits = nav.IsWalk(p) && nav.Reached(p) && PurgeHomeClear(p) &&
                         Flat(p - hero).sqrMagnitude >= (refill ? 22f * 22f : 13f * 13f);
+                    if (BattlePlan.Current.Number == 1 && size > 2 &&
+                        Flat(p - heroStart).sqrMagnitude < purgeOuterDistance * purgeOuterDistance) fits = false;
                     p.y = nav.Height(p, point.y);
                     if (fits && refill) fits = cam && !OnScreen(cam, p) && !OnScreen(cam, p - cam.transform.right) &&
                         !OnScreen(cam, p + cam.transform.right);
@@ -308,6 +326,11 @@ namespace Gravemarch.Core
         void MakePurgeSizes(int remaining)
         {
             var plan = BattlePlan.Current;
+            if (plan.PackSizes.Length > 0)
+            {
+                purgeSizes.AddRange(plan.ResizePacks(plan.PackSizes, remaining));
+                return;
+            }
             if (plan.Number == 1 && plan.PackMin == 1 && plan.PackMax == 3)
             {
                 int[] quota = { 0, 20, 18, 8 };
@@ -377,19 +400,14 @@ namespace Gravemarch.Core
                     if (i != j && Flat(p - best[j]).sqrMagnitude < gap2) free = false;
                 if (free) { p.y = nav.Height(p, p.y); best[i] = p; }
             }
-            best.Sort((a, b) => Flat(a - heroStart).sqrMagnitude.CompareTo(Flat(b - heroStart).sqrMagnitude));
-            return best;
+            // Spend the lower standing allowance across the whole field, including the far side.
+            return best.OrderBy(_ => Random.value).ToList();
         }
 
         bool TryPurgePack(int room, bool refill, Vector3? home)
         {
             if (room <= 0 || purgeSizes.Count == 0) return false;
-            int desired = purgeSizes[0];
-            if (home.HasValue)
-            {
-                if (BattlePlan.Current.Number > 1) desired = SizeAtDistance(home.Value);
-                else if (Flat(home.Value - heroStart).magnitude >= purgeOuterDistance) desired = BattlePlan.Current.PackMax;
-            }
+            int desired = home.HasValue ? SizeAtDistance(home.Value) : purgeSizes[0];
             var sizes = purgeSizes.Where(n => n <= room).Distinct()
                 .OrderBy(n => room != n && room - n < BattlePlan.Current.PackMin)
                 .ThenBy(n => Mathf.Abs(n - desired));
@@ -424,11 +442,9 @@ namespace Gravemarch.Core
                 if (!PurgeHomeClear(g.home) ||
                     field.Any(other => other != g && Flat(g.home - other.home).magnitude + .001f < PackRules.spacing)) badHomes++;
             }
-            bool fullFirstRoll = BattlePlan.Current.Number == 1 && target == 80 && GameState.FieldRoll == 80 &&
-                ordinary.Length == field.Count;
-            bool mix = !fullFirstRoll || singles == 20 && pairs == 18 && trios == 8;
-            entryRosterOk = initialStanding == target && foreground == 2 && badHomes == 0 && mix;
-            FieldLog($"opening target={target} standing={initialStanding} foreground={foreground} singles={singles} pairs={pairs} trios={trios} posts={field.Count - ordinary.Length} badHomes={badHomes} pass={entryRosterOk}");
+            int quads = ordinary.Count(g => g.Living == 4);
+            entryRosterOk = initialStanding == target && foreground == 2 && badHomes == 0;
+            FieldLog($"opening target={target} standing={initialStanding} foreground={foreground} singles={singles} pairs={pairs} trios={trios} quads={quads} posts={field.Count - ordinary.Length} badHomes={badHomes} pass={entryRosterOk}");
         }
 
         void PlaceOrdinary((Vector3 home, Vector3 leg, Vector3 spread) site, int size, bool refill)
@@ -500,7 +516,7 @@ namespace Gravemarch.Core
             peakTarget = StandingTarget;
             if (PurgePerf) return;
             refillLeft -= dt;
-            if (refillLeft <= 0 && SecondLine > 0)
+            if (refillLeft <= 0 && SecondLine > 0 && pendingCalls.Count == 0)
             {
                 refillLeft = 2f;
                 // The next check may fill several newly vacant homes, up to the finite roll.
@@ -555,9 +571,10 @@ namespace Gravemarch.Core
             if (act == 1 && PlacedDead >= Mathf.CeilToInt(plan.Roll * .4f)) GameState.ActIndex = act = 2;
             if (shareAge < 0 && PlacedDead >= Mathf.CeilToInt(plan.Roll * (arrivalBeat?.share ?? .75f)))
             {
+                rollAtHerald = PlacedDead;
                 shareAge = OpeningAge; heraldFrame = Time.frameCount; heraldLeft = BattlePlan.HeraldLead;
                 if (arrivalBeat != null) { arrivalBeat.heraldAt = time; arrivalBeat.where = purgeGate; }
-                if (purgeMarkers && purgeMarkers.holdGateA) purgeMarkers.holdGateA.Open();
+                if (purgeMarkers && purgeMarkers.holdGateA && purgeMarkers.holdGateA.isActiveAndEnabled) purgeMarkers.holdGateA.Open();
                 GameEvents.Herald?.Invoke("captain", purgeGate);
                 FieldLog($"threshold age={shareAge:F3} rollDead={PlacedDead} roll={plan.Roll} gate={purgeGate:F2}");
             }
@@ -566,14 +583,14 @@ namespace Gravemarch.Core
         void ArrivePurgeCaptain()
         {
             var plan = BattlePlan.Current;
-            int guards = plan.Event == BattlePlan.CaptainsGuard ? 8 : 2;
+            int guards = fakePurge ? 2 : arrivalBeat?.guards ?? 2;
             if (LiveBodies() + guards + arrivalCount > crowdCap) return;
             for (int i = 0; i < arrivalCount; i++)
             {
-                var p = PurgeGround(purgeGate + Vector3.right * (1.8f * i));
+                var p = PurgeGround(purgeGate + Vector3.right * (1.8f * i), 4f);
                 var e = horde.Spawn(kCaptain, p, Look(p), false, HpMul(), DmgMul());
                 if (!e) throw new InvalidOperationException("Missing Purge captain");
-                e.hp = e.maxHp = plan.Number == 1 ? 1400f : e.maxHp * 2.7f;
+                e.hp = e.maxHp = (plan.Number == 1 ? 1400f : e.maxHp * 2.7f) * 4.5f;
                 e.shoutPending = false;
                 if (i == 0)
                 {
@@ -585,10 +602,11 @@ namespace Gravemarch.Core
             for (int i = 0; i < guards; i++)
             {
                 int row = i / 2 + 1;
-                var p = PurgeGround(purgeGate + row * (forward + Vector3.Cross(Vector3.up, forward) * (i % 2 == 0 ? 1 : -1)));
+                var p = PurgeGround(purgeGate + row * (forward + Vector3.Cross(Vector3.up, forward) * (i % 2 == 0 ? 1 : -1)), 4f);
                 var e = horde.Spawn(kHorde, p, Look(p), false, HpMul(), DmgMul());
                 if (!e) throw new InvalidOperationException("Missing Purge captain guard");
                 e.xpWorth = PackRules.soldierXp;
+                EnlistPurgeGuard(e);
             }
             if (arrivalBeat != null) arrivalBeat.complete = true;
             GameState.CaptainCame = true; GameState.ActIndex = act = 3;
@@ -602,18 +620,20 @@ namespace Gravemarch.Core
         {
             var plan = BattlePlan.Current;
             float distance = Flat(position - Hero.I.transform.position).magnitude;
-            bool inRange = distance <= 15f;
+            bool inRange = distance <= BattlePlan.FirstCallDistance;
             while (PurgeCallDue(callsQueued, plan.Calls, hp, inRange, lethal))
             {
                 int number = ++callsQueued;
-                bool doubled = plan.Event == BattlePlan.SecondSurge && (number == 1 || number == 3);
-                pendingCalls.Enqueue((position, number, plan.CallSize * (doubled ? 2 : 1)));
+                int size = plan.CallSizes.Length == plan.Calls ? plan.CallSizes[number - 1] : plan.CallSize;
+                pendingCalls.Enqueue((position, number, size));
                 FieldLog($"callDue number={number} hp={hp:F4} range={distance:F2} lethal={lethal}");
             }
         }
 
         internal static bool PurgeCallDue(int issued, int calls, float healthFraction, bool inRange, bool lethal) =>
-            issued < calls && (lethal || (issued == 0 ? inRange : healthFraction <= (calls - issued) / (double)calls + 1e-7));
+            issued < calls && (lethal || (issued == 0 ? inRange : healthFraction <=
+                (calls == BattlePlan.CallHealthShares.Length + 1 ? BattlePlan.CallHealthShares[issued - 1] :
+                    (calls - issued) / (double)calls) + 1e-7));
 
         void RaisePurgeCalls()
         {
@@ -622,17 +642,141 @@ namespace Gravemarch.Core
                 var call = pendingCalls.Peek();
                 if (LiveBodies() + call.size > crowdCap) return;
                 int before = SecondLine + LiveBodies();
+                Vector3 at = !captainSlain && purgeCaptain ? purgeCaptain.Pos : call.position;
+                if (!Raise(at, call.size, BattlePlan.CallRadius, true)) return;
                 if (!captainSlain && purgeCaptain)
                 {
+                    liveCaptainCalls++;
                     purgeCaptain.walkUntil = 0f;
                     purgeCaptain.PlayGesture(purgeCaptain.moves.spawn);
+                    SetRallyPoint(at);
                 }
-                Raise(call.position, call.size, 4f, true);
                 pendingCalls.Dequeue(); callsRaised++; summoned += call.size;
                 PublishPurgeCount();
-                GameEvents.CaptainCall?.Invoke(call.position, call.size);
-                FieldLog($"call number={call.number} age={OpeningAge:F3} size={call.size} before={before} after={GameState.FieldLeft} position={call.position:F2}");
+                GameEvents.CaptainCall?.Invoke(at, call.size);
+                FieldLog($"call number={call.number} age={OpeningAge:F3} size={call.size} before={before} after={GameState.FieldLeft} position={at:F2}");
             }
+        }
+
+        void EnlistPurgeGuard(Enemy e)
+        {
+            if (captainSlain || !purgeCaptain) return;
+            for (int i = 0; i < purgeGuardRank.Length; i++)
+            {
+                var previous = purgeGuardRank[i];
+                if (previous && previous.purgeGuardSlot == i + 1)
+                {
+                    if (previous.Alive && Flat(previous.Pos - purgeCaptain.Pos).sqrMagnitude <= 64f) continue;
+                    previous.purgeGuardSlot = 0;
+                }
+                purgeGuardRank[i] = e;
+                e.purgeGuardSlot = i + 1;
+                return;
+            }
+        }
+
+        // Two ranks of three stand between the nearest threat and their captain.
+        // Horde still owns their attacks, reactions, collision and movement.
+        internal bool FormGuardRank(Enemy guard, float slow, out Vector3 velocity)
+        {
+            velocity = Vector3.zero;
+            if (captainSlain || !purgeCaptain) return false;
+            var at = purgeCaptain.Pos;
+            var toHero = Flat(Hero.I.transform.position - at);
+            if (toHero.sqrMagnitude < 9f) return false;
+            int slot = guard.purgeGuardSlot - 1;
+            var forward = toHero.normalized;
+            float lateral = slot % 3 == 0 ? 0f : slot % 3 == 1 ? -1.4f : 1.4f;
+            var post = at + forward * (slot < 3 ? 3.5f : 2f) + Vector3.Cross(Vector3.up, forward) * lateral;
+            var toPost = Flat(post - guard.Pos);
+            if (!PurgeBodyFits(post) || !nav.IsWalk(post) || !nav.Clear(guard.Pos, post)) return false;
+            if (toPost.sqrMagnitude > .25f)
+                velocity = Vector3.ClampMagnitude(toPost * 3f, guard.kind.speed * Horde.SpeedMul * slow);
+            return true;
+        }
+
+        internal Enemy InterceptingGuard(Enemy target, Vector3 from)
+        {
+            if (captainSlain || target != purgeCaptain) return null;
+            var guard = FindCoveringGuard(target, from);
+            if (guard) guardBlocks++;
+            return guard;
+        }
+
+        Enemy FindCoveringGuard(Enemy target, Vector3 from)
+        {
+            var attack = Flat(from - target.Pos);
+            float range = attack.magnitude;
+            if (range < .5f) return null;
+            var direction = attack / range;
+            Enemy first = null;
+            float furthest = 0f;
+            for (int i = 0; i < purgeGuardRank.Length; i++)
+            {
+                var g = purgeGuardRank[i];
+                if (!g || !g.Alive || g.purgeGuardSlot != i + 1 || g.inTell || g.state == Enemy.State.Rising) continue;
+                var offset = Flat(g.Pos - target.Pos);
+                float along = Vector3.Dot(offset, direction);
+                if (along <= furthest || along > range || offset.sqrMagnitude > 36f) continue;
+                // A soldier in the path can take the blow within one weapon's reach.
+                if ((offset - direction * along).sqrMagnitude > 1.5f * 1.5f || !nav.Clear(g.Pos, target.Pos)) continue;
+                first = g;
+                furthest = along;
+            }
+            return first;
+        }
+
+        // Find room to fall back behind the called wave. Try a shorter step on
+        // roads and against the rim, where a full retreat can be obstructed.
+        float RallySpeed => purgeCaptain.kind.speed * Horde.SpeedMul * 1.55f;
+
+        void SetRallyPoint(Vector3 at)
+        {
+            var hero = Hero.I.transform.position;
+            var away = FlatV(at - hero).normalized;
+            float best = float.NegativeInfinity;
+            rallyMoveUntil = 0f;
+            for (int i = 0; i < 12; i++)
+            {
+                var direction = Quaternion.Euler(0, i * 30f, 0) * away;
+                for (float distance = 14f; distance >= 7f; distance -= 7f)
+                {
+                    var p = at + direction * distance;
+                    if (!PurgeBodyFits(p) || !nav.IsWalk(p) || !nav.Reached(p) || !FieldClear(at, p)) continue;
+                    float score = Flat(p - hero).magnitude + 3f * Vector3.Dot(away, direction);
+                    if (score > best)
+                    {
+                        best = score;
+                        rallyPoint = p;
+                        rallyMoveUntil = Time.time + distance / RallySpeed + 1f;
+                    }
+                    break;
+                }
+            }
+        }
+
+        internal bool RallyMove(Enemy e, float slow, out Vector3 velocity)
+        {
+            velocity = Vector3.zero;
+            if (captainSlain || e != purgeCaptain) return false;
+            if (Time.time < rallyMoveUntil)
+            {
+                var to = Flat(rallyPoint - e.Pos);
+                if (to.sqrMagnitude >= 1f)
+                {
+                    velocity = to.normalized * (RallySpeed * slow);
+                    return true;
+                }
+                rallyMoveUntil = 0f;
+            }
+            // Once the captain reaches cover, let the front rank meet the hero.
+            // A flank, a melee approach or a broken rank returns him to combat.
+            var hero = Hero.I.transform.position;
+            var approach = Flat(hero - e.Pos);
+            if (approach.sqrMagnitude < 36f || approach.sqrMagnitude > 256f ||
+                !nav.Clear(e.Pos, hero) || !FindCoveringGuard(e, hero)) return false;
+            velocity = approach.normalized * (e.kind.speed * Horde.SpeedMul * slow * .5f);
+            return true;
         }
 
         void PurgeDeath(Enemy e)
@@ -650,7 +794,7 @@ namespace Gravemarch.Core
                 captainSlain = true; slainAge = OpeningAge;
                 QueuePurgeCalls(e.Pos, 0f, true);
                 GameState.BossName = null; GameState.Boss01 = -1;
-                FieldLog($"captainDown age={slainAge:F3} life={slainAge - arrivalAge:F3}");
+                FieldLog($"captainDown age={slainAge:F3} life={slainAge - arrivalAge:F3} liveCalls={liveCaptainCalls} guardBlocks={guardBlocks}");
             }
         }
 

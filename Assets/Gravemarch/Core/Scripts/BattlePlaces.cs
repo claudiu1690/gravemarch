@@ -86,6 +86,7 @@ namespace Gravemarch.Core
 
         long entryTotalXp, fixedXpBudget;
         int depthRemainder;
+        long purgeXpRemainder;
         int holdTargetLevel, surplusRemainder;
         long holdTargetXp;
         internal long HoldXpWithheld { get; private set; }
@@ -101,20 +102,29 @@ namespace Gravemarch.Core
             fixedXpBudget = holdTargetXp - BuildData.CumXp(level);
             if (target == int.MaxValue) fixedXpBudget = System.Math.Max(0L, fixedXpBudget - (Build?.xp ?? 0));
             surplusRemainder = depthRemainder = HoldKillXp = DepthBonusXp = 0;
-            HoldXpWithheld = 0;
+            HoldXpWithheld = purgeXpRemainder = 0;
         }
 
         // Accumulate fifths. Even a 1-XP soldier earns the full depth premium over five kills.
         int HoldDepthXp(int gain)
         {
             if (OldThreat) { HoldKillXp += gain; return gain; }
+            if (PurgeField && gain > 0)
+            {
+                // Scale the value of a kill to the entry budget and today's full ledger.
+                // Carry fractional XP between kills. Places, rank and Act bonuses retain
+                // their relative value, and zero-XP bodies still pay nothing.
+                long unit = (long)BattlePlan.Current.KillsToWin * PackRules.soldierXp;
+                long scaled = purgeXpRemainder + (long)gain * fixedXpBudget;
+                gain = (int)System.Math.Min(int.MaxValue, scaled / unit);
+                purgeXpRemainder = scaled % unit;
+            }
             depthRemainder += gain * Mathf.Max(0, depth - 1);
             int bonus = depthRemainder / 5;
             depthRemainder %= 5;
             if (PurgeField)
             {
-                // The ordinary kill is still worth its usual XP. Release at most the earned
-                // share of the existing budget, including XP already credited by places.
+                // Count place rewards against the same earned share of the budget.
                 double progress = System.Math.Min(1d, (double)kills / BattlePlan.Current.KillsToWin);
                 int room = (int)System.Math.Min(int.MaxValue, RemainingBudget(progress));
                 gain = Mathf.Min(gain, room);
