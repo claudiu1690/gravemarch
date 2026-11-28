@@ -67,10 +67,10 @@ public sealed partial class GMConquestUI
         var plate = w.Image(root, null, GMProvinceTag.PlateColor(p));
         var ink = GMProvinceTag.InkColor(p);
         const float nameLeft = 31, nameRight = 10;
-        var title = w.Text(root, p.name, nameLeft, 2, width, 27, 20, ink, true);
+        var title = w.Text(root, GMMapWords.TagName(p), nameLeft, 2, width, 27, 20, ink, true);
         title.enableAutoSizing = false;
         title.textWrappingMode = TextWrappingModes.NoWrap;
-        width = Mathf.Max(width, nameLeft + Mathf.Ceil(title.GetPreferredValues(p.name).x) + nameRight);
+        width = Mathf.Max(width, nameLeft + Mathf.Ceil(title.GetPreferredValues(title.text).x) + nameRight);
         root.sizeDelta = new Vector2(width, height);
         title.rectTransform.sizeDelta = new Vector2(width - nameLeft - nameRight + 2, 27);
         w.Art(root, GMMapArt.PlaqueBack, 0, 0, width, height, new Color(1, .87f, .66f, .14f), true);

@@ -52,7 +52,7 @@ public sealed partial class GMConquestUI
         if (p.kind == "Lord") tag.kindIcon.color = GMMapWords.Red;
         tag.nameLabel.textWrappingMode = TextWrappingModes.NoWrap;
         tag.nameLabel.enableAutoSizing = false;
-        var nameSize = tag.nameLabel.GetPreferredValues(p.name);
+        var nameSize = tag.nameLabel.GetPreferredValues(tag.nameLabel.text);
         var nameSlot = tag.nameLabel.gameObject.AddComponent<LayoutElement>();
         nameSlot.minWidth = Mathf.Ceil(nameSize.x) + 2;
         nameSlot.minHeight = Mathf.Ceil(nameSize.y) + 2;

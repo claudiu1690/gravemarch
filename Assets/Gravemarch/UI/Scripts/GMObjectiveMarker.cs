@@ -35,7 +35,8 @@ public class GMObjectiveMarker : MonoBehaviour
 
     public void Refresh()
     {
-        bool holdShrine = GameState.ShrineActive && Gravemarch.Core.BattleSky.IsHold;
+        bool guarded = GameState.ShrineActive && GMBattleHud.PurgeActive;
+        bool holdShrine = guarded || (GameState.ShrineActive && Gravemarch.Core.BattleSky.IsHold);
         // Battle publishes the shrine position, then its general objective pass clears HasObjectivePoint.
         bool on = holdShrine || (GameState.HasObjectivePoint && !(GMGrounds.RoundsOn && GameState.BattleKind == "Hold"));   // round 32: The Rounds' own markers point at the main ground (one arrow per place)
         SiteOffscreen = false;
@@ -43,14 +44,16 @@ public class GMObjectiveMarker : MonoBehaviour
         if (!on || !area || !marker) return;
         bool shrine = GameState.ShrineActive;
         if (markerBack) markerBack.color = holdShrine ? (Color)new Color32(0x32, 0x25, 0x42, 255) : authoredBack;
-        if (holdShrine && group)
+        if (holdShrine && !guarded && group)
         {
             float left = GameState.ShrineTimeLeft;
             float fading = Mathf.Clamp01(1f - left / 10f);
             float flicker = .5f + .5f * Mathf.Cos(left * Mathf.PI * 3f);
             group.alpha = 1f - fading * (.50f + .34f * flicker);
         }
-        if (captionLabel) captionLabel.text = holdShrine ? GameState.ShrineKills + " / " + GameState.ShrineNeed :
+        if (captionLabel) captionLabel.text = guarded ?
+            Mathf.Max(0, GameState.ShrineNeed - GameState.ShrineKills) + " / " + GameState.ShrineNeed :
+            holdShrine ? GameState.ShrineKills + " / " + GameState.ShrineNeed :
             shrine ? "SHRINE" : "SITE";
         if (icon && siteIcon && shrineIcon) icon.sprite = shrine ? shrineIcon : siteIcon;
         if (!cam) cam = Camera.main;

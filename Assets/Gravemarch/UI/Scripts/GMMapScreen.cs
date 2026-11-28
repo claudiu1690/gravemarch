@@ -359,7 +359,6 @@ public class GMMapScreen : MonoBehaviour
         Refresh();
     }
 
-    static string BattleWord(ProvinceView p) { return string.IsNullOrEmpty(p.battle) ? "Hold" : p.battle; }
 
     void StepSigil(int d)
     {
@@ -494,7 +493,7 @@ public class GMMapScreen : MonoBehaviour
             if (factionLabel) factionLabel.color = GMMapWords.Demons(sel) ? GMMapWords.Ember : sel.faction == "Pale Court" ? new Color32(0x8C, 0xF0, 0xB0, 255) : GMUIStyle.Parchment;
             if (factionLabel) factionLabel.text = GMMapWords.EnemyLabel(sel);
             // round 23: the battle type and the kind ("March \u00B7 Treasure")
-            if (kindLabel) kindLabel.text = BattleWord(sel) + "  \u00B7  " + GMUIStyle.KindWords(sel.kind);
+            if (kindLabel) kindLabel.text = GMMapWords.BattleWord(sel) + "  \u00B7  " + GMUIStyle.KindWords(sel.kind);
             if (kindIcon) kindIcon.sprite = GMUIStyle.KindIcon(sel.kind);
             bool lord = !string.IsNullOrEmpty(sel.lordName);
             if (lordRow && lordRow.activeSelf != lord) lordRow.SetActive(lord);

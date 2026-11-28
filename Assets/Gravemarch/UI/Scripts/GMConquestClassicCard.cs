@@ -183,7 +183,7 @@ public sealed partial class GMConquestUI
         Bind(kind, "card-kind", () => new(GMMapWords.Kind(p), GMMapWords.BattleLine(p)), 2);
         var mark = w.Icon(kind, KindIcon(p), 9, 5, 26, GMMapWords.Ranked(p) ? GMMapWords.Red : Bronze);
         if (p.kind == "Lord") Bind(mark.rectTransform, "card-lord-mark", () => GMMapWords.Lord(p), 2);
-        FitLine(w.Text(kind, p.battle + " · " + GMMapWords.Kind(p), 43, 0, kindWidth - 48, 36, 22, Paper, true));
+        FitLine(w.Text(kind, GMMapWords.BattleWord(p) + " · " + GMMapWords.Kind(p), 43, 0, kindWidth - 48, 36, 22, Paper, true));
         var danger = w.Box(summary, "Danger", kindWidth, 0, dangerWidth, 36);
         Bind(danger, "card-danger/" + p.id, () => GMMapWords.Danger(p), 2);
         FitLine(w.Text(danger, "Danger " + p.danger, 0, 0, 78, 36, 19, Paper));
@@ -227,8 +227,8 @@ public sealed partial class GMConquestUI
             foreach (var reward in GMMapWords.GearRewards(p))
                 Detail(reward.label, "card-loot/" + i++, () => reward.tip, Paper, reward.tip.icon, true);
         }
-        Heading("The fight", "card-battle", () => new(p.battle, GMMapWords.BattleLine(p)));
-        Detail(GMMapWords.BattleLine(p), "card-battle-line", () => new(p.battle, GMMapWords.BattleLine(p)), Paper, KindIcon(p));
+        Heading("The fight", "card-battle", () => new(GMMapWords.BattleWord(p), GMMapWords.BattleLine(p)));
+        Detail(GMMapWords.BattleLine(p), "card-battle-line", () => new(GMMapWords.BattleWord(p), GMMapWords.BattleLine(p)), Paper, KindIcon(p));
         if (!string.IsNullOrEmpty(p.army))
             Detail($"Army: {p.army}. {p.armyLine}", "card-army", () => ArmyTip(p), Paper, GMMapArt.Current.Sprite(GMMapArt.Swords));
         if (!string.IsNullOrEmpty(p.eventName))

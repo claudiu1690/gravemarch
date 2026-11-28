@@ -164,6 +164,12 @@ internal static class GMMapWords
         return new(name, rule + " Each risk you take adds " + RiskPay + " from this battle.");
     }
 
+    internal static bool IsPurge(ProvinceView p) => !p.isStronghold && p.kind != "Boss" && p.kind != "Home" &&
+        (p.battle == "Hold" || string.IsNullOrEmpty(p.battle));
+    internal static string BattleWord(ProvinceView p) => IsPurge(p) ? GameState.KindWord :
+        string.IsNullOrEmpty(p.battle) ? "Hold" : p.battle;
+    internal static string TagName(ProvinceView p) => IsPurge(p) && !p.held ? p.name + " · " + BattleWord(p) : p.name;
+
     internal static string Kind(ProvinceView p) => p.kind == "Elite" ? "Champion" : p.kind == "Boss" ? "Regent" : p.kind;
     internal static bool Ranked(ProvinceView p) => p.kind == "Elite" || p.kind == "Lord" || p.kind == "Boss";
     internal static int Skulls(ProvinceView p) => GM.I?.campaign?.Find(p.id)?.skulls ?? 0;
@@ -190,7 +196,7 @@ internal static class GMMapWords
             string.Join(", ", Pays(p).Select(d => $"+{Gain(p, d)} {d} ({Change(d, Gain(p, d))})")) + "." +
             string.Concat(Pays(p).SelectMany(d => Unlocks(d, Gain(p, d))).Select(b => " Unlocks " + b.name + "."));
         string loss = Skulls(p) > 0 ? "\n" + SkullDescription(p) : "";
-        return new(p.name, $"{p.battle} · {Kind(p)} · {state}\n{reward}\nDanger {p.danger}{loss}\nClick to see the battle");
+        return new(p.name, $"{BattleWord(p)} · {Kind(p)} · {state}\n{reward}\nDanger {p.danger}{loss}\nClick to see the battle");
     }
     internal static string SkullEffect(ProvinceView p) => Reinforcements(p, Skulls(p) > 1);
     static string Reinforcements(ProvinceView p, bool twoSkulls)
@@ -241,7 +247,7 @@ internal static class GMMapWords
         string.Join(", ", Pays(p).Select(d => $"+{Gain(p, d)} {d}")) + ".", Red, GMMapArt.Current.Sprite(GMMapArt.Helm));
     internal static string BattleLine(ProvinceView p) => p.battle == "March" ? "March: fight up the road to the site. XP comes only from what stands ahead." :
         p.battle == "Arena" ? "Arena: fight through the waves. Cards are dealt between waves." :
-        p.kind == "Boss" ? "Defeat the three banner-bearers, then kill the Pale Regent." : p.battle + ": " + GMUIStyle.KindHint(p);
+        p.kind == "Boss" ? "Defeat the three banner-bearers, then kill the Pale Regent." : BattleWord(p) + ": " + GMUIStyle.KindHint(p);
     internal static MapTip Level() => new("Level " + GameState.Level, $"You are level {GameState.Level}. Levels and cards carry through this conquest. A lost battle keeps none of its levels.");
     internal static string GearPieces(Domain d) => string.Join(", ", Gear.WornPieces.Where(p => GearTable.Get(p.id).Value("domain:" + d, p.rarity) > 0)
         .Select(p => GearTable.Get(p.id).name));

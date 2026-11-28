@@ -32,6 +32,16 @@ namespace Gravemarch.Core
             previousFlow = GameState.Flow;
             GameEvents.FlowChanged += Flow;
             GameEvents.Herald += Herald;
+            GameEvents.CaptainCall += CaptainCall;
+            if (cues.TryGetValue(StartleKey, out var bones))
+            {
+                // A named call has its own voice allowance even if soldiers startle on the same frame.
+                var source = bones.cue;
+                cues.Add(CallKey, new CueState { cue = new SoundCue {
+                    id = CallKey, bus = source.bus, variants = source.variants, variantDb = source.variantDb,
+                    layers = source.layers, pitch = .90f, priority = 21, maxVoices = 16, range = 140f
+                } });
+            }
             GameEvents.Startled += Startle;
             GameEvents.SkillFired += Skill;
             GameEvents.LevelUpOffered += Offer;
@@ -75,6 +85,7 @@ namespace Gravemarch.Core
         {
             GameEvents.FlowChanged -= Flow;
             GameEvents.Herald -= Herald;
+            GameEvents.CaptainCall -= CaptainCall;
             GameEvents.Startled -= Startle;
             GameEvents.SkillFired -= Skill;
             GameEvents.LevelUpOffered -= Offer;
@@ -196,12 +207,22 @@ namespace Gravemarch.Core
 #endif
 
         internal const string HornKey = "war.horn";
+        const string CallKey = "captain.call";
+        static void CaptainCall(Vector3 where, int count)
+        {
+            if (GMBattleHud.PurgeActive) Play(CallKey, where);
+        }
+
         const string StartleKey = "soldier.startle";
         readonly Queue<float> recentStartles = new Queue<float>(3);
 
         void Herald(string kind, Vector3 where)
         {
-            if (!BattleSky.IsHold) return;
+            if (GMBattleHud.PurgeActive)
+            {
+                if (kind != "captain" && kind != "lord") return;
+            }
+            else if (!BattleSky.IsHold) return;
             bool near = kind == "warden" || kind == "lord";
             if (!near && kind != "captain" && kind != "shrine" && kind != "surge" && kind != "elites") return;
             // One manifest key. Its first five takes are distant calls, its last four near calls.
