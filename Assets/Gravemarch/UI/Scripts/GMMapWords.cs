@@ -243,7 +243,7 @@ internal static class GMMapWords
         return new($"Danger {p.danger}", $"At this threat, horde enemies have {hp}% more health than at Danger 1 and hit {dmg}% harder.\nDanger grows with distance from Home and with every province you take ({Taken} taken).", Ember);
     }
     internal static MapTip Lord(ProvinceView p) => new("Lord: " + p.lordName,
-        "Break the horde, then duel him. Win and you take a Lord’s Sigil, a piece of gear and " +
+        "Clear the field, then duel him. Win and you take a Lord’s Sigil, a piece of gear and " +
         string.Join(", ", Pays(p).Select(d => $"+{Gain(p, d)} {d}")) + ".", Red, GMMapArt.Current.Sprite(GMMapArt.Helm));
     internal static string BattleLine(ProvinceView p) => p.battle == "March" ? "March: fight up the road to the site. XP comes only from what stands ahead." :
         p.battle == "Arena" ? "Arena: fight through the waves. Cards are dealt between waves." :
@@ -263,7 +263,7 @@ internal static class GMMapWords
         "Open to attack" => "Open to attack: it borders a province you hold.",
         "Locked" => "Take a province that borders it first.",
         "Home" => "Where your conquest began.",
-        "Lord" => "Break the horde, then duel the Lord.",
+        "Lord" => "Clear the field, then duel the Lord.",
         "Treasure" => "Open the vault and choose a piece of gear.",
         "Champion" => "A champion leads the horde here.",
         "Regent" => "Defeat the Pale Regent to take the kingdom.",

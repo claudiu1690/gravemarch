@@ -36,10 +36,10 @@ public static class GMUIStyle
         switch (p.kind)
         {
             case "Home": return "Your home province.";
-            case "Lord": return "Break the horde, then duel " + lord + ". Win and you take a Lord\u2019s Sigil.";
+            case "Lord": return "Clear the field, then duel " + lord + ". Win and you take a Lord\u2019s Sigil.";
             case "Elite": return "A champion leads the horde here.";
             case "Boss": return "The boss of this map: " + lord + ".";
-            default: return "Break the horde and open the vault.";
+            default: return "Clear the field. The captain comes at 3 in 4 dead.";   // round 40: every Hold is a Purge
         }
     }
 
@@ -245,7 +245,7 @@ public static class GMUIStyle
 
     public static string BattleHint(ProvinceView p)
     {
-        return IsMarch(p) ? "Fight down the road to the " + (p.site ?? "site").ToLowerInvariant() + "." : "Hold the field until the dead stop rising.";
+        return IsMarch(p) ? "Fight down the road to the " + (p.site ?? "site").ToLowerInvariant() + "." : "Clear the field. The captain comes at 3 in 4 dead.";
     }
 
     public static ProvinceView FindProvince(string name)

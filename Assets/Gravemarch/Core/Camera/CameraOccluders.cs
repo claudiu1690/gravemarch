@@ -21,23 +21,38 @@ public class CameraOccluders : MonoBehaviour
         int test = System.Array.IndexOf(args, "-autotest");
         if (System.Array.IndexOf(args, "-r34camproof") >= 0 && test >= 0 && test + 1 < args.Length)
             proofDir = args[test + 1];
-        foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
-        {
-            if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)) continue;   // round 9c: cloth banners are skinned
-            // round 9b: shadowless set dressing too (most of Cold Harrow's pillars cast no shadow; the duel's pillar was one)
-            int layer = r.gameObject.layer;
-            if (layer == 2 || layer == 5 || layer == 8 || layer == 9) continue;
-            if (target && r.transform.IsChildOf(target)) continue;
-            if (r.forceRenderingOff || r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) continue;
-            // round 34 (Core A): see-through glow (World's Wightlight cards: additive, queue 3000) hides nothing and its fade
-            // copy (lit, alpha blended) drew it as solid teal flames across the screen at Cold Harrow's north gate and statues
-            if (IsGlowOnly(r)) { if (r is MeshRenderer) glows.Add(r); continue; }
-            var s = r.bounds.size;
-            float m = Mathf.Max(s.x, s.y, s.z);
-            if (s.y < 0.6f || IsGroundSurface(r.name) || (OldFade && m > 30f)) continue;
-            candidates.Add((r, m > 9f || r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off));
-        }
+        foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None)) Consider(r);
         if (!CameraRig.OldBlend) BuildCameraWalls(target);   // -oldcam: round 20 exactly
+    }
+
+    // Round 40 (Core A): props placed after the battle starts (the Purge's posts and shrines, field places) were never faded and
+    // could stand between the camera and the hero (Cold Harrow at 1:30). New scenery renderers are picked up every 2 s; enemies
+    // and the hero are never faded.
+    readonly HashSet<Renderer> known = new();
+    float nextScan;
+    void Consider(Renderer r)
+    {
+        if (!r || !known.Add(r)) return;
+        if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)) return;   // round 9c: cloth banners are skinned
+        // round 9b: shadowless set dressing too (most of Cold Harrow's pillars cast no shadow; the duel's pillar was one)
+        int layer = r.gameObject.layer;
+        if (layer == 2 || layer == 5 || layer == 8 || layer == 9) return;
+        if (target && r.transform.IsChildOf(target)) return;
+        if (r.forceRenderingOff || r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) return;
+        if (nextScan > 0f && r.GetComponentInParent<Gravemarch.Core.Enemy>()) return;
+        // round 34 (Core A): see-through glow (World's Wightlight cards: additive, queue 3000) hides nothing and its fade
+        // copy (lit, alpha blended) drew it as solid teal flames across the screen at Cold Harrow's north gate and statues
+        if (IsGlowOnly(r)) { if (r is MeshRenderer) glows.Add(r); return; }
+        var s = r.bounds.size;
+        float m = Mathf.Max(s.x, s.y, s.z);
+        if (s.y < 0.6f || IsGroundSurface(r.name) || (OldFade && m > 30f)) return;
+        candidates.Add((r, m > 9f || r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off));
+    }
+    void ScanNew()
+    {
+        if (Time.unscaledTime < nextScan) return;
+        nextScan = Time.unscaledTime + 2f;
+        foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None)) Consider(r);
     }
 
     // Round 34 (Core A): a glow card the lens is in or within 2 m of is not drawn (its texture filled the screen as teal
@@ -117,6 +132,7 @@ public class CameraOccluders : MonoBehaviour
     void LateUpdate()
     {
         if (!target || !lens) return;
+        ScanNew();
         Vector3 cam = transform.position;
         Vector3 aim = target.position + Vector3.up * 1.3f;
         var ray = new Ray(cam, (aim - cam).normalized);

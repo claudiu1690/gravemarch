@@ -168,7 +168,7 @@ namespace Gravemarch.Core
             }
             bool willRound = PackRules == null && ActsOn && !NoRounds && !stronghold && !FieldPlaces.Off && FindAnyObjectByType<BattleMarkers>() is BattleMarkers bmk && bmk.placeSlots.Count(t => t) >= 6;   // round 32: The Rounds' opening line (spec section 5)
             GameEvents.Banner?.Invoke(provinceName.ToUpperInvariant(), stronghold ? "The Pale Regent holds the Keep. Break his three banners, then kill him."
-                : PackRules != null ? "Hold the field. Approach a patrol to engage it."
+                : PackRules != null ? "Purge the field. Walk up to a pack to fight it."
                 : willRound ? (lordDuel ? "Hold the field until the Lord comes. Fight at the lit ground." : "Hold the field for six minutes. Fight at the lit ground.")
                 : "Hold the field until the " + (Host ? "demons stop coming." : "dead stop rising."));
             OpeningBegin();   // round 39 seam: the Opening lane's quiet start (BattleOpening.cs)
@@ -326,8 +326,8 @@ namespace Gravemarch.Core
             if (act != nextAct)
             {
                 act = GameState.ActIndex = nextAct;
-                if (act == 2) GameEvents.Banner?.Invoke("ACT II", plan.beats.Any(b => b.kind == "warden") ? "The Warden comes" : "Hold the field");
-                if (act == 3) GameEvents.Banner?.Invoke("ACT III", "Hold until the end");
+                if (act == 2) GameEvents.Banner?.Invoke("ACT II", plan.beats.Any(b => b.kind == "warden") ? "The Warden comes" : purge ? "Purge the field" : "Hold the field");
+                if (act == 3) GameEvents.Banner?.Invoke("ACT III", purge ? "The captain comes" : "Hold until the end");
             }
             if (rounds) RoundsTick();
             PlanEvents();
