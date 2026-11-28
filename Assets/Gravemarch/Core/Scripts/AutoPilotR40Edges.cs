@@ -13,7 +13,7 @@ namespace Gravemarch.Core
 {
     // Both proof players use the same campaign flow, capsule, grid and camera.
     [DefaultExecutionOrder(30000)]
-    public sealed class AutoPilotR40Edges : MonoBehaviour
+    public sealed partial class AutoPilotR40Edges : MonoBehaviour
     {
         static readonly string[] Points = { "N","NE","E","SE","S","SW","W","NW" };
         static readonly CultureInfo CI = CultureInfo.InvariantCulture;
@@ -27,7 +27,7 @@ namespace Gravemarch.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         public static void Install()
         {
-            if (Arg("-r40edges") == null) return;
+            if (Arg("-r40edges") == null && Arg("-r40fields") == null) return;
             var go = new GameObject("R40 edge survey");
             DontDestroyOnLoad(go);
             go.AddComponent<AutoPilotR40Edges>();
@@ -99,13 +99,15 @@ namespace Gravemarch.Core
 
         IEnumerator Start()
         {
-            field = Arg("-r40edges"); phase = Arg("-edgephase"); after = phase == "after";
+            fieldsSurvey = Arg("-r40fields") != null;
+            field = Arg(fieldsSurvey ? "-r40fields" : "-r40edges"); phase = Arg("-edgephase"); after = phase == "after";
             Require(after || phase == "before","use -edgephase before or after");
             dir = Path.GetFullPath(Arg("-autotest") ?? throw new ArgumentException("-autotest"));
             string save = Arg("-savedir") ?? throw new ArgumentException("-savedir");
             string copy = Path.GetFullPath(Environment.CurrentDirectory) + Path.DirectorySeparatorChar;
-            Require(dir.StartsWith(Path.Combine(copy,"docs","shots","round40","edges") + Path.DirectorySeparatorChar,
-                StringComparison.OrdinalIgnoreCase) && Path.GetFullPath(save).StartsWith(Path.Combine(copy,"Logs","r40_edges") +
+            string shotRoot = Path.Combine(copy,"docs","shots","round40",fieldsSurvey ? Path.Combine("purge","fields") : "edges");
+            Require(dir.StartsWith(shotRoot + Path.DirectorySeparatorChar,
+                StringComparison.OrdinalIgnoreCase) && Path.GetFullPath(save).StartsWith(Path.Combine(copy,"Logs",fieldsSurvey ? "r40_purge_fields" : "r40_edges") +
                 Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase),"expected the lane's edge proof and persistent save directories");
             Directory.CreateDirectory(dir);
             photoBoth = field == "PaleKeep" || field == "ColdHarrow" || field == "RedwaterGate";
@@ -120,7 +122,7 @@ namespace Gravemarch.Core
             stage = "campaign map load";
             GameRequests.ConfirmHero(GameState.HeroDraft);
             while (GameState.Flow != FlowState.ConquestMap || !GM.I.QuickReady) yield return null;
-            const string province = "cold_harrow";
+            string province = fieldsSurvey && field=="GallowsHeath" ? "brandholt" : "cold_harrow";
             var campaign = GM.I.campaign;
             Require(campaign?.Find(province) != null,"campaign map is missing "+province);
             Log($"map ready {field} provinces={campaign.provinces.Count} template={province}");
@@ -137,7 +139,7 @@ namespace Gravemarch.Core
             hero = Hero.I; rig = CameraRig.I; cam = GM.I.cam; cc = hero.GetComponent<CharacterController>();
             nav = Battle.I.nav;
             var edge = scene.GetRootGameObjects().SingleOrDefault(o => o.name == "R40_Edge");
-            Require((edge != null) == after,"edge root does not match requested phase");
+            Require((edge != null) == (fieldsSurvey || after),"edge root does not match requested phase");
             Log($"battle ready {field} scene={scene.name} walkable={nav.Walkable}");
             stage = "edge survey";
             if (edge)
@@ -147,11 +149,16 @@ namespace Gravemarch.Core
             }
             tall = scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<MeshRenderer>())
                 .Where(r => r.enabled && r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly &&
-                    r.bounds.size.y > 8 && r.bounds.size.x < 100 && r.bounds.size.z < 100).ToArray();
+                    r.bounds.size.y > (fieldsSurvey ? .1f : 8f) && r.bounds.size.x < 100 && r.bounds.size.z < 100).ToArray();
             hero.autopilot = true; hero.intent.Clear();
             QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; Time.captureFramerate = 0;
             foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
             var marks = FindAnyObjectByType<BattleMarkers>();
+            if (fieldsSurvey)
+            {
+                yield return SurveyFields(marks);
+                yield break;
+            }
             var stations = Stations(marks);
             string poseFile = Path.Combine(dir,"poses.csv");
             var views = new List<string>();
@@ -340,6 +347,7 @@ namespace Gravemarch.Core
                     var intercept = ray.GetPoint(t);
                     return t >= Vector3.Dot(tip-ray.origin,ray.direction)-.05f &&
                         intercept.x>bed.min.x && intercept.x<bed.max.x && intercept.z>bed.min.z && intercept.z<bed.max.z &&
+                        (!fieldsSurvey || Vector2.Distance(new Vector2(intercept.x,intercept.z),new Vector2(bed.center.x,bed.center.z)) < bed.extents.x-.2f) &&
                         cam.WorldToViewportPoint(intercept).z < cam.farClipPlane;
                 }
                 foreach (float u in new[]{0f,1f})
@@ -359,7 +367,7 @@ namespace Gravemarch.Core
                     }
                 }
             }
-            Log($"{field} {tag} flat={flat:F4}% top={upper:F4}% uncovered={uncovered:F4}% uncoveredTop={openTop:F4}% tips={tips} rayMiss={missed} distance={actual:F3} feet={hero.transform.position:F2} camera={cam.transform.position:F2}");
+            Log($"{field} {(fieldsSurvey ? point : tag)} flat={flat:F4}% top={upper:F4}% uncovered={uncovered:F4}% uncoveredTop={openTop:F4}% tips={tips} rayMiss={missed} distance={actual:F3} feet={hero.transform.position:F2} camera={cam.transform.position:F2}");
             if (after && (flat>=.5f || upper>=.5f || uncovered>=.5f || openTop>=.5f || missed!=0)) failed=true;
         }
     }
