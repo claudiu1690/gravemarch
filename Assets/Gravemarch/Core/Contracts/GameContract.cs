@@ -252,6 +252,15 @@ public static class GameState
     // role is "captain", "warden", "lord" or "regent", name its display name, hp01 its health fraction; role null = none.
     // Published by HudBossFeed every frame; stable while that enemy lives. Champions and Banner-bearers are not included.
     public static (string role, string name, float hp01) HudBoss = (null, null, -1f);
+    // (Core A, additive 2026-11-28, round 40 Purge seam; docs/briefs/r40_purge_build.md section 5) a Purge battle:
+    // FieldLeft = alive plus the second line not yet placed (Core writes, HUD reads); FieldRoll = the battle's roll;
+    // CaptainCame = the captain has arrived (Core writes; Plan's Reaping and the HUD read); LastPacks = where the last packs
+    // stand after the captain dies (Core writes, Signals' edge markers read); KindWord = the shown word for the Hold kind
+    // (Plan writes "Purge"; HUD and Map read; code and saves keep "Hold").
+    public static int FieldLeft = -1, FieldRoll;
+    public static bool CaptainCame;
+    public static List<Vector3> LastPacks = new();
+    public static string KindWord = "Purge";
     public static bool HasLordSigil; public static float LordSigil01;
     public static bool AutoAim;
     public static float FlaskFill01;
@@ -347,6 +356,8 @@ public static class GameEvents
     // Herald: kind ("captain", "shrine", "warden", "surge", "elites", "lord") and where, raised by the Plan lane 4 s before it.
     public static Action<Vector3> Startled;
     public static Action<string, Vector3> Herald;
+    // (Core A, round 40 Purge seam) the captain's call: where and how many he summons (Core raises; Signals plays sound and flash).
+    public static Action<Vector3, int> CaptainCall;
     public static Action<string, Vector3, string> PlaceEvent; // (Core C, additive 2026-11-21, round 21) kind ("urn", "shrine", "reliquary", "altar", "reaping", "guard"), where, short text ("+40 XP", "+1 flask", "+2 Grave-iron")               // (Core, additive 2026-11-19) an always-on ability fired (its id), for the socket flash
 }
 
