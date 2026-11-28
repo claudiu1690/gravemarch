@@ -14,7 +14,6 @@ namespace Gravemarch.Core
         public const float HeraldLead = 4f, Act2 = 180f, Act3 = 315f, LordEntrance = 2.2f;
         public static readonly string[] Events = { SecondSurge, RunnerPacks, CaptainsGuard, RestlessShrine };
         public static readonly string[] Risks = { NoShrine, TwoCaptains };
-        public static BattlePlan Current { get; internal set; } = For(1, null);
 
         public sealed class Beat
         {
@@ -33,10 +32,20 @@ namespace Gravemarch.Core
         public string Event { get; private set; }
         public int RiskCount { get; private set; }
         public readonly List<Beat> beats = new();
-        public bool TwoSides => Number == 1;
-        public bool Camp => Number >= 4 && Army != Flood;
+        public sealed class PackSettings
+        {
+            public int homes = 12, initialBodies = 20, cap = 28, refillBelow = 14, soldierXp = 18;
+            public float spacing = 9f, sight = 8f, frontSight = 10f, coneCos = .8660254f;
+            public float minLeg = 6f, maxLeg = 10f, walkSpeed = .6f;
+            public float leash = 20f, loseSight = 6f, refillEvery = 10f, refillDistance = 25f;
+        }
+        static readonly Dictionary<int, PackSettings> packFields = new() { { 1, new PackSettings() } };
+        public static BattlePlan Current { get; internal set; } = For(1, null);
+        public PackSettings Packs { get; private set; }
+        public bool TwoSides => Number == 1 && Packs == null;
+        public bool Camp => Packs == null && Number >= 4 && Army != Flood;
         public bool Altar => Number >= 5;
-        public bool GuardChoice => Number >= 3 && Army != Flood;
+        public bool GuardChoice => Packs == null && Number >= 3 && Army != Flood;
         public static bool CanChoose(int n, Campaign.Province p) =>
             n >= 6 && p != null && !p.start && !p.stronghold && p.battle == "Hold";
         public static bool FixedMuster(Campaign.Province p) => p.start || p.stronghold || p.kind == "Lord" || p.battle == "Arena";
@@ -81,12 +90,18 @@ namespace Gravemarch.Core
                 plan.beats.Add(new Beat { kind = kind, at = at, count = count, source = source });
 
             bool hold = province == null || province.battle == "Hold" && !province.stronghold;
+            if (hold && packFields.TryGetValue(n, out var settings))
+            {
+                plan.Packs = settings;
+                plan.Peak = settings.cap;
+            }
             bool flood = plan.Army == Flood;
             if (hold)
             {
-                if (!flood)
+                if (plan.Packs != null) Add("captain", 120f);
+                else if (!flood)
                 {
-                    Add("captain", n == 1 ? 120f : 60f);
+                    Add("captain", 60f);
                     if (plan.Army == Guard || n >= 5) Add("captain", plan.Army == Guard ? 180f : 210f);
                     if (n >= 10 && plan.Army != Guard) Add("captain", 270f);
                     if (n >= 15 && plan.Army != Guard) Add("captain", 315f);
@@ -99,16 +114,16 @@ namespace Gravemarch.Core
                     if (n >= 3) Add("shrine", 270f);
                     if (plan.Event == RestlessShrine) Add("shrine", 195f, source: RestlessShrine);
                 }
-                Add("surge", 240f);
-                if (flood || plan.Event == SecondSurge) Add("surge", 150f, source: flood ? Flood : SecondSurge);
-                if (risks.Contains(TwoCaptains))
+                if (plan.Packs == null) Add("surge", 240f);
+                if (plan.Packs == null && (flood || plan.Event == SecondSurge)) Add("surge", 150f, source: flood ? Flood : SecondSurge);
+                if (plan.Packs == null && risks.Contains(TwoCaptains))
                 {
                     Add("captain", 120f, source: TwoCaptains);
                     Add("captain", 240f, source: TwoCaptains);
                 }
                 int skullCount = skulls ?? province?.skulls ?? 0;
-                if (skullCount >= 1) Add("captain", Progression.SkullCaptainAt, source: "skull");
-                if (skullCount >= 2) Add("elites", Progression.SkullElitesAt, Progression.SkullEliteCount, "skull");
+                if (plan.Packs == null && skullCount >= 1) Add("captain", Progression.SkullCaptainAt, source: "skull");
+                if (plan.Packs == null && skullCount >= 2) Add("elites", Progression.SkullElitesAt, Progression.SkullEliteCount, "skull");
                 if (lord ?? province?.kind == "Lord") Add("lord", duration + LordEntrance);
                 Add("reaping", Reaping.From);
                 if (!(lord ?? province?.kind == "Lord")) Add("ending", duration);
@@ -123,14 +138,14 @@ namespace Gravemarch.Core
                 Add("captain", 60f, source: Guard);
                 Add("captain", 180f, source: Guard);
             }
-            if (!flood && n >= 3 && (hold || province?.battle == "March"))
+            if (plan.Packs == null && !flood && n >= 3 && (hold || province?.battle == "March"))
             {
                 if (hold || plan.Army == Rangers) Add("rangers", 150f, 4);
                 if (plan.Army == Rangers) { Add("rangers", 45f, 4); Add("rangers", 255f, 4); }
                 if (hold && n >= 10) Add("wraiths", 270f, 4);
                 if (plan.Army == Guard) Add("heavy", 270f);
             }
-            if (plan.Event == RunnerPacks)
+            if (plan.Packs == null && plan.Event == RunnerPacks)
                 foreach (float t in new[] { 90f, 180f, 270f }) Add("runners", t, 10, RunnerPacks);
             plan.beats.Sort((a, b) => a.at != b.at ? a.at.CompareTo(b.at) : string.CompareOrdinal(a.source, b.source));
             return plan;

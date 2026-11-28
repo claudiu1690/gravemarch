@@ -49,6 +49,7 @@ namespace Gravemarch.Core
         {
             StartOpeningClock();
             nav?.TickFlow(heroStart);
+            if (PackRules != null) { PlaceField(); return; }
             // Search the actual walk grid for complete trios before committing either group.
             // At a corner the two approaches can flank the hero without being 180 degrees apart.
             var trios = new List<Vector3[]>();
@@ -119,9 +120,9 @@ namespace Gravemarch.Core
             PauseLook(e);
         }
 
-        void PauseLook(Enemy e)
+        void PauseLook(Enemy e, float? duration = null)
         {
-            float pause = Random.Range(2f, 4f);
+            float pause = duration ?? Random.Range(2f, 4f);
             var clip = Library.AnimClip(pauseClips[Random.Range(0, pauseClips.Length)]);
             e.wanderGoal = e.Pos;
             e.pauseUntil = OpeningAge + pause;
@@ -172,6 +173,7 @@ namespace Gravemarch.Core
 
         internal void OpeningHit(Enemy e)
         {
+            if (e.pack != null) { PullPack(e, "hit"); return; }
             if (openingRunning && e.state == Enemy.State.Wander) Startle(e, "hit", OpeningAge);
         }
 
@@ -190,6 +192,7 @@ namespace Gravemarch.Core
             GameEvents.Startled?.Invoke(e.Pos);
             if (AutoPilot.I) AutoPilot.I.OpeningNoticed(e, cause, age);
             if (AutoPilot.I) Debug.Log($"[Opening] startle {e.serial} group {e.openingGroup} by {cause} at {age:F3} clip {clip?.name} from {e.clipFrom:F3}");
+            if (e.pack != null) return; // Field packs relay only to their own members.
             foreach (var other in openingBodies)
             {
                 var o = other.body;
@@ -217,6 +220,11 @@ namespace Gravemarch.Core
                 pursuitWake = PursuitWokeAt = age;
                 heroS = Project(Hero.I.transform.position);
                 frontS = heroS - PursuitBack;
+                return;
+            }
+            if (PackRules != null)
+            {
+                if (AutoPilot.I) FieldLog($"wake cause={cause} age={age:F3}");
                 return;
             }
             summonPending = true;
@@ -272,6 +280,7 @@ namespace Gravemarch.Core
                     if (first.body) Startle(first.body, "forced", age);
                 }
             }
+            if (PackRules != null && endPhase == 0 && duelPhase == 0) TickField(dt, age);
             for (int i = openingBodies.Count - 1; i >= 0; i--)
             {
                 var (e, life) = openingBodies[i];
