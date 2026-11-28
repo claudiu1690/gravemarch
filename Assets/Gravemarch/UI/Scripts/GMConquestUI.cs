@@ -23,7 +23,7 @@ public sealed partial class GMConquestUI : MonoBehaviour
     readonly List<Graphic> ghosts = new();
     internal Domain? drawer;
     Domain? pinnedDomain;
-    bool keyOpen, dirty = true, focus, projectionChanged, smallKey;
+    bool keyOpen, dirty = true, focus, projectionChanged, smallKey, narrowChips;
     internal bool controllerHints;
     string pinned, focusAfterBuild, lastSelection, lastWarning, lastSigil;
     GMMapHit hovered, shownTip;
@@ -52,10 +52,11 @@ public sealed partial class GMConquestUI : MonoBehaviour
         int mask = 0;
         if (GameState.BattleDomains != null) foreach (var d in GameState.BattleDomains) mask |= 1 << (int)d;
         bool needsLargeKeyType = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f) <= 2f / 3;
-        if (!dirty && smallKey == needsLargeKeyType && lastSelection == GameState.SelectedProvinceId && lastPoints == GameState.DomainPoints &&
+        if (!dirty && smallKey == needsLargeKeyType && narrowChips == (Screen.width < 1600) && lastSelection == GameState.SelectedProvinceId && lastPoints == GameState.DomainPoints &&
             lastProvinces == GameState.Provinces && lastLevel == GameState.Level && lastMask == mask &&
-            lastSigil == GameState.CarriedSigilId && lastWarning == screen.DomainWarning && (!w.Classic || SyncBattleRows())) return;
+            lastSigil == GameState.CarriedSigilId && lastWarning == screen.DomainWarning && SyncBattleRows()) return;
         smallKey = needsLargeKeyType;
+        narrowChips = Screen.width < 1600;
         if (lastSelection != GameState.SelectedProvinceId) cardPage = 0;
         lastSelection = GameState.SelectedProvinceId; lastPoints = GameState.DomainPoints; lastProvinces = GameState.Provinces;
         lastLevel = GameState.Level; lastMask = mask; lastWarning = screen.DomainWarning; lastSigil = GameState.CarriedSigilId;
@@ -81,7 +82,7 @@ public sealed partial class GMConquestUI : MonoBehaviour
             case MapUiOption.C: CampaignBar(); break;
         }
         if (Selected != null) ProvinceCard(Selected);
-        else if (w.Classic) screen.RefreshProvince(null);
+        else screen.RefreshProvince(null);
         if (keyOpen || Option == MapUiOption.A) MapKey();
         Canvas.ForceUpdateCanvases();
         if (w.Classic) CacheClassicPanels();
@@ -248,11 +249,12 @@ public sealed partial class GMConquestUI : MonoBehaviour
         if (w.Classic) ClassicRule(tipPanel, 18, foot, width - 36);
         else w.Prefab(tipPanel, GMMapArt.Break, 18, foot, width - 36, 6);
         string clickIcon = controllerHints ? "ICON_Input_Xbox_Button_A_Clean" : "ICON_Input_PC_Mouse_Left_Clean";
-        string navIcon = controllerHints ? "ICON_Input_Xbox_Button_B_Clean" : "ICON_Input_PC_Tab_Clean";
-        w.Hint(tipPanel, clickIcon, pinned != null ? "Pinned" : target.id.StartsWith("risk/") ? "Toggle" :
-            target.action != null ? "Open" : "Pin", 18, foot + 8, 141);
-        w.Hint(tipPanel, navIcon, controllerHints ? "Close" : "Next group", 165, foot + 8, w.Classic ? 152 : 123);
-        w.Text(tipPanel, controllerHints ? "LB / RB  Domains" : "Esc  Close", w.Classic ? 331 : 290, foot + 9, w.Classic ? 171 : 132, 28, 17, Dim);
+        string action = pinned != null ? "Pinned" : target.id.StartsWith("risk/") ? "Toggle" : target.action != null ? "Open" : "Pin";
+        float actionWidth = w.Classic ? (action == "Pin" ? 64 : 94) : 141;
+        w.Hint(tipPanel, clickIcon, action, margin, foot + 8, actionWidth);
+        float closeX = margin + actionWidth + 12;
+        if (controllerHints) w.Hint(tipPanel, "ICON_Input_Xbox_Button_B_Clean", "Close", closeX, foot + 8, w.Classic ? 100 : 123);
+        else w.Text(tipPanel, "Esc  Close", closeX, foot + 9, 112, 28, 17, Dim);
         tipPanel.sizeDelta = new Vector2(width, foot + 48);
         PositionTip(target);
         if (focus && hovered == target && !target.focusRing)
@@ -283,7 +285,7 @@ public sealed partial class GMConquestUI : MonoBehaviour
         float tw = tipPanel.sizeDelta.x, th = tipPanel.sizeDelta.y;
         float x = right + 12, y = top;
         if (Option == MapUiOption.C && top < 60) { x = left; y = bottom + 10; }
-        else if (x + tw > 1912 || (hit.group == 1 && lastSelection != null && x + tw > 1510)) x = left - tw - 12;
+        else if (x + tw > 1912 || (hit.group == 1 && provinceCardFrame && x + tw > MapRect(provinceCardFrame).xMin)) x = left - tw - 12;
         tipPanel.anchoredPosition = new Vector2(Mathf.Clamp(x, 8, 1912 - tw), -Mathf.Clamp(y, 8, 1072 - th));
     }
     internal void RevealTarget(GMMapHit hit)

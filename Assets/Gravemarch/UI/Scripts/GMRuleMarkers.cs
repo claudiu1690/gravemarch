@@ -257,12 +257,10 @@ public sealed class GMRuleMarkers : MonoBehaviour
 
     public static void AddSkullLine(string id, List<string> lines)
     {
-        int count = GM.I?.campaign?.Find(id)?.skulls ?? 0;
-        if (count > 0) lines.Add($"Skulls {count}/2: {SkullEffect(count)}");
+        if ((GM.I?.campaign?.Find(id)?.skulls ?? 0) == 0) return;
+        var province = GameState.Provinces?.Find(p => p.id == id);
+        if (province != null) lines.Add(GMMapWords.SkullEffect(province));
     }
-
-    internal static string SkullEffect(int count) => count == 1 ? "one more captain will join that battle." :
-        "one more captain, and two elites at 5:15.";
 
     internal static void LossFrame(Campaign map, string id, out float drop, out bool flash)
     {
@@ -299,9 +297,8 @@ public sealed class GMRuleMarkers : MonoBehaviour
             if (i >= province.skulls) { if (badge != null) badge.slot.gameObject.SetActive(false); continue; }
             badge ??= markers.Make(i, tag.transform, false);
             badge.slot.anchoredPosition = new Vector2((i - (province.skulls-1)*.5f)*92f, -7f);
-            badge.tip.title = province.skulls == 1 ? "One skull" : "Two skulls";
-            badge.tip.body = province.skulls == 1 ? "One more captain will join that battle." :
-                "One more captain will join that battle, and two elites will arrive at 5:15.";
+            badge.tip.title = GMMapWords.SkullTitle;
+            badge.tip.body = GMMapWords.SkullDescription(view);
             badge.slot.gameObject.SetActive(true);
             float progress = i == province.skulls - 1 ? drop : 1f;
             badge.back.gameObject.SetActive(progress > 0);

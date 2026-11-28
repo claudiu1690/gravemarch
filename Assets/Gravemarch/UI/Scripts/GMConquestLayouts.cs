@@ -76,7 +76,8 @@ public sealed partial class GMConquestUI
                 smallKey ? 32 : 24, Paper, true);
             label.enableAutoSizing = false;
             label.textWrappingMode = TextWrappingModes.NoWrap;
-            Bind(cell, "key/" + key, () => GMMapWords.Key(key), 3);
+            Bind(cell, "key/" + key, () => key == "Loss skull" && Selected is ProvinceView site && GMMapWords.Skulls(site) > 0
+                ? GMMapWords.Skull(site) : GMMapWords.Key(key), 3);
         }
     }
 
@@ -107,7 +108,7 @@ public sealed partial class GMConquestUI
             }
             if (i < 3) w.Prefab(row, GMMapArt.Break, 6, 89, 266, 6);
         }
-        Button(column, "ledger", "All Domains (Tab)", 10, 428, 280, 48, () => new("All Domains", "Inspect every Domain bonus."), OpenLedgerA);
+        Button(column, "ledger", "All Domains", 10, 428, 280, 48, () => new("All Domains", "Inspect every Domain bonus."), OpenLedgerA);
         Armoury(column, 10, 484, 280, 56);
     }
     void OpenLedgerA()
@@ -284,7 +285,7 @@ public sealed partial class GMConquestUI
             int gain = Planned(d);
             for (int n = 3; n <= 9; n += 3) Point(counter, d, n, 124 + (n / 3 - 1) * 24, 11, 22, gain);
         }
-        Button(bar, "ledger", "Ledger (Tab)", 1403, 7, 156, 46, () => new("Campaign ledger", "Inspect the Domains and plan a route."),
+        Button(bar, "ledger", "Ledger", 1403, 7, 156, 46, () => new("Campaign ledger", "Inspect the Domains and plan a route."),
             () => { if (drawer.HasValue) { drawer = null; dirty = true; } else DomainClick(Domain.Bone); });
         Armoury(bar, 1562, 7, 166, 46); KeyButton(bar, 1731, 7, 175, 46);
         if (!drawer.HasValue) return;
@@ -338,7 +339,7 @@ public sealed partial class GMConquestUI
             float line = at;
             foreach (var bonus in GMMapWords.Unlocks(d, gain))
             {
-                var label = w.Text(content, bonus.name + " switches on", 201, line, 443, 29, 21, GMUIStyle.DomainColor(d), true);
+                var label = w.Text(content, "Unlocks " + bonus.name, 201, line, 443, 29, 21, GMUIStyle.DomainColor(d), true);
                 Bind(label.rectTransform, "plan-bonus/" + bonus.name, () => GMMapWords.Threshold(d, bonus.rank), domain: d);
                 line += 29;
             }

@@ -103,7 +103,7 @@ public sealed partial class GMConquestUI
             {
                 var chest = w.Box(root, "Loot", width - 34, 28, 28, 23);
                 w.Icon(chest, GMMapArt.Current.Sprite(GMMapArt.Mark + "Treasure_01_Clean"), 2, 1, 22, ink);
-                Bind(chest, "loot/" + p.id, () => new("Loot", string.Join("\n", p.loot)), 1, province: p.id);
+                Bind(chest, "loot/" + p.id, () => GMMapWords.GearTip(p), 1, province: p.id);
             }
             if (p.attackable) DangerPips(root, p, (width - 55) / 2, height - 3, 11, 8, "tag-danger/");
         }
@@ -161,7 +161,7 @@ public sealed partial class GMConquestUI
         bool insetForDrawer = drawer.HasValue && !w.Classic;
         float left = insetForDrawer ? Option == MapUiOption.C ? 720 : 540 :
             Option == MapUiOption.A ? (cardOpen ? 210 : 100) : 0;
-        float right = cardOpen ? (insetForDrawer ? 400 : w.Classic ? 310 : 288) : 0;
+        float right = provinceCardFrame ? provinceCardFrame.rect.width * (insetForDrawer ? 1 : .78f) : 0;
         float goalScale = 1 - (left + right) / 2490f, goalShift = (left - right) / 1920f;
         cameraScale = Mathf.MoveTowards(cameraScale, goalScale, Time.unscaledDeltaTime * 3);
         cameraShift = Mathf.MoveTowards(cameraShift, goalShift, Time.unscaledDeltaTime * 3);
@@ -180,7 +180,6 @@ public sealed partial class GMConquestUI
         float scale = Mathf.Max(insetForDrawer && !cardOpen ? .84f : .73f, cameraScale);
         float markScale = 1 / Mathf.Max(.1f, scale * pixelsPerUnit);
         var campaign = GM.I?.campaign;
-        GMMapWords.ObserveLoss(campaign);
         Domain? paying = drawer ?? pinnedDomain;
         foreach (var view in tagViews)
         {
@@ -241,128 +240,6 @@ public sealed partial class GMConquestUI
             UpdateClassicTagBounds();
             // An open tip chooses its position against this frame's bounds in LateUpdate.
             if (!tipPanel) SetClassicTagVisibility(null);
-        }
-    }
-
-    void ProvinceCard(ProvinceView p)
-    {
-        if (w.Classic) { ClassicProvinceCard(p); return; }
-        float top = Option == MapUiOption.C ? 72 : 20;
-        const float width = 372, inner = 336;
-        float max = 1060 - top;
-        var card = w.Panel(layout, "Province card", 1524, top, width, max);
-        float y = 14;
-        var state = GMProvinceTag.StateWords(p);
-        w.Text(card, state.ToUpperInvariant(), 18, y, inner, 26, 19, p.attackable ? GMUIStyle.Gold : Dim, true); y += 26;
-        w.Text(card, p.name, 18, y, inner, 47, 37, Paper, true); y += 49;
-        var kind = w.Box(card, "Battle kind", 18, y, inner, 33);
-        var kindMark = w.Icon(kind, KindIcon(p), 0, 2, 28, GMMapWords.Ranked(p) ? GMMapWords.Red : Bronze);
-        if (p.kind == "Lord") Bind(kindMark.rectTransform, "card-lord-mark", () => GMMapWords.Lord(p), 2);
-        w.Text(kind, p.battle + " · " + GMMapWords.Kind(p), 35, 0, inner - 35, 33, 23, Paper, true);
-        Bind(kind, "card-kind", () => new(GMMapWords.Kind(p), GMMapWords.BattleLine(p)), 2); y += 35;
-        if (p.kind == "Lord" || p.kind == "Boss")
-        {
-            var lord = w.Text(card, p.lordName, 20, y, inner, 32, 24, GMMapWords.Red, true);
-            Bind(lord.rectTransform, "card-lord", () => p.kind == "Lord" ? GMMapWords.Lord(p) : GMMapWords.Key("Regent"), 2); y += 33;
-        }
-        var enemy = w.Text(card, GMMapWords.EnemyLabel(p), 19, y, inner, 30, 22, GMMapWords.Demons(p) ? GMMapWords.Ember : GMMapWords.Dead);
-        Bind(enemy.rectTransform, "card-enemy", () => GMMapWords.Enemy(p), 2); y += 32;
-        var danger = w.Text(card, "Danger " + p.danger, 19, y, 102, 29, 21, Paper, true);
-        Bind(danger.rectTransform, "card-danger-label", () => GMMapWords.Danger(p), 2);
-        DangerPips(card, p, 125, y + 4, 23, 19, "card-danger/"); y += 37;
-        if (p.held || !p.attackable)
-        {
-            string counted = string.Join(", ", GMMapWords.Pays(p).Select(d => $"+{GMMapWords.Gain(p, d)} {d}"));
-            string stateLine = p.held ? counted.Length > 0 ? "Yours. Its points are counted: " + counted + "." : "Yours. This is your home province." :
-                "Locked. Take a province that borders it first.";
-            Line(stateLine, () => GMMapWords.Tag(p), "card-state", Paper);
-        }
-        if (!p.held)
-        {
-            Section("If you win", "card-win", () => new("If you win", "Points are rolled for each province, so some pay more than others."));
-            foreach (var d in GMMapWords.Pays(p))
-            {
-                int gain = GMMapWords.Gain(p, d), after = GMMapWords.Points(d) + gain;
-                var next = GMMapWords.Next(d, after);
-                var row = w.Panel(card, "Reward " + d, 18, y, inner, 53, true);
-                w.Icon(row, GMUIStyle.DomainIcon(d), 8, 9, 28, GMUIStyle.DomainColor(d));
-                w.Text(row, $"+{gain} {d}", 42, 0, 120, 26, 21, GMUIStyle.DomainColor(d), true);
-                w.Text(row, GMMapWords.Change(d, gain), 160, 0, 168, 26, 21, Paper, true);
-                var threshold = w.Text(row, next != null ? $"{next.rank - after} more for {next.name}" : "All thresholds reached", 42, 25, 282, 25, 20, Dim);
-                if (next != null) Bind(threshold.rectTransform, "reward-threshold/" + d, () => GMMapWords.Threshold(d, next.rank), 2, domain: d);
-                Bind(row, "reward/" + d, () => GMMapWords.Reward(p, d), 2, domain: d); y += 56;
-            }
-            var gains = GMMapWords.Pays(p).SelectMany(d => GMMapWords.Unlocks(d, GMMapWords.Gain(p, d))).ToArray();
-            if (gains.Length == 0) Line("Switches on now: nothing", () => GMMapWords.Tag(p), "card-bonuses", Dim);
-            else foreach (var b in gains) Line("Switches on now: <b>" + b.name + "</b>. " + b.line, () => GMMapWords.Threshold(b.domain, b.rank), "unlock/" + b.name, Paper);
-            int i = 0;
-            foreach (string loot in GMGear.Loot(p)) Line("Loot: " + loot, () => new("Loot", loot), "card-loot/" + i++, Paper);
-            Line($"Levels: about {Progression.Picks(GMMapWords.Taken)} picks here", GMMapWords.Level, "card-levels", Paper);
-        }
-        Section("The battle", "card-battle", () => new(p.battle, GMMapWords.BattleLine(p)));
-        Line(GMMapWords.BattleLine(p), () => new(p.battle, GMMapWords.BattleLine(p)), "card-battle-line", Paper);
-        int skulls = GMMapWords.Skulls(p);
-        Line(skulls > 0 ? "Skulls: " + skulls + ". " + GMMapWords.SkullEffect(p) : "Skulls: none",
-            () => skulls > 0 ? GMMapWords.Skull(p) : new("Skulls: none", "No reinforcements from a lost battle."), "card-skulls", skulls > 0 ? GMMapWords.Red : Dim);
-        if (p.attackable && GameState.BattleDomainPool?.Count >= 4)
-        {
-            int count = GameState.BattleDomains.Count;
-            w.Text(card, $"Domains for this battle · {count} of 3 on", 18, y, inner, 31, 21, Paper, true); y += 32;
-            for (int i = 0; i < GameState.BattleDomainPool.Count; i++)
-            {
-                var d = GameState.BattleDomainPool[i]; bool on = GameState.BattleDomains.Contains(d);
-                var toggle = w.Box(card, "Toggle " + d, 18 + (i % 2) * 170, y + (i / 2) * 32, 163, 30);
-                var skin = w.Prefab(toggle, "Button_DarkFantasyMenus_Toggle_01", 0, 0, 163, 30);
-                foreach (var image in skin.GetComponentsInChildren<Image>(true))
-                    if (image.name == "SPR_Active") { image.gameObject.SetActive(on); image.color = Bronze; }
-                w.Icon(toggle, GMUIStyle.DomainIcon(d), 6, 4, 21, GMUIStyle.DomainColor(d));
-                w.Text(toggle, d + (on ? " · On" : " · Off"), 32, 0, 125, 30, 20, on ? Paper : Dim);
-                Bind(toggle, "toggle/" + d, () => GMMapWords.DomainText(d, d.ToString(), (on ? "On: " : "Off: ") +
-                    d + " skills and cards " + (on ? "can" : "cannot") + " be offered in this battle. Three Domains at most."), 2, () => screen.ToggleBattleDomain(d));
-            }
-            y += 32 * ((GameState.BattleDomainPool.Count + 1) / 2);
-            if (screen.DomainWarning.Length > 0) Line(screen.DomainWarning, () => new("Domains for this battle", screen.DomainWarning), "domain-warning", GMUIStyle.Gold);
-        }
-        if (p.attackable && GameState.Sigils?.Count > 0)
-        {
-            var sigils = GameState.Sigils;
-            int n = Mathf.Max(0, sigils.FindIndex(s => s.id == GameState.CarriedSigilId));
-            var s = sigils[n];
-            Button(card, "sigil", "Sigil · " + s.name, 18, y, inner, 37, () => new(s.name, s.effect),
-                () => GameRequests.ChooseSigil?.Invoke(sigils[(n + 1) % sigils.Count].id), 2); y += 41;
-        }
-        // Step 7 will insert Army/Event and Risks here, before the pinned Attack footer.
-        float height = Mathf.Min(max, y + 80);
-        card.sizeDelta = new Vector2(width, height);
-        if (y > height - 75)
-        {
-            var children = new List<RectTransform>();
-            for (int i = 2; i < card.childCount; i++) children.Add((RectTransform)card.GetChild(i));
-            var sc = w.Scroll(card, "Battle details", 0, 14, width, height - 89);
-            sc.content.sizeDelta = new Vector2(width, y);
-            foreach (var child in children) child.SetParent(sc.content, false);
-            sc.scroll.verticalNormalizedPosition = 1;
-        }
-        bool can = p.attackable && !p.held && !GMMapScreen.NoDomainOn;
-        string caption = p.held ? "Yours" : !p.attackable ? "Locked" : can ? "Attack" : "Choose a Domain";
-        var attack = Button(card, "attack", caption, 25, height - 65, 322, 49, () => new(caption, can ? "Attack " + p.name + "." : state),
-            () => { if (can) GameRequests.AttackProvince?.Invoke(p.id); }, 2);
-        attack.interactable = can;
-        screen.attack = attack;
-        if (!can) attack.gameObject.AddComponent<CanvasGroup>().alpha = .65f;
-        void Section(string label, string id, Func<MapTip> tip)
-        {
-            w.Prefab(card, GMMapArt.Break, 18, y, inner, 8); y += 9;
-            var t = w.Text(card, label.ToUpperInvariant(), 18, y, inner, 32, 23, Bronze, true);
-            Bind(t.rectTransform, id, tip, 2); y += 34;
-        }
-        void Line(string label, Func<MapTip> tip, string id, Color color)
-        {
-            var t = w.Text(card, label, 20, y, inner - 4, 30, 21, color);
-            t.enableAutoSizing = false;
-            float h = Mathf.Ceil(t.GetPreferredValues(label, inner - 4, 0).y) + 5;
-            t.rectTransform.sizeDelta = new Vector2(inner - 4, h);
-            Bind(t.rectTransform, id, tip, 2); y += h + 3;
         }
     }
 }

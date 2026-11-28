@@ -58,7 +58,7 @@ public sealed partial class GMMapShots
             yield return ShowRow("card-army");
             if (phase == "muster")
             {
-                CheckCaption("card-army", "Army: The Muster");
+                CheckCaption("card-army", "Army: The Muster. The usual dead: soldiers, runners, a captain.");
                 Require(!ui.hits.ContainsKey("card-event") && !ui.hits.ContainsKey("army-mark/" + id) &&
                     !ui.PanelLayer.Find("Province card/Risks"), "Muster has an unexpected event, mark or risks");
                 yield return Capture("muster");
@@ -66,7 +66,7 @@ public sealed partial class GMMapShots
             }
             else
             {
-                CheckCaption("card-army", "Army: The Guard");
+                CheckCaption("card-army", "Army: The Guard. Grave Behemoths under two Bone Captains.");
                 if (battle == 5)
                 {
                     Require(!ui.PanelLayer.Find("Province card/Risks"), "risks offered before battle 6");
@@ -76,7 +76,7 @@ public sealed partial class GMMapShots
                 {
                     yield return Hover("card-army", "Grave Behemoths under two Bone Captains.", "army_hover");
                     yield return ShowRow("card-event");
-                    CheckCaption("card-event", "Event: Second Surge");
+                    CheckCaption("card-event", "Event: Second Surge. The dead surge twice.");
                     yield return Hover("card-event", "The dead surge twice.", "event_hover");
                     var mark = ui.hits["army-mark/" + id];
                     Require(mark.isActiveAndEnabled, "selected army mark hidden");
@@ -84,10 +84,10 @@ public sealed partial class GMMapShots
                     yield return Hover(mark.id, "Grave Behemoths under two Bone Captains.", "army_mark_hover");
                     CheckRiskStates(false, false);
                     yield return Capture("risks_off");
-                    yield return Hover("risk/No Shrine", "No shrine wakes here. Pays +50% Grave-iron from this battle.", "no_shrine_hover");
+                    yield return Hover("risk/No Shrine", "No shrine wakes here. Each risk you take adds +50% Grave-iron from this battle.", "no_shrine_hover");
                     yield return RiskClick("No Shrine"); CheckRiskStates(true, false);
                     yield return Capture("no_shrine_on");
-                    yield return Hover("risk/Two Captains", "Two more captains rise. Pays +50% Grave-iron from this battle.", "two_captains_hover");
+                    yield return Hover("risk/Two Captains", "Two more captains rise. Each risk you take adds +50% Grave-iron from this battle.", "two_captains_hover");
                     yield return RiskClick("Two Captains"); CheckRiskStates(true, true);
                     yield return Capture("risks_on");
                     yield return RiskClick("No Shrine"); CheckRiskStates(false, true);
@@ -192,7 +192,7 @@ public sealed partial class GMMapShots
         void Check(string name, bool on)
         {
             string key = "risk/" + name;
-            CheckCaption(key, name);
+            CheckCaption(key, name + " · +50% Grave-iron");
             CheckCaption(key, on ? "On" : "Off");
             var toggle = ui.hits[key].GetComponentInChildren<Toggle>();
             Require(toggle && toggle.isOn == on && toggle.graphic.gameObject.activeInHierarchy == on,

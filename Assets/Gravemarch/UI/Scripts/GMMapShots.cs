@@ -15,7 +15,7 @@ public sealed partial class GMMapShots : MonoBehaviour
     static readonly string[] args = Environment.GetCommandLineArgs();
     static bool Has(string flag) => Array.Exists(args, s => string.Equals(s, flag, StringComparison.OrdinalIgnoreCase));
     internal static bool Driving { get; private set; }
-    static bool CaptureRequested => Has("-mapuistage") || Has("-mapuishots") || Has("-mapuisheets") || Has("-mapr39shots");
+    static bool CaptureRequested => Has("-mapuistage") || Has("-mapuishots") || Has("-mapuisheets") || Has("-mapr39shots") || Has("-mapr40shots");
     internal static bool Requested => CaptureRequested || GMMapFake.Requested;
     // All destinations are supplied by the dispatcher. Locate the lane from argv[0] only to validate those paths.
     static bool InPlayerProject(string path)
@@ -82,7 +82,8 @@ public sealed partial class GMMapShots : MonoBehaviour
             return Directory.CreateDirectory(Path.GetFullPath(value)).FullName;
         }
         bool round39 = Has("-mapr39shots");
-        shots = Folder(round39 ? "-mapr39shots" : "-mapuishots"); sheets = Folder("-mapuisheets"); dir = sheets ?? shots;
+        bool round40 = Has("-mapr40shots");
+        shots = Folder(round40 ? "-mapr40shots" : round39 ? "-mapr39shots" : "-mapuishots"); sheets = Folder("-mapuisheets"); dir = sheets ?? shots;
         string save = GMMapUi.Argument("-savedir");
         if (!Isolated(save)) throw new ArgumentException("Map review needs an isolated -savedir in the lane.");
         yield return null;
@@ -105,7 +106,7 @@ public sealed partial class GMMapShots : MonoBehaviour
             GM.I.campaign.mapSeed = 10; // LoadConquestMap yields on scene load before rolling the anchors.
         }
         else if (Campaign.HasSave) GameRequests.ContinueGame();
-        else if (round39) throw new InvalidOperationException("Round 39 requires its staged Continue save.");
+        else if (round39 || round40) throw new InvalidOperationException("The map proof requires its staged Continue save.");
         else { GameRequests.StartNewGame(); GameRequests.ConfirmHero(new HeroLook { name = "Marshal" }); }
         yield return Until(() => GameState.Flow == FlowState.ConquestMap && !GM.I.LoadingScene, "conquest map");
         if (Has("-mapuistage")) { Stage(); yield return null; }
@@ -136,6 +137,11 @@ public sealed partial class GMMapShots : MonoBehaviour
         if (!es) throw new InvalidOperationException("No map EventSystem.");
         foreach (var module in es.GetComponents<BaseInputModule>()) module.enabled = false;
         if (MapPan.I) MapPan.I.enabled = false;
+        if (round40)
+        {
+            yield return Round40();
+            Log("Complete"); Application.Quit(0); yield break;
+        }
         if (round39)
         {
             yield return Round39();
