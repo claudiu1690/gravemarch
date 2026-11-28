@@ -248,6 +248,10 @@ public static class GameState
     public static bool HasObjectivePoint; public static Vector3 ObjectivePoint;
     public static int Kills;
     public static string BossName; public static float Boss01 = -1;   // < 0 hides the bar
+    // (Core A, additive 2026-11-28, round 40) the one living captain / warden / lord / regent the top HUD's boss bar shows:
+    // role is "captain", "warden", "lord" or "regent", name its display name, hp01 its health fraction; role null = none.
+    // Published by HudBossFeed every frame; stable while that enemy lives. Champions and Banner-bearers are not included.
+    public static (string role, string name, float hp01) HudBoss = (null, null, -1f);
     public static bool HasLordSigil; public static float LordSigil01;
     public static bool AutoAim;
     public static float FlaskFill01;
