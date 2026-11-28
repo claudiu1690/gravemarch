@@ -44,6 +44,8 @@ namespace Gravemarch.Core
             public PlaceView view = new PlaceView();
             public GameObject go, fx; public LineRenderer ring; public Light glow;   // fx: VFX's held effect (shrine_dark, altar_awake, reliquary_guard)
             public bool flask; public int iron, cluster = -1; public float doneAt = -1f, seenAt = -1f;
+            internal BattlePlan.Beat shrineBeat;
+            internal int guardsSlain;
             public Vector3 pos => view.pos;
         }
         public readonly List<Place> all = new(), shrines = new();
@@ -77,6 +79,7 @@ namespace Gravemarch.Core
             ShrineMoves.Clear();
             Plan();
             PlanHook?.Invoke(this);   // round 32 (Core A, The Rounds): the shrine, Reliquary and altar spots from the field's slots
+            if (b.PurgeField) PlanGuardedShrines();
             Dress();
             SpawnCamp();
             planMs = (float)sw.Elapsed.TotalMilliseconds;
@@ -201,6 +204,76 @@ namespace Gravemarch.Core
             if (al.HasValue) { altar = Add("altar", al.Value, "Altar"); taken.Add(al.Value); }
 
             // round 22 (owner: "remove the urns"): no urns any more (no props, no XP, no markers, no text)
+        }
+
+        // Publish the actual sites before Core places any packs. All shrine guard lives
+        // belong to the roll. Core writes their spawn serials into the corresponding beat.
+        void PlanGuardedShrines()
+        {
+            var plan = BattlePlan.Current;
+            plan.FilterPlaces(this);
+            var markers = FindAnyObjectByType<BattleMarkers>();
+            var slots = markers ? markers.placeSlots.Where(t => t && t != markers.placeMiddle)
+                .Select(t => t.position).ToList() : new List<Vector3>();
+            var used = new List<Vector3> { start };
+            if (reliquary != null) used.Add(reliquary.pos);
+            if (altar != null) used.Add(altar.pos);
+            int i = 0;
+            foreach (var beat in plan.beats.Where(x => x.kind == "shrine"))
+            {
+                // Preserve spacing from the other live places. Older scenes without slots
+                // use their reachable sampled cells, just as the original places do.
+                var candidates = slots.Count > 0 ? slots : cand;
+                Vector3 pos = candidates.Count > 0
+                    ? candidates.OrderByDescending(p => used.Min(q => FlatDist(p, q))).First()
+                    : i < shrines.Count ? shrines[i].pos : b.centre;
+                slots.Remove(pos);
+                if (nav != null && nav.Snap(pos, 3f, out var walk)) pos = walk;
+                used.Add(pos);
+                if (i == shrines.Count) shrines.Add(Add("shrine", pos, "Shrine"));
+                var shrine = shrines[i++];
+                shrine.view.pos = beat.where = pos;
+                shrine.shrineBeat = beat;
+                shrine.view.state = "open";
+                shrine.view.label = $"{beat.guards} / {beat.guards}";
+                shrine.ring = Ring(shrine, 4f, new Color(1f, .88f, .54f, .8f), .12f);
+            }
+        }
+
+        void GuardKilled(int serial)
+        {
+            foreach (var shrine in shrines)
+            {
+                var beat = shrine.shrineBeat;
+                if (beat == null || !beat.shrineGuards.Remove(serial)) continue;
+                shrine.guardsSlain++;
+                shrine.view.label = $"{beat.guards - shrine.guardsSlain} / {beat.guards}";
+                if (shrine.guardsSlain == beat.guards)
+                {
+                    shrine.view.state = "taken";
+                    shrine.doneAt = b.time;
+                    if (shrine.ring) Destroy(shrine.ring.gameObject);
+                    listedDirty = true;
+                    b.ClaimGuardedShrine(shrine.pos);
+                }
+                return;
+            }
+        }
+
+        void PublishGuardedShrine(Vector3 hero)
+        {
+            Place nearest = null;
+            float distance = float.MaxValue;
+            foreach (var place in shrines)
+            {
+                float d = (place.pos - hero).sqrMagnitude;
+                if (place.view.state == "open" && d < distance) { nearest = place; distance = d; }
+            }
+            GameState.ShrineActive = nearest != null;
+            GameState.ShrineKills = nearest?.guardsSlain ?? 0;
+            GameState.ShrineNeed = nearest?.shrineBeat.guards ?? 0;
+            GameState.ShrineTimeLeft = 0f;
+            if (nearest != null) GameState.ObjectivePoint = nearest.pos;
         }
 
         int nextId = 1;
@@ -427,7 +500,8 @@ namespace Gravemarch.Core
         /// Battle.OnEnemyKilled hook: the XP a counted kill pays (Act III kills x Act3XpMul) and the tallies.
         public int KillXp(Enemy e, int baseXp)
         {
-            int act = ActOf(b.time);
+            if (b.PurgeField) GuardKilled(e.serial);
+            int act = b.PurgeField ? Mathf.Clamp(GameState.ActIndex, 1, 3) : ActOf(b.time);
             int xp = baseXp;
             if (b.ActsOn && act == 3) xp = Mathf.RoundToInt(baseXp * Act3XpMul);
             xpByAct[act] += xp; killsByAct[act]++; bonusByAct[act] += xp - baseXp;
@@ -463,8 +537,9 @@ namespace Gravemarch.Core
             if (!overviewDone && t > 0.4f) Overview();
             ProofShots(t);
 
-            // the shrines follow Battle's shrine state
-            for (int i = 0; i < shrines.Count; i++)
+            if (b.PurgeField) PublishGuardedShrine(hp);
+            // Timed shrines follow Battle's single open circle.
+            else for (int i = 0; i < shrines.Count; i++)
             {
                 var s = shrines[i];
                 bool isOpen = b.shrineActive && FlatDist(b.shrinePos, s.pos) < 0.5f;

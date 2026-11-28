@@ -10,7 +10,9 @@ namespace Gravemarch.Core
         public Reaping reaping;
         int shrinesOpened;
         (float hp, float damage) openingCamp, lateCamp;
-        internal float CampGrowth => rounds ? 1f : Mathf.InverseLerp(120f, 180f, time);
+        internal bool PurgeField => !march && !arena && !regent && !stronghold && BattlePlan.Current.IsPurge;
+        internal float CampGrowth => PurgeField ? Mathf.Clamp01(kills / (BattlePlan.Current.Roll * BattlePlan.SecondActShare))
+            : rounds ? 1f : Mathf.InverseLerp(120f, 180f, time);
         /// The altar's "Pact of the Due": enemies hit 15% harder for the rest of the battle (new spawns and the lord too).
         public float PactDmg = 1f;
         public bool WardenFallen => wardenDone && (warden == null || !warden.Alive);
@@ -19,18 +21,28 @@ namespace Gravemarch.Core
         void BeginPlaces()
         {
             PactDmg = 1f; shrinesOpened = 0; GameState.EndRarityStep = 0; GameState.ChoiceKind = "";
-            // Begin starts at 0:00. Sample the same province/tier curves the director uses, once per Hold.
-            openingCamp = (HpMul(), DmgMul());
-            float startTime = time;
-            try
+            if (PurgeField)
             {
-                time = duration * 0.7f;
-                lateCamp = (HpMul(), DmgMul());
+                openingCamp = PurgePlaceMultipliers(0f);
+                lateCamp = PurgePlaceMultipliers(.7f);
             }
-            finally { time = startTime; }
+            else
+            {
+                openingCamp = (HpMul(), DmgMul());
+                float startTime = time;
+                try
+                {
+                    time = duration * 0.7f;
+                    lateCamp = (HpMul(), DmgMul());
+                }
+                finally { time = startTime; }
+            }
             places = FieldPlaces.Create(this);
             reaping = ActsOn ? new Reaping(this) : null;
         }
+
+        (float hp, float damage) PurgePlaceMultipliers(float progress) =>
+            (ThreatHealth(DK, progress) * TierHp, ThreatDamage(DK, progress) * TierDmg * PactDmg * (openField ? OpenFieldDamage : 1f));
 
         /// Battle.Update hook (every frame while the battle runs).
         void PlacesTick(float dt)
@@ -95,11 +107,20 @@ namespace Gravemarch.Core
         // Accumulate fifths. Even a 1-XP soldier earns the full depth premium over five kills.
         int HoldDepthXp(int gain)
         {
-            HoldKillXp += gain;
-            if (OldThreat) return gain;
+            if (OldThreat) { HoldKillXp += gain; return gain; }
             depthRemainder += gain * Mathf.Max(0, depth - 1);
             int bonus = depthRemainder / 5;
             depthRemainder %= 5;
+            if (PurgeField)
+            {
+                // The ordinary kill is still worth its usual XP. Release at most the earned
+                // share of the existing budget, including XP already credited by places.
+                double progress = System.Math.Min(1d, (double)kills / BattlePlan.Current.KillsToWin);
+                int room = (int)System.Math.Min(int.MaxValue, RemainingBudget(progress));
+                gain = Mathf.Min(gain, room);
+                bonus = Mathf.Min(bonus, room - gain);
+            }
+            HoldKillXp += gain;
             DepthBonusXp += bonus;
             return gain + bonus;
         }
@@ -178,8 +199,10 @@ namespace Gravemarch.Core
             {
                 Vector3 p = RingPoint(hp0, out var rp) ? rp : captainSpot;
                 Horde.NextTell = 0.8f;
-                var e = horde.Spawn(kElite, p, Look(p), true, HpMul(), DmgMul());
+                var stats = PurgeField ? PurgePlaceMultipliers(1f) : (HpMul(), DmgMul());
+                var e = horde.Spawn(kElite, p, Look(p), true, stats.Item1, stats.Item2);
                 if (e && places) places.guardSerials.Add(e.serial);
+                if (e && PurgeField) BattlePlan.Current.KillsToWin++;
             }
         }
     }

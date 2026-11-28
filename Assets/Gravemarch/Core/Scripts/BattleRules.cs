@@ -28,10 +28,28 @@ namespace Gravemarch.Core
             AutoPilot.I?.PlanIron(earned, before, Gear.GraveIron);
         }
 
+        int guardedGiftsPending;
+
+        internal void ClaimGuardedShrine(Vector3 pos)
+        {
+            FxPool.Play("lord_sigil_take", pos + Vector3.up * .6f, Quaternion.identity, 1f, 2f);
+            if (gifts.Held.Count + guardedGiftsPending < 2)
+            {
+                guardedGiftsPending++;
+                GameEvents.Banner?.Invoke("THE SHRINE IS YOURS", "Choose a gift");
+            }
+            else
+            {
+                if (Hero.I) Hero.I.RefillFlask(Hero.I.FlasksMax);
+                GameEvents.Banner?.Invoke("THE SHRINE IS YOURS", "Your flasks are full");
+            }
+        }
+
         bool OpenPendingGift()
         {
-            if (!giftPending || !Hero.I || Hero.I.Dead || over || GameState.SigilChoiceOpen) return false;
-            giftPending = false;
+            if ((!giftPending && guardedGiftsPending == 0) || !Hero.I || Hero.I.Dead || over || GameState.SigilChoiceOpen) return false;
+            if (guardedGiftsPending > 0) guardedGiftsPending--;
+            else giftPending = false;
             gifts.Offer();
             return true;
         }
