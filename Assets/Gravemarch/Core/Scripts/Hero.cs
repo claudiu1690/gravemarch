@@ -319,6 +319,11 @@ namespace Gravemarch.Core
             if ((!autopilot || SigilInputTest) && (Manual ? GameInput.SigilManualDown : GameInput.Down(Act.Sigil))) SigilPress();
             if (Stepping) { StepTick(); Publish(); return; }
             if (!autopilot) ReadPlayer();
+            else if (AutoPilot.I && Battle.I && Battle.I.field.Count > 0)
+            {
+                AutoPilot.I.DriveField(this, Battle.I);
+                B1Readout.SupplyMove(this);
+            }
 #if GM_DEBUG
             bool allowAutomatic = !autopilot || !AutoPilot.I || !AutoPilot.I.PassiveForLoss;
             if (!allowAutomatic) intent.Clear();
@@ -328,7 +333,15 @@ namespace Gravemarch.Core
             if (allowAutomatic && !Manual && !LegacyAnim) { AutoFire(); faceAim = !AutoAimOn; }
             GameState.AutoAim = AutoAimOn;
             if (sigilCd > 0) sigilCd -= dt;
-            if (allowAutomatic && !LegacyAnim) Abilities.Tick(this, dt);
+            if (allowAutomatic && !LegacyAnim)
+            {
+                bool restoreAim = hasAimPoint;
+                if (hasAimPoint && !AutoAimOn && Battle.I && (Battle.I.WaitingForOpening || Battle.I.field.Count > 0) &&
+                    Horde.I && !Horde.I.Nearest(aimPoint, 5f)) hasAimPoint = false;
+                AutomaticSkillTick = true; // secondary targets acquired by always-on abilities
+                try { Abilities.Tick(this, dt); }
+                finally { AutomaticSkillTick = false; hasAimPoint = restoreAim; }
+            }
             if (spinT >= 0f && body)
             {
                 spinT += dt; float k = Mathf.Clamp01(spinT / spinDur);
@@ -421,6 +434,8 @@ namespace Gravemarch.Core
 
         /// Auto-fire: the sword swings at whatever stands in reach toward the aim; the skills cast in turn, each when its
         /// cooldown is over and it has something to hit. The decisions the autopilot used to make, moved into the hero.
+        internal static bool AutomaticSkillTick { get; private set; }
+
         void AutoFire()
         {
             intent.attack = false; intent.heavy = false;
@@ -478,7 +493,7 @@ namespace Gravemarch.Core
                     else switch (s.def.form)
                     {
                         case Form.Ward:
-                            useful = h.CountNear(p, 4f) >= 3 || Hp < HpMax * 0.6f || lord && FlatDist(lord.Pos, p) < 5f;
+                            useful = h.CountNear(p, 4f, engagedOnly: true) >= 3 || Hp < HpMax * 0.6f || lord && FlatDist(lord.Pos, p) < 5f;
                             break;
                         case Form.Projectile:
                             selected = lord ? lord : PriorityTarget(p, reach, regent) ?? near;
@@ -486,7 +501,7 @@ namespace Gravemarch.Core
                             if (useful) aimTo = selected.Pos;
                             break;
                         case Form.Zone:
-                            if (selfZone) useful = h.CountNear(p, 4.5f) >= 3 || lord && FlatDist(lord.Pos, p) < 4.5f;
+                            if (selfZone) useful = h.CountNear(p, 4.5f, engagedOnly: true) >= 3 || lord && FlatDist(lord.Pos, p) < 4.5f;
                             else if (lord) { useful = FlatDist(lord.Pos, p) < reach; aimTo = lord.Pos; selected = lord; }
                             else useful = DensestCluster(p, reach, out aimTo, regent) >= 3;
                             break;
@@ -518,7 +533,7 @@ namespace Gravemarch.Core
             Enemy best = null; float bd = r * r;
             foreach (var e in Enemy.All)
             {
-                if (e == except || !e.Alive || !(e.kind.elite || e.kind.captain || e.kind.boss)) continue;
+                if (e == except || !e.Alive || e.WaitingTarget || !(e.kind.elite || e.kind.captain || e.kind.boss)) continue;
                 float d = (e.Pos - p).sqrMagnitude; if (d < bd) { bd = d; best = e; }
             }
             return best;
@@ -531,7 +546,7 @@ namespace Gravemarch.Core
             cells.Clear(); float r2 = r * r; centre = p;
             foreach (var e in Enemy.All)
             {
-                if (e == except || !e.Alive || e.state == Enemy.State.Rising) continue;
+                if (e == except || !e.Alive || e.WaitingTarget || e.state == Enemy.State.Rising) continue;
                 Vector3 q = e.Pos; if ((q - p).sqrMagnitude > r2) continue;
                 long key = ((long)Mathf.FloorToInt(q.x / 3f) << 32) ^ (uint)Mathf.FloorToInt(q.z / 3f);
                 cells.TryGetValue(key, out var c); cells[key] = (c.n + 1, c.sum + q);
@@ -549,7 +564,7 @@ namespace Gravemarch.Core
             float r2 = r * r;
             foreach (var e in Enemy.All)
             {
-                if (e == except || !e.Alive) continue;
+                if (e == except || !e.Alive || e.WaitingTarget) continue;
                 Vector3 d = e.Pos - p; d.y = 0; if (d.sqrMagnitude > r2 || d.sqrMagnitude < 0.01f) continue;
                 float a = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; if (a < 0) a += 360f;
                 int s = Mathf.FloorToInt(a / 45f) % 8; secN[s]++; secSum[s] += d.normalized;
@@ -563,13 +578,13 @@ namespace Gravemarch.Core
         {
             switch (s.def.form)
             {
-                case Form.Ward: return h.CountNear(p, 4f) >= 3 || Hp < HpMax * 0.6f;
+                case Form.Ward: return h.CountNear(p, 4f, engagedOnly: true) >= 3 || Hp < HpMax * 0.6f;
                 case Form.Projectile: return h.Nearest(p + a * 8f, 9f);
                 case Form.Zone:
                 {
-                    if (s.def.id == "gravecircle" || s.Has("drifting")) return h.CountNear(p, 4.5f) >= 3;
+                    if (s.def.id == "gravecircle" || s.Has("drifting")) return h.CountNear(p, 4.5f, engagedOnly: true) >= 3;
                     Vector3 c = hasAimPoint ? aimPoint : p + a * 7f;
-                    return h.CountNear(c, 4.5f) >= 2;
+                    return h.CountNear(c, 4.5f, engagedOnly: true) >= 2;
                 }
                 default: return h.Nearest(p + a * 2.2f, 2.6f);
             }

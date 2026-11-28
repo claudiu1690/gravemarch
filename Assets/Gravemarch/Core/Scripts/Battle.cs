@@ -88,7 +88,8 @@ namespace Gravemarch.Core
         Horde horde;
         float spawnAcc, levelUpAt = -1f; int pendingLevels;
         bool captainOut, eliteOut, bossOut; Enemy boss;
-        readonly List<(float at, Action a)> timers = new();
+        readonly List<(float at, Action a, bool carriedSkill)> timers = new();
+        bool resolvingCarriedSkill;
         readonly List<float> recentLands = new();
         public float lastFps, lastLevelAt, lastKillLand;
 
@@ -145,18 +146,31 @@ namespace Gravemarch.Core
             if (arena) { BeginArena(); PublishPlan(); return; }   // round 26
             if (regent) { BeginRegent(); return; }   // round 27: the Pale Regent
             if (march) { BeginMarch(); PublishPlan(); return; }
-            bool willRound = ActsOn && !NoRounds && !stronghold && !FieldPlaces.Off && FindAnyObjectByType<BattleMarkers>() is BattleMarkers bmk && bmk.placeSlots.Count(t => t) >= 6;   // round 32: The Rounds' opening line (spec section 5)
+            bool willRound = PackRules == null && ActsOn && !NoRounds && !stronghold && !FieldPlaces.Off && FindAnyObjectByType<BattleMarkers>() is BattleMarkers bmk && bmk.placeSlots.Count(t => t) >= 6;   // round 32: The Rounds' opening line (spec section 5)
             GameEvents.Banner?.Invoke(provinceName.ToUpperInvariant(), stronghold ? "The Pale Regent holds the Keep. Break his three banners, then kill him."
+                : PackRules != null ? "Hold the field. Approach a patrol to engage it."
                 : willRound ? (lordDuel ? "Hold the field until the Lord comes. Fight at the lit ground." : "Hold the field for six minutes. Fight at the lit ground.")
                 : "Hold the field until the " + (Host ? "demons stop coming." : "dead stop rising."));
             OpeningBegin();   // round 39 seam: the Opening lane's quiet start (BattleOpening.cs)
             openField = !NoOpenTune && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Battle_GallowsHeath";   // round 32 (Gallows Heath tune)
-            RoundsPrepare();   // round 32: The Rounds' order and slots (BattleRounds.cs), before the places are laid out
+            RoundsPrepare();   // also clears the previous field's published grounds
+            if (PackRules != null && rounds) { rounds = false; FieldPlaces.PlanHook = null; }
             // Places creates its camp bodies. Wait for the first accepted opening tick.
             PublishPlan();
         }
 
-        public static void After(float seconds, Action a) { if (I) I.timers.Add((Time.time + seconds, a)); }
+        public static void After(float seconds, Action a)
+        {
+            if (I) I.timers.Add((Time.time + seconds, a, Hero.AutomaticSkillTick || I.resolvingCarriedSkill));
+        }
+
+        internal bool HiddenFromCarriedSkill(Enemy e)
+        {
+            if (!resolvingCarriedSkill) return false;
+            if (!GM.I || !GM.I.cam) return true;
+            var chest = GM.I.cam.WorldToViewportPoint(e.Pos + Vector3.up * 1.25f);
+            return chest.z <= 0 || chest.x < 0 || chest.x > 1 || chest.y < 0 || chest.y > 1;
+        }
 
         void Update()
         {
@@ -164,15 +178,27 @@ namespace Gravemarch.Core
             if (dt <= 0) return;
             RestoreHeraldFrameLimit();
             FxPool.Tick();
-            ZoneFx.TickAll();
-            Missile.TickAll(dt);
-            for (int i = timers.Count - 1; i >= 0; i--) if (Time.time >= timers[i].at) { var a = timers[i].a; timers.RemoveAt(i); try { a(); } catch (Exception e) { Debug.LogException(e); } }
+            // A piercing bolt can travel past its target and a spike lands after the cast.
+            // A stray automatic impact must not start a second fight outside the camera.
+            resolvingCarriedSkill = Abilities.On || !Hero.Manual;
+            try { ZoneFx.TickAll(); Missile.TickAll(dt); }
+            finally { resolvingCarriedSkill = false; }
+            for (int i = timers.Count - 1; i >= 0; i--)
+            {
+                var timer = timers[i];
+                if (Time.time < timer.at) continue;
+                timers.RemoveAt(i);
+                resolvingCarriedSkill = timer.carriedSkill;
+                try { timer.a(); }
+                catch (Exception e) { Debug.LogException(e); }
+                finally { resolvingCarriedSkill = false; }
+            }
             if (over) { Publish(); return; }
 
             if (!OpeningTick(dt)) { Publish(); return; }   // round 39 seam: before wake the clock waits (BattleOpening.cs)
             time += dt;
             if (forcedLossAt >= 0 && time >= forcedLossAt) { End(false); return; }
-            if (march || regent || OldThreat) SkullReinforcements();
+            if (PackRules == null && (march || regent || OldThreat)) SkullReinforcements();
             if (Quiet) { Publish(); return; }
             if ((arena || march) && !regent)
             {
@@ -306,6 +332,12 @@ namespace Gravemarch.Core
             foreach (var beat in BattlePlan.Current.beats)
             {
                 if (beat.complete || time < beat.at - BattlePlan.HeraldLead) continue;
+                if (PackRules != null && beat.kind == "captain")
+                {
+                    if (time < beat.at) continue;
+                    AnnounceFieldCaptain(beat);
+                    continue;
+                }
                 if (rounds && beat.source == "table" && beat.kind is ("captain" or "shrine" or "warden" or "elites"))
                 { beat.complete = true; continue; }
                 if (beat.HasHerald && beat.heraldAt < 0)
@@ -722,6 +754,14 @@ namespace Gravemarch.Core
         void Director(float dt)
         {
             if (!horde || duelPhase > 0 || endPhase > 0 && (endKind != "Elite" || endPhase > 1)) return;
+            if (PackRules != null)
+            {
+                ActsDirector(); // clock, sky, shrine, Reaping and the normal ending
+                RefillField();
+                peakAlive = Mathf.Max(peakAlive, LiveBodies());
+                peakTarget = PackRules.cap;
+                return;
+            }
             if (ActsOn) ActsDirectorFrame(dt);
             else
             {
@@ -1021,6 +1061,7 @@ namespace Gravemarch.Core
         /// Necromancer's summon: n skeletons claw out of the ground round a point.
         public void Raise(Vector3 at, int n, float r)
         {
+            if (PackRules != null) return;
             if (!OldThreat) n = Mathf.Min(n, Mathf.Max(0, PlannedLimit - LiveBodies()));   // round 17: raises respect the crowd cap (249 alive seen)
             for (int i = 0; i < n; i++)
             {
@@ -1037,6 +1078,7 @@ namespace Gravemarch.Core
         public static void OnEnemyKilled(Enemy e)
         {
             var b = I;
+            if (b && !b.over && !b.sweeping && !Quiet && e.pack != null) b.FieldBodyKilled(e);
             if (b && !b.over && !b.sweeping) { Abilities.OnKill(e); Hero.I?.KillCredit(e); Relics.OnKill(e); }   // round 19: relics   // round 11 (also in clip capture)
             if (!b || b.over || Quiet || b.sweeping) return;     // the end-of-battle sweep (and the recede) is not kills
             GMAudio.Death(e);
@@ -1397,7 +1439,7 @@ namespace Gravemarch.Core
             var battle = I;
             if (battle && !battle.over) battle.After2(2.2f, () => { if (!battle.over) battle.End(false); });
         }
-        void After2(float s, Action a) { timers.Add((Time.time + s, a)); }
+        void After2(float s, Action a) { timers.Add((Time.time + s, a, false)); }
 
         void Win()
         {

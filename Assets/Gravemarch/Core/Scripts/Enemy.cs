@@ -184,8 +184,13 @@ namespace Gravemarch.Core
     public class Enemy : MonoBehaviour
     {
         public enum State { Rising, Chase, Tell, Recover, Flinch, Dead, Wander, Startle }
+        internal Battle.FieldPack pack;
+        internal bool returningHome;
+        internal readonly List<Vector3> routeHome = new();
+        internal int routeStep;
+        internal bool WaitingTarget => state == State.Wander || returningHome || pack != null && !pack.alert;
         internal int openingGroup;
-        internal Vector3 wanderHome, wanderGoal;
+        internal Vector3 wanderHome, wanderGoal, patrolEnd;
         internal float pauseUntil, alarmAt, alarmSent, alarmRange, leftoverAt, startleAt, clipFrom;
         internal int alarmSource;
         internal Quaternion startleFacing;
@@ -349,6 +354,7 @@ namespace Gravemarch.Core
             maxHp = hp = k.hp * hpMul;
             dmgMult = dmgMul;
             state = State.Chase;
+            pack = null; returningHome = false; routeHome.Clear(); routeStep = 0;
             openingGroup = -1;
             alarmAt = leftoverAt = float.PositiveInfinity;
             chill = 0; chillUntil = frozenUntil = curseUntil = bleedUntil = staggerUntil = brittleUntil = 0; poiseDmg = 0;
@@ -463,13 +469,13 @@ namespace Gravemarch.Core
                 if (marked) Battle.Build.LogBonus(Domain.Hex, 3, "amplified a hit");
             }
             amount *= mult * Relics.FrozenTaken(this);   // round 19: Winter's Last Breath
-            if (amount > 0 && state == State.Wander) Battle.I?.OpeningHit(this);
+            if (amount > 0 && (state == State.Wander || pack != null && state == State.Rising)) Battle.I?.OpeningHit(this);
             hp -= amount;
             Battle.ReportDamage(source, amount);
             GameEvents.DamageNumber?.Invoke(Pos + Vector3.up * (1.9f * scaleMul), amount, crit);
             flashUntil = Time.time + 0.06f;   // round 6: shorter, and the flash material is now a low cold white
             if (hp <= 0) { Die(from); return true; }
-            if (state == State.Startle) return false;
+            if (state == State.Startle || pack != null && WaitingTarget) return false;
 
             Vector3 away = Pos - from; away.y = 0; away = away.sqrMagnitude > 0.01f ? away.normalized : -transform.forward;
             lastHitFrom = -away;
@@ -555,6 +561,7 @@ namespace Gravemarch.Core
         internal float nextDrip;                   // round 20: the Bleed drip effect, twice a second at most
         public void Stagger(float sec)
         {
+            if (pack != null && WaitingTarget) return; // A damaging blow has already called OpeningHit.
             if (Alive && state == State.Wander) Battle.I?.OpeningHit(this);
             if (!Alive || state == State.Rising || state == State.Startle || state == State.Dead) return;
             // round 29: the mace's blow is an ordinary hit: it never breaks a wind-up, and stops a body at most once per 1.5 s

@@ -299,15 +299,16 @@ namespace Gravemarch.Core
                         foreach (var e in l)
                         {
                             if (!e.Alive || e.inTell) continue;
+                            if (e.WaitingTarget && (Hero.AutomaticSkillTick || Battle.I && Battle.I.HiddenFromCarriedSkill(e))) continue;
                             float dx = e.Pos.x - p.x, dz = e.Pos.z - p.z, rr = r + e.Radius;
                             if (dx * dx + dz * dz <= rr * rr) into.Add(e);
                         }
         }
 
-        public int CountNear(Vector3 p, float r)
+        public int CountNear(Vector3 p, float r, bool engagedOnly = false)
         {
             int n = 0; float r2 = r * r;
-            foreach (var e in Enemy.All) if (e.Alive && e.state != Enemy.State.Rising && (e.Pos - p).sqrMagnitude < r2) n++;
+            foreach (var e in Enemy.All) if (e.Alive && e.state != Enemy.State.Rising && (!engagedOnly || !e.WaitingTarget) && (e.Pos - p).sqrMagnitude < r2) n++;
             return n;
         }
 
@@ -318,7 +319,8 @@ namespace Gravemarch.Core
             {
                 if (!e.Alive || e == except || e.inTell) continue;
                 float d = (e.Pos - p).sqrMagnitude;
-                if (d < bd) { bd = d; best = e; }
+                if (d >= bd || e.WaitingTarget) continue;
+                bd = d; best = e;
             }
             return best;
         }
@@ -491,7 +493,7 @@ namespace Gravemarch.Core
                     }
                     if (e.timer <= 0)
                     {
-                        e.state = Enemy.State.Chase; e.inTell = false;
+                        e.state = e.pack != null ? Enemy.State.Wander : Enemy.State.Chase; e.inTell = false;
                         if (e.moves.spawn == null || e.anim.Current != Library.AnimClip(e.moves.spawn))
                             e.anim.Stop(e.riseStyle == 1 ? .3f : .15f);
                         if (e.riseStyle == 1) { var q = e.transform.position; q.y = e.groundY; e.transform.position = q; }
