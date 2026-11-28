@@ -93,7 +93,11 @@ public class GMBattleHud : MonoBehaviour
     public RectTransform goalPlate;
     public TMP_Text goalCountLabel;   // Optional trailing count on the goal row
     string shownProvince;
-    int shownAct, shownWave;
+    int shownAct, shownWave, shownLeft = -1;
+    string shownKindWord;
+
+    // Core publishes a non-negative remainder for the entire Purge, including the empty field.
+    internal static bool PurgeActive => GameState.BattleKind == "Hold" && GameState.FieldLeft >= 0;
     Goal shownGoal = (Goal)(-1);
 
     internal enum Goal
@@ -151,6 +155,7 @@ public class GMBattleHud : MonoBehaviour
         if (order == "CLAIM THE VAULT") return Goal.Vault;
         if (boss.role == "lord" || order == "THE LORD COMES") return Goal.Lord;
         if (boss.role == "regent") return Goal.Regent;
+        if (PurgeActive) return Goal.Hold;
         if (GameState.BattleKind == "Arena")
         {
             progress = GameState.Objective01; // waves cleared / waves in the Gauntlet
@@ -198,11 +203,20 @@ public class GMBattleHud : MonoBehaviour
         }
         var goal = CurrentGoal(out float progress);
         int wave = Mathf.Clamp(GameState.ArenaWave + (GameState.ArenaBreak ? 1 : 0), 1, Mathf.Max(1, GameState.ArenaWaves));
-        if (goal != shownGoal || wave != shownWave)
+        string kindWord = goal == Goal.Hold && PurgeActive ? GameState.KindWord : null;
+        if (goal != shownGoal || wave != shownWave || kindWord != shownKindWord)
         {
             shownGoal = goal;
             shownWave = wave;
-            objectiveLabel.text = GoalLine(goal, wave);
+            shownKindWord = kindWord;
+            objectiveLabel.text = kindWord == null ? GoalLine(goal, wave) : kindWord.ToUpperInvariant() + " THE FIELD";
+        }
+        int left = kindWord == null ? -1 : GameState.FieldLeft;
+        if (goalCountLabel && left != shownLeft)
+        {
+            shownLeft = left;
+            goalCountLabel.gameObject.SetActive(left >= 0);
+            if (left >= 0) goalCountLabel.text = "Dead left: " + left;
         }
         if (holdBar.activeSelf != (progress >= 0)) holdBar.SetActive(progress >= 0);
         objectiveFill.fillAmount = Mathf.Clamp01(progress);

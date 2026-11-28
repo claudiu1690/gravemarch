@@ -29,8 +29,22 @@ public class GMPlaceMarkers : MonoBehaviour
     /// Harness only: a camera to use when there is no Camera.main, and time for the floating lines.
     public Camera camOverride; public float harnessTime = -1f;
 
-    void OnEnable() { GameEvents.PlaceEvent += OnPlaceEvent; }
-    void OnDisable() { GameEvents.PlaceEvent -= OnPlaceEvent; }
+    void OnEnable()
+    {
+        GameEvents.PlaceEvent += OnPlaceEvent;
+        GameEvents.CaptainCall += CaptainCall;
+    }
+    void OnDisable()
+    {
+        GameEvents.PlaceEvent -= OnPlaceEvent;
+        GameEvents.CaptainCall -= CaptainCall;
+    }
+
+    static void CaptainCall(Vector3 where, int count)
+    {
+        if (GMBattleHud.PurgeActive)
+            Gravemarch.FX.GMFxSwing.MaceShock(Gravemarch.FX.Finish.Ancient, GroundGold, where, 4f);
+    }
 
     void OnPlaceEvent(string kind, Vector3 pos, string text) { Spawn(kind, pos, text); }
 
@@ -76,44 +90,19 @@ public class GMPlaceMarkers : MonoBehaviour
             {
                 if (p == null || !p.edge) continue;
                 // The objective diamond owns the active Hold shrine, including its off-screen arrow.
-                if (p.kind == "shrine" && GameState.ShrineActive && Gravemarch.Core.BattleSky.IsHold) continue;
+                if (p.kind == "shrine" && GameState.ShrineActive &&
+                    (GMBattleHud.PurgeActive ? (p.pos - GameState.ObjectivePoint).sqrMagnitude < 1f : Gravemarch.Core.BattleSky.IsHold)) continue;
                 if (rounds && p.kind != "urn") continue;   // round 31: shrines, the Reliquary and the altar are grounds now
                 if (p.kind == "altar" && GameState.AltarStanding) continue;   // the ring shows instead
-                Vector2 local; bool behind;
-                Project(p.pos + Vector3.up * 1.5f, out local, out behind);
-                bool onScreen = !behind && local.x > r.xMin + 40 && local.x < r.xMax - 40 && local.y > r.yMin + 40 && local.y < r.yMax - 40;
-                var m = marks.Find(x => !x.used && x.id == p.id) ?? marks.Find(x => !x.used) ?? Make();
-                m.used = true; m.id = p.id;
-                float size = onScreen ? 96f : 132f;
-                Vector2 pos = local; bool clamped = false; Vector2 dir = Vector2.zero;
-                if (!onScreen)
-                {
-                    float xmin = r.xMin + SafeSide, xmax = r.xMax - SafeSide, ymin = r.yMin + SafeBottom, ymax = r.yMax - SafeTop;
-                    var c = new Vector2((xmin + xmax) * 0.5f, (ymin + ymax) * 0.5f); var d = local - c;
-                    if (behind || d.sqrMagnitude < 1f) d = d.sqrMagnitude > 1f ? d.normalized * 1e5f : Vector2.down * 1e5f;
-                    float k = Mathf.Min((xmax - xmin) * 0.5f / Mathf.Max(1f, Mathf.Abs(d.x)), (ymax - ymin) * 0.5f / Mathf.Max(1f, Mathf.Abs(d.y)));
-                    pos = c + d * k; clamped = true; dir = d.normalized;
-                }
-                bool dark = p.kind == "shrine" && p.state == "dark";
-                var tint = Tint(p.kind);
-                float a = dark ? 0.5f : 1f;
-                m.rt.anchoredPosition = pos; m.rt.sizeDelta = Vector2.one * size;
-                m.disc.color = new Color(0.1f, 0.063f, 0.03f, 0.9f * a);
-                if (m.rim) m.rim.color = new Color(tint.r, tint.g, tint.b, a);
-                m.icon.sprite = Icon(p.kind); m.icon.color = new Color(tint.r, tint.g, tint.b, a);
-                m.arrow.gameObject.SetActive(clamped);
-                if (clamped)
-                {
-                    m.arrow.anchoredPosition = dir * size * 0.82f; m.arrow.sizeDelta = Vector2.one * size * 0.6f;
-                    m.arrow.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
-                    m.arrow.GetComponent<Image>().color = new Color(tint.r, tint.g, tint.b, a);
-                }
-                // the name and the distance under it, on screen or off
-                string name = string.IsNullOrEmpty(p.label) ? Word(p.kind) : p.label;
-                m.label.text = name + (clamped ? "  " + Mathf.RoundToInt(p.metres) + " m" : ""); m.label.fontSize = 38;
-                m.label.color = new Color(0.95f, 0.89f, 0.76f, a);
-                m.label.rectTransform.anchoredPosition = new Vector2(0, -size * 0.5f - 26f);
+                DrawPlace(r, p.id, p.pos, Icon(p.kind), Tint(p.kind), string.IsNullOrEmpty(p.label) ? Word(p.kind) : p.label,
+                    p.metres, p.kind == "shrine" && p.state == "dark", false);
             }
+        if (battle && cam && GMBattleHud.PurgeActive && GameState.LastPacks is { Count: > 0 } packs)
+        {
+            if (!packIcon) packIcon = Gravemarch.Core.Library.Icon("dead");
+            for (int i = 0; i < packs.Count; i++)
+                DrawPlace(r, int.MinValue + i, packs[i], packIcon, GroundGold, "", 0, false, true);
+        }
         foreach (var m in marks) if (m.rt.gameObject.activeSelf != m.used) m.rt.gameObject.SetActive(m.used);
 
         // the altar's ring
@@ -145,6 +134,44 @@ public class GMPlaceMarkers : MonoBehaviour
             ((RectTransform)f.t.transform).anchoredPosition = at;
             var c = f.t.color; c.a = age < 1.0f ? 1f : 1f - (age - 1.0f) / 0.6f; f.t.color = c;
         }
+    }
+
+    Sprite packIcon;
+
+    void DrawPlace(Rect r, int id, Vector3 world, Sprite icon, Color tint, string name, float metres, bool dark, bool pack)
+    {
+        Vector2 local; bool behind;
+        Project(world + Vector3.up * 1.5f, out local, out behind);
+        bool onScreen = !behind && local.x > r.xMin + 40 && local.x < r.xMax - 40 && local.y > r.yMin + 40 && local.y < r.yMax - 40;
+        if (pack && onScreen) return;
+        var m = marks.Find(x => !x.used && x.id == id) ?? marks.Find(x => !x.used) ?? Make();
+        m.used = true; m.id = id;
+        float size = pack ? 72f : onScreen ? 96f : 132f;
+        Vector2 pos = local; bool clamped = false; Vector2 dir = Vector2.zero;
+        if (!onScreen)
+        {
+            float xmin = r.xMin + SafeSide, xmax = r.xMax - SafeSide, ymin = r.yMin + SafeBottom, ymax = r.yMax - SafeTop;
+            var c = new Vector2((xmin + xmax) * 0.5f, (ymin + ymax) * 0.5f); var d = local - c;
+            if (behind || d.sqrMagnitude < 1f) d = d.sqrMagnitude > 1f ? d.normalized * 1e5f : Vector2.down * 1e5f;
+            float k = Mathf.Min((xmax - xmin) * 0.5f / Mathf.Max(1f, Mathf.Abs(d.x)), (ymax - ymin) * 0.5f / Mathf.Max(1f, Mathf.Abs(d.y)));
+            pos = c + d * k; clamped = true; dir = d.normalized;
+        }
+        float a = dark ? 0.5f : 1f;
+        m.rt.anchoredPosition = pos; m.rt.sizeDelta = Vector2.one * size;
+        m.disc.color = new Color(0.1f, 0.063f, 0.03f, 0.9f * a);
+        if (m.rim) m.rim.color = new Color(tint.r, tint.g, tint.b, a);
+        m.icon.sprite = icon; m.icon.color = new Color(tint.r, tint.g, tint.b, a);
+        m.arrow.gameObject.SetActive(clamped);
+        if (clamped)
+        {
+            m.arrow.anchoredPosition = dir * size * 0.82f; m.arrow.sizeDelta = Vector2.one * size * 0.6f;
+            m.arrow.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            m.arrow.GetComponent<Image>().color = new Color(tint.r, tint.g, tint.b, a);
+        }
+        // the name and the distance under it, on screen or off
+        m.label.text = pack ? "" : name + (clamped ? "  " + Mathf.RoundToInt(metres) + " m" : ""); m.label.fontSize = 38;
+        m.label.color = new Color(0.95f, 0.89f, 0.76f, a);
+        m.label.rectTransform.anchoredPosition = new Vector2(0, -size * 0.5f - 26f);
     }
 
     /// Round 31 (spec section 5): every lit ground gets a marker with its kind and metres ("Shrine, 31 m"), on screen
