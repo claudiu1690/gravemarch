@@ -104,103 +104,100 @@ public static partial class GMUIBuilder
 
     static void BuildProvinceBlock(GMBattleHud hud, RectTransform s)
     {
-        var b = Node("Province", s);
-        b.At(0f, 1f, 0f, 1f, 0, 0, 1700, 560);
-
-        var fade = PlateImg("Province_Plate", b, "#1C1440F2"); fade.rectTransform.At(0f, 1f, 0f, 1f, 60, -24, 930, 270);   // keeps name, time and kills readable over snow and fire
-        var name = Txt("Label_Province", b, "Province", FDisplay, 130, Hex("#F6E7C8"), TextAlignmentOptions.Left);
-        name.Fit(84); name.rectTransform.At(0f, 1f, 0f, 1f, 110, -40, 840, 160);
-        hud.provinceLabel = name;
-
-        hud.timerIcon = Img("ICON_Time", b, Spr("ICON_DarkFantasy_Status_Time_01_Underlay"), Hex("#D9D3CB")).gameObject; hud.timerIcon.GetComponent<Image>().rectTransform.At(0f, 1f, 0f, 0.5f, 114, -250, 70, 70);
-        var time = Txt("Label_Time", b, "0:00", FLabel, 68, Parch, TextAlignmentOptions.Left);
-        time.fontSharedMaterial = NumberMaterial();
-        time.rectTransform.At(0f, 1f, 0f, 0.5f, 200, -250, 260, 80);
-        hud.timerLabel = time;
-        Img("ICON_Kills", b, Spr("ICON_DarkFantasy_Status_Dead_01_Underlay"), Hex("#D9D3CB")).rectTransform.At(0f, 1f, 0f, 0.5f, 470, -250, 70, 70);
-        var kills = Txt("Label_Kills", b, "0", FLabel, 68, Parch, TextAlignmentOptions.Left);
-        kills.fontSharedMaterial = NumberMaterial();
-        kills.rectTransform.At(0f, 1f, 0f, 0.5f, 556, -250, 300, 80);
-        hud.killsLabel = kills;
-        var killsCap = Txt("Caption_Kills", b, "kills", FBody, 48, Parch, TextAlignmentOptions.Left);
-        killsCap.rectTransform.At(0f, 1f, 0f, 0.5f, 720, -254, 200, 70);
-
-        // objective: a plate that fits its contents exactly (text, progress bar, time left), with the quest diamond on its left end
-        var pulse = Node("Objective_Pulse", b); pulse.At(0f, 1f, 0f, 0.5f, 96, -415, 1, 1);   // pivot at the icon; plate and icon swell from here
-        hud.objectivePulse = pulse;
-        var plate = PlateImg("Objective_Plate", pulse, "#140E2CE6");
-        plate.rectTransform.At(0.5f, 0.5f, 0f, 0.5f, 84, 0, 1140, 180);
-        hud.objectivePlate = plate;
-        var flash = PlateImg("Objective_Flash", plate.transform, "#F2C25A00"); flash.rectTransform.Stretch();
-        if (hudAdditive != null) flash.material = hudAdditive;
-        hud.objectiveFlash = flash;
-        var obj = Txt("Label_Objective", plate.transform, "OBJECTIVE", FLabel, 56, Gold, TextAlignmentOptions.Left);
-        obj.Fit(28); obj.overflowMode = TextOverflowModes.Overflow; obj.rectTransform.At(0f, 1f, 0f, 1f, 110, -18, 980, 70);   // round 23: shrinks to fit, never cut   // long objectives shrink to fit the plate
-        hud.objectiveLabel = obj;
-        hud.objectiveFill = Bar("Objective_Bar", plate.transform, 660, 50, Hex("#2FC46B"), out var brt);
-        brt.At(0f, 0f, 0f, 0f, 110, 26, 660, 50);
-        hud.holdBar = brt.gameObject;
-        hud.objectiveBarRT = brt;
-        // round 17 (three-act battles): event pips along the hold bar, from GameState.EventTimes / EventNames.
-        // The row spans the bar's opening tip to tip, so a pip sits where its moment falls on the filling bar.
-        var hole = GMUIMasks.Inner(DF("Frame_Bar_18_Variant_01"));
-        var pips = Node("Event_Pips", brt); pips.Stretch(hole.holeLeft, 0, hole.holeRight, 0);
-        hud.eventPips = pips;
-        hud.eventPipFills = new Image[12];
-        for (int i = 0; i < 12; i++)
+        var frame = Hud("Events/HUD_DarkFantasy_Event_QuestCurrent_01", s);
+        frame.name = "Province";
+        StripSamples(frame, true);
+        var b = frame.RT();
+        b.At(0, 1, 0, 1, 32, -24, 760, 150);
+        hud.goalPlate = b;
+        // The kit's blood wash and overhead trophy belong to announcements. Keep its two
+        // forged rails, on the bevelled Synty hotbar face in its own material colours.
+        Hide(frame, "Quest", "SPR_Greeble_Shield", "SPR_Greeble_Skull", "SPR_Gradient");
+        var face = Find<Image>(frame, "SPR_Background");
+        face.sprite = DF("Box_Hotbar_01");
+        face.color = Color.white;
+        face.type = Image.Type.Sliced;
+        face.pixelsPerUnitMultiplier = 5;
+        var grain = Img("Cloth", face.transform,
+            AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Gravemarch/UI/Art/Cards/GM_CardGrain.png"));
+        grain.material = AssetDatabase.LoadAssetAtPath<Material>("Assets/Gravemarch/UI/Art/Cards/GM_CardGrain_Multiply.mat");
+        grain.rectTransform.Stretch(55, 14, 55, 14);
+        grain.type = Image.Type.Tiled;
+        foreach (bool upper in new[] { true, false })
         {
-            var sock = Img("Pip_" + i, pips, HudSpr("Objective_Active_01_Underlay"), Hex("#050305FF"));
-            sock.rectTransform.anchorMin = sock.rectTransform.anchorMax = new Vector2(0f, 1f); sock.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            sock.rectTransform.sizeDelta = new Vector2(56, 56); sock.rectTransform.anchoredPosition = new Vector2(0, 0);
-            var f = Img("Fill", sock.transform, HudSpr("Objective_Active_01_Clean"), Gold); f.rectTransform.Stretch(8, 8, 8, 8);
-            hud.eventPipFills[i] = f;
-            sock.gameObject.SetActive(false);
+            var rail = Find<Image>(frame, upper ? "SPR_Bar_Top" : "SPR_Bar_Bottom");
+            var rt = rail.rectTransform;
+            float edge = upper ? 1f : 0f;
+            rt.anchorMin = new Vector2(0, edge);
+            rt.anchorMax = new Vector2(1, edge);
+            rt.pivot = new Vector2(.5f, edge);
+            rt.sizeDelta = new Vector2(0, 18);
+            rt.anchoredPosition = Vector2.zero;
+            rail.color = Brass;
         }
-        var ev = Txt("Label_NextEvent", plate.transform, "", FBody, 42, Parch, TextAlignmentOptions.Center);
-        ev.rectTransform.At(0f, 0f, 0.5f, 0.5f, 400, 26, 360, 44);
-        hud.eventLabel = ev;
-        // march: a road from the start to the site. The walked part is gold, the walker moves along it, the site flag waits at the end.
-        var road = Node("Objective_Road", plate.transform); road.At(0f, 0f, 0f, 0f, 110, 26, 660, 50);
-        hud.roadBar = road.gameObject; hud.roadLength = 600f;
-        var track = Img("Road_Track", road, null, Hex("#07051AE0")); track.rectTransform.At(0f, 0.5f, 0f, 0.5f, 0, 0, 600, 20);
-        for (int i = 1; i < 6; i++) Img("Road_Mile_" + i, road, null, Hex("#6A5E8C")).rectTransform.At(0f, 0.5f, 0.5f, 0.5f, i * 100, 0, 6, 26).gameObject.SetActive(false);   // round 23: the walls mark the road
-        var walked = Img("Road_Walked", road, HudSpr("Gradient_Vertical_Solid_01"), Gold); walked.type = Image.Type.Simple;
-        walked.rectTransform.At(0f, 0.5f, 0f, 0.5f, 0, 0, 600, 20); walked.Filled(Image.FillMethod.Horizontal, 0, 0.4f);
-        hud.roadFill = walked;
-        var site = Node("Road_Site", road); site.At(0f, 0.5f, 0.5f, 0.5f, 632, 0, 66, 66);
-        Img("SPR_Background", site, DF("Frame_Diamond_01_Background"), Hex("#BE3030")).rectTransform.Stretch();
-        Img("ICON", site, Spr("ICON_DarkFantasy_Map_Flag_01_Clean"), Gold).rectTransform.Stretch(14, 14, 14, 14);
-        // round 24: while the site is off screen its pointer lives here, an arrow on the flag turning toward the site
-        var sarrow = Img("Site_Arrow", site, HudSpr("Arrow_Small_01_Clean"), Gold); sarrow.rectTransform.At(0.5f, 0.5f, 0, 50, 40, 40);
-        sarrow.gameObject.SetActive(false);
-        hud.roadSiteArrow = sarrow.rectTransform;
-        // the walker is drawn under the walls so a wall's lock or key always reads
-        var walker = Img("Road_Walker", road, HudSpr("Objective_Active_01_Clean"), Parch);
-        walker.rectTransform.At(0f, 0.5f, 0.5f, 0.5f, 0, 0, 52, 52);
-        hud.roadWalker = walker.rectTransform;
-        // round 23 (spec section 2): the three rune walls on the road, at GameState.MarchWalls01 (default 55/110/165 of 220 m)
-        hud.roadWalls = new RectTransform[3]; hud.roadWallPlates = new Image[3]; hud.roadWallIcons = new Image[3];
-        for (int i = 0; i < 3; i++)
+        var seal = Img("Goal_Seal", b, HudSpr("Objective_Active_01_Clean"), Gold);
+        seal.rectTransform.At(0, 1, .5f, .5f, 48, -38, 30, 30);
+        var heading = Txt("Label_Province", b, "Cold Harrow - Act I", FLabel, 42, Gold, TextAlignmentOptions.Left);
+        heading.fontStyle = FontStyles.SmallCaps;
+        heading.Fit(36).rectTransform.At(0, 1, 0, 1, 80, -9, 656, 54);
+        var goal = Txt("Label_Objective", b, "Hold the field", FLabel, 44, Parch, TextAlignmentOptions.Left);
+        // Keep the whole inner width and a full line box for the underlaid descenders.
+        // The seal and March arrow belong to the heading above this row.
+        goal.enableAutoSizing = false;
+        goal.rectTransform.At(0, 1, 0, 1, 24, -55, 712, 70);
+        heading.margin = goal.margin = new Vector4(8, 0, 8, 0);
+        heading.richText = goal.richText = false;
+        hud.provinceLabel = heading;
+        hud.objectiveLabel = goal;
+
+        // Signals supplies the Purge count next phase. Other objectives use the entire row.
+        var count = Txt("Label_GoalCount", b, "", FLabel, 40, Parch, TextAlignmentOptions.Right);
+        count.rectTransform.At(1, 1, 1, 1, -24, -55, 286, 70);
+        count.margin = goal.margin;
+        count.enableAutoSizing = count.richText = false;
+        hud.goalCountLabel = count;
+        count.gameObject.SetActive(false);
+
+        var track = Img("Goal_Progress", b, DF("Frame_Bar_Small_01"), Brass);
+        track.rectTransform.At(0, 1, 0, 1, 32, -125, 696, 8);
+        hud.holdBar = track.gameObject;
+        var fill = Img("Progress", track.transform, HudSpr("Gradient_Vertical_Solid_01"), Gold);
+        fill.rectTransform.Stretch(4, 2, 4, 2);
+        hud.objectiveFill = fill.Filled(Image.FillMethod.Horizontal, 0, 0);
+        hud.eventPips = Node("Milestones", track.transform);
+        hud.eventPips.Stretch(4, 0, 4, 0);
+        hud.eventPipFills = new Image[3];
+        for (int i = 0; i < hud.eventPipFills.Length; i++)
         {
-            var w = Node("Road_Wall_" + i, road); w.At(0f, 0.5f, 0.5f, 0.5f, (i + 1) * 150, 0, 66, 66);
-            hud.roadWallPlates[i] = Img("SPR_Plate", w, DF("Frame_Diamond_01_Background"), Hex("#3A2A1C")); hud.roadWallPlates[i].rectTransform.Stretch();
-            Img("SPR_Frame", w, DF("Frame_Diamond_04"), Hex("#C8B898")).rectTransform.Stretch();
-            hud.roadWallIcons[i] = Img("ICON", w, Spr("ICON_DarkFantasy_Map_Lock_01_Clean"), Parch); hud.roadWallIcons[i].rectTransform.Stretch(13, 13, 13, 13);
-            hud.roadWalls[i] = w;
+            var mark = Img("Mark_" + i, hud.eventPips, HudSpr("Objective_Active_01_Clean"), Parch);
+            mark.rectTransform.At(.5f, .5f, 0, 0, 14, 14);
+            hud.eventPipFills[i] = mark;
         }
-        hud.wallClosed = Spr("ICON_DarkFantasy_Map_Lock_01_Clean"); hud.wallOpen = Spr("ICON_DarkFantasy_Map_Key_01_Clean");
+        track.gameObject.SetActive(false);
+
+        // The March's pointer stays on the seal, away from the bodies on the road.
+        var road = Node("March_Direction", b);
+        road.At(0, 1, .5f, .5f, 48, -38, 1, 1);
+        var arrow = Img("Site_Arrow", road, HudSpr("Arrow_Small_01_Clean"), Gold);
+        arrow.rectTransform.At(.5f, .5f, 0, 0, 24, 24);
+        hud.roadBar = road.gameObject;
+        hud.roadSiteArrow = arrow.rectTransform;
         road.gameObject.SetActive(false);
-        var left = Txt("Label_ObjectiveTime", plate.transform, "", FLabel, 46, Parch, TextAlignmentOptions.Left); left.Fit(32);   // round 26: "Wave 20 of 20" shrinks to fit
-        left.rectTransform.At(0f, 0f, 0f, 0f, 800, 20, 320, 62);
-        hud.objectiveTimeLabel = left;
-        hud.roadRT = road;
+
+        // The old Signals observer reads these fields even with the clock and counters off.
+        // Use the frame's inactive sample text for its empty readouts.
+        var sample = Find<TMP_Text>(frame, "Label_Quest");
+        sample.text = "";
+        hud.objectiveTimeLabel = hud.killsLabel = hud.reapingTimeLabel = sample;
 
         // round 26: the Arena's active wagers, one small mark each under the objective plate (VFX's mark + a short name)
-        var wr = Node("Wager_Marks", b); wr.At(0f, 1f, 0f, 0.5f, 150, -560, 1100, 80);
+        var wr = Node("Wager_Marks", b); wr.At(0f, 1f, 0f, 0.5f, 32, -196, 1100, 80);
         hud.wagerRow = wr.gameObject; hud.wagerSlots = new GameObject[3]; hud.wagerLabels = new TMP_Text[3]; hud.wagerMarks = new Image[3];
         for (int i = 0; i < 3; i++)
         {
-            var w = PlateImg("Wager_" + i, wr, "#1C1440F2"); w.rectTransform.At(0f, 0.5f, 0f, 0.5f, i * 360, 0, 340, 76);
+            var w = Img("Wager_" + i, wr, face.sprite);
+            w.pixelsPerUnitMultiplier = face.pixelsPerUnitMultiplier;
+            w.rectTransform.At(0f, 0.5f, 0f, 0.5f, i * 360, 0, 340, 76);
             // the curse's mark is VFX's (GMFxArena.Mark, one plain look per curse), set at run time
             var mk = Img("Mark", w.transform, null, Color.white); mk.preserveAspect = true; mk.rectTransform.At(0f, 0.5f, 0.5f, 0.5f, 44, 0, 64, 64);
             hud.wagerMarks[i] = mk;
@@ -210,33 +207,6 @@ public static partial class GMUIBuilder
             w.gameObject.SetActive(false);
         }
         wr.gameObject.SetActive(false);
-
-        // round 17: the shrine prompt under the objective, while GameState.ShrineActive
-        var sh = PlateImg("Shrine_Plate", b, "#1C1440F2"); sh.rectTransform.At(0f, 1f, 0f, 0.5f, 150, -575, 820, 84);
-        Img("ICON", sh.transform, Spr("ICON_DarkFantasy_Map_Magic_01_Clean"), Gold).rectTransform.At(0f, 0.5f, 0f, 0.5f, 18, 0, 56, 56);
-        var shl = Txt("Label_Shrine", sh.transform, "Shrine: 0 / 25 kills", FLabel, 42, Parch, TextAlignmentOptions.Left); shl.Fit(30);
-        shl.rectTransform.At(0f, 0.5f, 0f, 0.5f, 90, 0, 500, 70);
-        hud.shrineLabel = shl;
-        var sht = Txt("Label_ShrineTime", sh.transform, "", FLabel, 42, Gold, TextAlignmentOptions.Right); sht.fontSharedMaterial = NumberMaterial();
-        sht.rectTransform.At(1f, 0.5f, 1f, 0.5f, -24, 0, 210, 70);
-        hud.shrineTimeLabel = sht;
-        var shr = Rule(sh.transform, 100); shr.anchorMin = new Vector2(0.04f, 0); shr.anchorMax = new Vector2(0.96f, 0); shr.sizeDelta = new Vector2(0, 5); shr.anchoredPosition = new Vector2(0, 7); shr.GetComponent<Image>().color = Gold;
-        hud.shrinePlate = sh.gameObject;
-        sh.gameObject.SetActive(false);
-        var rp = PlateImg("Reaping_Plate", b, "#3A0A10F2"); rp.rectTransform.At(0f, 1f, 0f, 0.5f, 150, -575, 820, 84);
-        Img("ICON", rp.transform, Spr("ICON_DarkFantasy_Status_Dead_01_Clean"), Gold).rectTransform.At(0f, 0.5f, 0f, 0.5f, 18, 0, 56, 56);
-        var rpl = Txt("Label_Reaping", rp.transform, "Reaping: 0 kills, 0 Grave-iron", FLabel, 40, Parch, TextAlignmentOptions.Left); rpl.Fit(30);
-        rpl.rectTransform.At(0f, 0.5f, 0f, 0.5f, 90, 0, 520, 70);
-        var rpt = Txt("Label_ReapingTime", rp.transform, "", FLabel, 42, Gold, TextAlignmentOptions.Right); rpt.fontSharedMaterial = NumberMaterial();
-        rpt.rectTransform.At(1f, 0.5f, 1f, 0.5f, -24, 0, 190, 70);
-        var rpr = Rule(rp.transform, 100); rpr.anchorMin = new Vector2(0.04f, 0); rpr.anchorMax = new Vector2(0.96f, 0); rpr.sizeDelta = new Vector2(0, 5); rpr.anchoredPosition = new Vector2(0, 7); rpr.GetComponent<Image>().color = Gold;
-        hud.reapingPlate = rp.gameObject; hud.reapingLabel = rpl; hud.reapingTimeLabel = rpt;
-        rp.gameObject.SetActive(false);
-        var icon = Node("Objective_Icon", pulse); icon.At(0.5f, 0.5f, 0.5f, 0.5f, 0, 0, 170, 170);
-        hud.objectiveIconPlate = Img("SPR_Background", icon, DF("Frame_Diamond_01_Background"), Hex("#BE3030")); hud.objectiveIconPlate.rectTransform.Stretch();
-        Img("SPR_Frame", icon, DF("Frame_Diamond_04")).rectTransform.Stretch();
-        hud.objectiveIcon = Img("ICON", icon, Spr("ICON_DarkFantasy_Map_Flag_01_Clean"), Gold); hud.objectiveIcon.rectTransform.Stretch(48, 48, 48, 48);
-        hud.marchIcon = Spr("ICON_DarkFantasy_Map_Flag_01_Clean"); hud.ambushIcon = Spr("ICON_DarkFantasy_Status_Attack_01_Clean");
     }
 
     static void BuildDomainColumn(GMBattleHud hud, RectTransform s)
@@ -493,22 +463,20 @@ public static partial class GMUIBuilder
     {
         var boss = Hud("Events/HUD_DarkFantasy_Event_BossBar_02", s);
         boss.name = "BossBar";
-        StripSamples(boss);
+        StripSamples(boss, true);
         var rt = boss.RT(); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f); rt.pivot = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = new Vector2(0, -150); rt.sizeDelta = new Vector2(1400, 40); rt.localScale = Vector3.one * 1.15f;   // top centre, 42% of the screen wide, clear of the fight   // below the top-left plates, so it never collides with the objective
+        rt.anchoredPosition = new Vector2(0, -106); rt.sizeDelta = new Vector2(980, 32); rt.localScale = Vector3.one;
         hud.bossBar = boss;
         hud.bossSlider = Find<Slider>(boss, "Slider_Horizontal");
         if (hud.bossSlider != null) { hud.bossSlider.minValue = 0f; hud.bossSlider.maxValue = 1f; hud.bossSlider.wholeNumbers = false; }
         hud.bossName = Find<TMP_Text>(boss, "Label_BossName");
-        if (hud.bossName != null) { hud.bossName.fontSharedMaterial = DisplayShadow; hud.bossName.color = Hex("#FFE9A8"); hud.bossName.enableAutoSizing = true; hud.bossName.fontSizeMax = 84; hud.bossName.fontSizeMin = 50; hud.bossName.fontSize = 84; hud.bossName.textWrappingMode = TextWrappingModes.NoWrap; }
+        if (hud.bossName != null) { hud.bossName.font = FLabel; hud.bossName.fontSharedMaterial = LabelShadow; hud.bossName.color = Hex("#FFE9A8"); hud.bossName.enableAutoSizing = true; hud.bossName.fontSizeMax = 52; hud.bossName.fontSizeMin = 38; hud.bossName.fontSize = 52; hud.bossName.textWrappingMode = TextWrappingModes.NoWrap; }
         Hide(boss, "SPR_Greeble_Shield", "SPR_FX_Glow", "SPR_FX_Glow_Additive", "ParticleFX_Flame_Small");
         foreach (var tr in boss.GetComponentsInChildren<Transform>(true)) if (tr.name.StartsWith("SPR_Greeble_Skull")) tr.gameObject.SetActive(false);
-        var box = Find(boss.transform, "SliderBox");
-        if (box != null) Img("SPR_Swords", box, DF("Greeble_Swords_Crossed_01"), Brass).rectTransform.At(0.5f, 0.5f, 0, -4, 120, 120);
         if (hud.bossName != null)
         {
             hud.bossName.alignment = TextAlignmentOptions.Center;
-            var nrt = hud.bossName.rectTransform; nrt.anchorMin = new Vector2(0, 1); nrt.anchorMax = new Vector2(1, 1); nrt.pivot = new Vector2(0.5f, 0); nrt.sizeDelta = new Vector2(0, 80); nrt.anchoredPosition = new Vector2(0, 34);
+            var nrt = hud.bossName.rectTransform; nrt.anchorMin = new Vector2(0, 1); nrt.anchorMax = new Vector2(1, 1); nrt.pivot = new Vector2(0.5f, 0); nrt.sizeDelta = new Vector2(0, 82); nrt.anchoredPosition = Vector2.zero;
         }
         // round 17: Synty's slider masks its fill with the bar's OUTER shape, so the red ran out past the pointed ends.
         // The slider is replaced by our own fill, clipped to the frame's inner opening and drawn under the frame.
@@ -521,14 +489,14 @@ public static partial class GMUIBuilder
             var fillRoot = Node("Boss_Fill", holder); fillRoot.Stretch();
             fillRoot.SetSiblingIndex(bframe.transform.GetSiblingIndex());
             var span = FillSpan(fillRoot, bframe.sprite, frt.offsetMin, frt.offsetMax);
-            var track = Img("SPR_Track", span, null, Hex("#10191AF2")); track.rectTransform.Stretch(-200, 0, -200, 0);
+            var track = Img("SPR_Track", span, DF("Box_Hotbar_04")); track.rectTransform.Stretch(-200, 0, -200, 0);
             hud.bossFill = Img("SPR_Fill", span, HudSpr("Gradient_Vertical_Solid_01"), Hex("#F13131"));
             hud.bossFill.rectTransform.Stretch(); hud.bossFill.Filled(Image.FillMethod.Horizontal, 0, 0.8f);
             hud.bossSlider = null;
         }
-        var bback = PlateImg("Boss_Backing", boss.transform, "#0C0820D8"); bback.rectTransform.Stretch(-60, -40, -60, -112); bback.transform.SetAsFirstSibling();
+        // The bar's pointed frame has its own backing. Leave the name over the field.
         hud.bossPercent = Find<TMP_Text>(boss, "Label_HP");
-        if (hud.bossPercent != null) { hud.bossPercent.font = FLabel; hud.bossPercent.fontSharedMaterial = NumberMaterial(); hud.bossPercent.color = Parch; }
+        if (hud.bossPercent) hud.bossPercent.gameObject.SetActive(false);
         boss.SetActive(false);
     }
 

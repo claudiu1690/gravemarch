@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// Gravemarch UI: the battle HUD. Reads GameState every frame; writes nothing.
+[DefaultExecutionOrder(100)] // Read Core's LateUpdate boss publication before the canvas is drawn.
 public class GMBattleHud : MonoBehaviour
 {
     [Header("Hero")]
@@ -88,7 +89,148 @@ public class GMBattleHud : MonoBehaviour
     public TMP_Text shrineLabel, shrineTimeLabel;
 
 
-    void Update() { Refresh(); GMRuleMarkers.DrawGifts(this); }
+    [Header("Round 40 goal plate")]
+    public RectTransform goalPlate;
+    public TMP_Text goalCountLabel;   // Optional trailing count on the goal row
+    string shownProvince;
+    int shownAct, shownWave;
+    Goal shownGoal = (Goal)(-1);
+
+    internal enum Goal
+    {
+        Hold, BoneCaptain, EmberCaptain, Captain, Warden, Lord, Regent, Bearer, Court,
+        Shrine, Surge, MarchGate, MarchSite, Ambush, Guardians, Wave, NextWave,
+        Champion, Vault, Sigil, ChooseSigil, Reaping, HoldGate
+    }
+
+    internal static string Heading(string province, int act) =>
+        province + " - " + (act >= 3 ? "Act III" : act == 2 ? "Act II" : "Act I");
+
+    internal static string GoalLine(Goal goal, int wave) => goal switch
+    {
+        Goal.Hold => "Hold the field",
+        Goal.BoneCaptain => "Kill the Bone Captain",
+        Goal.EmberCaptain => "Kill the Ember Captain",
+        Goal.Captain => "Defeat the captain",
+        Goal.Warden => "Defeat the Warden",
+        Goal.Lord => "Duel the Lord",
+        Goal.Regent => "Defeat the Pale Regent",
+        Goal.Bearer => "Kill the banner-bearer",
+        Goal.Court => "Hold off the court",
+        Goal.Shrine => "Slay foes in the shrine",
+        Goal.Surge => "Survive the surge",
+        Goal.MarchGate => "Reach the next gate",
+        Goal.MarchSite => "Reach the site",
+        Goal.Ambush => "Break the ambush",
+        Goal.Guardians => "Defeat the site guardians",
+        Goal.Wave => "Clear wave " + wave,
+        Goal.NextWave => "Prepare for wave " + wave,
+        Goal.Champion => "Defeat the champion",
+        Goal.Vault => "Claim the vault",
+        Goal.Sigil => "Take the Lord's Sigil",
+        Goal.ChooseSigil => "Choose your Sigil",
+        Goal.Reaping => "Reap the field",
+        Goal.HoldGate => "Hold the gate",
+        _ => throw new System.ArgumentOutOfRangeException(nameof(goal))
+    };
+
+    static Goal CurrentGoal(out float progress)
+    {
+        progress = -1f;  // Only draw progress with a measurable target. Elapsed Hold time is never progress here.
+        string order = GameState.ObjectiveText;
+        var boss = GameState.HudBoss;
+        if (order == "CHOOSE YOUR SIGIL") return Goal.ChooseSigil;
+        if (order == "THE LORD IS FALLEN") return Goal.Sigil;
+        if (GameState.RegentBanners > 0)
+        {
+            if (order == "SLAY THE PALE REGENT" || GameState.RegentBannersBroken >= GameState.RegentBanners)
+                return Goal.Regent;
+            progress = GameState.RegentBannersBroken / (float)GameState.RegentBanners;
+            return GameState.BearerAlive ? Goal.Bearer : Goal.Court;
+        }
+        if (order == "CLAIM THE VAULT") return Goal.Vault;
+        if (boss.role == "lord" || order == "THE LORD COMES") return Goal.Lord;
+        if (boss.role == "regent") return Goal.Regent;
+        if (GameState.BattleKind == "Arena")
+        {
+            progress = GameState.Objective01; // waves cleared / waves in the Gauntlet
+            if (GameState.ArenaBreak) return Goal.NextWave;
+            return order == "SLAY THE CHAMPION" ? Goal.Champion : Goal.Wave;
+        }
+        if (GameState.BattleKind == "March" && IsAmbush())
+        { progress = GameState.Objective01; return Goal.Ambush; }
+        if (boss.role == "warden") return Goal.Warden;
+        if (GameState.SurgeActive) return Goal.Surge;
+        if (boss.role == "captain")
+            return boss.name switch { "Bone Captain" => Goal.BoneCaptain, "Ember Captain" => Goal.EmberCaptain, _ => Goal.Captain };
+        if (GameState.ShrineActive)
+        {
+            if (GameState.ShrineNeed > 0) progress = (float)GameState.ShrineKills / GameState.ShrineNeed;
+            return Goal.Shrine;
+        }
+        if (order == "SLAY THE CHAMPION")
+        {
+            progress = GameState.Objective01;
+            return Goal.Champion;
+        }
+        if (GameState.BattleKind == "March")
+        {
+            if (order != null && order.StartsWith("BREAK THE GUARDIANS", System.StringComparison.Ordinal)) return Goal.Guardians;
+            progress = GameState.Objective01;
+            if (GameState.MarchWallsOpen != null && System.Array.IndexOf(GameState.MarchWallsOpen, false) >= 0)
+                return Goal.MarchGate;
+            return Goal.MarchSite;
+        }
+        if (GameState.Grounds != null)
+            foreach (var ground in GameState.Grounds)
+                if (ground != null && ground.main && ground.kind == "gate" && ground.state == "lit") return Goal.HoldGate;
+        return GameState.ReapingActive ? Goal.Reaping : Goal.Hold;
+    }
+
+    void RefreshGoal()
+    {
+        int act = Mathf.Clamp(GameState.ActIndex, 1, 3);
+        if (shownProvince != GameState.ProvinceName || shownAct != act)
+        {
+            shownProvince = GameState.ProvinceName;
+            shownAct = act;
+            provinceLabel.text = Heading(shownProvince, act);
+        }
+        var goal = CurrentGoal(out float progress);
+        int wave = Mathf.Clamp(GameState.ArenaWave + (GameState.ArenaBreak ? 1 : 0), 1, Mathf.Max(1, GameState.ArenaWaves));
+        if (goal != shownGoal || wave != shownWave)
+        {
+            shownGoal = goal;
+            shownWave = wave;
+            objectiveLabel.text = GoalLine(goal, wave);
+        }
+        if (holdBar.activeSelf != (progress >= 0)) holdBar.SetActive(progress >= 0);
+        objectiveFill.fillAmount = Mathf.Clamp01(progress);
+        bool gates = goal is Goal.MarchGate or Goal.MarchSite or Goal.Ambush;
+        bool banners = goal is Goal.Bearer or Goal.Court;
+        if (eventPips.gameObject.activeSelf != (gates || banners)) eventPips.gameObject.SetActive(gates || banners);
+        if (gates || banners)
+        {
+            var walls = GameState.MarchWalls01;
+            var open = GameState.MarchWallsOpen;
+            for (int i = 0; i < eventPipFills.Length; i++)
+            {
+                var pip = eventPipFills[i];
+                bool show = gates ? walls != null && i < walls.Length : i + 1 < GameState.RegentBanners;
+                pip.enabled = show;
+                if (!show) continue;
+                float x = gates ? walls[i] : (i + 1f) / GameState.RegentBanners;
+                pip.rectTransform.anchorMin = pip.rectTransform.anchorMax = new Vector2(x, .5f);
+                bool passed = gates ? open != null && i < open.Length && open[i] : i < GameState.RegentBannersBroken;
+                pip.color = passed ? GMUIStyle.Gold : GMUIStyle.Parchment;
+            }
+        }
+        bool road = goal == Goal.MarchGate || goal == Goal.MarchSite;
+        if (roadBar.activeSelf != road) roadBar.SetActive(road);
+        RoadSiteArrow(road);
+    }
+
+    void LateUpdate() { Refresh(); GMRuleMarkers.DrawGifts(this); }
 
     string lastObjective;
     float changedAt = -99f;
@@ -96,7 +238,7 @@ public class GMBattleHud : MonoBehaviour
     static readonly Color Danger = new Color32(0xFF, 0x5A, 0x4A, 255);
 
     /// The contract has no "ambush" flag, so danger is read from the objective text Core sets ("BREAK THE AMBUSH").
-    public static bool IsAmbush() { return !string.IsNullOrEmpty(GameState.ObjectiveText) && GameState.ObjectiveText.ToUpperInvariant().Contains("AMBUSH"); }
+    public static bool IsAmbush() => GameState.ObjectiveText == "BREAK THE AMBUSH";
 
     void ObjectiveFeedback(bool march)
     {
@@ -218,6 +360,24 @@ public class GMBattleHud : MonoBehaviour
 
         GMDomainRank.SetAll(ranks, GameState.Ranks);
 
+        if (goalPlate) RefreshGoal();
+        else RefreshLegacyPlate();   // previously generated HUDs and their editor harnesses
+        RefreshArena(GMArena.IsArena);
+        RefreshWagers(GMArena.IsArena);
+        RefreshRegent();
+
+        var boss = GameState.HudBoss;
+        bool showBoss = boss.role != null;
+        if (bossBar && bossBar.activeSelf != showBoss) bossBar.SetActive(showBoss);
+        if (!showBoss) return;
+        if (bossFill) bossFill.fillAmount = boss.hp01;
+        if (bossSlider) bossSlider.normalizedValue = boss.hp01;
+        if (bossPercent && bossPercent.isActiveAndEnabled) bossPercent.text = Mathf.CeilToInt(boss.hp01 * 100f) + "%";
+        if (bossName) bossName.text = boss.name;
+    }
+
+    void RefreshLegacyPlate()
+    {
         if (provinceLabel) provinceLabel.text = GameState.ProvinceName ?? "";
         if (timerLabel) timerLabel.text = GMUIStyle.Clock(GameState.RunTime);
         if (objectiveLabel) objectiveLabel.text = GameState.ObjectiveText ?? "";
@@ -244,21 +404,8 @@ public class GMBattleHud : MonoBehaviour
         if (timerIcon && timerIcon.activeSelf == noClock) timerIcon.SetActive(!noClock);
         if (killsLabel) killsLabel.text = GameState.Kills.ToString("N0");
         RefreshEvents(noClock);
-        RefreshArena(arena);
-        RefreshRegent();
-        RefreshWagers(arena);
         RefreshShrine();
         RefreshReaping();
-
-        bool boss = GameState.Boss01 >= 0f;
-        if (bossBar && bossBar.activeSelf != boss) bossBar.SetActive(boss);
-        if (boss)
-        {
-            if (bossFill) bossFill.fillAmount = Mathf.Clamp01(GameState.Boss01);
-            if (bossSlider) bossSlider.normalizedValue = Mathf.Clamp01(GameState.Boss01);
-            if (bossPercent) bossPercent.text = Mathf.CeilToInt(Mathf.Clamp01(GameState.Boss01) * 100f) + "%";
-            if (bossName) bossName.text = GameState.BossName ?? "";
-        }
     }
 
     /// Round 17: the battle's moments (Captain, Shrine, Warden ...) as pips on the hold bar. Passed ones go dim; the next
@@ -335,7 +482,7 @@ public class GMBattleHud : MonoBehaviour
         if (!on) return;
         var n = GMObjectiveMarker.SiteDir;
         float pulse = 1f + 0.12f * Mathf.Sin(Time.unscaledTime * 4f);
-        roadSiteArrow.anchoredPosition = n * 50f * pulse;
+        roadSiteArrow.anchoredPosition = n * (goalPlate ? 20f : 50f) * pulse;
         roadSiteArrow.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(n.y, n.x) * Mathf.Rad2Deg);
     }
 
@@ -386,6 +533,8 @@ public class GMBattleHud : MonoBehaviour
         if (hexedPlate && hexedPlate.activeSelf != hexed) hexedPlate.SetActive(hexed);
         if (hexed && hexedLeft) hexedLeft.text = Mathf.CeilToInt(Mathf.Max(0f, GMArena.HexedLeft)) + " s";
 
+        if (goalPlate) return;
+
         // round 30 (r30 section 1): "Banners: 1 of 3" by the bar; "Banner-bearer coming: 0:08" under it while one is on his way
         int total = GMArena.RegentBanners, broken = Mathf.Clamp(GMArena.RegentBannersBroken, 0, Mathf.Max(0, total));
         if (total <= 0 || broken >= total || !eventLabel) return;
@@ -412,7 +561,7 @@ public class GMBattleHud : MonoBehaviour
         int wave = GMArena.Wave, waves = GMArena.Waves;
         bool brk = GMArena.Break;
         int plateWave = Mathf.Max(1, wave);
-        if (objectiveFill) objectiveFill.fillAmount = Mathf.Clamp01((brk ? plateWave : plateWave - 1) / (float)waves);
+        if (!goalPlate && objectiveFill) objectiveFill.fillAmount = Mathf.Clamp01((brk ? plateWave : plateWave - 1) / (float)waves);
         if (!banner) return;
         float left = GMArena.BreakLeft;
         if (!brk || wave >= waves || left <= 0.05f || GMArena.QueuedPicks > 0) banner.EndCountdown();
