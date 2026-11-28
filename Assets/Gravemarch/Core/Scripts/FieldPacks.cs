@@ -137,7 +137,12 @@ namespace Gravemarch.Core
                 {
                     float x = foreground == 2 ? Random.Range(1.7f, 4.5f) : (foreground == 0 ? -1 : 1) * Random.Range(8.3f, 10.7f);
                     float z = foreground == 2 ? Random.Range(7.1f, 9.1f) : Random.Range(-2.5f, 2f);
-                    if (purge) z = Random.Range(2.5f, 5.5f);
+                    if (purge)
+                    {
+                        float lateral = Mathf.Max(8.3f, PackRules.spacing * .5f);
+                        x = (foreground == 0 ? -1 : 1) * Random.Range(lateral, 10.5f);
+                        z = Random.Range(2.5f, 4.8f);
+                    }
                     home = heroStart + ahead * z + right * (x * mirror);
                 }
                 else if (captain && tr < 40) home = captainSpot + right * Random.Range(-2f, 2f) + ahead * Random.Range(-2f, 2f);
@@ -163,6 +168,13 @@ namespace Gravemarch.Core
                     var offset = PackOffset(spread, m);
                     Vector3 a = home + offset, b = a + delta;
                     if (purge && (!PurgeHomeClear(a) || !PurgeHomeClear(b))) { legal = false; break; }
+                    if (purge && BattlePlan.Current.Number == 1 && size > 2)
+                    {
+                        var track = Flat(b - a);
+                        float t = track.sqrMagnitude > 0 ? Mathf.Clamp01(Vector3.Dot(heroStart - a, track) / track.sqrMagnitude) : 0f;
+                        if (Flat(a + t * track - heroStart).sqrMagnitude < purgeOuterDistance * purgeOuterDistance)
+                        { legal = false; break; }
+                    }
                     if (!nav.IsWalk(a) || !nav.IsWalk(b) || !nav.Reached(a) || !FieldClear(a, b)) { legal = false; break; }
                     a.y = nav.Height(a, home.y);
                     b.y = nav.Height(b, home.y);
@@ -200,7 +212,7 @@ namespace Gravemarch.Core
                 }
                 if (!legal) continue;
                 float score = Mathf.Min(20f, clearance) + Random.Range(0f, 3f);
-                if (purge && BattlePlan.Current.Number > 1)
+                if (purge)
                     score -= 3f * Mathf.Abs(size - SizeAtDistance(home));
                 if (captain) score -= Mathf.Min(60, Flat(home - captainSpot).magnitude);
                 if (foreground >= 0 || captain && tr < 40) score = 1000;

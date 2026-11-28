@@ -187,7 +187,7 @@ namespace Gravemarch.Core
         internal Battle.FieldPack pack;
         internal bool returningHome;
         internal float fieldTickDt;
-        internal int purgeMarchGroup;
+        internal int purgeMarchGroup, purgeGuardSlot; // zero means outside the captain's front rank
         int fieldViewFrame = -1;
         bool farFromView, fieldAsleep;
 
@@ -376,7 +376,7 @@ namespace Gravemarch.Core
             maxHp = hp = k.hp * hpMul;
             dmgMult = dmgMul;
             state = State.Chase;
-            SleepFieldAnimation(false); fieldViewFrame = -1; purgeMarchGroup = 0;
+            SleepFieldAnimation(false); fieldViewFrame = -1; purgeMarchGroup = purgeGuardSlot = 0;
             fieldTickDt = 0; walkUntil = 0f;
             pack = null; returningHome = false; routeHome.Clear(); routeStep = 0;
             openingGroup = -1;
@@ -485,6 +485,15 @@ namespace Gravemarch.Core
                 return false;
             }
             if (pack != null && WaitingTarget && Battle.I && Battle.I.purge && !Battle.FieldVisible(Pos)) return false;
+            if (kind.captain && amount > 0f && Battle.I && Battle.I.purge)
+            {
+                var guard = Battle.I.InterceptingGuard(this, from);
+                if (guard)
+                {
+                    guard.Hurt(amount, from, stagger, knockback, crit, source);
+                    return !Alive; // guard deaths can trigger other attacks
+                }
+            }
             float mult = 1f;
             if (Brittle) mult *= DomainRules.BrittleBase + (Battle.Build != null && Battle.Build.Dominion(Domain.Bone, 3) ? DomainRules.BrittleExtra : 0f) + Stats.BrittleBonus;
             if (Cursed)
