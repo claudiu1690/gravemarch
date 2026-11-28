@@ -17,32 +17,43 @@ namespace Gravemarch.Core
         public int kills, iron; public float guardAt = -1f;
         public Reaping(Battle battle) { b = battle; }
 
-        public void OnKill() { if (started && !paid) kills++; }
+        public void OnKill()
+        {
+            // The first kill after arrival can precede this frame's PlacesTick.
+            if (b.PurgeField && GameState.CaptainCame && !started) StartReaping();
+            if (started && !paid) kills++;
+        }
+
+        void StartReaping()
+        {
+            started = true;
+            GameEvents.Banner?.Invoke("THE REAPING", $"Every kill until the end counts: 1 Grave-iron per {KillsPerIron}");
+            GameEvents.PlaceEvent?.Invoke("reaping", Hero.I ? Hero.I.transform.position : b.centre, "The Reaping begins");
+        }
+
+        void Pay()
+        {
+            if (!started || paid) return;
+            paid = true;
+            iron = kills / KillsPerIron;
+            if (iron > 0)
+            {
+                Gear.AddGraveIron(iron);
+                GMAudio.Play("pickup");
+            }
+            GameEvents.PlaceEvent?.Invoke("reaping", Hero.I ? Hero.I.transform.position : b.centre, $"Reaped {kills}: +{iron} Grave-iron");
+        }
 
         public void Tick()
         {
             if (!b.ActsOn) return;
-            float t = b.time;
-            if (!started && t >= From)
-            {
-                started = true;
-                GameEvents.Banner?.Invoke("THE REAPING", $"Every kill until the end counts: 1 Grave-iron per {KillsPerIron}");
-                GameEvents.PlaceEvent?.Invoke("reaping", Hero.I ? Hero.I.transform.position : b.centre, "The Reaping begins");
-            }
+            bool purge = b.PurgeField;
+            if (!started && (purge ? GameState.CaptainCame : b.time >= From)) StartReaping();
             if (started && !guardOffered && GameState.Flow == FlowState.Battle && !FieldPlaces.choiceOpen && b.duelPhase == 0) OfferGuard();
-            if (started && !paid && t >= b.duration)
-            {
-                paid = true; iron = kills / KillsPerIron;
-                if (iron > 0)
-                {
-                    Gear.AddGraveIron(iron);
-                    GMAudio.Play("pickup");
-                }
-                GameEvents.PlaceEvent?.Invoke("reaping", Hero.I ? Hero.I.transform.position : b.centre, $"Reaped {kills}: +{iron} Grave-iron");
-            }
+            if (!purge && b.time >= b.duration) Pay();
             GameState.ReapingActive = started && !paid;
             GameState.ReapingKills = kills; GameState.ReapingIron = paid ? iron : kills / KillsPerIron;
-            GameState.ReapingTimeLeft = started && !paid ? Mathf.Max(0f, b.duration - t) : 0f;
+            GameState.ReapingTimeLeft = !purge && started && !paid ? Mathf.Max(0f, b.duration - b.time) : 0f;
         }
 
         void OfferGuard()
@@ -55,7 +66,7 @@ namespace Gravemarch.Core
             string title = lootEnd switch { "vault" => "Call the Vault's Guard", "champion" => "Call the Champion's Guard", "boss" => "Call the Boss's Guard", _ => "Call the Lord's Guard" };
             var cards = new List<CardView>
             {
-                new CardView { kind = CardKind.Boon, title = title, subtitle = "A harder last minute", effect = "Two more elites now. " + reward, footer = "", domain = Domain.Iron, noDomain = true, icon = Library.Icon("ultimate"), rarity = 2 },
+                new CardView { kind = CardKind.Boon, title = title, subtitle = b.PurgeField ? "Two more elites" : "A harder last minute", effect = "Two more elites now. " + reward, footer = "", domain = Domain.Iron, noDomain = true, icon = Library.Icon("ultimate"), rarity = 2 },
                 new CardView { kind = CardKind.Boon, title = "Let Them Sleep", subtitle = "Fight on as you are", effect = "No more elites. The reward stays as it is.", footer = "", domain = Domain.Iron, noDomain = true, rarity = 0 },
             };
             FieldPlaces.OfferChoice("guard", cards, i =>
@@ -71,11 +82,18 @@ namespace Gravemarch.Core
 
         public void Results(RunResult r)
         {
+            if (b.PurgeField)
+            {
+                Pay();
+                GameState.ReapingActive = false;
+                GameState.ReapingIron = iron;
+                GameState.ReapingKills = kills;
+            }
             r.reapKills = kills; r.reapIron = paid ? iron : 0;
             if (started) r.fieldLines.Add($"The Reaping: {kills} kills, +{r.reapIron} Grave-iron");
             if (guardCalled) r.fieldLines.Add("You called the guard: the reward is one rarity higher");
         }
 
-        public string Line(int n) => $"battle {n} last minute: the Reaping {(started ? $"{kills} kills from 5:00, paid {(paid ? iron : 0)} Grave-iron" : "not reached")}; the guard {(guardOffered ? guardCalled ? $"called at {guardAt:0} s" : "offered, declined" : "not offered")}; the ending's rarity step +{GameState.EndRarityStep}";
+        public string Line(int n) => $"battle {n} Reaping: {(started ? $"{kills} kills from {(b.PurgeField ? "the captain's arrival" : "5:00")}, paid {(paid ? iron : 0)} Grave-iron" : "not reached")}; the guard {(guardOffered ? guardCalled ? $"called at {guardAt:0} s" : "offered, declined" : "not offered")}; the ending's rarity step +{GameState.EndRarityStep}";
     }
 }

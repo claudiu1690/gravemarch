@@ -24,9 +24,14 @@ namespace Gravemarch.Core
             // (Core A, round 40 Purge seam) in a Purge: share = the part of the roll that must be dead for this beat (0.75 = the captain);
             // placed = it stands on the field from the start (extra captains, the Warden, elites, guarded shrines). Plan lane fills them.
             public float share = -1f;
-            public bool placed;
+            public bool placed, onCaptainArrival, afterClear;
+            // count is the number of named bodies in this group, guards their escort.
+            // For shrines count is one site. Core registers each enrolled guard's spawn serial here.
+            public int guards;
+            public string station;
+            public HashSet<int> shrineGuards;
             public Vector3 where;
-            public bool HasHerald => kind is "captain" or "shrine" or "warden" or "surge" or "elites" or "lord";
+            public bool HasHerald => at < 0f ? !placed && (kind == "captain" || kind == "lord") : kind is "captain" or "shrine" or "warden" or "surge" or "elites" or "lord";
             public string Name => char.ToUpperInvariant(kind[0]) + kind.Substring(1);
         }
 
@@ -46,15 +51,27 @@ namespace Gravemarch.Core
         static readonly Dictionary<int, PackSettings> packFields = new() { { 1, new PackSettings() } };
         public static BattlePlan Current { get; internal set; } = For(1, null);
         public PackSettings Packs { get; private set; }
-        // (Core A, round 40 Purge seam; docs/briefs/r40_purge_build.md sections 1-2) filled by the Plan lane for a Purge, 0 = not a Purge plan yet:
-        // Roll = bodies that belong to the field before the captain; Standing = how many stand at once; PackMin/PackMax = pack sizes;
-        // PackSpacing = metres between homes; Calls / CallSize = the captain's summons; KillsToWin = the roll plus calls (XP progress).
+        // Roll and Standing count pre-arrival bodies. KillsToWin also includes incoming
+        // captains, their escort, summons and the Lord when the province has a duel.
         public int Roll, Standing, PackMin, PackMax, Calls, CallSize, KillsToWin;
         public float PackSpacing;
-        public bool TwoSides => Number == 1 && Packs == null;
-        public bool Camp => Packs == null && Number >= 4 && Army != Flood;
+        public bool IsPurge => Roll > 0;
+        public int OpeningGroupBodies { get; private set; }
+        public const float CaptainShare = .75f, SecondActShare = .4f;
+        public const int ShrineGuardCount = 8;
+        // Whole-roll pack quotas, ordered from the start outwards. Named groups draw from this
+        // roll too. Neither a shrine's eight guards nor a second-line body is an extra kill.
+        public int[] PackSizes = Array.Empty<int>(), CallSizes = Array.Empty<int>();
+        public static readonly float[] CallHealthShares = { .8f, .6f, .4f, .2f };
+        public const float FirstCallDistance = 15f, CallRadius = 4f;
+        public enum Member { Soldier, Runner, Heavy, Ranger, Wraith }
+        public Member[][] PackMembers = Array.Empty<Member[]>();
+        public int RangersEvery, RangersPerPack, WraithEvery;
+        public float RunnerShare, HeavyShare;
+        public bool TwoSides => !IsPurge && Number == 1 && Packs == null;
+        public bool Camp => (IsPurge || Packs == null) && Number >= 4 && Army != Flood;
         public bool Altar => Number >= 5;
-        public bool GuardChoice => Packs == null && Number >= 3 && Army != Flood;
+        public bool GuardChoice => IsPurge || Packs == null && Number >= 3 && Army != Flood;
         public static bool CanChoose(int n, Campaign.Province p) =>
             n >= 6 && p != null && !p.start && !p.stronghold && p.battle == "Hold";
         public static bool FixedMuster(Campaign.Province p) => p.start || p.stronghold || p.kind == "Lord" || p.battle == "Arena";
@@ -76,7 +93,8 @@ namespace Gravemarch.Core
 
         public static string MapLine(string name, Campaign.Province p)
         {
-            string line = Description(name);
+            string line = name == SecondSurge && p.battle == "Hold" && !p.stronghold && !Battle.OldThreat
+                ? "The captain calls twice as many." : Description(name);
             if (p.faction?.Contains("Cinder") == true)
                 line = line.Replace("Risen Soldiers", "Cinder Thralls").Replace("Grave Rangers", "Cinder Hurlers")
                     .Replace("Grave Runners", "Ember Runners").Replace("Bone Captains", "Ember Captains")
@@ -99,6 +117,11 @@ namespace Gravemarch.Core
                 plan.beats.Add(new Beat { kind = kind, at = at, count = count, source = source });
 
             bool hold = province == null || province.battle == "Hold" && !province.stronghold;
+            if (hold && !Battle.OldThreat)
+            {
+                plan.BuildPurge(province, skulls ?? province?.skulls ?? 0, lord ?? province?.kind == "Lord", risks, scale);
+                return plan;
+            }
             if (hold && packFields.TryGetValue(n, out var settings))
             {
                 plan.Packs = settings;
@@ -160,8 +183,150 @@ namespace Gravemarch.Core
             return plan;
         }
 
+        void BuildPurge(Campaign.Province province, int skulls, bool lord, string[] risks, float armyScale)
+        {
+            bool narrow = province?.battleScene is "Battle_VesperAbbey" or "Battle_Cinderwick";
+            var (roll, wide, road, spacing, size) = Number switch
+            {
+                1 => (80, 80, 24, 13, 8),
+                2 => (100, 90, 30, 13, 10),
+                3 => (120, 100, 34, 15, 10),
+                _ => (144, 104, 36, 17, 12)
+            };
+            Roll = Mathf.RoundToInt(roll * armyScale * (lord ? .8f : 1f));
+            Standing = Mathf.Min(Roll, narrow ? road : wide);
+            PackSpacing = narrow ? (Number < 4 ? 11 : 13) : spacing;
+            Peak = 110;
+            // Entries count packs of each successive size. The fourth row has 36 packs / 144 bodies.
+            var counts = Number switch
+            {
+                1 => new[] { 20, 18, 8 }, 2 => new[] { 20, 20 },
+                3 => new[] { 10, 20, 10 }, _ => new[] { 12, 15, 6, 3 }
+            };
+            PackMin = Number == 1 ? 1 : Number <= 3 ? 2 : 3;
+            bool flood = Army == Flood;
+            if (flood) { PackMin = 5; counts = new[] { 1, 1, 1, 1 }; }
+            PackMax = PackMin + counts.Length - 1;
+            PackSizes = SizeRoll(counts);
+            Packs = new PackSettings { initialBodies = Standing, homes = PackSizes.Length, cap = Peak,
+                refillBelow = Standing, spacing = PackSpacing, refillDistance = 22f, refillEvery = 2f };
+            RangersEvery = Army == Rangers ? 1 : !flood && Number >= 3 ? 3 : 0;
+            RangersPerPack = Army == Rangers ? 2 : RangersEvery > 0 ? 1 : 0;
+            WraithEvery = !flood && Number >= 10 ? 5 : 0;
+            HeavyShare = Army == Guard ? .30f : flood || Number < 4 ? 0f : Number >= 15 ? .24f : .12f;
+            RunnerShare = flood || Number == 1 ? 0f : .25f;
+            PackMembers = MakePackMembers(new System.Random((province?.packSeed ?? 0) ^ Number));
+
+            Beat Add(string kind, int count = 1, int guards = 0, string source = "table",
+                bool placed = true, float share = -1f, bool arrival = false, bool clear = false)
+            {
+                var beat = new Beat { kind = kind, count = count, guards = guards, source = source, at = -1f,
+                    placed = placed, share = share, onCaptainArrival = arrival, afterClear = clear };
+                if (placed) beat.station = kind switch { "warden" => "placeMiddle", "elites" => "farThird",
+                    "shrine" or "captain" => "placeSlot", _ => "packHome" };
+                else if (kind is "captain" or "lord") beat.station = "gate";
+                if (kind == "shrine") beat.shrineGuards = new HashSet<int>();
+                beats.Add(beat);
+                return beat;
+            }
+
+            if (!risks.Contains(NoShrine))
+            {
+                Add("shrine", guards: ShrineGuardCount);
+                if (Number >= 3) Add("shrine", guards: ShrineGuardCount);
+                if (Event == RestlessShrine) Add("shrine", guards: ShrineGuardCount, source: RestlessShrine);
+            }
+            if (!flood)
+            {
+                if (Number >= 2) Add("warden", guards: province?.battleScene == "Battle_GallowsHeath" && province.fieldDepth >= 3 ? 6 : 8);
+                if (Number >= 3)
+                {
+                    int eliteSize = Number >= 15 ? 4 : Number >= 7 ? 3 : 2;
+                    Add("elites", eliteSize);
+                    Add("elites", eliteSize);
+                }
+                for (int tier = 5; tier <= 15 && Number >= tier; tier += 5) Add("captain", guards: 4);
+                if (Army == Guard) Add("heavy", source: Guard);
+            }
+            if (skulls >= 1) Add("captain", guards: 4, source: "skull");
+            if (skulls >= 2) Add("elites", Progression.SkullEliteCount, source: "skull");
+            if (risks.Contains(TwoCaptains))
+                for (int i = 0; i < 2; i++) Add("captain", guards: 4, source: TwoCaptains);
+            if (Event == RunnerPacks)
+                for (int i = 0; i < 3; i++) Add("runners", 10, source: RunnerPacks);
+
+            OpeningGroupBodies = (Camp ? 9 : 0) + beats.Sum(b => b.guards + (b.kind == "shrine" ? 0 : b.count));
+            Add("act2", placed: false, share: SecondActShare);
+            var captain = Add("captain", Army == Guard ? 2 : 1, Event == CaptainsGuard ? 8 : 2,
+                placed: false, share: CaptainShare);
+            Add("act3", placed: false, arrival: true);
+            Add("reaping", placed: false, arrival: true);
+            Add(lord ? "lord" : "ending", placed: false, clear: true);
+            Calls = 5;
+            CallSize = size;
+            CallSizes = Enumerable.Repeat(size, Calls).ToArray();
+            if (Event == SecondSurge) { CallSizes[0] *= 2; CallSizes[2] *= 2; }
+            KillsToWin = Roll + captain.count + captain.guards + CallSizes.Sum() + (lord ? 1 : 0);
+        }
+
+        int[] SizeRoll(int[] counts)
+        {
+            var template = counts.SelectMany((count, i) => Enumerable.Repeat(PackMin + i, count)).ToArray();
+            if (template.Sum() == Roll) return template;
+            int packCount = Mathf.Clamp(Mathf.RoundToInt(Roll / (float)template.Average()),
+                Mathf.CeilToInt(Roll / (float)PackMax), Roll / PackMin);
+            var sizes = new int[packCount];
+            for (int i = 0; i < sizes.Length; i++) sizes[i] = template[i * template.Length / packCount];
+            int difference = Roll - sizes.Sum();
+            for (int i = 0; difference != 0; i = (i + 1) % sizes.Length)
+            {
+                int step = Math.Sign(difference);
+                int size = sizes[i] + step;
+                if (size < PackMin || size > PackMax) continue;
+                sizes[i] = size;
+                difference -= step;
+            }
+            Array.Sort(sizes);
+            return sizes;
+        }
+
+        Member[][] MakePackMembers(System.Random rng)
+        {
+            var packs = PackSizes.Select(size => new Member[size]).ToArray();
+            var free = new List<(int pack, int member)>(Roll);
+            for (int i = 0; i < packs.Length; i++)
+            {
+                var pack = packs[i];
+                int next = 0;
+                if (RangersEvery != 0 && (i + 1) % RangersEvery == 0)
+                    while (next < RangersPerPack) pack[next++] = Member.Ranger;
+                if (WraithEvery != 0 && (i + 1) % WraithEvery == 0) pack[next++] = Member.Wraith;
+                while (next < pack.Length) free.Add((i, next++));
+            }
+            // Reserve the named ranged slots first. Heavy and runner shares apply to
+            // the whole roll, including those slots. Shuffle only the eligible members.
+            int heavy = Mathf.RoundToInt(Roll * HeavyShare);
+            int runners = Mathf.RoundToInt(Roll * RunnerShare);
+            for (int i = 0; i < Math.Min(free.Count, heavy + runners); i++)
+            {
+                int j = rng.Next(i, free.Count);
+                (free[i], free[j]) = (free[j], free[i]);
+                var slot = free[i];
+                packs[slot.pack][slot.member] = i < heavy ? Member.Heavy : Member.Runner;
+            }
+            return packs;
+        }
+
+        EnemyKind OrdinaryMember(Battle b, float sample)
+        {
+            if (sample < HeavyShare && b.kHeavy != null) return b.kHeavy;
+            if (sample < HeavyShare + RunnerShare && b.kRunner != null) return b.kRunner;
+            return b.kHorde;
+        }
+
         public int TargetAlive(float t)
         {
+            if (IsPurge) return 0;
             float share = t < 30f ? Mathf.Lerp(.16f, .2f, t / 30f) :
                 t < 90f ? Mathf.Lerp(.2f, .4f, (t - 30f) / 60f) :
                 t < 200f ? Mathf.Lerp(.4f, .7f, (t - 90f) / 110f) :
@@ -171,6 +336,7 @@ namespace Gravemarch.Core
 
         public EnemyKind HordeKind(Battle b)
         {
+            if (IsPurge) return OrdinaryMember(b, UnityEngine.Random.value);
             if (Number == 1 || Army == Flood) return b.kHorde;
             float heavy = Army == Guard && b.time >= 60f ? .30f : Number >= 4 && b.time >= 150f ? (Number >= 15 ? .24f : .12f) : 0f;
             float runner = Mathf.InverseLerp(110f, 180f, b.time) * .25f;
