@@ -814,7 +814,7 @@ public static partial class GMUIBuilder
         m.attackLabel = Find<TMP_Text>(m.attack.gameObject, "Label_Button");
         m.attackPlates = ButtonPlates(m.attack);
 
-        m.armouryButton = Btn("Button_Armoury", s, "Armoury  (G)", 1, 1.25f, 300);
+        m.armouryButton = Btn("Button_Armoury", s, "Inventory  (G)", 1, 1.25f, 300);
         Place(m.armouryButton, 0f, 1f, 330, -1335);
 
         var hintPlate = PlateImg("Hint", s, "#1A1008EE");

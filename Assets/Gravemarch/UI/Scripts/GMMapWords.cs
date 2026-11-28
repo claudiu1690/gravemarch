@@ -254,7 +254,7 @@ internal static class GMMapWords
     internal static MapTip Armoury()
     {
         string worn = string.Join(", ", BuildData.Domains.Where(d => GearPoints(d) > 0).Select(d => $"+{GearPoints(d)} {d}"));
-        return new("Armoury", $"Change your worn gear. Gear gives up to {Gear.DomainPointCap} Domain points. Yours gives: {(worn.Length == 0 ? "none" : worn)}.");
+        return new("Inventory", $"Change your worn gear. Gear gives up to {Gear.DomainPointCap} Domain points. Yours gives: {(worn.Length == 0 ? "none" : worn)}.");
     }
     internal static readonly string[] Keys = { "Yours", "Open to attack", "Locked", "Home", "Lord", "Treasure", "Champion", "Regent", "Loss skull", "Land" };
     internal static MapTip Key(string key) => new(key == "Loss skull" ? SkullTitle : key, key switch

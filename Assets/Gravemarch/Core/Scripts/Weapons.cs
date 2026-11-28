@@ -7,7 +7,7 @@ namespace Gravemarch.Core
     /// Round 20 (brief r19_weapon_types, owner decisions 2026-11-20): four weapon types, each with its own moveset,
     /// hit shape, foe limit and on-hit rule. The spear comes later. -oldweapons keeps round 19's single sword moveset
     /// for every weapon; -weapon sword|axe|mace|greatsword forces a type (autotests and clips).
-    public enum WeaponType { Sword, Axe, Mace, Greatsword }
+    public enum WeaponType { Sword, Axe, Mace, Greatsword, Staff }
     public enum HitShape { Arc, Line }
 
     public class WeaponMove
@@ -136,7 +136,9 @@ namespace Gravemarch.Core
             return m;
         }
 
-        public static WeaponKind Of(WeaponType t) => t switch { WeaponType.Axe => Axe, WeaponType.Mace => Mace, WeaponType.Greatsword => Greatsword, _ => R20Moves ? SwordR20 : Sword };
+        public static readonly WeaponKind Staff = new() { type = WeaponType.Staff, name = "Staff", combo = Array.Empty<WeaponMove>() };
+
+        public static WeaponKind Of(WeaponType t) => t switch { WeaponType.Staff => Staff, WeaponType.Axe => Axe, WeaponType.Mace => Mace, WeaponType.Greatsword => Greatsword, _ => R20Moves ? SwordR20 : Sword };
 
         /// Round 21 test hook (-r20moves): round 20's sword (Synty LightCombo01 A / B / C full takes and HeavyStab01), the
         /// moves the owner called jerky, for before / after clips and the motion measure.
@@ -179,7 +181,8 @@ namespace Gravemarch.Core
         {
             get
             {
-                if (Forced.HasValue) return Forced.Value;
+                if (HeroKit.Current.ranged) return WeaponType.Staff;
+                if (Forced.HasValue && Forced != WeaponType.Staff) return Forced.Value;
                 var p = Gear.Worn(GearSlot.Weapon);
                 return p != null && GearTable.Get(p.id) is { } d ? d.weaponType : WeaponType.Sword;
             }
@@ -194,9 +197,9 @@ namespace Gravemarch.Core
         /// The worn weapon's Domain (null for the start sword or a weapon without one).
         public static Domain? Domain { get { var p = Gear.Worn(GearSlot.Weapon); var d = p != null ? GearTable.Get(p.id) : null; return d == null || d.noDomain ? (Domain?)null : d.domain; } }
         /// Foes a move strikes, with gear and the start-cut flag (-oldstart: no limit).
-        public static int Foes(WeaponMove m) => Stats.OldStart || m.foes <= 0 ? 0 : m.foes + Gear.SumI("foes");
-        public static float Reach(WeaponMove m) => m.reach + Gear.Sum("reach");
-        public static float ArcOf(WeaponMove m) => Mathf.Min(360f, m.arc + 12f * Mathf.Max(0, Gear.SumI("foes")));
+        public static int Foes(WeaponMove m) => Stats.OldStart || m.foes <= 0 ? 0 : m.foes + Gear.SumI("foes") + Stats.ExtraSwingFoes;
+        public static float Reach(WeaponMove m) => m.reach + Gear.Sum("reach") + Stats.ExtraSwingReach;
+        public static float ArcOf(WeaponMove m) => Mathf.Min(360f, m.arc + 12f * Mathf.Max(0, Gear.SumI("foes")) + Stats.ExtraSwingArc);
     }
 
     /// Round 20: the call the VFX lane draws a swing from (docs/core_state_r20.md, "Effects"). Core fills it with the

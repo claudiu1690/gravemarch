@@ -19,13 +19,13 @@ namespace Gravemarch.Core
     /// Attacks are continuous: each is one combined clip (strike + return to idle, built by GMCoreBuild), played
     /// slower before the hit frame and faster after it; inputs cancel into the next strike from the hit onwards.
     [RequireComponent(typeof(CharacterController))]
-    public class Hero : MonoBehaviour
+    public partial class Hero : MonoBehaviour
     {
         public static Hero I;
         public enum State { Free, Attack, Heavy, Cast, Dodge, Dead }
 
         public State state;
-        public float Hp, HpMax = 320f;
+        public float Hp, HpMax = HeroKit.Current.life;
         public int Flasks = 3, FlasksMax = 3, Dodges = 2, DodgesMax = 2;
         public float dodgeRecharge, ultimate01;
         public float RunSpeed => moveSpeed * Stats.MoveSpeed;   // round 23: the Pursuit's pace is a share of this
@@ -443,13 +443,13 @@ namespace Gravemarch.Core
             var h = Horde.I; if (!h || Dead) return;
             if (AutoAimOn) { AutoAimFire(h); return; }
             Vector3 p = transform.position, a = Flat(intent.aim, transform.forward);
-            if (h.Nearest(p + a * 1.5f, 1.9f)) intent.attack = true;
+            if (h.Nearest(p + a * 1.5f, 1.9f + Stats.ExtraSwingReach)) intent.attack = true;
             var b = Battle.Build; if (b == null || b.skills.Count == 0 || Abilities.On) return;   // round 11: the abilities fire themselves
             int n = b.skills.Count;
             for (int k = 0; k < n; k++)
             {
                 int i = (autoIdx + k) % n; var s = b.skills[i];
-                if (i >= 6 || s.cd > 0 || !AutoUseful(s, h, p, a)) continue;
+                if (i >= 6 || Abilities.LaneOwns(s.def.id) || s.cd > 0 || !AutoUseful(s, h, p, a)) continue;
                 intent.skill[i] = true; autoIdx = i + 1; break;
             }
         }
@@ -473,7 +473,7 @@ namespace Gravemarch.Core
                 for (int k = 0; k < n; k++)
                 {
                     int i = (autoIdx + k) % n; var s = b.skills[i];
-                    if (i >= 6 || s.cd > 0) continue;
+                    if (i >= 6 || Abilities.LaneOwns(s.def.id) || s.cd > 0) continue;
                     bool selfZone = s.def.id == "gravecircle" || s.Has("drifting");
                     float reach = s.def.form switch
                     {
@@ -519,10 +519,11 @@ namespace Gravemarch.Core
                     return;
                 }
             }
-            var swing = RegentInRange(p, SwordAimReach);
-            if (!swing && lord && FlatDist(lord.Pos, p) <= SwordAimReach) swing = lord;
-            if (!swing && !lord) swing = h.Nearest(p, 2.8f, regent);
-            if (AutoPilot.I) AutoPilot.I.AimChoice(swing, SwordAimReach, "sword");
+            float swingReach = SwordAimReach + Stats.ExtraSwingReach;
+            var swing = RegentInRange(p, swingReach);
+            if (!swing && lord && FlatDist(lord.Pos, p) <= swingReach) swing = lord;
+            if (!swing && !lord) swing = h.Nearest(p, 2.8f + Stats.ExtraSwingReach, regent);
+            if (AutoPilot.I) AutoPilot.I.AimChoice(swing, swingReach, "sword");
             if (swing) { intent.attack = true; intent.aim = Flat(swing.Pos - p, intent.aim); autoTarget = swing; }
         }
 
@@ -705,11 +706,13 @@ namespace Gravemarch.Core
         bool TryStartAction()
         {
             if (intent.dodge && Dodges > 0 && !(Battle.Build?.HasKeystone("unmoved") ?? false)) { StartDodge(); return true; }
+            if (TryStartTechnique()) return true;
+            if (HeroKit.Current.ranged) return TryStartBolt();
             for (int i = 0; i < 6; i++)
                 if (intent.skill[i] && Battle.Build != null && i < Battle.Build.skills.Count)
                 {
                     var s = Battle.Build.skills[i];
-                    if (s.cd <= 0) { StartCast(s); return true; }
+                    if (s.cd <= 0 && !Abilities.LaneOwns(s.def.id)) { StartCast(s); return true; }
                 }
             if (UseTypes)
             {
@@ -883,6 +886,10 @@ namespace Gravemarch.Core
             Vector3 o = transform.position;
             if (state == State.Cast)
             {
+                // Lane casts set castSkill and castAim when starting their clip.
+                if (castSkill?.def.id == "bolt") { ResolveBolt(); return; }
+                if (castSkill != null && Techniques.Owns(castSkill.def.id)) { Techniques.Resolve(this, castSkill, o, castAim); return; }
+                if (castSkill != null && Spells.Owns(castSkill.def.id)) { Spells.Resolve(this, castSkill, o, castAim); return; }
                 // round 7: a Sigil cast flash at the off (left) hand on the cast frame
                 if (!LegacyAnim && castSkill != null && castSkill.def.form != Form.Strike && body && body.animator)
                 {
@@ -895,9 +902,9 @@ namespace Gravemarch.Core
             }
             if (UseTypes && curMove != null) { ResolveTyped(o); return; }
             bool heavy = state == State.Heavy, finisher = combo == 3;
-            float dmg = BaseDamage * (heavy ? 2.4f : finisher ? 1.6f : 1f);
+            float dmg = BaseDamage * Stats.SwingDamage * (heavy ? 2.4f : finisher ? 1.6f : 1f);
             // round 19 (the start cut): reach 2.3 / 2.6 / 2.9 m and 2 / 3 / 4 foes, plus gear; -oldstart keeps round 18's sword
-            float range = Stats.SwingReach(finisher, heavy), arc = heavy ? 170f : finisher ? 180f : 130f;
+            float range = Stats.SwingReach(finisher, heavy), arc = Mathf.Min(360f, (heavy ? 170f : finisher ? 180f : 130f) + Stats.ExtraSwingArc);
             int maxHits = Stats.FoesPerSwing(finisher, heavy);
             float bleed = 0f;
             if (oathSwings > 0) { oathSwings--; maxHits = 0; dmg *= 2f; }                                                   // Oathbreaker
@@ -940,7 +947,7 @@ namespace Gravemarch.Core
         {
             var k = Weapons.Kind; var m = curMove;
             bool heavy = state == State.Heavy, finisher = m.name == "finisher";
-            float dmg = BaseDamage * m.dmg;
+            float dmg = BaseDamage * Stats.SwingDamage * m.dmg;
             int maxHits = Weapons.Foes(m);
             float reach = Weapons.Reach(m), arc = Weapons.ArcOf(m);
             float bleed = 0f;

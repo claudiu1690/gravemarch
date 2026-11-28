@@ -597,6 +597,7 @@ namespace Gravemarch.Core
                     break;
             }
 
+            if (e.state == Enemy.State.Chase) move *= e.MoveSpeedShare;
             bool striding = e.state == Enemy.State.Chase && !frozen && e.moves?.glide != true && move.sqrMagnitude > 0.2f;
             // separation from neighbours (round 31: a boss is never shoved; the bodies round him step aside)
             if (e.state != Enemy.State.Rising && !e.Immovable)

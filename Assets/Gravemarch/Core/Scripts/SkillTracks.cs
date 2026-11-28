@@ -12,19 +12,30 @@ namespace Gravemarch.Core
     {
         public const int Dmg = 0, Area = 1, Speed = 2, Count = 3, Extra = 4;
 
-        public class Track { public int index; public string sub; public int cap; public bool afterMastery; }
+        public class Track { public int index; public string sub, line; public int cap; public bool afterMastery, big; }
         public class Def
         {
             public Track[] tracks; public string mastery, masteryLine, capstone, capstoneLine;
         }
 
-        static Track T(int i, string sub, int cap, bool afterMastery = false) => new Track { index = i, sub = sub, cap = cap, afterMastery = afterMastery };
+        static Track T(int i, string sub, int cap, bool afterMastery = false, string line = "", bool big = false) =>
+            new Track { index = i, sub = sub, cap = cap, afterMastery = afterMastery, line = line, big = big };
 
         public static readonly Dictionary<string, Def> Defs = new()
         {
-            ["cleave"] = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Area, "Longer reach", 3), T(Extra, "Throws further", 2) },
-                mastery = "Shockwave", masteryLine = "Each cleave sends a shockwave 3.2 m ahead for 60% of its damage.",
-                capstone = "Relentless", capstoneLine = "Every 2nd swing cleaves." },
+            ["cleave"] = new Def
+            {
+                tracks = new[]
+                {
+                    T(Dmg, "More damage", 4, line: "Your swings hit harder."),
+                    T(Speed, "Faster swings", 3, line: "You swing faster."),
+                    T(Area, "Longer reach", 3, line: "Your swings reach further."),
+                    T(Count, "One more foe", 2, line: "Each swing hits one more foe."),
+                    T(Extra, "Shockwave", 1, afterMastery: true, line: "Each cleave sends a shockwave ahead.", big: true)
+                },
+                mastery = "Marshal's Cleave", masteryLine = "Every third swing becomes a wide cleave that staggers and throws foes back.",
+                capstone = "Relentless", capstoneLine = "Every second swing cleaves."
+            },
             ["bulwark"] = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Area, "Wider", 3), T(Speed, "Faster", 3) },
                 mastery = "Second Ward", masteryLine = "The ward holds two charges." },
             ["lance"] = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Speed, "Faster", 3), T(Count, "Pierces one more", 3) },
@@ -45,13 +56,28 @@ namespace Gravemarch.Core
                 mastery = "Bone Storm", masteryLine = "Every 3rd cast is a full ring of 8 shards." },
         };
 
-        public static Def Get(OwnedSkill s) => s != null && Defs.TryGetValue(s.def.id, out var d) ? d : null;
+        static readonly Def weaponAttack = Defs["cleave"];
+        static readonly Def oldCleave = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Area, "Longer reach", 3), T(Extra, "Throws further", 2) },
+                mastery = "Shockwave", masteryLine = "Each cleave sends a shockwave 3.2 m ahead for 60% of its damage.",
+                capstone = "Relentless", capstoneLine = "Every 2nd swing cleaves." };
+
+        static SkillTracks()
+        {
+            foreach (var pair in Techniques.Tracks) Defs.Add(pair.Key, pair.Value);
+            foreach (var pair in Spells.Tracks) Defs.Add(pair.Key, pair.Value);
+        }
+
+        internal static void SelectKnightTracks(bool legacy) => Defs["cleave"] = legacy ? oldCleave : weaponAttack;
+        public static Def Get(OwnedSkill s) => s != null && Defs.TryGetValue(s.def.id, out var def) ? def : null;
+
+        public static bool HasCleave(OwnedSkill s) => s?.def.id == "cleave" && (HeroKit.OldKnight || s.mastery);
+        public static bool HasShockwave(OwnedSkill s) => HeroKit.OldKnight ? s.mastery : s.mastery && U(s, Extra) > 0;
         static int U(OwnedSkill s, int t) => s.up != null && t < s.up.Length ? s.up[t] : 0;
         static float QH => (1f - 0.05f * Stats.Pass("quickhands")) * ShrineGifts.Multiplier(Gift.Cooldowns, .75f);
 
         // ------------------------------------------------------------------ the numbers (Abilities reads these)
 
-        public static float Power(OwnedSkill s, Hero h) => s.def.power * (1f + 0.25f * U(s, Dmg)) * Skills.Base(h);
+        public static float Power(OwnedSkill s, Hero h) => s.def.power * (1f + (s.def.id == "cleave" && !HeroKit.OldKnight ? Stats.WeaponDamagePerCard : 0.25f) * U(s, Dmg)) * Skills.Base(h);
         public static float Every(OwnedSkill s) => s.def.id switch
         {
             "lance" => 2.5f * (1f - 0.1f * U(s, Speed)) * QH,
@@ -61,21 +87,21 @@ namespace Gravemarch.Core
             "shards" => 1f * (1f - 0.1f * U(s, Speed)) * QH,
             "bulwark" => 8f * (1f - 0.12f * U(s, Speed)) * QH * (1f - Gear.Pct("skill:bulwark")),
             "gravecircle" => Mathf.Max(3f, 5f - U(s, Speed)) * QH,
-            _ => 0f,
+            _ => Techniques.Every(s) ?? Spells.Every(s) ?? 0f,
         };
         public static float Radius(OwnedSkill s) => s.def.id switch
         {
-            "cleave" => (Stats.OldStart ? 3.6f : 3.2f) + 0.4f * U(s, Area) + Gear.Sum("skill:cleave"),   // round 19: 3.2 m (the start cut), gear
+            "cleave" => (Stats.OldStart ? 3.6f : 3.2f) + (HeroKit.OldKnight ? 0.4f : Stats.CleaveReachPerCard) * U(s, Area) + Gear.Sum("skill:cleave"),   // round 19: 3.2 m (the start cut), gear
             "bulwark" => 3.5f + 0.35f * U(s, Area),
             "hoarfrost" => 4f + 0.4f * U(s, Area),
             "gravecircle" => 3f + 0.36f * U(s, Area) + Gear.Sum("skill:gravecircle"),
             "harvest" => 3.5f + 0.35f * U(s, Area),
             "aegis" => 4f + 0.4f * U(s, Area),
             "spikes" => 1.7f + 0.15f * U(s, Area),
-            _ => 0f,
+            _ => Techniques.Radius(s) ?? Spells.Radius(s) ?? 0f,
         };
-        public static float CleaveArc(OwnedSkill s) => 178f + 16f * U(s, Area);
-        public static float CleaveKnock(OwnedSkill s) => 2.2f + 1f * U(s, Extra);
+        public static float CleaveArc(OwnedSkill s) => 178f + (HeroKit.OldKnight ? 16f * U(s, Area) : Stats.SwingArcPerCard * U(s, Count));
+        public static float CleaveKnock(OwnedSkill s) => 2.2f + (HeroKit.OldKnight ? U(s, Extra) : 0);
         /// Round 22 (UI: "Marshal's Cleave keeps Reach 3.2 m after a weapon swap"): the Cleave's form for the weapon type
         /// held, used by Abilities.OnSwing (the hit) and Rows (the card). Sword: the flat sweep; axe: the reaping sweep (at
         /// least 200 degrees); mace: the quake, a ring round the hero; greatsword: the great turn (360 degrees, +0.6 m,
@@ -122,13 +148,21 @@ namespace Gravemarch.Core
             {
                 case "cleave":
                 {
+                    if (!HeroKit.OldKnight)
+                    {
+                        Add("Swing damage", Pct(1f + Stats.WeaponDamagePerCard * U(s, Dmg)));
+                        Add("Swing speed", Pct(1f + Stats.SwingSpeedPerCard * U(s, Speed)));
+                        Add("Extra reach", M(Stats.SwingReachPerCard * U(s, Area)));
+                        Add("Extra foes", (Stats.SwingFoesPerCard * U(s, Count)).ToString());
+                        if (!HasCleave(s)) break;
+                    }
                     CleaveForm(s, out float cr, out float ca, out float ck, out var ct);
                     Add("Damage", D(p)); Add("How often", $"Every {(CleaveEvery(s) == 2 ? "2nd" : "3rd")} swing");
                     if (ct == WeaponType.Mace) Add("Quake ring", M(cr * area));
                     else { Add("Reach", M(cr * area)); Add("Arc", N(ca) + "°"); }
                     Add("Throws", M(Mathf.Round(ThrowMetres(ck) * 10f) / 10f));   // round 21: real metres (was the knock number)
                     if (ct == WeaponType.Axe) Add("Bleed", "30% of the hit over 3 s");
-                    if (s.mastery) Add("Shockwave", D(p * 0.6f));
+                    if (HasShockwave(s)) Add("Shockwave", D(p * 0.6f));
                     break;
                 }
                 case "bulwark":
@@ -165,6 +199,7 @@ namespace Gravemarch.Core
                 case "shards":
                     Add("Damage", D(p * Stats.ProjectileDamage)); Add("Shards", ShardCount(s).ToString()); Add("How often", $"Every {Sec(Every(s))}");
                     break;
+                default: return Techniques.Rows(s, h) ?? Spells.Rows(s, h) ?? r;
             }
             return r;
         }
@@ -203,7 +238,7 @@ namespace Gravemarch.Core
             new Passive { id = "keeneye", name = "Keen Eye", sub = "More critical hits", domain = Domain.Hex, times = 5 },
             new Passive { id = "cruelmark", name = "Cruel Mark", sub = "Harder critical hits", domain = Domain.Hex, times = 4 },
             new Passive { id = "leech", name = "Leech", sub = "More life steal", domain = Domain.Blood, times = 5 },
-            new Passive { id = "fervour", name = "Fervour", sub = "Faster swings", domain = Domain.Blood, times = 5 },
+            new Passive { id = "fervour", name = "Fervour", sub = "Faster attacks", domain = Domain.Blood, times = 5 },
             new Passive { id = "splinters", name = "Splinters", sub = "One more", domain = Domain.Bone, times = 2, rarity = 1 },
             new Passive { id = "marrow", name = "Marrow", sub = "Harder projectiles", domain = Domain.Bone, times = 5 },
             new Passive { id = "fragile", name = "Fragile Dead", sub = "Brittle bites deeper", domain = Domain.Bone, times = 3 },

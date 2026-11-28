@@ -396,6 +396,25 @@ namespace Gravemarch.CoreEditor
             // run variant c: Sprint01 (longer stride, 5.7 m/s authored) for the forward arc
             foreach (var (k, n) in new[] { ("F", "Forward"), ("FR", "ForwardRight"), ("FL", "ForwardLeft") })
                 Loco(lib, "k_sprint_" + k, KI + $"Movement/Sprint/HumanM@Sprint01_{n}.fbx", KI + $"Movement/Sprint/RootMotion/HumanM@Sprint01_{n} [RM].fbx", 5.6f);
+            // Step 8. Measured contact frames are starting points for the lane renders.
+            Joined(lib, a, "t_shatter", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01C_Neut.fbx", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01C_ReturnToIdle_Neut.fbx");
+            Joined(lib, a, "t_leap", SWD + "Attack/LightLeaping01/A_MOD_SWD_Attack_LightLeaping01_Neut.fbx", SWD + "Attack/LightLeaping01/A_MOD_SWD_Attack_LightLeaping01_ReturnToIdle_Neut.fbx");
+            Joined(lib, a, "t_flurry_gs", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_Neut.fbx", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_ReturnToIdle_Neut.fbx");
+            Attack(lib, a, "t_kick", KI + "Combat/Unarmed/HumanM@AttackKick01_R.fbx", HumanBodyBones.RightFoot);
+            Attack(lib, a, "t_barge", KI + "Combat/Shield/HumanM@AttackShield01.fbx", HumanBodyBones.LeftUpperArm);
+            Attack(lib, a, "k_c_bolt", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect1H01_R.fbx");
+            Cast(lib, a, "k_c_ray_load", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect2H01 - Load.fbx");
+            Cast(lib, a, "k_c_ray_cast", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect2H01 - Cast.fbx");
+            Single(lib, a, "s_idle_cast", SPC + "HumanM@CastingIdle01.fbx", true);
+            Single(lib, a, "s_idle_pole", KI + "Combat/Polearm/HumanM@CombatIdlePolearm01.fbx", true);
+            Attack(lib, a, "t_stomp", KI + "Combat/Unarmed/HumanM@AttackKick02_R.fbx", HumanBodyBones.RightFoot);
+            Joined(lib, a, "t_stomp_hop", BL + "InAir/A_MOD_BL_Jump_Idle_Masc.fbx", BL + "InAir/A_MOD_BL_Land_IdleHard_Masc.fbx");
+            Attack(lib, a, "t_pommel", SWD + "Block/A_MOD_SWD_Parry_F_PommelStrike_Neut.fbx");
+            Attack(lib, a, "t_punch", KI + "Combat/Unarmed/HumanM@AttackPunch01_L.fbx", HumanBodyBones.LeftHand);
+            Single(lib, a, "t_cry", KI + "Social/Emotions/HumanM@Angry01.fbx", false);
+            Single(lib, a, "t_cry_b", KI + "Social/Emotions/HumanM@Cheer01.fbx", false);
+            Joined(lib, a, "t_cry_c", SWD + "Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Enter_Neut.fbx", SWD + "Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Exit_Neut.fbx");
+            Attack(lib, a, "t_shove", SWD + "Block/A_MOD_SWD_Parry_F_CounterShove_Neut.fbx");
             RegisterR36(lib, a, true);
         }
 
@@ -404,6 +423,7 @@ namespace Gravemarch.CoreEditor
         static void Joined(Library lib, Animator a, string key, string strikePath, string returnPath, bool persist = true)
         {
             var s = FbxClip(strikePath); var r = FbxClip(returnPath);
+            if (!r) report.AppendLine($"MISSING clip {returnPath}");
             if (!s) { report.AppendLine($"MISSING clip {strikePath}"); return; }
             // Synty's strike clips stop at the wind-up / mid-swing and the ReturnToIdle starts at the follow-through:
             // measure the hand's jump between them and open a gap so the swing itself is interpolated, not snapped.

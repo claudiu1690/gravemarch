@@ -381,6 +381,7 @@ namespace Gravemarch.Core
             pack = null; returningHome = false; routeHome.Clear(); routeStep = 0;
             openingGroup = -1;
             alarmAt = leftoverAt = float.PositiveInfinity;
+            slowShare = slowUntil = 0f;
             chill = 0; chillUntil = frozenUntil = curseUntil = bleedUntil = staggerUntil = brittleUntil = 0; poiseDmg = 0;
             vel = knock = Vector3.zero; hasToken = false; fadeT = 0;
             slotAngleSeed = Random.Range(0, 360);
@@ -656,6 +657,17 @@ namespace Gravemarch.Core
             timer = len + 0.9f;   // lie on the ground, then fade
             if (anim && clip != null) anim.Play(clip.clip, 0.06f, 1f, 0f, true);
             Battle.OnEnemyKilled(this);
+        }
+
+        float slowShare, slowUntil;
+        internal float MoveSpeedShare => Time.time < slowUntil ? 1f - slowShare : 1f;
+
+        // Reapplying a slow refreshes the one movement modifier. Chill is independent.
+        public void ApplySlow(float share, float seconds)
+        {
+            if (!Alive || share <= 0f || seconds <= 0f) return;
+            slowShare = Mathf.Clamp01(share);
+            slowUntil = Time.time + seconds;
         }
 
         public void ApplyChill(int stacks)

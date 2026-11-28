@@ -25,7 +25,14 @@ namespace Gravemarch.Core
             bulwarkCharges = 0; bulwarkAt = 0; bulwarkFx = null; aegisFill = 0; aegisFx = null; aegisKey = bulwarkKey = "";
         }
 
-        static OwnedSkill S(string id) => Battle.Build?.Owned(id);
+        internal static bool LaneOwns(string id) => Techniques.Owns(id) || Spells.Owns(id);
+        static OwnedSkill S(string id)
+        {
+            if (LaneOwns(id)) return null;
+            var skill = Battle.Build?.Owned(id);
+            if (skill == null || id == HeroKit.Current.attackId) return skill;
+            return HeroKit.CanDeal(skill.def) ? skill : null;
+        }
         static void Fired(string id, float? hitDamage = null)
         {
             var build = Battle.Build;
@@ -46,6 +53,7 @@ namespace Gravemarch.Core
             foreach (var skill in build.skills)
             {
                 string id = skill.def.id;
+                if (LaneOwns(id)) continue;
                 if (On && next.TryGetValue(id, out var due) && due > Time.time)
                 { next[id] = Mathf.Max(Time.time, due - seconds); changed++; }
                 if (!On && skill.cd > 0f) { skill.cd = Mathf.Max(0f, skill.cd - seconds); changed++; }
@@ -93,11 +101,11 @@ namespace Gravemarch.Core
         /// 1 = just fired, 0 = ready, by its own rule (timer, swings, kills, recharge, fill).
         public static float Cooldown01(OwnedSkill s)
         {
-            if (!On || s == null) return 0f;
+            if (!On || s == null || LaneOwns(s.def.id)) return 0f;
             float now = Time.time;
             switch (s.def.id)
             {
-                case "cleave": { int every = SkillTracks.CleaveEvery(s); return 1f - (swings % every) / (float)every; }
+                case "cleave": { if (!SkillTracks.HasCleave(s)) return 0f; int every = SkillTracks.CleaveEvery(s); return 1f - (swings % every) / (float)every; }
                 case "harvest": { int need = SkillTracks.HarvestNeed(s); return 1f - Mathf.Clamp01(harvestKills / (float)need); }
                 case "aegis": { var h = Hero.I; return h ? 1f - Mathf.Clamp01(aegisFill / AegisCap(h, s)) : 0f; }
                 case "bulwark":
@@ -249,6 +257,8 @@ namespace Gravemarch.Core
                     Skills.Area(p, 3f, 0f, p, aeg, bleed: Power(aeg, h) * 0.3f);
                 }
             }
+            Techniques.Tick(h, dt);
+            Spells.Tick(h, dt);
         }
 
         static void SpikeLine(Hero h, OwnedSkill s, Vector3 p, Vector3 d, bool roll)
@@ -283,7 +293,7 @@ namespace Gravemarch.Core
         public static bool OnSwing(Hero h, Vector3 o, Vector3 aim)
         {
             var s = S("cleave");
-            if (s == null) return false;
+            if (HeroKit.Current.ranged || Battle.Build?.attack.def.id != "cleave" || !SkillTracks.HasCleave(s)) return false;
             swings++;
             if (swings % SkillTracks.CleaveEvery(s) != 0) return false;
             if (!On) { Skills.Cast(h, s, o, aim); return true; } // the legacy cast uses the weapon attack's runes
@@ -322,7 +332,7 @@ namespace Gravemarch.Core
                     });
                 }
             }
-            else if (s.mastery && t == WeaponType.Mace)   // round 20: the quake's Shockwave is a second, wider ring
+            else if (SkillTracks.HasShockwave(s) && t == WeaponType.Mace)   // round 20: the quake's Shockwave is a second, wider ring
             {
                 Battle.After(0.25f, () =>
                 {
@@ -331,7 +341,7 @@ namespace Gravemarch.Core
                     Skills.Area(c, radius * 1.5f, power * 0.6f, c, s, stagger: true, knock: 1.8f);
                 });
             }
-            else if (s.mastery)   // round 17: Shockwave is the Mastery (was level 3)
+            else if (SkillTracks.HasShockwave(s))
             {
                 Battle.After(0.1f, () =>
                 {
@@ -347,6 +357,8 @@ namespace Gravemarch.Core
         public static float OnHit(Hero h, float dmg)
         {
             if (!On || dmg <= 0) return dmg;
+            dmg = Techniques.OnHit(h, dmg);
+            dmg = Spells.OnHit(h, dmg);
             var bul = S("bulwark");
             if (bul != null && bulwarkCharges > 0)
             {
@@ -403,8 +415,12 @@ namespace Gravemarch.Core
         /// Red Harvest counts kills: a healing spin after every 12 (down to 6 at level 5).
         public static void OnKill(Enemy e)
         {
-            var h = Hero.I; var s = S("harvest");
-            if (!On || s == null || !h || h.Dead) return;
+            var h = Hero.I;
+            if (!On || !h || h.Dead) return;
+            Techniques.OnKill(e);
+            Spells.OnKill(e);
+            var s = S("harvest");
+            if (s == null) return;
             harvestKills++;
             int need = SkillTracks.HarvestNeed(s);
             if (harvestKills < need) return;
@@ -444,6 +460,7 @@ namespace Gravemarch.Core
         public static void TestFire(Hero h, OwnedSkill s, Vector3 aim)
         {
             Vector3 p = h.transform.position;
+            if (s == null || LaneOwns(s.def.id)) return;
             bool was = On; On = true;
             try {
             switch (s.def.id)
@@ -472,7 +489,7 @@ namespace Gravemarch.Core
             "aegis" => "A bigger shield and a wider burst.",
             "spikes" => lv == 5 ? "Two lines in a V." : "Longer, wider lines, more often.",
             "shards" => $"{lv} shards in a fan.",
-            _ => "Stronger.",
+            _ => LaneOwns(id) ? "" : "Stronger.",
         };
     }
 }

@@ -11,7 +11,7 @@ using UnityEngine;
 public enum Domain { Bone, Frost, Hex, Ash, Blood, Iron }
 public enum Form { Strike, Projectile, Zone, Summon, Ward }
 public enum CardKind { NewSkill, SkillLevel, Rune, Evolution, Keystone, Boon, Mastery, Passive }   // (Core, additive 2026-11-19, round 17) Mastery (and Capstone), Passive   // (lead, additive 2026-11-18) Boon = filler card such as Field Dressing
-public enum FlowState { Title, CreateHero, ConquestMap, Battle, LevelUp, Paused, Result }
+public enum FlowState { Title, CreateHero, ConquestMap, Battle, LevelUp, Paused, Result, ChooseHero }
 // (Core, additive 2026-11-20, round 19: gear and loot, brief r19_gear section 8)
 public enum GearSlot { Weapon, Armour, Helm, Gloves, Boots, Trinket }
 public enum Rarity { Worn, Tempered, Lordly, Ancient }
@@ -194,9 +194,21 @@ public class PlaceView
     public Vector3 pos; public bool edge; public float metres;
 }
 
+/// One hero and the conquest available from their selection panel.
+[Serializable]
+public class HeroSlotView
+{
+    public string id, name, line, attackName, tierName;
+    public bool hasConquest;
+    public int provincesHeld, provincesTotal, level;
+}
+
 /// Live game state for the UI. Core sets the fields every frame or on change.
 public static class GameState
 {
+    public static string HeroId = "knight";
+    public static List<HeroSlotView> Heroes = new();
+    public static RenderTexture HeroPreviewRT2;
     public static FlowState Flow = FlowState.Title;
     // hero
     public static float Hp, HpMax, Resource01, Ultimate01;
@@ -369,6 +381,8 @@ public static class GameRequests
     public static Action<List<Domain>> ChooseBattleDomains;   // (Core A, additive 2026-11-23, round 27) up to three Domains from BattleDomainPool (0 to 3 since round 31)
     public static Action<List<string>> ChooseHand;          // (lead, additive 2026-11-18, round 13) the abilities to start the next battle with (ids)              // (lead, additive 2026-11-18, step 3) pick the Sigil to carry into the next battle
     public static Action<int> ChooseCard;
+    public static Action OpenHeroes;
+    public static Action<string> ContinueHero, NewConquest;
     public static Action StartNewGame;                      // Title -> CreateHero
     public static Action<HeroLook> ConfirmHero;            // CreateHero -> ConquestMap
     public static Action<string> AttackProvince;           // ConquestMap -> Battle

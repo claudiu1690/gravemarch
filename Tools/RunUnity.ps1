@@ -22,8 +22,14 @@ $saves = LocalPath $SaveDir
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.6.5f1\Editor\Unity.exe'
 $target = '(?i)(?:^|\s)-projectPath\s+"?' + [regex]::Escape($project) + '\\?"?(?=\s|$)'
 $mutex = New-Object Threading.Mutex($false, ('Local\Gravemarch_' + $project.ToUpperInvariant().Replace('\','_').Replace(':','_')))
+# step 8 (Core A): one Unity and one game window across ALL copies (the PC crashed on 28 Nov). A machine-wide mutex,
+# skipped when the caller already holds it through Tools\MachineLock.ps1 (GM_MACHINE_LOCK=1).
+$machine = $null
+if ($env:GM_MACHINE_LOCK -ne '1') { $machine = New-Object Threading.Mutex($false, 'Global\Gravemarch_OneUnity') }
 try {
+    if ($machine) { try { [void]$machine.WaitOne() } catch [Threading.AbandonedMutexException] {} }
     try { [void]$mutex.WaitOne() } catch [Threading.AbandonedMutexException] {}
+    while (Get-Process -Name Unity -ErrorAction SilentlyContinue) { Start-Sleep -Seconds 10 }
     while (Get-Process -Name Unity -ErrorAction SilentlyContinue) {
         $editors = Get-CimInstance Win32_Process -Filter "Name='Unity.exe'"
         if (!($editors | Where-Object { !$_.CommandLine -or ($_.CommandLine -replace '/', '\') -match $target })) { break }
@@ -68,4 +74,5 @@ try {
 } finally {
     $mutex.ReleaseMutex()
     $mutex.Dispose()
+    if ($machine) { $machine.ReleaseMutex(); $machine.Dispose() }
 }

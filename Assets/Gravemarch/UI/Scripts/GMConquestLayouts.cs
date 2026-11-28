@@ -24,7 +24,7 @@ public sealed partial class GMConquestUI
     }
     void Armoury(Transform p, float x, float y, float width, float height)
     {
-        Button(p, "armoury", "Armoury (G)", x, y, width, height, GMMapWords.Armoury, () => GMUIRoot.Instance.OpenArmoury(false));
+        Button(p, "armoury", "Inventory (G)", x, y, width, height, GMMapWords.Armoury, () => GMUIRoot.Instance.OpenArmoury(false));
     }
     void KeyButton(Transform p, float x, float y, float width, float height)
     {
@@ -164,7 +164,7 @@ public sealed partial class GMConquestUI
         }
         rail.sizeDelta = new Vector2(rail.rect.width, cellTop + 5);
         float buttonsTop = 151 + rail.rect.height + 6;
-        Button(layout, "armoury", "Armoury (G)", 2, buttonsTop, 198, 64, GMMapWords.Armoury, () => GMUIRoot.Instance.OpenArmoury(false));
+        Button(layout, "armoury", "Inventory (G)", 2, buttonsTop, 198, 64, GMMapWords.Armoury, () => GMUIRoot.Instance.OpenArmoury(false));
         Button(layout, "key", "Map key (K)", 2, buttonsTop + 67, 198, 64, () => new("Map key", "Read the marks and land colours."), ToggleKey);
         if (drawer.HasValue) Drawer(drawer.Value);
     }

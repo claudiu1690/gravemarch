@@ -14,7 +14,7 @@ namespace Gravemarch.Core
         static Build CurrentBuild => GM.I?.campaign?.build ?? Battle.Build;
         public static int Pass(string id) => CurrentBuild?.PassiveCount(id) ?? 0;
         public static float StartingLife(int level) =>
-            (320f + 12f * (level - 1) + Gear.Sum("life")) * Mathf.Pow(1.12f, Pass("vigour"));
+            (HeroKit.Current.life + 12f * (level - 1) + Gear.Sum("life")) * Mathf.Pow(1.12f, Pass("vigour"));
         public static int StartingFlasks => 3 + Gear.SumI("flask") + Pass("secondwind");
 
         public static void ApplyPassive(string id)
@@ -56,8 +56,8 @@ namespace Gravemarch.Core
             int lv = CurrentBuild?.level ?? 1;
             // round 22 (UI: the map's Armoury showed "-"): without a hero, the values a battle would start with
             Add("Damage", Mathf.RoundToInt(h ? h.BaseDamage : 20f * (1f + DamagePerLevel * (lv - 1)) * Damage).ToString(), "", Damage > 1f || lv > 1,
-                lv > 1 ? $"Level {lv}: {Sg(DamagePerLevel * (lv - 1))}" : "", "Knight-Marshal: +8%", Pa("whetstone", "Whetstone", 0.10f), Gr("damage"));
-            Add("Damage taken", P(DamageTaken), "", DamageTaken < 1f, "Knight-Marshal: 8% less", Pa("plate", "Tempered Plate", -0.06f), Gr("taken"));
+                lv > 1 ? $"Level {lv}: {Sg(DamagePerLevel * (lv - 1))}" : "", HeroKit.Current.ranged ? "" : "Knight-Marshal: +8%", Pa("whetstone", "Whetstone", 0.10f), Gr("damage"));
+            Add("Damage taken", P(DamageTaken), "", DamageTaken < 1f, HeroKit.Current.ranged ? "" : "Knight-Marshal: 8% less", Pa("plate", "Tempered Plate", -0.06f), Gr("taken"));
             Add("Attack speed", P(AttackSpeed), "Blood", AttackSpeed > 1f, Pts(Domain.Blood, BloodSpeed), Pa("fervour", "Fervour", 0.06f), Gr("aspeed"));
             Add("Critical hit chance", P(0.1f + Crit), "Hex", Crit > 0f, "Base 10%", Pts(Domain.Hex, HexCrit), Pa("keeneye", "Keen Eye", 0.05f), Gr("crit"));
             Add("Life steal", P(LifeSteal), "Blood", LifeSteal > 0f, Pts(Domain.Blood, BloodHeal), Pa("leech", "Leech", 0.01f), Gr("steal"));
@@ -65,7 +65,7 @@ namespace Gravemarch.Core
             Add("Projectile damage", P(ProjectileDamage), "Bone", ProjectileDamage > 1f, Pts(Domain.Bone, BoneDamage), Pa("marrow", "Marrow", 0.10f), Gr("proj"));
             Add("Extra projectiles", "+" + ExtraProjectiles, "Bone", ExtraProjectiles > 0,
                 Pt(Domain.Bone) >= ProjectileInterval ? $"Bone {Pt(Domain.Bone)} points: +{Pt(Domain.Bone) / ProjectileInterval}" : "", Pass("splinters") > 0 ? $"Splinters x{Pass("splinters")}: +{Pass("splinters")}" : "");
-            Add("Life", h ? $"{Mathf.RoundToInt(h.Hp)} / {Mathf.RoundToInt(h.HpMax)}" : Mathf.RoundToInt(StartingLife(lv)).ToString(), "", h ? h.HpMax > 320.5f : StartingLife(lv) > 320.5f,
+            Add("Life", h ? $"{Mathf.RoundToInt(h.Hp)} / {Mathf.RoundToInt(h.HpMax)}" : Mathf.RoundToInt(StartingLife(lv)).ToString(), "", h ? h.HpMax > HeroKit.Current.life + 0.5f : StartingLife(lv) > HeroKit.Current.life + 0.5f,
                 lv > 1 ? $"Level {lv}: +{12L * (lv - 1)}" : "", Pass("vigour") > 0 ? $"Vigour x{Pass("vigour")}" : "", Gr("life"));
             Add("Flasks", h ? $"{h.Flasks} / {h.FlasksMax}" : StartingFlasks.ToString(), "", h ? h.FlasksMax > 3 : StartingFlasks > 3, Pass("secondwind") > 0 ? $"Second Wind x{Pass("secondwind")}: +{Pass("secondwind")}" : "", Gr("flask"));
             // The sheet renders these rows independently of the six belt tiles.
@@ -77,11 +77,16 @@ namespace Gravemarch.Core
                 string effect = attack.evolved ? BuildData.Evolution(attack.def.evolution).line : attack.def.line;
                 Add("Weapon attack", build.Name(attack), "", attack.level > 1 || attack.evolved,
                     $"Level {attack.level} · Upgrades {attack.Upgrades}. {effect}",
-                    attack.mastery ? track.masteryLine : "", attack.capstone ? track.capstoneLine : "",
+                    attack.mastery ? track?.masteryLine : "", attack.capstone ? track?.capstoneLine : "",
+                    attack.def.id == "cleave" && !HeroKit.OldKnight && SkillTracks.HasShockwave(attack) ? "Each cleave sends a shockwave ahead." : "",
                     string.Join(", ", attack.runes.Select(rune => rune.name)));
             }
             // round 19: the sword's reach and foes per swing, and every Domain's points split into provinces and gear
-            if (Hero.UseTypes)
+            if (HeroKit.Current.ranged)
+            {
+                Add("Weapon", Weapons.Staff.name, "", false);
+            }
+            else if (Hero.UseTypes)
             {
                 // round 20: the worn weapon's type
                 var k = Weapons.Kind;
@@ -110,8 +115,8 @@ namespace Gravemarch.Core
         /// -oldstart: the round-18 sword (no foe limit, reach 2.6 / 2.9 / 3.2 m, +10% damage per level, today's crowd, Cleave 3.6 m).
         public static bool OldStart => System.Environment.GetCommandLineArgs().Any(a => a == "-oldstart");
         /// Foes one swing can hit: 2, the finisher 3, the heavy 4, plus weapons ("Foes per swing"). 0 = no limit.
-        public static int FoesPerSwing(bool finisher, bool heavy) => OldStart ? 0 : (heavy ? 4 : finisher ? 3 : 2) + Gear.SumI("foes");
-        public static float SwingReach(bool finisher, bool heavy) => (OldStart ? (heavy ? 3.2f : finisher ? 2.9f : 2.6f) : (heavy ? 2.9f : finisher ? 2.6f : 2.3f)) + Gear.Sum("reach");
+        public static int FoesPerSwing(bool finisher, bool heavy) => OldStart ? 0 : (heavy ? 4 : finisher ? 3 : 2) + Gear.SumI("foes") + ExtraSwingFoes;
+        public static float SwingReach(bool finisher, bool heavy) => (OldStart ? (heavy ? 3.2f : finisher ? 2.9f : 2.6f) : (heavy ? 2.9f : finisher ? 2.6f : 2.3f)) + Gear.Sum("reach") + ExtraSwingReach;
         public static float DamagePerLevel => Battle.OldThreat ? 0.06f : OldStart ? 0.10f : 0.07f;
         /// Crown of the Pale Warden: the damage bonus window after a captain, elite or Warden dies.
         public static float CrownUntil;
@@ -125,14 +130,29 @@ namespace Gravemarch.Core
         // round 19: plus the worn gear's lines (Gear.Pct: percent lines summed over the six slots); Points include gear points
         // The old Home roll paid two points at 4% apiece. (r37 rules: shrine gifts multiply on top)
         public const float MarshalBaseBonus = 0.08f;
-        public static float Damage => (1f + MarshalBaseBonus + 0.10f * Pass("whetstone") + Gear.Pct("damage") + CrownBonus) * ShrineGifts.Multiplier(Gift.Damage, 1.25f);
-        public static float DamageTaken => (Mathf.Max(0.4f, 1f - MarshalBaseBonus - 0.06f * Pass("plate") - Gear.Pct("taken"))) * ShrineGifts.Multiplier(Gift.Protection, .8f);
+        static float HeroBaseBonus => HeroKit.Current.ranged ? 0f : MarshalBaseBonus;
+
+        // Knight lane tuning. These apply only to the weapon attack.
+        public const float WeaponDamagePerCard = .12f, SwingSpeedPerCard = .08f;
+        public const float SwingReachPerCard = .2f, CleaveReachPerCard = .4f, SwingArcPerCard = 12f;
+        public const int SwingFoesPerCard = 1;
+        static int WeaponCards(int track)
+        {
+            var attack = CurrentBuild?.attack;
+            return !HeroKit.OldKnight && attack?.def.id == "cleave" ? attack.up[track] : 0;
+        }
+        public static float SwingDamage => 1f + WeaponDamagePerCard * WeaponCards(SkillTracks.Dmg);
+        public static float ExtraSwingReach => SwingReachPerCard * WeaponCards(SkillTracks.Area);
+        public static int ExtraSwingFoes => SwingFoesPerCard * WeaponCards(SkillTracks.Count);
+        public static float ExtraSwingArc => SwingArcPerCard * WeaponCards(SkillTracks.Count);
+        public static float Damage => (1f + HeroBaseBonus + 0.10f * Pass("whetstone") + Gear.Pct("damage") + CrownBonus) * ShrineGifts.Multiplier(Gift.Damage, 1.25f);
+        public static float DamageTaken => (Mathf.Max(0.4f, 1f - HeroBaseBonus - 0.06f * Pass("plate") - Gear.Pct("taken"))) * ShrineGifts.Multiplier(Gift.Protection, .8f);
         public static float Area => (1f + FrostArea * Pt(Domain.Frost) + 0.08f * Pass("reach") + Gear.Pct("area")) * ShrineGifts.Multiplier(Gift.Area, 4f / 3f);
         public static float Slow => 1f + FrostSlow * Pt(Domain.Frost) + 0.10f * Pass("bitingcold");
         public static float Crit => HexCrit * Pt(Domain.Hex) + 0.05f * Pass("keeneye") + Gear.Pct("crit");
         public static float CurseDamage => HexCurse * Pt(Domain.Hex);
         public static float LifeSteal => BloodHeal * Pt(Domain.Blood) + 0.01f * Pass("leech") + Gear.Pct("steal") + (ShrineGifts.Has(Gift.Leech) ? .05f : 0f);
-        public static float AttackSpeed => (1f + BloodSpeed * Pt(Domain.Blood) + 0.06f * Pass("fervour") + Gear.Pct("aspeed")) * ShrineGifts.Multiplier(Gift.Swings, 1.25f);
+        public static float AttackSpeed => (1f + BloodSpeed * Pt(Domain.Blood) + 0.06f * Pass("fervour") + Gear.Pct("aspeed")) * ShrineGifts.Multiplier(Gift.Swings, 1.25f) * (1f + SwingSpeedPerCard * WeaponCards(SkillTracks.Speed));
         public static int ExtraProjectiles => Pt(Domain.Bone) / ProjectileInterval + Pass("splinters") + Gear.SumI("projcount");
         public static float ProjectileDamage => 1f + BoneDamage * Pt(Domain.Bone) + 0.10f * Pass("marrow") + Gear.Pct("proj");
 

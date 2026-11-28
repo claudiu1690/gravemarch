@@ -22,7 +22,7 @@ namespace Gravemarch.Core
         /// Cast an owned skill from the hero (or from a corpse for Last Rite). aim is a flat unit vector.
         public static void Cast(Hero h, OwnedSkill s, Vector3 origin, Vector3 aim, float mul = 1f, bool repeat = false)
         {
-            var b = Battle.Build; if (b == null || s == null) return;
+            var b = Battle.Build; if (b == null || s == null || Abilities.LaneOwns(s.def.id)) return;
             if (h && !repeat) GMAudio.Play(s.def.id, origin, pressed: Hero.Manual && !h.autopilot);
             float power = s.def.power * b.LevelMult(s) * Base(h) * mul;
             if (!repeat && h)
@@ -43,7 +43,6 @@ namespace Gravemarch.Core
 
         static void Strike(Hero h, OwnedSkill s, Vector3 origin, Vector3 aim, float power, bool repeat)
         {
-            var b = Battle.Build;
             if (s.Has("onslaught") && h && !repeat) h.Lunge(aim, 4f, 0.18f, power * 0.5f, s.def.name);
             if (s.def.id == "cleave")
             {
@@ -101,13 +100,8 @@ namespace Gravemarch.Core
             if (s.Has("sundering"))
                 for (int i = 1; i <= 3; i++)
                     new ZoneFx(origin + aim * (1.4f * i), 1.3f, 2.5f, power * 0.25f, s, "fissure", BuildData.DomainColour(s.def.domain), null);
-            if (!repeat)
-            {
-                if (s.Has("echo")) Battle.After(0.4f, () => Strike(h, s, h ? h.transform.position : origin, aim, power * 0.6f, true));
-                // Knight-Marshal's rule: every third Strike repeats
-                b.strikeCount++;
-                if (b.strikeCount % 3 == 0) Battle.After(0.45f, () => Strike(h, s, h ? h.transform.position : origin, aim, power, true));
-            }
+            if (!repeat && s.Has("echo"))
+                Battle.After(0.4f, () => Strike(h, s, h ? h.transform.position : origin, aim, power * 0.6f, true));
         }
 
         /// Damage everything in a cone. Returns the number hit.

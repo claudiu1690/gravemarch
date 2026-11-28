@@ -43,7 +43,7 @@ namespace Gravemarch.Core
     public class Build
     {
         // The weapon combo fires Cleave through Abilities.OnSwing. Only the other abilities use slots.
-        public OwnedSkill attack = new() { def = BuildData.Skill("cleave") };
+        public OwnedSkill attack = new() { def = BuildData.Skill(HeroKit.Current.attackId) };
         public readonly List<OwnedSkill> skills = new();
         public readonly Dictionary<string, int> passives = new();
         public int PassiveCount(string id) => passives.TryGetValue(id, out int count) ? count : 0;
@@ -56,14 +56,12 @@ namespace Gravemarch.Core
         public int level = 1, xp;
         public string lastSkillId;
         internal float lastSkillDamage; // r37 domains: one hit of the most recently fired skill, before enemy mitigation.
-        public int strikeCount;     // Knight-Marshal: every third Strike repeats
         public const int MaxSlots = 6, MaxRunes = 3, MaxKeystones = 2;
         static readonly string[] Keys = { "Q", "E", "R", "F", "1", "2" };
 
         public void ResetForProvince()
         {
             lastSkillId = null;
-            strikeCount = 0;
             foreach (var skill in AllAbilities) { skill.cd = 0; skill.lastCdTotal = 1f; }
         }
 
@@ -109,7 +107,10 @@ namespace Gravemarch.Core
 
         public static Domain[] AllowedDomains = { Domain.Bone };
 
-        bool CanLearn(SkillDef skill) => skills.Count < MaxSlots && Owned(skill.id) == null &&
+        bool CanUpgrade(OwnedSkill skill) => skill == attack
+            ? skill.def.id == HeroKit.Current.attackId : HeroKit.CanDeal(skill.def);
+
+        bool CanLearn(SkillDef skill) => HeroKit.CanDeal(skill) && skill.id != "cleave" && skill.id != "bolt" && skills.Count < MaxSlots && Owned(skill.id) == null &&
             (skill.noDomain ||   // r37: Domain-free Marshal kit (Bulwark) needs no points; Cleave is the attack (Owned)
              // r37 lead default: attacked province's Domains also open new skills; owner may change (GM.AllowedDomains adds them).
              (AllowedDomains == null ? Stats.Pt(skill.domain) > 0 : Array.IndexOf(AllowedDomains, skill.domain) >= 0));
@@ -120,6 +121,7 @@ namespace Gravemarch.Core
             var pool = new List<(Offer o, float w)>();
             foreach (var s in AllAbilities)
             {
+                if (!CanUpgrade(s)) continue;
                 var ev = s.def.evolution != null ? BuildData.Evolution(s.def.evolution) : null;
                 // round 11: an evolution is a gold card as soon as its ability reaches level 5 (no Relic, no Domain rank)
                 if (ev != null && !s.evolved && s.level >= 5)
@@ -164,12 +166,17 @@ namespace Gravemarch.Core
             var pool = new List<(Offer o, float w)>();
             foreach (var s in AllAbilities)
             {
+                if (!CanUpgrade(s)) continue;
                 var d = SkillTracks.Get(s); if (d == null) continue;
                 var ev = s.def.evolution != null ? BuildData.Evolution(s.def.evolution) : null;
-                if (ev != null && !s.evolved && s.mastery && s.Upgrades >= 6) pool.Add((new Offer { kind = CardKind.Evolution, skill = s.def, evo = ev }, 6f));
-                if (!s.mastery && s.Upgrades >= 3) pool.Add((new Offer { kind = CardKind.Mastery, skill = s.def }, 4f));
-                if (s.mastery && !s.capstone && d.capstone != null && s.Upgrades >= 6) pool.Add((new Offer { kind = CardKind.Mastery, skill = s.def, capstone = true }, 3f));
-                var open = d.tracks.Where(t => s.up[t.index] < t.cap && (!t.afterMastery || s.mastery)).ToList();
+                int small = s.Upgrades - d.tracks.Where(t => t.big).Sum(t => s.up[t.index]);
+                if (ev != null && !s.evolved && s.mastery && small >= 6) pool.Add((new Offer { kind = CardKind.Evolution, skill = s.def, evo = ev }, 6f));
+                if (!s.mastery && small >= 3) pool.Add((new Offer { kind = CardKind.Mastery, skill = s.def }, 4f));
+                if (s.mastery && !s.capstone && d.capstone != null && small >= 6) pool.Add((new Offer { kind = CardKind.Mastery, skill = s.def, capstone = true }, 3f));
+                var open = d.tracks.Where(t => !t.big && s.up[t.index] < t.cap && (!t.afterMastery || s.mastery)).ToList();
+                foreach (var t in d.tracks)
+                    if (t.big && s.up[t.index] < t.cap && (!t.afterMastery || s.mastery))
+                        pool.Add((new Offer { kind = CardKind.Mastery, skill = s.def, track = t.index }, 4f));
                 if (open.Count > 0) pool.Add((new Offer { kind = CardKind.SkillLevel, skill = s.def, track = open[rng.Next(open.Count)].index }, 1.6f));
             }
             if (skills.Count < MaxSlots)
@@ -177,7 +184,7 @@ namespace Gravemarch.Core
                     if (CanLearn(d)) pool.Add((new Offer { kind = CardKind.NewSkill, skill = d }, skills.Count < 3 ? 1.5f : 0.8f));
             foreach (var pa in SkillTracks.Passives)
             {
-                if (PassiveCount(pa.id) >= pa.times || pa.id == "marrow" || pa.id == "splinters") continue;
+                if (PassiveCount(pa.id) >= pa.times || !HeroKit.Current.AllowsPassive(pa.id)) continue;
                 if (pa.id == "quickhands" && !skills.Any(s => SkillTracks.Every(s) > 0f && (s.def.id != "gravecircle" || s.mastery))) continue;
                 if (pa.id == "bitingcold" && !skills.Any(s => s.def.domain == Domain.Frost)) continue;
                 if (pa.id == "fragile" && !skills.Any(s => s.def.domain == Domain.Bone)) continue;
@@ -214,7 +221,7 @@ namespace Gravemarch.Core
             foreach (var o in picked) o.view = View(o);
             return picked;
         }
-        static readonly string[] Crowd = { "spikes", "hoarfrost", "gravecircle", "harvest" };
+        static IReadOnlyList<string> Crowd => HeroKit.Current.Crowd;
 
         CardView View(Offer o)
         {
@@ -273,6 +280,7 @@ namespace Gravemarch.Core
                 {
                     var fresh = new OwnedSkill { def = o.skill };
                     v.title = o.skill.name; v.subtitle = $"Belt slot {skills.Count + 1} of {MaxSlots}"; v.effect = o.skill.line; v.icon = Library.Icon(o.skill.icon);
+                    if (Techniques.Owns(o.skill.id) || Spells.Owns(o.skill.id)) v.subtitle = "New skill";
                     v.stats = Top(SkillTracks.Rows(fresh, h)); v.rarity = 0;
                     break;
                 }
@@ -281,20 +289,32 @@ namespace Gravemarch.Core
                     var s = Owned(o.skill.id);
                     var t = SkillTracks.Get(s).tracks.First(x => x.index == o.track);
                     var after = SkillTracks.Clone(s); after.up[o.track]++; after.Relevel();
-                    v.title = o.skill.name; v.subtitle = t.sub; v.effect = ""; v.icon = Library.Icon(o.skill.icon);
-                    v.stats = Top(SkillTracks.Changed(s, after, h)); v.rarity = o.track == SkillTracks.Count ? 1 : 0;
+                    v.title = o.skill.name; v.subtitle = t.sub; v.effect = t.line; v.icon = Library.Icon(o.skill.icon);
+                    if (string.IsNullOrEmpty(t.line)) v.stats = Top(SkillTracks.Changed(s, after, h));
+                    v.rarity = o.track == SkillTracks.Count ? 1 : 0;
                     break;
                 }
                 case CardKind.Mastery:
                 {
                     var s = Owned(o.skill.id); var d = SkillTracks.Get(s);
+                    if (o.track >= 0)
+                    {
+                        var t = d.tracks.First(x => x.index == o.track);
+                        v.title = s.def.name; v.subtitle = t.sub; v.effect = t.line;
+                        v.icon = Library.Icon(s.def.icon); v.rarity = 2;
+                        break;
+                    }
                     var after = SkillTracks.Clone(s); if (o.capstone) after.capstone = true; else after.mastery = true; after.Relevel();
                     v.title = o.skill.name; v.subtitle = o.capstone ? d.capstone : d.mastery; v.effect = o.capstone ? d.capstoneLine : d.masteryLine;
-                    v.icon = Library.Icon(o.skill.icon); v.stats = Top(SkillTracks.Changed(s, after, h)); v.rarity = 2;
+                    v.icon = Library.Icon(o.skill.icon); v.rarity = 2;
+                    if (o.skill.id != "cleave" || HeroKit.OldKnight) v.stats = Top(SkillTracks.Changed(s, after, h));
                     break;
                 }
                 case CardKind.Evolution:
-                    v.title = o.evo.name; v.subtitle = $"Evolves {o.skill.name}"; v.effect = o.evo.line; v.icon = Library.Icon("evolve"); v.rarity = 2;
+                    bool attackCard = !HeroKit.OldKnight && o.skill == attack.def;
+                    v.title = attackCard ? o.skill.name : o.evo.name;
+                    v.subtitle = attackCard ? o.evo.name : $"Evolves {o.skill.name}";
+                    v.effect = o.evo.line; v.icon = Library.Icon(attackCard ? o.skill.icon : "evolve"); v.rarity = 2;
                     v.footer = "";
                     break;
                 case CardKind.Passive:
@@ -302,7 +322,7 @@ namespace Gravemarch.Core
                     int n = PassiveCount(o.passive.id);
                     var (label, now) = SkillTracks.PassiveRow(o.passive.id, n);
                     var (_, next) = SkillTracks.PassiveRow(o.passive.id, n + 1);
-                    v.title = o.passive.name; v.subtitle = o.passive.sub; v.effect = "";
+                    v.title = o.passive.name; v.subtitle = HeroKit.OldKnight && o.passive.id == "fervour" ? "Faster swings" : o.passive.sub; v.effect = "";
                     v.icon = Library.Icon(SkillTracks.PassiveIcon(o.passive.id));
                     // round 22 (UI): a passive not yet taken shows only what it gives ("15% faster"), like a new skill's rows
                     v.stats = new List<StatRow> { new StatRow { label = label, now = n > 0 ? now : "", next = next } };
@@ -335,7 +355,9 @@ namespace Gravemarch.Core
                 case CardKind.Mastery:
                 {
                     var s = Owned(o.skill.id); if (s == null) break;
-                    if (o.capstone) s.capstone = true; else s.mastery = true;
+                    if (o.track >= 0) s.up[o.track]++;
+                    else if (o.capstone) s.capstone = true;
+                    else s.mastery = true;
                     s.Relevel(); break;
                 }
                 case CardKind.Passive:
