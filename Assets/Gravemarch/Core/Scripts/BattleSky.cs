@@ -21,7 +21,8 @@ namespace Gravemarch.Core
 
         static void Enter(FlowState flow)
         {
-            if (flow == FlowState.Battle && IsHold && !Battle.I.GetComponent<BattleSky>())
+            if (flow != FlowState.Battle || !Battle.I || Battle.I.GetComponent<BattleSky>()) return;
+            if (IsHold || GameObject.Find("/R40_Edge"))
                 Battle.I.gameObject.AddComponent<BattleSky>();
         }
 
@@ -35,6 +36,11 @@ namespace Gravemarch.Core
         int act = 1;
         float from, target, weight, began;
         bool fading, restored;
+        bool hasEdge, acts, oldFogEnabled;
+        FogMode oldFogMode;
+        Camera battleCamera;
+        CameraClearFlags oldClear;
+        Color oldBackground;
 
         void Awake()
         {
@@ -48,10 +54,12 @@ namespace Gravemarch.Core
                 "Battle_RedwaterGate" => (Color.white * 1.11f, Color.white * 1.35f),
                 _ => (Color.white, Color.white)
             };
-            foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
-                if (light.type == LightType.Directional && light.gameObject.scene == scene &&
-                    (light.renderingLayerMask & 1) != 0)
-                    lights.Add((light, light.color, light.intensity));
+            acts = IsHold;
+            if (acts)
+                foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                    if (light.type == LightType.Directional && light.gameObject.scene == scene &&
+                        (light.renderingLayerMask & 1) != 0)
+                        lights.Add((light, light.color, light.intensity));
             sky = RenderSettings.ambientSkyColor;
             equator = RenderSettings.ambientEquatorColor;
             ground = RenderSettings.ambientGroundColor;
@@ -62,13 +70,32 @@ namespace Gravemarch.Core
             fogEnd = RenderSettings.fogEndDistance;
             reflection = RenderSettings.reflectionIntensity;
             authoredSky = RenderSettings.skybox;
+            hasEdge = GameObject.Find("/R40_Edge") != null;
+            if (hasEdge)
+            {
+                battleCamera = GM.I.cam;
+                oldClear = battleCamera.clearFlags;
+                oldBackground = battleCamera.backgroundColor;
+                oldFogMode = RenderSettings.fogMode;
+                oldFogEnabled = RenderSettings.fog;
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.Linear;
+                RenderSettings.fogStartDistance = 38f;
+                RenderSettings.fogEndDistance = 85f;
+                SetHorizon(fog);
+            }
             GameEvents.RunEnded += End;
             GameEvents.FlowChanged += Flow;
         }
 
         void LateUpdate()
         {
-            if (restored || GameState.Flow != FlowState.Battle || !GameState.BattleWoke) return;
+            if (hasEdge && battleCamera)
+            {
+                battleCamera.clearFlags = CameraClearFlags.SolidColor;
+                battleCamera.backgroundColor = RenderSettings.fogColor;
+            }
+            if (restored || !acts || GameState.Flow != FlowState.Battle || !GameState.BattleWoke) return;
             var next = Mathf.Clamp(GameState.ActIndex, 1, 3);
             float clock = Battle.I.time;
             if (next != act)
@@ -121,9 +148,9 @@ namespace Gravemarch.Core
             RenderSettings.ambientEquatorColor = Dusk(equator, w) * amb;
             RenderSettings.ambientGroundColor = Dusk(ground, w) * amb;
             RenderSettings.reflectionIntensity = reflection * amb;
-            RenderSettings.fogColor = Dusk(fog, w) * amb;
+            SetHorizon(Dusk(fog, w) * amb);
             RenderSettings.fogDensity = fogDensity * density;
-            if (RenderSettings.fogMode == FogMode.Linear)
+            if (!hasEdge && RenderSettings.fogMode == FogMode.Linear)
             {
                 RenderSettings.fogStartDistance = fogStart / density;
                 RenderSettings.fogEndDistance = fogEnd / density;
@@ -135,6 +162,22 @@ namespace Gravemarch.Core
                 RenderSettings.skybox = liveSky;
             }
             liveSky.SetColor(Tint, Dusk(authoredSky.GetColor(Tint), w) * amb);
+        }
+
+        void SetHorizon(Color colour)
+        {
+            if (hasEdge)
+            {
+                // Preserve the scene hue and keep the overcast horizon low in value even on the amber heath.
+                colour *= Mathf.Min(.54f, .18f / Mathf.Max(.01f, colour.maxColorComponent));
+                colour.a = 1f;
+                if (battleCamera)
+                {
+                    battleCamera.clearFlags = CameraClearFlags.SolidColor;
+                    battleCamera.backgroundColor = colour;
+                }
+            }
+            RenderSettings.fogColor = colour;
         }
 
         void Flow(FlowState flow)
@@ -152,16 +195,23 @@ namespace Gravemarch.Core
                 if (item.light) { item.light.color = item.colour; item.light.intensity = item.power; }
             if (SceneManager.GetActiveScene() == scene && scene.isLoaded)
             {
-                RenderSettings.ambientIntensity = ambient;
-                RenderSettings.ambientSkyColor = sky;
-                RenderSettings.ambientEquatorColor = equator;
-                RenderSettings.ambientGroundColor = ground;
-                RenderSettings.reflectionIntensity = reflection;
-                RenderSettings.fogColor = fog;
-                RenderSettings.fogDensity = fogDensity;
-                RenderSettings.fogStartDistance = fogStart;
-                RenderSettings.fogEndDistance = fogEnd;
-                if (liveSky) RenderSettings.skybox = authoredSky;
+                if (acts)
+                {
+                    RenderSettings.ambientIntensity = ambient;
+                    RenderSettings.ambientSkyColor = sky;
+                    RenderSettings.ambientEquatorColor = equator;
+                    RenderSettings.ambientGroundColor = ground;
+                    RenderSettings.reflectionIntensity = reflection;
+                    RenderSettings.fogDensity = fogDensity;
+                    if (liveSky) RenderSettings.skybox = authoredSky;
+                }
+                // The result can still show the field. Its horizon lasts as long as the scenery.
+                SetHorizon(fog);
+                if (!hasEdge)
+                {
+                    RenderSettings.fogStartDistance = fogStart;
+                    RenderSettings.fogEndDistance = fogEnd;
+                }
             }
             if (liveSky) Destroy(liveSky);
         }
@@ -171,6 +221,17 @@ namespace Gravemarch.Core
             GameEvents.RunEnded -= End;
             GameEvents.FlowChanged -= Flow;
             Restore();
+            if (!hasEdge || SceneManager.GetActiveScene() != scene || !scene.isLoaded) return;
+            RenderSettings.fog = oldFogEnabled;
+            RenderSettings.fogMode = oldFogMode;
+            RenderSettings.fogColor = fog;
+            RenderSettings.fogStartDistance = fogStart;
+            RenderSettings.fogEndDistance = fogEnd;
+            if (battleCamera)
+            {
+                battleCamera.clearFlags = oldClear;
+                battleCamera.backgroundColor = oldBackground;
+            }
         }
     }
 }
