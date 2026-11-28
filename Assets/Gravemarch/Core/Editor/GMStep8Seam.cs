@@ -15,7 +15,7 @@ namespace Gravemarch.CoreEditor
         static readonly string[] NewSpells = { "glyph", "bloodray", "redtide" };
         static readonly string[] Shared = { "bulwark", "gravecircle", "aegis" };
         static readonly string[] KnightSkills = { "harvest", "rimesweep", "shatterblow", "markingthrust", "headsmansleap",
-            "rendingflurry", "bonebreaker", "gravequake", "rimestomp", "doomingblow", "warcry", "onslaught" };
+            "rendingflurry", "bonebreaker", "gravequake", "rimestomp", "doomingblow", "warcry" };
 
         static void Check(bool pass, string message)
         {

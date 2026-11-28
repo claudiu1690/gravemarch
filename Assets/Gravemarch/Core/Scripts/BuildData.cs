@@ -77,8 +77,7 @@ namespace Gravemarch.Core
                 line = "A pommel blow to the strongest foe near you. It always crits and Curses." },
             new SkillDef { id = "warcry", hero = "knight", name = "War Cry", domain = Domain.Blood, form = Form.Ward, cooldown = 14f, power = 0f, icon = "vampiric",
                 line = "You roar. For a short time you attack faster and your hits heal you more." },
-            new SkillDef { id = "onslaught", hero = "knight", name = "Onslaught", domain = Domain.Bone, form = Form.Strike, cooldown = 10f, power = 1.3f, icon = "bones",
-                line = "You charge through a line of foes. They are thrown aside and turn Brittle." },
+            // step 8: Onslaught (wave 2) left out: no owned clip passed Gate 0 (lead, 2026-11-28); parked for step 9
             new SkillDef { id = "glyph", hero = "sorcerer", name = "Withering Glyph", domain = Domain.Hex, form = Form.Zone, cooldown = 7f, power = 1.8f, icon = "curse3",
                 line = "A rune on the ground. It goes off when stepped on, Cursing and slowing foes." },
             new SkillDef { id = "bloodray", hero = "sorcerer", name = "Blood Ray", domain = Domain.Blood, form = Form.Projectile, cooldown = 6f, power = 0.35f, icon = "bleed",
