@@ -32,6 +32,7 @@ public class GMBannerView : MonoBehaviour
     // The plan can announce a captain together with a shrine or the late elites.
     // Each row keeps its own three seconds on the same strip.
     readonly List<(string text, float until)> heralds = new();
+    readonly Dictionary<string, float> warnedUntil = new();
     void OnEnable() => GameEvents.Herald += Herald;
     void OnDisable() => GameEvents.Herald -= Herald;
 
@@ -61,7 +62,7 @@ public class GMBannerView : MonoBehaviour
     void Herald(string kind, Vector3 where)
     {
         var battle = Gravemarch.Core.Battle.I;
-        if (!Gravemarch.Core.BattleSky.IsHold || !Gravemarch.Core.Hero.I) return;
+        if (!battle || !Gravemarch.Core.Hero.I) return;
         var dir = Direction(Gravemarch.Core.Hero.I.transform.position, where);
         string captain = battle.kCaptain.name;
         string article = "AEIOUaeiou".IndexOf(captain[0]) >= 0 ? "An" : "A";
@@ -78,9 +79,12 @@ public class GMBannerView : MonoBehaviour
         if (line == null) return;
         // Interrupt the strip immediately. Next() resumes any retained result or province announcement.
         bool first = heralds.Count == 0;
+        warnedUntil[kind] = battle.time + Gravemarch.Core.BattlePlan.HeraldLead + 1f;
         heralds.Add((line, battle.time + 3f));
         if (first)
         {
+            countdown = false;
+            countdownValue = default;
             Begin("", line);
             t = fade;
             if (background) background.color = new Color32(0x2A, 0x1E, 0x50, 0xF4);
@@ -106,7 +110,28 @@ public class GMBannerView : MonoBehaviour
 
     public void Show(string titleText, string subtitleText)
     {
+        var kind = titleText switch
+        {
+            "THE CAPTAIN RISES" => "captain",
+            "A SHRINE WAKES" => "shrine",
+            "THE WARDEN RISES" => "warden",
+            "THE DEAD CHARGE" or "THE DEMONS CHARGE" => "surge",
+            "AN ELITE RISES" or "TWO ELITES RISE" => "elites",
+            _ => null
+        };
+        if (kind != null && warnedUntil.TryGetValue(kind, out float until) &&
+            Gravemarch.Core.Battle.I && Gravemarch.Core.Battle.I.time <= until) return;
         if (Gravemarch.Core.BattleSky.IsHold && Replaced(titleText, subtitleText)) return;
+        if (string.Equals(titleText, GameState.ProvinceName, System.StringComparison.OrdinalIgnoreCase))
+        {
+            if (subtitleText != null && subtitleText.Contains("banner-bearer")) subtitleText = "Break the three banners.";
+            else if (GameState.BattleKind == "Arena") subtitleText = "Clear twenty waves.";
+            else if (GameState.BattleKind == "March") subtitleText = "Fight through the gates.";
+            else if (subtitleText != null && subtitleText.StartsWith("Hold the field"))
+                subtitleText = subtitleText.Contains("lit ground") ? "Fight at the lit ground." : "Hold the field.";
+        }
+        else if (titleText == "AMBUSH") subtitleText = "Defeat the ambushers.";
+        else if (titleText != null && titleText.EndsWith(" IS GUARDED")) subtitleText = "Defeat the site guardians.";
         queue.Enqueue((titleText, subtitleText));
         if (t < 0f) Next();
     }
@@ -127,6 +152,7 @@ public class GMBannerView : MonoBehaviour
     // ahead of the queue so it gets a full reading afterwards without repeating its sound.
     public void ShowCountdown(int seconds, int wave, int waves)
     {
+        if (heralds.Count > 0) return;
         var value = (seconds, wave, waves);
         if (countdown && countdownValue == value) return;
         bool start = !countdown || countdownValue.seconds == 0;
@@ -172,7 +198,9 @@ public class GMBannerView : MonoBehaviour
         // Tone is read from the words Core sends, because the Banner event carries only text.
         string up = (a ?? "").ToUpperInvariant();
         bool good = up.Contains("OPEN") || up.Contains("TAKEN") || up.Contains("YOURS") || up.Contains("FALLS");
-        if (background) background.color = good ? new Color32(0x2A, 0x1E, 0x66, 0xF4) : new Color32(0x5A, 0x08, 0x12, 0xF4);
+        bool threat = !good && (up.Contains("CAPTAIN") || up.Contains("WARDEN") || up.Contains("REGENT") ||
+            up.Contains("ELITE") || up.Contains("LORD") || up.Contains("CHAMPION") || up.Contains("TYRANT"));
+        if (background) background.color = threat ? new Color32(0x5A, 0x08, 0x12, 0xF4) : new Color32(0x32, 0x25, 0x42, 0xED);
         if (title) title.color = good ? GMUIStyle.Gold : GMUIStyle.Parchment;
         if (subtitle) subtitle.color = good || small ? GMUIStyle.Parchment : GMUIStyle.Gold;
         if (subtitle) { subtitle.text = b ?? ""; subtitle.gameObject.SetActive(!string.IsNullOrEmpty(b)); }
@@ -224,5 +252,5 @@ public class GMBannerView : MonoBehaviour
         Paint();
     }
 
-    public void Hide() { heralds.Clear(); queue.Clear(); announcement = null; countdown = false; countdownValue = default; t = -1f; if (group) group.alpha = 0f; }
+    public void Hide() { warnedUntil.Clear(); heralds.Clear(); queue.Clear(); announcement = null; countdown = false; countdownValue = default; t = -1f; if (group) group.alpha = 0f; }
 }
