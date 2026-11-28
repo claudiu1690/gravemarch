@@ -186,6 +186,28 @@ namespace Gravemarch.Core
         public enum State { Rising, Chase, Tell, Recover, Flinch, Dead, Wander, Startle }
         internal Battle.FieldPack pack;
         internal bool returningHome;
+        internal float fieldTickDt;
+        internal int purgeMarchGroup;
+        int fieldViewFrame = -1;
+        bool farFromView, fieldAsleep;
+
+        internal bool FarStanding(Vector3 hero)
+        {
+            if (pack == null || pack.alert || returningHome || state != State.Wander || !Battle.I || !Battle.I.purge) return false;
+            if (fieldViewFrame != Time.frameCount)
+            {
+                fieldViewFrame = Time.frameCount;
+                farFromView = (Pos - hero).sqrMagnitude > 900f && !Battle.FieldVisible(Pos);
+            }
+            return farFromView;
+        }
+
+        internal void SleepFieldAnimation(bool asleep)
+        {
+            if (fieldAsleep == asleep) return;
+            fieldAsleep = asleep;
+            anim.enabled = !asleep;
+        }
         internal readonly List<Vector3> routeHome = new();
         internal int routeStep;
         internal bool WaitingTarget => state == State.Wander || returningHome || pack != null && !pack.alert;
@@ -354,6 +376,8 @@ namespace Gravemarch.Core
             maxHp = hp = k.hp * hpMul;
             dmgMult = dmgMul;
             state = State.Chase;
+            SleepFieldAnimation(false); fieldViewFrame = -1; purgeMarchGroup = 0;
+            fieldTickDt = 0; walkUntil = 0f;
             pack = null; returningHome = false; routeHome.Clear(); routeStep = 0;
             openingGroup = -1;
             alarmAt = leftoverAt = float.PositiveInfinity;
@@ -460,6 +484,7 @@ namespace Gravemarch.Core
                 if (Time.time >= wardedTextAt) { wardedTextAt = Time.time + 0.6f; GameEvents.PlaceEvent?.Invoke("warded", Pos + Vector3.up * (1.9f * scaleMul), "Warded"); }
                 return false;
             }
+            if (pack != null && WaitingTarget && Battle.I && Battle.I.purge && !Battle.FieldVisible(Pos)) return false;
             float mult = 1f;
             if (Brittle) mult *= DomainRules.BrittleBase + (Battle.Build != null && Battle.Build.Dominion(Domain.Bone, 3) ? DomainRules.BrittleExtra : 0f) + Stats.BrittleBonus;
             if (Cursed)
@@ -595,6 +620,7 @@ namespace Gravemarch.Core
             ClearTrims();
             if (state == State.Dead) return;
             ReleaseToken();
+            SleepFieldAnimation(false);
             TellGlow(-1f);
             DropHeld();
             state = State.Dead;

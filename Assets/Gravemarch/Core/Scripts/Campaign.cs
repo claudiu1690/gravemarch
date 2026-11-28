@@ -23,6 +23,7 @@ namespace Gravemarch.Core
             public int chestSlot = -1; public string chestKey = "", endKind = ""; public List<string> endKeys = new();
             public int skulls;
             public string army, eventName;
+            [System.NonSerialized] public int packSeed, fieldDepth;
             public List<string> risksTaken = new();
             public bool chestClaimed, endClaimed, lootRolled;
             public Province Clone() { var c = (Province)MemberwiseClone(); c.risksTaken = new List<string>(risksTaken); c.endKeys = new List<string>(endKeys); return c; }   // round 28: quick play
@@ -372,6 +373,11 @@ namespace Gravemarch.Core
 
         void RollProvincePlans()
         {
+            foreach (var p in provinces)
+            {
+                p.packSeed = mapSeed ^ Hash(p.id);
+                p.fieldDepth = Depth(p);
+            }
             if (provinces.All(p => p.army != null)) return;
             var rng = new System.Random(mapSeed ^ 0x394a);
             var shuffled = provinces.OrderBy(p => p.id, System.StringComparer.Ordinal).OrderBy(_ => rng.Next()).ToList();
