@@ -101,7 +101,8 @@ namespace Gravemarch.Core
         /// 1 = just fired, 0 = ready, by its own rule (timer, swings, kills, recharge, fill).
         public static float Cooldown01(OwnedSkill s)
         {
-            if (!On || s == null || LaneOwns(s.def.id)) return 0f;
+            if (!On || s == null) return 0f;
+            if (LaneOwns(s.def.id)) return s.cd <= 0 ? 0f : Mathf.Clamp01(s.cd / Mathf.Max(0.01f, s.lastCdTotal));   // step 8: lanes run their own OwnedSkill.cd
             float now = Time.time;
             switch (s.def.id)
             {

@@ -22,14 +22,16 @@ $saves = LocalPath $SaveDir
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.6.5f1\Editor\Unity.exe'
 $target = '(?i)(?:^|\s)-projectPath\s+"?' + [regex]::Escape($project) + '\\?"?(?=\s|$)'
 $mutex = New-Object Threading.Mutex($false, ('Local\Gravemarch_' + $project.ToUpperInvariant().Replace('\','_').Replace(':','_')))
-# step 8 (Core A): one Unity and one game window across ALL copies (the PC crashed on 28 Nov). A machine-wide mutex,
-# skipped when the caller already holds it through Tools\MachineLock.ps1 (GM_MACHINE_LOCK=1).
-$machine = $null
-if ($env:GM_MACHINE_LOCK -ne '1') { $machine = New-Object Threading.Mutex($false, 'Global\Gravemarch_OneUnity') }
+# step 8 (Core A, owner rule 2026-11-28): at most TWO Unity instances across all copies (a machine-wide semaphore of 2),
+# a second one only with 12 GB or more of free RAM; at most ONE game window (Tools\MachineLock.ps1 holds that lock).
+# Caveat: a killed RunUnity leaks one semaphore slot until reboot; then name a new semaphore here.
+$machine = New-Object Threading.Semaphore(2, 2, 'Global\Gravemarch_Unity2')
+$haveSlot = $false
 try {
-    if ($machine) { try { [void]$machine.WaitOne() } catch [Threading.AbandonedMutexException] {} }
+    [void]$machine.WaitOne(); $haveSlot = $true
+    while ((Get-Process -Name Unity -ErrorAction SilentlyContinue) -and
+           ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB) -lt 12) { Start-Sleep -Seconds 15 }
     try { [void]$mutex.WaitOne() } catch [Threading.AbandonedMutexException] {}
-    while (Get-Process -Name Unity -ErrorAction SilentlyContinue) { Start-Sleep -Seconds 10 }
     while (Get-Process -Name Unity -ErrorAction SilentlyContinue) {
         $editors = Get-CimInstance Win32_Process -Filter "Name='Unity.exe'"
         if (!($editors | Where-Object { !$_.CommandLine -or ($_.CommandLine -replace '/', '\') -match $target })) { break }
@@ -74,5 +76,5 @@ try {
 } finally {
     $mutex.ReleaseMutex()
     $mutex.Dispose()
-    if ($machine) { $machine.ReleaseMutex(); $machine.Dispose() }
+    if ($haveSlot) { [void]$machine.Release() }; $machine.Dispose()
 }
