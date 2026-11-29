@@ -359,6 +359,19 @@ namespace Gravemarch.Core
                 Check(tile.Item.rarity == i && tile.frame.color == GMGear.RarityColor(i) &&
                     arm.itemTip.nameLabel.color == GMGear.RarityColor(i) && tile.glow.enabled == (i >= 2) &&
                     tile.crown.enabled == (i == 3), "rarity " + i);
+                if (i == 2)
+                {
+                    var tip = arm.itemTip;
+                    int row = Array.FindIndex(tip.labels, t => t.gameObject.activeSelf && t.text == "Damage");
+                    Check(row >= 0 && tip.arrows[row].gameObject.activeSelf, "Damage comparison arrow");
+                    var value = tip.values[row];
+                    value.ForceMeshUpdate();
+                    var corners = new Vector3[4];
+                    tip.arrows[row].rectTransform.GetWorldCorners(corners);
+                    float gap = corners.Min(p => p.x) - value.transform.TransformPoint(value.textBounds.max).x;
+                    Check(value.GetParsedText().Contains("+6%") && gap >= 2f, "Damage value clears arrow");
+                    Log($"rarity_2 Damage gap={gap:F1}px value={value.GetParsedText()}");
+                }
                 yield return Photo("rarity_" + i);
             }
             yield return Move(Tile("rimecleaver"));

@@ -168,8 +168,13 @@ public class GMItemCard : MonoBehaviour
                 if (show)
                 {
                     arrows[i].color = rows[i].dir > 0 ? GMUIStyle.Green : C(0xE8B783);
-                    arrows[i].rectTransform.localRotation = Quaternion.Euler(0, 0, rows[i].dir > 0 ? 90f : -90f);
-                    TL(arrows[i].rectTransform, 520, ry + 12f, 30, 30);
+                    // Rotate around the centre. A top-left pivot swung the down arrow into the value.
+                    var arrow = arrows[i].rectTransform;
+                    arrow.anchorMin = arrow.anchorMax = Vector2.up;
+                    arrow.pivot = new Vector2(.5f, .5f);
+                    arrow.sizeDelta = new Vector2(30, 30);
+                    arrow.anchoredPosition = new Vector2(542, -(ry + height * .5f));
+                    arrow.localRotation = Quaternion.Euler(0, 0, rows[i].dir > 0 ? 90f : -90f);
                 }
             }
         }
