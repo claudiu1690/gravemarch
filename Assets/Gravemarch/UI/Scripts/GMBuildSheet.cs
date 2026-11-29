@@ -41,6 +41,8 @@ public class GMBuildSheet : MonoBehaviour
     public Medal keystoneB;
     public GMItemTile[] gearSockets = new GMItemTile[0];   // round 19: the worn gear strip
     bool gearWired;
+    TMP_Text heroHeading;
+    GMSkillTile attackTile;
     GMDomainCounter[] domainCounters;
     public GameObject noPassivesB;
 
@@ -83,6 +85,16 @@ public class GMBuildSheet : MonoBehaviour
         if (menuGround) menuGround.Set(lit, body, edge, C(0xB8905A), 0.85f);
         if (menuFrame) menuFrame.color = C(0xB8905A);
         foreach (var r in recessed) if (r) r.color = A(edge, 0.8f);
+        if (!heroHeading) heroHeading = transform.Find("Label_Header")?.GetComponent<TMP_Text>();
+        if (heroHeading)
+        {
+            // The hero's name replaces "Your Build": one line, shrunk to fit its 1400 x 130 box (the player's text-fit
+            // check found "Knight-Marshal" overflowing at the authored size 110).
+            heroHeading.textWrappingMode = TextWrappingModes.NoWrap;
+            heroHeading.enableAutoSizing = true;
+            heroHeading.fontSizeMax = 110f; heroHeading.fontSizeMin = 64f;
+            heroHeading.text = HeroKit.Current.name;
+        }
         if (placeLabel) placeLabel.text = (GameState.ProvinceName ?? "") + "     " + GMUIStyle.Clock(GameState.RunTime) + "     Level " + GameState.Level;
         RefreshB();
     }
@@ -160,24 +172,25 @@ public class GMBuildSheet : MonoBehaviour
 
         var skills = GameState.Skills ?? new List<SkillView>();
         int ns = Mathf.Min(6, skills.Count);
-        bool wide = ns <= 3;
+        RefreshAttack();
+        // The attack has a full row, leaving all six War Belt sockets available below it.
+        const float scale = .79f;
         for (int i = 0; i < tilesB.Length; i++)
         {
-            var t = tilesB[i]; bool on = i < ns;
-            t.gameObject.SetActive(on);
-            if (on)
+            float x = 960 + i % 2 * 895, y = 464 + i / 2 * 244;
+            bool owned = i < ns;
+            var tile = tilesB[i];
+            tile.gameObject.SetActive(owned);
+            if (owned)
             {
-                var rt = (RectTransform)t.transform;
-                if (wide) TL(rt, 960, 260 + i * 320, 1760, 290);
-                else TL(rt, 960 + (i % 2) * 895, 260 + (i / 2) * 320, 865, 290);
-                t.Set(skills[i], wide ? GMSkillTile.WideB : GMSkillTile.SmallB);
+                var rt = (RectTransform)tile.transform;
+                rt.localScale = Vector3.one * scale;
+                TL(rt, x, y, 865 / scale, 290);
+                tile.Set(skills[i], GMSkillTile.SmallB);
             }
-            if (i < socketsB.Length && socketsB[i])
-            {
-                bool sock = !wide && !on;
-                socketsB[i].gameObject.SetActive(sock);
-                if (sock) TL(socketsB[i], 960 + (i % 2) * 895, 260 + (i / 2) * 320, 865, 290);
-            }
+            if (i >= socketsB.Length || !socketsB[i]) continue;
+            socketsB[i].gameObject.SetActive(!owned);
+            if (!owned) TL(socketsB[i], x, y, 865, 229);
         }
 
         var pas = GMSkillStats.PassiveItems();
@@ -207,6 +220,46 @@ public class GMBuildSheet : MonoBehaviour
                 if (keystoneB.tip) { keystoneB.tip.title = "Keystone: " + keys[0].name; keystoneB.tip.body = keys[0].line; keystoneB.tip.accent = GMUIStyle.EmberGold; }
             }
         }
+    }
+
+    void RefreshAttack()
+    {
+        if (tilesB.Length == 0 || !tilesB[0]) return;
+        var attack = Battle.Build?.attack;
+        if (!attackTile)
+        {
+            attackTile = Instantiate(tilesB[0], tilesB[0].transform.parent);
+            attackTile.name = "Attack";
+        }
+        if (attack?.def == null) { attackTile.gameObject.SetActive(false); return; }
+        var def = attack.def;
+        var tracks = SkillTracks.Get(attack);
+        var cards = new List<string>();
+        if (tracks != null)
+        {
+            foreach (var track in tracks.tracks)
+            {
+                int count = attack.up != null && track.index < attack.up.Length ? attack.up[track.index] : 0;
+                if (count > 0) cards.Add(track.sub + (count > 1 ? " \u00d7" + count : ""));
+            }
+            if (attack.mastery) cards.Add(tracks.mastery);
+            if (attack.capstone) cards.Add(tracks.capstone);
+        }
+        if (attack.evolved && def.evolution != null) cards.Add(BuildData.Evolution(def.evolution).name);
+        var view = new SkillView { id = def.id, name = def.name, icon = Library.Icon(def.icon), form = def.form,
+            domain = def.domain, level = attack.level, evolved = attack.evolved, mastery = attack.mastery,
+            masteryName = tracks?.mastery, effect = cards.Count == 0 ? def.line : string.Join("   \u00b7   ", cards) };
+        var rt = (RectTransform)attackTile.transform;
+        TL(rt, 960, 260, 1760, 182);
+        attackTile.Set(view, GMSkillTile.WideB);
+        attackTile.foot.gameObject.SetActive(false);
+        attackTile.panel.gameObject.SetActive(false);
+        attackTile.pipRow.gameObject.SetActive(false);
+        attackTile.divider.gameObject.SetActive(false);
+        attackTile.masteryLabel.gameObject.SetActive(false);
+        TL(attackTile.plate, 35, 22, 138, 138);
+        TL(attackTile.nameLabel.rectTransform, 211, 16, 1490, 65);
+        TL(attackTile.sentence.rectTransform, 211, 85, 1490, 82);
     }
 
     static string Lines(GMGearItem g)

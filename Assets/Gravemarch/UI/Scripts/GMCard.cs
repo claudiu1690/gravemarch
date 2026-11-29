@@ -64,18 +64,37 @@ public class GMCard : MonoBehaviour
     static Color Hex(int rgb, float a = 1f) { return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a); }
     static Color A(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
 
+    // The seam used existing generic icon keys. Bind the new art once for every card, belt and sheet consumer.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    public static void BindSkillIcons()
+    {
+        foreach (var def in Gravemarch.Core.BuildData.Skills)
+            if (Gravemarch.Core.Library.Icon("skill." + def.id)) def.icon = "skill." + def.id;
+    }
+
+    public static string CardTag(CardView c)
+    {
+        if (string.IsNullOrEmpty(GameState.ChoiceKind) && c.kind == CardKind.Mastery)
+        {
+            var def = Gravemarch.Core.BuildData.Skills.Find(s => s.name == c.title);
+            if (def != null && Gravemarch.Core.SkillTracks.Defs.TryGetValue(def.id, out var tracks) &&
+                !string.IsNullOrEmpty(tracks.capstone) && tracks.capstone == c.subtitle) return "CAPSTONE";
+        }
+        return GMSkillStats.Tag(c);
+    }
+
     public void Set(CardView c, int i)
     {
         index = i;
         gameObject.SetActive(c != null);
         if (c == null) return;
-        string tag = GMSkillStats.Tag(c);
+        string tag = CardTag(c);
         // a choice (the altar's pacts, the guard call) is not a Domain card: no Domain colour, icon or foot band
         choice = !string.IsNullOrEmpty(GameState.ChoiceKind);
         bool neutral = choice || GMSkillStats.Neutral(c);
         rarity = GMSkillStats.Rarity(c);
         accent = neutral ? GMUIStyle.NeutralAccent : GMUIStyle.DomainColor(c.domain);
-        var kc = GMUIStyle.TagColor(tag);
+        var kc = GMUIStyle.TagColor(tag == "CAPSTONE" ? "MASTERY" : tag);
         bool boon = tag == "BOON";
 
         if (titleLabel) { titleLabel.text = c.title ?? ""; titleLabel.color = rarity == 2 ? Hex(0xFFE6A8) : Hex(0xFFF6E4); }
