@@ -12,12 +12,12 @@ public class GMGearItem
     public string weaponType = "", typeLine = "", firstLine = "";
     public bool firstOfType;
     public int slot;                 // 0 Weapon, 1 Armour, 2 Helm, 3 Gloves, 4 Boots, 5 Trinket
-    public int rarity;               // 0 Worn, 1 Tempered, 2 Lordly, 3 Ancient
+    public int rarity;               // Core ordinals 0..3; ordinal 4 is the display-only Set sample
     public Domain domain; public bool hasDomain;
     public Sprite icon;
     public List<GMStatLine> lines = new List<GMStatLine>();
     public List<GMStatLine> temperLines;   // the lines one rarity up (for the Temper preview), when Core sends them
-    public bool isNew, better, relic, canTemper = true;
+    public bool starter, isNew, better, relic, canTemper = true;
     public int salvage = -1, temperCost = -1;
 }
 
@@ -36,7 +36,7 @@ public class GMLedgerEntry
 public static class GMGear
 {
     public static readonly string[] SlotNames = { "Weapon", "Armour", "Helm", "Gloves", "Boots", "Trinket" };
-    public static readonly string[] RarityNames = { "Worn", "Tempered", "Lordly", "Ancient" };
+    public static readonly string[] RarityNames = { "Common", "Rare", "Epic", "Ancient", "Set" };
     public static readonly int[] SalvageValue = { 1, 3, 9, 27 };     // brief section 2
     public static readonly int[] TemperCost = { 5, 15, 45, 0 };
     public const int StashSize = 12;
@@ -53,20 +53,33 @@ public static class GMGear
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, List<string>> fakeLoot = new System.Runtime.CompilerServices.ConditionalWeakTable<object, List<string>>();
 
     public static string SlotName(int s) { return SlotNames[Mathf.Clamp(s, 0, 5)]; }
-    public static string RarityName(int r) { return RarityNames[Mathf.Clamp(r, 0, 3)]; }
-    /// "Rimewatch Helm, Tempered"
+    public static string RarityName(int r) { return RarityNames[Mathf.Clamp(r, 0, RarityNames.Length - 1)]; }
+    /// Name and displayed rarity for a pickup or comparison caption.
     public static string FullName(GMGearItem g) { return g.name + ", " + RarityName(g.rarity); }
 
-    /// The rarity metal: dull iron, bright steel, ember gold, ember gold (Ancient adds the crimson fire).
+    /// Shared by item names, frames and rarity glows.
     public static Color RarityColor(int r)
     {
         switch (r)
         {
-            case 1: return new Color32(0xD8, 0xE4, 0xF0, 255);
-            case 2: return new Color32(0xF2, 0xB0, 0x40, 255);
+            case 1: return new Color32(0x5C, 0x8A, 0xFF, 255);
+            case 2: return new Color32(0xD0, 0x70, 0xF5, 255);
             case 3: return new Color32(0xF2, 0xB0, 0x40, 255);
-            default: return new Color32(0x9A, 0x92, 0x84, 255);
+            case 4: return new Color32(0x7B, 0xD6, 0x50, 255);
+            default: return new Color32(0xFF, 0xF6, 0xE4, 255);
         }
+    }
+
+    public static int FrameShape(int rarity) => rarity >= 3 ? 2 : rarity == 2 ? 1 : 0;
+
+    public static int CompareStash(GMGearItem a, GMGearItem b)
+    {
+        int rank = b.rarity.CompareTo(a.rarity);
+        if (rank != 0) return rank;
+        int slot = a.slot.CompareTo(b.slot);
+        if (slot != 0) return slot;
+        int name = StringComparer.OrdinalIgnoreCase.Compare(a.name, b.name);
+        return name != 0 ? name : StringComparer.Ordinal.Compare(a.id, b.id);
     }
 
     public static Sprite Icon(GMGearItem g) { return g != null && g.icon != null ? g.icon : SlotIcons[Mathf.Clamp(g != null ? g.slot : 0, 0, 5)]; }
@@ -87,7 +100,7 @@ public static class GMGear
     public static string TypeWords(GMGearItem g)
     {
         if (g.slot != 0 || string.IsNullOrEmpty(g.weaponType)) return SlotName(g.slot);
-        return g.weaponType + (g.weaponType == "Greatsword" ? ", two-handed" : ", one-handed");
+        return g.weaponType switch { "Greatsword" => "Greatsword, two-handed", "Sword" or "Axe" or "Mace" => g.weaponType + ", one-handed", _ => g.weaponType };
     }
 
     /// Core's typeLine without its leading type word ("Axe. Wide cuts. ..." -> "Wide cuts. ...").
@@ -185,6 +198,7 @@ public static class GMGear
         };
         var d = Member(o, "domain"); if (d is Domain dd) { g.domain = dd; g.hasDomain = true; }
         var nd = Member(o, "noDomain"); if (nd is bool nb && nb) g.hasDomain = false;
+        g.starter = Member(o, "starter") is bool starter && starter;
         g.isNew = Member(o, "isNew") is bool n1 && n1;
         g.better = Member(o, "better") is bool b1 && b1;
         g.relic = Member(o, "relic") is bool r1 && r1 || g.signature.Length > 0;

@@ -22,9 +22,8 @@ public class GMPickupNotice : MonoBehaviour
         if (g == null) return;
         gameObject.SetActive(true);
         if (tile) tile.Set(g, false);
-        if (nameLabel) { nameLabel.text = GMGear.FullName(g); nameLabel.color = g.rarity >= 2 ? new Color32(0xFF, 0xE6, 0xA8, 255) : (Color)GMUIStyle.Parchment; }
+        if (nameLabel) { nameLabel.text = GMGear.FullName(g); nameLabel.color = GMGear.RarityColor(g.rarity); }
         if (lineLabel) lineLabel.text = g.firstOfType && g.typeLine.Length > 0 ? g.typeLine : g.firstLine.Length > 0 ? g.firstLine : g.lines.Count > 0 ? (g.lines[0].label + "  " + g.lines[0].now) : "";
-        if (tile) tile.Set(g, false);
         Evaluate(0f);
     }
 

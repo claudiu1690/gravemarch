@@ -3,11 +3,10 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 
-/// Gravemarch UI (round 19): the Armoury (gear brief section 6). Opened from the map (button and G) and from the pause
-/// menu (read-only: gear changes only between battles). The hero with six sockets, the stash of 12 with filters, the
-/// selected piece beside the worn one with every line compared, Equip / Take off / Salvage (hold) / Temper (preview
-/// first), Grave-iron, the hero's stats, the ledger of 40 items x 4 rarities, and the drop odds.
+/// Inventory overlay for the current conquest and the paused battle.
 public class GMArmoury : MonoBehaviour
 {
     [Serializable] public class LedgerCell
@@ -20,10 +19,15 @@ public class GMArmoury : MonoBehaviour
     public AspectRatioFitter previewFit;
     public GMItemTile[] sockets = new GMItemTile[6], tiles = new GMItemTile[12];
     public Button[] filters = new Button[7]; public Image[] filterPlates = new Image[7];
-    public TMP_Text stashTitle, graveIronLabel, selectedHeading, wornHeading, readOnlyLine, noteLine;
+    public TMP_Text stashTitle, graveIronLabel, readOnlyLine, noteLine;
+    public GMItemTip itemTip, compareTip;
+    public RectTransform tipLayer;
+    // Older capture tools inspect the shared item-card fields on these tips.
     public GMItemCard selectedCard, wornCard;
     public Button equip, takeOff, temper; public GMHoldButton salvage;
     public TMP_Text equipLabel, takeOffLabel, salvageLabel, temperLabel;
+    public Selectable salvageFocus;
+    bool holdingSubmit;
     public Image[] buttonPlates = new Image[0];
     public Button tabGear, tabLedger, oddsButton, oddsClose, closeButton;
     public Image tabGearPlate, tabLedgerPlate;
@@ -35,7 +39,13 @@ public class GMArmoury : MonoBehaviour
 
     public bool readOnly;
     int filter = -1, selStash = -1, selWorn = -1;
-    GMGearItem hover;
+    GMItemTile hover;
+    string chosenUid;
+    GMItemTile tipAnchor;
+    int openedAt;
+    bool requestedReadOnly;
+    List<StatRow> lastStats;
+
     bool temperPreview, ledger, wired;
     List<GMGearItem> worn = new List<GMGearItem>(), stash = new List<GMGearItem>(), shown = new List<GMGearItem>();
 
@@ -45,27 +55,21 @@ public class GMArmoury : MonoBehaviour
     {
         if (wired) return;
         wired = true;
-        for (int i = 0; i < tiles.Length; i++)
+        for (int i = 0; i < tiles.Length; i++) Bind(tiles[i], i);
+        for (int i = 0; i < sockets.Length; i++) Bind(sockets[i], i);
+        for (int i = 0; i < filters.Length; i++)
         {
-            var t = tiles[i]; if (!t) continue; t.Index = i;
-            t.onClick = x => { selStash = x.Index; selWorn = -1; temperPreview = false; Refresh(); };
-            t.onEnter = x => { hover = x.Item; Refresh(); };
-            t.onExit = x => { if (hover == x.Item) { hover = null; Refresh(); } };
+            int k = i;
+            if (filters[i]) filters[i].onClick.AddListener(() => {
+                filter = k - 1; hover = null; Refresh();
+            });
         }
-        for (int i = 0; i < sockets.Length; i++)
-        {
-            var s = sockets[i]; if (!s) continue; s.Index = i;
-            s.onClick = x => { selWorn = x.Index; selStash = -1; temperPreview = false; Refresh(); };
-            s.onEnter = x => { hover = x.Item; Refresh(); };
-            s.onExit = x => { if (hover == x.Item) { hover = null; Refresh(); } };
-        }
-        for (int i = 0; i < filters.Length; i++) { int k = i; if (filters[i]) filters[i].onClick.AddListener(() => { filter = k - 1; selStash = -1; Refresh(); }); }
-        if (equip) equip.onClick.AddListener(() => { var g = Selected(); if (g != null && selStash >= 0) GMGear.Request("Equip", g.id); After(); });
-        if (takeOff) takeOff.onClick.AddListener(() => { if (selWorn >= 0) GMGear.Request("TakeOff", selWorn); After(); });
-        if (salvage) salvage.onHeld = () => { var g = Selected(); if (g != null) GMGear.Request("Salvage", g.id); selStash = -1; selWorn = -1; After(); };
+        if (equip) equip.onClick.AddListener(() => { var g = Selected(); if (!readOnly && g != null && selStash >= 0) GMGear.Request("Equip", g.id); After(); });
+        if (takeOff) takeOff.onClick.AddListener(() => { if (!readOnly && selWorn >= 0) GMGear.Request("TakeOff", selWorn); After(); });
+        if (salvage) salvage.onHeld = () => { var g = Selected(); if (!readOnly && salvage.interactable && g != null) GMGear.Request("Salvage", g.id); After(); };
         if (temper) temper.onClick.AddListener(() =>
         {
-            var g = Selected(); if (g == null) return;
+            var g = Selected(); if (readOnly || g == null || !temper.interactable) return;
             if (!temperPreview) { temperPreview = true; Refresh(); return; }
             GMGear.Request("Temper", g.id); temperPreview = false; After();
         });
@@ -76,21 +80,83 @@ public class GMArmoury : MonoBehaviour
         if (closeButton) closeButton.onClick.AddListener(() => { if (root) root.CloseOverlays(); });
     }
 
-    void After() { hover = null; Refresh(); }
+    void Bind(GMItemTile tile, int index)
+    {
+        if (!tile) return;
+        tile.Index = index;
+        tile.onClick = Choose;
+        tile.onEnter = t => { hover = t; Refresh(); };
+        tile.onExit = t => { if (hover == t) { hover = null; Refresh(); } };
+    }
+
+    void Choose(GMItemTile tile)
+    {
+        chosenUid = tile ? tile.Item?.id : null;
+        selWorn = tile && tile.round ? tile.Index : -1;
+        temperPreview = false;
+        Refresh();
+    }
+
+    void After() { hover = null; temperPreview = false; Refresh(); }
 
     public void Open(bool readOnlyMode)
     {
         Wire();
-        readOnly = readOnlyMode; ledger = false; temperPreview = false; hover = null; selStash = -1; selWorn = -1; filter = -1;
+        requestedReadOnly = readOnlyMode;
+        ledger = false; temperPreview = false; hover = null;
+        chosenUid = null; selStash = selWorn = filter = -1;
         if (oddsPanel) oddsPanel.SetActive(false);
+        // Root.Apply restores the normal screens and the pause dimmer on close.
+        if (root)
+        {
+            if (root.dim) root.dim.SetActive(false);
+            if (root.map)
+            {
+                if (root.map.conquest) root.map.conquest.RemoveTip();
+                root.map.gameObject.SetActive(false);
+            }
+            if (root.battle) root.battle.gameObject.SetActive(false);
+        }
         Refresh();
+        if (EventSystem.current && !EventSystem.current.alreadySelecting && filters[0]) filters[0].Select();
     }
 
-    // round 22: GameState.ArmouryOpen was never written, so Core never rendered the live hero into HeroPreviewRT
-    void OnEnable() { Wire(); GameState.ArmouryOpen = true; GameEvents.GearChanged += OnGearChanged; Refresh(); }
-    void OnDisable() { GameEvents.GearChanged -= OnGearChanged; GameState.GearHover = ""; GameState.ArmouryOpen = false; }
-    void Update() { if (preview && preview.texture != GameState.HeroPreviewRT) Refresh(); if (readOnly != GameState.GearLocked) Refresh(); }
-    void OnGearChanged() { if (isActiveAndEnabled) { hover = null; Refresh(); } }
+    void OnEnable()
+    {
+        Wire(); openedAt = Time.frameCount;
+        GameState.ArmouryOpen = true; GameEvents.GearChanged += OnGearChanged; Refresh();
+    }
+    void OnDisable()
+    {
+        if (salvage) salvage.OnPointerUp(null);
+        holdingSubmit = false;
+        GameEvents.GearChanged -= OnGearChanged;
+        GameState.GearHover = ""; GameState.ArmouryOpen = false;
+    }
+    void LateUpdate()
+    {
+        if (Time.frameCount != openedAt && Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame && root)
+        {
+            root.CloseOverlays(); return;
+        }
+        if ((preview && preview.texture != GameState.HeroPreviewRT) || readOnly != (requestedReadOnly || GameState.GearLocked)) Refresh();
+        if (lastStats != GameState.HeroStatsIf) RefreshStats();
+        PlaceTips();
+        // Let a held keyboard/pad submit drive the existing fill and hold threshold.
+        var es = EventSystem.current;
+        bool focused = salvageFocus && salvage.interactable && es && es.currentSelectedGameObject == salvageFocus.gameObject;
+        var submit = (es?.currentInputModule as UnityEngine.InputSystem.UI.InputSystemUIInputModule)?.submit?.action;
+        if (focused && submit != null && submit.WasPressedThisFrame())
+        {
+            holdingSubmit = true;
+            salvage.OnPointerDown(new PointerEventData(es) { button = PointerEventData.InputButton.Left });
+        }
+        if (holdingSubmit && (!focused || submit == null || !submit.IsPressed()))
+        {
+            holdingSubmit = false; salvage.OnPointerUp(null);
+        }
+    }
+    void OnGearChanged() { if (isActiveAndEnabled) Refresh(); }
 
     GMGearItem Selected()
     {
@@ -99,28 +165,31 @@ public class GMArmoury : MonoBehaviour
         return null;
     }
 
-    // ---- harness hooks
-    public void HarnessSelectStash(int i) { selStash = i; selWorn = -1; temperPreview = false; hover = null; Refresh(); }
-    public void HarnessSelectWorn(int s) { selWorn = s; selStash = -1; temperPreview = false; hover = null; Refresh(); }
-    public void HarnessHover(int i) { hover = i >= 0 && i < shown.Count ? shown[i] : null; Refresh(); }
-    public void HarnessTemperPreview() { temperPreview = true; Refresh(); }
+    public void HarnessSelectStash(int i) { hover = i >= 0 && i < tiles.Length ? tiles[i] : null; Choose(hover); }
+    public void HarnessSelectWorn(int s) { hover = s >= 0 && s < sockets.Length ? sockets[s] : null; Choose(hover); }
+    public void HarnessHover(int i) { hover = i >= 0 && i < tiles.Length ? tiles[i] : null; Refresh(); }
+    public void HarnessTemperPreview() { temperPreview = Selected() != null; Refresh(); }
     public void HarnessLedger(bool on) { ledger = on; Refresh(); }
     public void HarnessOdds(bool on) { if (oddsPanel) oddsPanel.SetActive(on); }
 
     public void Refresh()
     {
         // round 22 (owner: gear can change in battle too): read-only only while Core says gear is locked
-        if (Application.isPlaying) readOnly = GameState.GearLocked;
+        readOnly = requestedReadOnly || GameState.GearLocked;
         worn = GMGear.Worn(); stash = GMGear.Stash();
         shown = new List<GMGearItem>();
         foreach (var g in stash) if (filter < 0 || g.slot == filter) shown.Add(g);
+        shown.Sort(GMGear.CompareStash);
+        selStash = chosenUid == null || selWorn >= 0 ? -1 : shown.FindIndex(x => x.id == chosenUid);
+        if (selWorn >= 0 && worn[selWorn]?.id != chosenUid) selWorn = -1;
+        if (selWorn < 0 && selStash < 0) { chosenUid = null; temperPreview = false; }
         if (gearRoot) gearRoot.SetActive(!ledger);
         if (ledgerRoot) ledgerRoot.SetActive(ledger);
         if (tabGearPlate) tabGearPlate.color = !ledger ? C(0x8E1420) : C(0x2A1A0C);
         if (tabLedgerPlate) tabLedgerPlate.color = ledger ? C(0x8E1420) : C(0x2A1A0C);
         int gi = GMGear.GraveIron();
         if (graveIronLabel) graveIronLabel.text = "Grave-iron  <color=#FFF6E4>" + gi + "</color>";
-        if (readOnlyLine) readOnlyLine.gameObject.SetActive(readOnly);
+        if (readOnlyLine) readOnlyLine.transform.parent.gameObject.SetActive(readOnly);
         if (preview)
         {
             preview.texture = GameState.HeroPreviewRT;
@@ -132,61 +201,83 @@ public class GMArmoury : MonoBehaviour
         if (ledger) { RefreshLedger(); return; }
 
         var sel = Selected();
-        // Core previews the hero's stats with the hovered / selected piece (GameState.HeroStatsIf)
-        var focus = hover ?? sel;
-        string want = focus != null ? focus.id : "";
-        if (GameState.GearHover != want) GameState.GearHover = want;
         for (int i = 0; i < sockets.Length; i++) if (sockets[i]) sockets[i].Set(i < worn.Count ? worn[i] : null, selWorn == i);
         for (int i = 0; i < tiles.Length; i++) if (tiles[i]) tiles[i].Set(i < shown.Count ? shown[i] : null, selStash == i);
-        for (int i = 0; i < filterPlates.Length; i++) if (filterPlates[i]) filterPlates[i].color = filter == i - 1 ? C(0x8E1420) : C(0x2A1A0C);
-        if (stashTitle) stashTitle.text = "STASH, " + stash.Count + " OF " + GMGear.StashSize + (stash.Count >= GMGear.StashSize ? "   (full: salvage one to take new pieces)" : "");
+        for (int i = 0; i < filterPlates.Length; i++) if (filterPlates[i]) filterPlates[i].color = filter == i - 1 ? C(0x624321) : C(0x2A1A0C);
+        if (stashTitle) stashTitle.text = "STASH, " + stash.Count + " OF " + GMGear.StashSize + ", BEST FIRST" + (stash.Count >= GMGear.StashSize ? "   (full: salvage one to take new pieces)" : "");
 
-        // the cards: the piece under the pointer, else the selected one; beside it, the piece worn in that slot
-        var show = hover ?? sel;
-        bool fromStash = show != null && !worn.Contains(show);
-        if (show == null)
+        GameState.GearHover = hover ? hover.Item?.id ?? "" : sel?.id ?? "";
+        tipAnchor = temperPreview ? (selStash >= 0 ? tiles[selStash] : selWorn >= 0 ? sockets[selWorn] : null) : hover;
+        if (itemTip && compareTip)
         {
-            selectedCard.Set(null); wornCard.Set(null);
-            if (selectedHeading) selectedHeading.text = "Choose a piece";
-            if (wornHeading) wornHeading.text = "";
-        }
-        else if (temperPreview && show == sel)
-        {
-            var next = Mathf.Min(3, sel.rarity + 1);
-            selectedCard.Set(sel, sel, sel.temperLines != null && sel.temperLines.Count > 0 ? sel.temperLines : sel.lines, next);
-            if (selectedHeading) selectedHeading.text = "AFTER TEMPERING";
-            wornCard.Set(sel);
-            if (wornHeading) wornHeading.text = "NOW";
-        }
-        else
-        {
-            var w = worn[Mathf.Clamp(show.slot, 0, 5)];
-            selectedCard.Set(show, fromStash ? w : null);
-            if (selectedHeading) selectedHeading.text = fromStash ? (show == hover && show != sel ? "UNDER THE POINTER" : "SELECTED") : "WORN NOW";
-            if (fromStash) { wornCard.Set(w); if (wornHeading) wornHeading.text = w != null ? "WORN NOW" : "NOTHING WORN AS " + GMGear.SlotName(show.slot).ToUpperInvariant(); }
-            else { wornCard.Set(null); if (wornHeading) wornHeading.text = ""; }
+            itemTip.gameObject.SetActive(tipAnchor != null);
+            compareTip.gameObject.SetActive(false);
+            if (tipAnchor)
+            {
+                var item = tipAnchor.Item;
+                if (temperPreview && sel != null)
+                {
+                    itemTip.Show("AFTER TEMPERING", sel, sel, after: true);
+                    compareTip.Show("NOW", sel);
+                }
+                else if (item == null)
+                    itemTip.Show(tipAnchor.round ? EmptySlot(tipAnchor.slot) : "Empty stash box", null);
+                else
+                {
+                    var other = worn[item.slot];
+                    itemTip.Show(tipAnchor.round ? "WORN NOW" : "", item, tipAnchor.round ? null : other, choose: true);
+                    if (!tipAnchor.round) compareTip.Show(other == null ? EmptySlot(item.slot) : "WORN NOW", other);
+                }
+                PlaceTips();
+            }
         }
 
         // buttons, each with its word and its cost
         bool canAct = !readOnly && sel != null;
         Enable(equip, equipLabel, canAct && selStash >= 0, "Equip");
-        Enable(takeOff, takeOffLabel, canAct && selWorn >= 0, "Take off");
+        Enable(takeOff, takeOffLabel, canAct && selWorn >= 0 && !sel.starter && stash.Count < GMGear.StashSize, "Take off");
         if (salvage)
         {
-            salvage.interactable = canAct;
-            if (salvageLabel) { salvageLabel.text = sel != null ? "Salvage (hold)  <color=#F2C25A>+" + GMGear.Salvage(sel) + " Grave-iron</color>" : "Salvage (hold)"; salvageLabel.color = canAct ? GMUIStyle.Parchment : GMUIStyle.Dim; }
+            salvage.interactable = canAct && !sel.starter;
+            if (salvageFocus) salvageFocus.interactable = salvage.interactable;
+            if (salvageLabel) { salvageLabel.text = sel != null ? "Salvage (hold)  <color=#F2C25A>+" + GMGear.Salvage(sel) + " Grave-iron</color>" : "Salvage (hold)"; salvageLabel.color = salvage.interactable ? GMUIStyle.Parchment : GMUIStyle.Dim; }
         }
         if (sel != null)
         {
             int cost = GMGear.Temper(sel);
-            bool top = sel.rarity >= 3 || !sel.canTemper;
+            bool top = sel.rarity >= 3 || cost <= 0;
             string word = top ? "Temper: at its best now" : gi < cost ? "Temper: needs " + cost + " Grave-iron" : temperPreview ? "Confirm temper  (" + cost + " Grave-iron)" : "Temper  <color=#F2C25A>" + cost + " Grave-iron</color>";
-            Enable(temper, temperLabel, canAct && !top && gi >= cost, word);
+            Enable(temper, temperLabel, canAct && sel.canTemper && !top && gi >= cost, word);
         }
         else Enable(temper, temperLabel, false, "Temper");
-        if (noteLine) noteLine.text = readOnly ? "" : sel == null ? "Click a piece to choose it." : "";
+        for (int i = 6; i < tiles.Length; i++)
+        {
+            if (!tiles[i]) continue;
+            var selectable = tiles[i].GetComponent<Selectable>();
+            var nav = selectable.navigation;
+            nav.selectOnDown = i >= 9 && temper.interactable ? temper : equip.interactable ? equip :
+                takeOff.interactable ? takeOff : salvageFocus && salvageFocus.interactable ? salvageFocus : closeButton;
+            selectable.navigation = nav;
+        }
+        if (noteLine) noteLine.transform.parent.gameObject.SetActive(!readOnly && sel == null);
+        RefreshStats();
+    }
 
-        // the hero's stats; when Core can say what a piece would change, the rows show "now -> next"
+    static string EmptySlot(int slot) => "NOTHING WORN AS " + GMGear.SlotName(slot).ToUpperInvariant();
+
+    void PlaceTips()
+    {
+        if (!tipLayer || !tipAnchor || !itemTip || !itemTip.gameObject.activeSelf) return;
+        var pointer = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+        if (Mouse.current != null) RectTransformUtility.ScreenPointToLocalPointInRectangle(tipLayer,
+            Mouse.current.position.ReadValue(), root && root.canvas.renderMode != RenderMode.ScreenSpaceOverlay ? root.canvas.worldCamera : null, out pointer);
+        GMItemTip.Place(tipLayer, (RectTransform)tipAnchor.transform, itemTip,
+            compareTip.gameObject.activeSelf ? compareTip : null, pointer);
+    }
+
+    void RefreshStats()
+    {
+        lastStats = GameState.HeroStatsIf;
         var rows = (hover != null || selStash >= 0) ? GMGear.StatsPreview() : new List<GMStatLine>();
         if (rows.Count == 0) foreach (var h in GMSkillStats.HeroStats()) rows.Add(new GMStatLine(h.label, h.now));
         foreach (var r in rows) if (r.next == r.now) r.next = "";   // only what would change shows "now -> next"

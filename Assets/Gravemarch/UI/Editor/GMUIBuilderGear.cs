@@ -37,6 +37,68 @@ public static partial class GMUIBuilder
         return b;
     }
 
+    static Image InventoryPlate(RectTransform parent, string name)
+    {
+        var plate = Img(name, parent, MenSpr("Box_01"), Hex("#2A1A0C"));
+        plate.type = Image.Type.Sliced; plate.pixelsPerUnitMultiplier = 2f;
+        var rim = Img("SPR_Rim", plate.transform, rimSpr, Bronze);
+        rim.type = Image.Type.Sliced; rim.rectTransform.Stretch(-3, -3, -3, -3);
+        return plate;
+    }
+
+    static TMP_Text PlatedLabel(RectTransform parent, string words, float x, float y, float w, float h, float font)
+    {
+        var p = InventoryPlate(parent, "Plate_" + words);
+        TLb(p.rectTransform, x, y, w, h);
+        var label = Txt("Label", p.transform, words, words == "Inventory" ? FDisplay : FLabel, font, Parch);
+        label.Fit(32); label.rectTransform.Stretch(18, 2, 18, 2);
+        return label;
+    }
+
+    static GMItemTip MakeItemTip(RectTransform layer, string name)
+    {
+        var rt = Node(name, layer); TLb(rt, 0, 0, GMItemTip.Width, 300);
+        var tip = rt.gameObject.AddComponent<GMItemTip>();
+        // The HUD "Tooltip" sprite is an exclamation glyph. Use the specified three-part panel.
+        var shadow = Img("SPR_FrameShadow", rt, MenSpr("Frame_Box_Medium_02_Background"), Hex("#160E08"));
+        shadow.type = Image.Type.Sliced; shadow.pixelsPerUnitMultiplier = 4; shadow.rectTransform.Stretch();
+        var plate = Img("SPR_Plate", rt, MenSpr("Box_01"), Hex("#2A1A0C"));
+        plate.type = Image.Type.Sliced; plate.rectTransform.Stretch(8, 8, 8, 8);
+        tip.frame = Img("SPR_Frame", rt, MenSpr("Frame_Box_Medium_02"), Bronze);
+        tip.frame.type = Image.Type.Sliced; tip.frame.pixelsPerUnitMultiplier = 4; tip.frame.rectTransform.Stretch();
+        tip.hudCandidate = HudSpr("Tooltip_01");
+        TextMeshProUGUI Line(string id, float size, bool bold = false)
+        {
+            return Txt(id, rt, "", bold ? FLabel : FBody, size, Parch, TextAlignmentOptions.Left).Wrap(true);
+        }
+        tip.heading = Line("Heading", 36, true);
+        tip.nameLabel = Line("Name", 52, true);
+        tip.subLabel = Line("Rarity_Slot", 36);
+        tip.typeLabel = Line("Type", 34);
+        tip.domainIcon = Img("Domain_Icon", rt, null, Parch);
+        tip.domainIcon.preserveAspect = true;
+        tip.domainLabel = Line("Domain", 36);
+        tip.divider = Img("Divider", rt, MenSpr("Line_Horizontal_02"), Bronze);
+        tip.divider.type = Image.Type.Sliced;
+        for (int i = 0; i < tip.labels.Length; i++)
+        {
+            tip.labels[i] = Line("Stat_" + i, 34).Fit(32);
+            tip.values[i] = Line("Value_" + i, 36, true).Fit(32);
+            tip.values[i].alignment = TextAlignmentOptions.Right;
+            tip.arrows[i] = Img("Arrow_" + i, rt, HudSpr("Arrow_Small_01_Clean"), Parch);
+        }
+        tip.relicBox = InventoryPlate(rt, "Relic");
+        var rb = tip.relicBox.rectTransform;
+        tip.relicCaption = Txt("Caption", rb, "RELIC", FLabel, 32, Gold, TextAlignmentOptions.Left);
+        TLb(tip.relicCaption.rectTransform, 18, 4, 488, 44);
+        tip.relicText = Txt("Signature", rb, "", FBody, 34, ValueC, TextAlignmentOptions.Left).Wrap(true);
+        tip.betterMark = PlateImg("Better", rt, "#163A22");
+        Txt("Label", tip.betterMark.transform, "Better", FLabel, 34, GMUIStyle.Green).rectTransform.Stretch();
+        tip.foot = Line("Foot", 32); tip.foot.alignment = TextAlignmentOptions.Right;
+        rt.gameObject.SetActive(false);
+        return tip;
+    }
+
     // ------------------------------------------------------------------ the item card (590 x 860)
 
     static GMItemCard MakeItemCard(RectTransform parent, string name)
@@ -76,7 +138,7 @@ public static partial class GMUIBuilder
         var rr = Img("SPR_Rim", rb.transform, rimSpr, new Color(1f, 0.69f, 0.25f, 0.7f)); rr.type = Image.Type.Sliced; rr.rectTransform.Stretch(-3, -3, -3, -3);
         c.relicCaption = Txt("Label_Relic", rb.transform, "RELIC", FLabel, 32, Gold, TextAlignmentOptions.Left).Spaced(8); TLb(c.relicCaption.rectTransform, 20, 8, 400, 40);
         var rtx = Txt("Label_Signature", rb.transform, "", FBody, 32, ValueC, TextAlignmentOptions.TopLeft).Wrap(true); rtx.Fit(32); rtx.lineSpacing = -10; TLb(rtx.rectTransform, 20, 46, 490, 88); c.relicText = rtx;
-        c.newStamp = PlateImg("Stamp_New", rt, "#BE3030F2"); TLb(c.newStamp.rectTransform, 436, 34, 100, 46);
+        c.newStamp = PlateImg("Stamp_New", rt, "#443019F2"); TLb(c.newStamp.rectTransform, 436, 34, 100, 46);
         c.newLabel = Txt("Label_New", c.newStamp.transform, "New", FLabel, 32, Parch); c.newLabel.rectTransform.Stretch();
         c.betterMark = PlateImg("Mark_Better", rt, "#163A22F2"); TLb(c.betterMark.rectTransform, 40, 34, 150, 46);
         var ba = Img("Arrow", c.betterMark.transform, HudSpr("Arrow_Small_01_Clean"), GMUIStyle.Green); ba.rectTransform.At(0f, 0.5f, 0f, 0.5f, 10, 0, 28, 28); ba.rectTransform.localRotation = Quaternion.Euler(0, 0, 90);
@@ -100,6 +162,8 @@ public static partial class GMUIBuilder
         rt.gameObject.AddComponent<Selectable>().transition = Selectable.Transition.None;
         var t = rt.gameObject.AddComponent<GMItemTile>();
         t.round = round; t.slot = slot;
+        t.glow = Img("FX_Rarity", rt, MenSpr("FX_Glow_01"), Color.white);
+        t.glow.rectTransform.Stretch(-22, -22, -22, -22);
         if (round)
         {
             t.selected = Img("SPR_Selected", rt, HudSpr("Ring_Medium_01_Clean"), Gold); t.selected.rectTransform.Stretch(-24, -24, -24, -24);
@@ -107,23 +171,31 @@ public static partial class GMUIBuilder
             t.icon = Img("ICON", rt, null, Color.white); t.icon.rectTransform.Stretch(size * 0.24f, size * 0.24f, size * 0.24f, size * 0.24f);
             t.renderInset = size * 0.16f; t.iconInset = size * 0.24f;   // inside the round rim
             t.rim = Img("SPR_Rim", rt, HudSpr("Ring_Medium_01_Clean"), Color.white); t.rim.rectTransform.Stretch(-8, -8, -8, -8);
-            for (int i = 0; i < 4; i++) { var p = Img("Pip_" + i, rt, HudSpr("Objective_Active_01_Clean"), Color.white); p.rectTransform.At(0.5f, 0f, 0.5f, 0.5f, (i - 1.5f) * 22f, -6, 20, 20); t.pips[i] = p; }
-            var sl = Txt("Label_Slot", rt, slot >= 0 ? GMGear.SlotName(slot) : "", FLabel, 32, LabelC); sl.Fit(32); sl.rectTransform.At(0.5f, 0f, 0.5f, 1f, 0, -18, size + 44, 40); t.slotLabel = sl;
+            var caption = InventoryPlate(rt, "Slot_Plate");
+            caption.rectTransform.At(.5f, 0, .5f, 1, 0, -10, size + 42, 48);
+            var sl = Txt("Label_Slot", caption.transform, slot >= 0 ? GMGear.SlotName(slot) : "", FLabel, 32, LabelC); sl.Fit(32); sl.rectTransform.Stretch(); t.slotLabel = sl;
         }
         else
         {
             t.selected = Img("SPR_Selected", rt, rimSpr, Gold); t.selected.type = Image.Type.Sliced; t.selected.rectTransform.Stretch(-18, -18, -18, -18);
             t.back = Img("SPR_Back", rt, MenSpr("Box_01"), Hex("#2A1A0C")); t.back.type = Image.Type.Sliced; t.back.pixelsPerUnitMultiplier = 2f; t.back.rectTransform.Stretch(6, 6, 6, 6);
+            t.smallBack = Img("SPR_SmallBackground", rt, DF("Frame_Box_Small_01_Background"), Hex("#2A1A0C"));
+            t.smallBack.type = Image.Type.Sliced; t.smallBack.pixelsPerUnitMultiplier = 3.4f; t.smallBack.rectTransform.Stretch();
             t.icon = Img("ICON", rt, null, Color.white); t.icon.rectTransform.Stretch(size * 0.24f, size * 0.26f, size * 0.24f, size * 0.22f);
             t.renderInset = size * 0.075f; t.iconInset = size * 0.24f;
-            t.frame = Img("SPR_Frame", rt, MenSpr("Frame_Box_Medium_02"), Color.white); t.frame.type = Image.Type.Sliced; t.frame.rectTransform.Stretch(-26, -26, -26, -26);
-            t.frames = new[] { MenSpr("Frame_Box_Medium_02"), MenSpr("Frame_Box_Large_04"), MenSpr("Frame_Box_Large_06") };
-            t.mults = new[] { 2.6f, 5.2f, 5.4f };
-            for (int i = 0; i < 4; i++) { var p = Img("Pip_" + i, rt, HudSpr("Objective_Active_01_Clean"), Color.white); p.rectTransform.At(0.5f, 0f, 0.5f, 0.5f, (i - 1.5f) * 26f, 26, 22, 22); t.pips[i] = p; }
-            t.domainMark = Img("ICON_Domain", rt, null, Color.white); t.domainMark.rectTransform.At(1f, 1f, 1f, 1f, -16, -16, 46, 46);
-            t.newDot = PlateImg("Stamp_New", rt, "#BE3030F2"); t.newDot.rectTransform.At(0f, 1f, 0f, 1f, 12, -12, 76, 40);
-            Txt("Label", t.newDot.transform, "New", FLabel, 32, Parch).rectTransform.Stretch();
+            t.frame = Img("SPR_Frame", rt, MenSpr("Frame_Box_Medium_02"), Color.white); t.frame.type = Image.Type.Sliced; t.frame.rectTransform.Stretch();
+            t.mediumFrame = MenSpr("Frame_Box_Medium_02");
+            t.frames = new[] { DF("Frame_Box_Small_01"), MenSpr("Frame_Box_Large_04"), MenSpr("Frame_Box_Large_06") };
+            t.mults = new[] { 3.4f, 5.2f, 5.4f };
         }
+        t.crown = Img("Crown", rt, MenSpr("Greeble_Curlicue_10"), GMGear.RarityColor(3));
+        t.crown.preserveAspect = true;
+        t.crown.rectTransform.At(.5f, 1f, .5f, .5f, 0, -4, size * .5f, size * .3f);
+        t.domainMark = Img("ICON_Domain", rt, null, Parch);
+        t.domainMark.rectTransform.At(1f, 1f, 1f, 1f, -8, -8, size * .24f, size * .24f);
+        t.newDot = PlateImg("Stamp_New", rt, "#382614");
+        t.newDot.rectTransform.At(0f, 0f, 0f, 0f, 4, 3, 76, 40);
+        Txt("Label", t.newDot.transform, "New", FLabel, 32, Parch).rectTransform.Stretch();
         foreach (var g in rt.GetComponentsInChildren<Graphic>(true)) if (g != hit) g.raycastTarget = false;
         return t;
     }
@@ -146,72 +218,67 @@ public static partial class GMUIBuilder
         a.root = root; root.armoury = a;
         root.slotIcons = SlotIconSprites();
         GMGear.SlotIcons = root.slotIcons;
-        var body = OakPanel("Panel_Armoury", s, true, true);
-        Outer(body).At(0.5f, 0.5f, 0.5f, 0.5f, 0, -50, 3640, 1940);
-        ((RectTransform)Outer(body)).GetComponentInChildren<GMCloth>().lit.rectTransform.At(0.5f, 0.5f, 0.5f, 0.5f, -1200, 200, 1800, 1600);
-
-        var head = Txt("Label_Header", body, "The Armoury", FDisplay, 110, Hex("#F6E7C8"), TextAlignmentOptions.Left); TLb(head.rectTransform, 80, 40, 1100, 130);
+        var shield = Img("Inventory_Pointer", s, null, Color.clear);
+        shield.rectTransform.Stretch();
+        var body = Node("Inventory_Content", s);
+        body.At(.5f, .5f, .5f, .5f, 0, 0, 3640, 1940);
+        PlatedLabel(body, "Inventory", 80, 30, 660, 134, 98);
         a.tabGear = PlateButton(body, "Tab_Gear", "Gear", 1240, 66, 260, 80, out _, out a.tabGearPlate);
         a.tabLedger = PlateButton(body, "Tab_Ledger", "Ledger", 1520, 66, 260, 80, out _, out a.tabLedgerPlate);
-        var gi = Img("ICON_GraveIron", body, Spr("ICON_DarkFantasy_Inventory_Minerals_01_Clean"), Hex("#C8C0B4")); TLb(gi.rectTransform, 2520, 70, 72, 72);
-        a.graveIronLabel = Txt("Label_GraveIron", body, "Grave-iron 0", FLabel, 50, Gold, TextAlignmentOptions.Left); TLb(a.graveIronLabel.rectTransform, 2606, 62, 560, 86);
+        a.graveIronLabel = PlatedLabel(body, "Grave-iron", 2740, 60, 560, 84, 48);
         a.oddsButton = PlateButton(body, "Button_Odds", "Drop odds", 3200, 66, 360, 80, out _, out _);
-        var div = Img("SPR_Divider", body, MenSpr("Line_Horizontal_02"), new Color(Bronze.r, Bronze.g, Bronze.b, 0.75f)); div.type = Image.Type.Sliced; div.pixelsPerUnitMultiplier = 2f; TLb(div.rectTransform, 80, 170, 3480, 24);
 
         // ---- the gear tab
         var g = Node("Gear", body); g.Stretch(); a.gearRoot = g.gameObject;
-        SectionTitle(g, "YOUR HERO", 80, 205);
+        PlatedLabel(g, "YOUR HERO", 80, 205, 360, 66, 40);
         // round 21 (owner: "the character is squished from the sides, get rid of that border"): no arch; the texture keeps its
         // own aspect and fills the column's height (its empty sides are cropped)
         var arch = Node("Preview", g); TLb(arch, 260, 250, 740, 1220);
-        var hglow = Img("SPR_Glow", arch, MenSpr("FX_Glow_01"), Hex("#8A5A2A60")); if (additive != null) hglow.material = additive; hglow.rectTransform.At(0.5f, 0.5f, 0, 40, 900, 1100);
+        var hglow = Img("SPR_Glow", arch, MenSpr("FX_Glow_01"), Hex("#160E09DD")); hglow.rectTransform.At(0.5f, 0.5f, 0, 40, 900, 1100);
         var floor = Img("SPR_Floor", arch, MenSpr("FX_Glow_01"), Hex("#0E0804C0")); floor.rectTransform.At(0.5f, 0f, 0.5f, 0.5f, 0, 70, 560, 110);
         var holder = Node("Hero_Holder", arch); holder.Stretch(); holder.gameObject.AddComponent<RectMask2D>();
         var raw = Node("Hero_Preview", holder).gameObject.AddComponent<RawImage>(); raw.raycastTarget = false;
         var fit = raw.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = 1070f / 920f;
         a.preview = raw; a.previewFit = fit;
         arch.gameObject.AddComponent<GMPreviewFit>().panel = arch;   // round 22: the hero framed whole, centred, ~75% tall
-        var miss = Txt("Label_PreviewMissing", arch, "Hero preview", FBody, 40, DimC); miss.rectTransform.Stretch(); a.previewMissing = miss.gameObject;
+        var miss = PlatedLabel(arch, "Hero preview", 160, 510, 420, 76, 40); a.previewMissing = miss.transform.parent.gameObject;
         // six sockets around him: weapon, armour, gloves on the left; helm, trinket, boots on the right
         int[] order = { 0, 1, 3, 2, 5, 4 };
         for (int k = 0; k < 6; k++)
         {
             int sl = order[k];
-            var sock = MakeItemTile(g, "Socket_" + GMGear.SlotName(sl), 150, true, sl);
-            sock.RT().At(0f, 1f, 0.5f, 0.5f, k < 3 ? 190 : 1070, -(430 + (k % 3) * 370), 150, 150);
+            var sock = MakeItemTile(g, "Socket_" + GMGear.SlotName(sl), 132, true, sl);
+            sock.RT().At(0f, 1f, 0.5f, 0.5f, k < 3 ? 190 : 1070, -(430 + (k % 3) * 370), 132, 132);
             a.sockets[sl] = sock;
         }
 
-        a.stashTitle = Txt("Title_Stash", g, "STASH", FLabel, 40, LabelC, TextAlignmentOptions.Left).Spaced(8); TLb(a.stashTitle.rectTransform, 1260, 205, 1100, 46);
-        Img("Bar_Stash", g, null, Bronze).rectTransform.At(0f, 1f, 0f, 1f, 1240, -208, 6, 40);
+        a.stashTitle = PlatedLabel(g, "STASH", 1240, 205, 1780, 76, 42);
+        PlatedLabel(g, "Show", 1240, 310, 140, 66, 36);
         string[] fw = { "All", "Weapon", "Armour", "Helm", "Gloves", "Boots", "Trinket" };
-        for (int i = 0; i < 7; i++) a.filters[i] = PlateButton(g, "Filter_" + fw[i], fw[i], 1240 + i * 149, 262, 141, 66, out _, out a.filterPlates[i], 32);
+        for (int i = 0; i < 7; i++) a.filters[i] = PlateButton(g, "Filter_" + fw[i], fw[i], 1400 + i * 158, 310, 148, 66, out _, out a.filterPlates[i], 32);
         for (int i = 0; i < 12; i++)
         {
-            var tile = MakeItemTile(g, "Tile_" + i, 240, false, -1);
-            TLb(tile.RT(), 1240 + (i % 4) * 266, 352 + (i / 4) * 266, 240, 240);
+            var tile = MakeItemTile(g, "Tile_" + i, 176, false, -1);
+            TLb(tile.RT(), 1240 + (i % 6) * 192, 426 + (i / 6) * 192, 176, 176);
             a.tiles[i] = tile;
         }
-        a.equip = PlateButton(g, "Button_Equip", "Equip", 1240, 1160, 505, 86, out a.equipLabel, out _);
-        a.takeOff = PlateButton(g, "Button_TakeOff", "Take off", 1773, 1160, 505, 86, out a.takeOffLabel, out _);
-        var sv = PlateButton(g, "Button_Salvage", "Salvage (hold)", 1240, 1262, 505, 86, out a.salvageLabel, out _);
+        a.equip = PlateButton(g, "Button_Equip", "Equip", 1240, 870, 560, 86, out a.equipLabel, out _);
+        a.takeOff = PlateButton(g, "Button_TakeOff", "Take off", 1820, 870, 560, 86, out a.takeOffLabel, out _);
+        var sv = PlateButton(g, "Button_Salvage", "Salvage (hold)", 1240, 974, 560, 86, out a.salvageLabel, out _);
+        var salvagePlate = sv.targetGraphic;
         Object.DestroyImmediate(sv);   // salvage acts on a hold, not a click
-        var hold = Img("SPR_HoldFill", a.salvageLabel.transform.parent, HudSpr("Gradient_Vertical_Solid_01"), Hex("#BE303080")); hold.type = Image.Type.Simple; hold.rectTransform.Stretch(4, 4, 4, 4);
+        var hold = Img("SPR_HoldFill", a.salvageLabel.transform.parent, HudSpr("Gradient_Vertical_Solid_01"), Hex("#B3844680")); hold.type = Image.Type.Simple; hold.rectTransform.Stretch(4, 4, 4, 4);
         hold.Filled(Image.FillMethod.Horizontal, 0, 0f); hold.transform.SetSiblingIndex(1);
         a.salvage = a.salvageLabel.transform.parent.gameObject.AddComponent<GMHoldButton>(); a.salvage.fill = hold;
-        a.temper = PlateButton(g, "Button_Temper", "Temper", 1773, 1262, 505, 86, out a.temperLabel, out _);
-        a.noteLine = Txt("Label_Note", g, "", FBody, 36, DimC, TextAlignmentOptions.Left); TLb(a.noteLine.rectTransform, 1240, 1362, 1040, 46);
-
-        a.selectedHeading = Txt("Heading_Selected", g, "SELECTED", FLabel, 36, LabelC).Spaced(6); TLb(a.selectedHeading.rectTransform, 2340, 205, 590, 46);
-        a.wornHeading = Txt("Heading_Worn", g, "WORN NOW", FLabel, 36, LabelC).Spaced(6); TLb(a.wornHeading.rectTransform, 2970, 205, 590, 46);
-        a.selectedCard = MakeItemCard(g, "Card_Selected"); TLb(a.selectedCard.RT(), 2340, 280, 590, 960);
-        a.wornCard = MakeItemCard(g, "Card_Worn"); TLb(a.wornCard.RT(), 2970, 280, 590, 960);
-
-        SectionTitle(g, "YOUR STATS", 80, 1470);
+        a.salvageFocus = a.salvage.gameObject.AddComponent<Selectable>();
+        a.salvageFocus.targetGraphic = salvagePlate;
+        a.temper = PlateButton(g, "Button_Temper", "Temper", 1820, 974, 560, 86, out a.temperLabel, out _);
+        a.noteLine = PlatedLabel(g, "Click a piece to choose it.", 1240, 1080, 720, 66, 36);
+        PlatedLabel(g, "YOUR STATS", 80, 1462, 380, 60, 40);
         for (int i = 0; i < 10; i++)
         {
             var chip = Node("Stat_" + i, g); TLb(chip, 80 + (i % 5) * 700, 1528 + (i / 5) * 82, 680, 72);
-            var cp = Img("SPR_Plate", chip, MenSpr("Box_01"), Hex("#120A04D0")); cp.type = Image.Type.Sliced; cp.pixelsPerUnitMultiplier = 2f; cp.rectTransform.Stretch();
+            InventoryPlate(chip, "SPR_Plate").rectTransform.Stretch();
             a.statLabels[i] = Txt("Label", chip, "", FBody, 36, LabelC, TextAlignmentOptions.Left); a.statLabels[i].rectTransform.Stretch(20, 0, 300, 0);
             var v = Txt("Value", chip, "", FLabel, 40, ValueC, TextAlignmentOptions.Right); v.Fit(32); v.rectTransform.Stretch(330, 0, 20, 0); a.statValues[i] = v;
         }
@@ -262,9 +329,11 @@ public static partial class GMUIBuilder
         a.tabGear.gameObject.SetActive(false); a.tabLedger.gameObject.SetActive(false); a.oddsButton.gameObject.SetActive(false);
 
         // ---- foot: read-only line, back
-        a.readOnlyLine = Txt("Label_ReadOnly", body, "Gear can't be changed right now.", FBody, 40, Gold, TextAlignmentOptions.Left);
-        TLb(a.readOnlyLine.rectTransform, 80, 1786, 2400, 60);
+        a.readOnlyLine = PlatedLabel(body, "Gear can't be changed right now.", 80, 1776, 920, 86, 40);
         a.closeButton = PlateButton(body, "Button_Back", "Back", 3220, 1776, 340, 86, out _, out _);
+        a.tipLayer = Layer("Item_Tooltips", s);
+        a.selectedCard = a.itemTip = MakeItemTip(a.tipLayer, "Item_Tip");
+        a.wornCard = a.compareTip = MakeItemTip(a.tipLayer, "Compare_Tip");
         // only the tiles and the button plates take the pointer
         foreach (var gr in s.GetComponentsInChildren<Graphic>(true))
         {
@@ -272,9 +341,40 @@ public static partial class GMUIBuilder
             bool plateOfButton = gr.name == "SPR_Plate" && par != null && (par.GetComponent<Button>() != null || par.GetComponent<GMHoldButton>() != null);
             gr.raycastTarget = gr.GetComponent<GMItemTile>() != null || plateOfButton;
         }
-        // the panel itself takes the pointer so the map under it does not
-        Outer(body).GetComponentInChildren<GMCloth>().body.raycastTarget = true;
+        // The transparent full-screen graphic catches input between the individual plates.
+        shield.raycastTarget = true;
+        InventoryNavigation(a);
         s.gameObject.SetActive(false);
+    }
+
+    // Two columns of sockets feed the six-column stash. Give the pad a path even
+    // across the open space around the hero, independently of background selectables.
+    static void InventoryNavigation(GMArmoury a)
+    {
+        Selectable At(GMItemTile t) => t.GetComponent<Selectable>();
+        void Link(Selectable from, Selectable left, Selectable right, Selectable up, Selectable down)
+        {
+            from.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = left,
+                selectOnRight = right, selectOnUp = up, selectOnDown = down };
+        }
+        int[] leftSlots = { 0, 1, 3 }, rightSlots = { 2, 5, 4 };
+        for (int row = 0; row < 3; row++)
+        {
+            var l = At(a.sockets[leftSlots[row]]);
+            var r = At(a.sockets[rightSlots[row]]);
+            Link(l, null, r, row > 0 ? At(a.sockets[leftSlots[row-1]]) : a.filters[0],
+                row < 2 ? At(a.sockets[leftSlots[row+1]]) : a.closeButton);
+            Link(r, l, At(a.tiles[row == 0 ? 0 : 6]), row > 0 ? At(a.sockets[rightSlots[row-1]]) : a.filters[0],
+                row < 2 ? At(a.sockets[rightSlots[row+1]]) : a.closeButton);
+        }
+        for (int i = 0; i < a.filters.Length; i++)
+            Link(a.filters[i], i == 0 ? At(a.sockets[2]) : a.filters[i-1],
+                i == 6 ? a.closeButton : a.filters[i+1], a.closeButton, At(a.tiles[Mathf.Min(i, 5)]));
+        for (int i = 0; i < a.tiles.Length; i++)
+            Link(At(a.tiles[i]), i % 6 == 0 ? At(a.sockets[i < 6 ? 2 : 5]) : At(a.tiles[i-1]),
+                i % 6 == 5 ? a.closeButton : At(a.tiles[i+1]), i < 6 ? a.filters[i] : At(a.tiles[i-6]),
+                i < 6 ? At(a.tiles[i+6]) : a.closeButton);
+        Link(a.closeButton, At(a.tiles[11]), a.filters[0], At(a.tiles[11]), a.filters[0]);
     }
 
     // ------------------------------------------------------------------ Spoils
