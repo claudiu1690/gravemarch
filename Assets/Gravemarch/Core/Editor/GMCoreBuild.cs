@@ -226,9 +226,7 @@ namespace Gravemarch.CoreEditor
 
         static void BuildExe(bool dev) => BuildExe(dev, null);
 
-        /// Round 22: mirror Build/ into Build_previous/ (robocopy /MIR, without Unity's backup folder and Dev/). Throws, and so
-        /// writes nothing, if Gravemarch.exe is running from Build/ or Build_previous/. Returns the note for the build log line.
-        static string KeepPrevious()
+        internal static void EnsurePlayersStopped()
         {
             string root = Path.GetFullPath("."), cur = Path.Combine(root, "Build"), prev = Path.Combine(root, "Build_previous");
             foreach (var pr in System.Diagnostics.Process.GetProcessesByName("Gravemarch"))
@@ -237,6 +235,14 @@ namespace Gravemarch.CoreEditor
                 if (exe == "(unknown path)" || exe.StartsWith(cur + Path.DirectorySeparatorChar, System.StringComparison.OrdinalIgnoreCase) || exe.StartsWith(prev + Path.DirectorySeparatorChar, System.StringComparison.OrdinalIgnoreCase))
                     throw new System.Exception($"[GMCoreBuild] Gravemarch.exe is running ({exe}): Build/ and Build_previous/ left untouched");
             }
+        }
+
+        /// Round 22: mirror Build/ into Build_previous/ (robocopy /MIR, without Unity's backup folder and Dev/). Throws, and so
+        /// writes nothing, if Gravemarch.exe is running from Build/ or Build_previous/. Returns the note for the build log line.
+        static string KeepPrevious()
+        {
+            EnsurePlayersStopped();
+            string cur = Path.GetFullPath("Build"), prev = Path.GetFullPath("Build_previous");
             if (!Directory.Exists(cur)) return "; no Build/ to keep";
             var psi = new System.Diagnostics.ProcessStartInfo("robocopy", $"\"{cur}\" \"{prev}\" /MIR /XD Gravemarch_BackUpThisFolder_ButDontShipItWithYourGame Dev /NFL /NDL /NJH /NJS /NP")
             { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
@@ -247,8 +253,9 @@ namespace Gravemarch.CoreEditor
             return note;
         }
 
-        internal static void BuildExe(bool dev, string path, bool debugPanel = true)
+        internal static void BuildExe(bool dev, string path, bool debugPanel = true, bool keepPrevious = true)
         {
+            if (!keepPrevious) EnsurePlayersStopped();
             var scenes = SceneList();
             PlayerSettings.enableFrameTimingStats = true;   // CPU/GPU frame timings for the autotest's slow-frame report
             EditorBuildSettings.scenes = scenes.Select(s => new EditorBuildSettingsScene(s, true)).ToArray();
@@ -256,7 +263,7 @@ namespace Gravemarch.CoreEditor
             // round 22 (owner: "keep also the previous build, so we have 2 builds at all times"): before a player is written
             // into Build/, the current Build/ is mirrored into Build_previous/. Never while the game runs from either.
             string kept = "";
-            if (!dev && path.Replace('\\', '/').StartsWith("Build/")) kept = KeepPrevious();
+            if (keepPrevious && !dev && path.Replace('\\', '/').StartsWith("Build/")) kept = KeepPrevious();
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var opts = new BuildPlayerOptions { scenes = scenes, locationPathName = path, target = BuildTarget.StandaloneWindows64, options = dev ? BuildOptions.Development : BuildOptions.None };
             // round 28 (lead): the debug panel (F10) is compiled in with GM_DEBUG, on for Build/ and the test players for now;

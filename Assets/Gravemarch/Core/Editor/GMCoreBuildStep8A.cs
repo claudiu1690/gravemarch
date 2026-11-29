@@ -15,5 +15,17 @@ namespace Gravemarch.CoreEditor
             GMItemRenders.All();
             GMCoreBuild.BuildExe(false, "Build/Gravemarch.exe");
         }
+
+        // Build_previous/ holds round 40 for comparison.
+        public static void PlayerFinalNoMirror()
+        {
+            GMCoreBuild.EnsurePlayersStopped();
+            GMCoreBuildR40.Prepare();
+            GMStep8Inventory.Rebuild();
+            GMR40Hud.Prepare();
+            GMStep8Look.Prepare();
+            GMItemRenders.All();
+            GMCoreBuild.BuildExe(false, "Build/Gravemarch.exe", keepPrevious: false);
+        }
     }
 }

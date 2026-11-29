@@ -117,7 +117,8 @@ namespace Gravemarch.Core
         /// Foes one swing can hit: 2, the finisher 3, the heavy 4, plus weapons ("Foes per swing"). 0 = no limit.
         public static int FoesPerSwing(bool finisher, bool heavy) => OldStart ? 0 : (heavy ? 4 : finisher ? 3 : 2) + Gear.SumI("foes") + ExtraSwingFoes;
         public static float SwingReach(bool finisher, bool heavy) => (OldStart ? (heavy ? 3.2f : finisher ? 2.9f : 2.6f) : (heavy ? 2.9f : finisher ? 2.6f : 2.3f)) + Gear.Sum("reach") + ExtraSwingReach;
-        public static float DamagePerLevel => Battle.OldThreat ? 0.06f : OldStart ? 0.10f : 0.07f;
+        public static float DamagePerLevel => Battle.OldThreat ? 0.06f : OldStart ? 0.10f :
+            HeroKit.Current == HeroKit.Knight && !HeroKit.OldKnight ? 0.085f : 0.07f;
         /// Crown of the Pale Warden: the damage bonus window after a captain, elite or Warden dies.
         public static float CrownUntil;
         static float CrownBonus => UnityEngine.Time.time < CrownUntil ? Gear.Sig("crown_pale_warden") * 0.01f : 0f;
