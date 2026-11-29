@@ -151,8 +151,8 @@ namespace Gravemarch.Core
         public static float Slow => 1f + FrostSlow * Pt(Domain.Frost) + 0.10f * Pass("bitingcold");
         public static float Crit => HexCrit * Pt(Domain.Hex) + 0.05f * Pass("keeneye") + Gear.Pct("crit");
         public static float CurseDamage => HexCurse * Pt(Domain.Hex);
-        public static float LifeSteal => BloodHeal * Pt(Domain.Blood) + 0.01f * Pass("leech") + Gear.Pct("steal") + (ShrineGifts.Has(Gift.Leech) ? .05f : 0f);
-        public static float AttackSpeed => (1f + BloodSpeed * Pt(Domain.Blood) + 0.06f * Pass("fervour") + Gear.Pct("aspeed")) * ShrineGifts.Multiplier(Gift.Swings, 1.25f) * (1f + SwingSpeedPerCard * WeaponCards(SkillTracks.Speed));
+        public static float LifeSteal => BloodHeal * Pt(Domain.Blood) + 0.01f * Pass("leech") + Gear.Pct("steal") + (ShrineGifts.Has(Gift.Leech) ? .05f : 0f) + Techniques.CrySteal;   // step 8: War Cry
+        public static float AttackSpeed => (1f + BloodSpeed * Pt(Domain.Blood) + 0.06f * Pass("fervour") + Gear.Pct("aspeed")) * ShrineGifts.Multiplier(Gift.Swings, 1.25f) * (1f + SwingSpeedPerCard * WeaponCards(SkillTracks.Speed)) * Techniques.CrySpeed;   // step 8: War Cry
         public static int ExtraProjectiles => Pt(Domain.Bone) / ProjectileInterval + Pass("splinters") + Gear.SumI("projcount");
         public static float ProjectileDamage => 1f + BoneDamage * Pt(Domain.Bone) + 0.10f * Pass("marrow") + Gear.Pct("proj");
 

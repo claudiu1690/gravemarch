@@ -94,6 +94,16 @@ namespace Gravemarch.Core
             if (!body || spinT >= 0f) return;
             spinT = 0f; spinDur = dur; spinBase = body.transform.localRotation;
         }
+        void TickBodySpin(float dt)
+        {
+            if (spinT >= 0f && body)
+            {
+                spinT += dt; float k = Mathf.Clamp01(spinT / spinDur);
+                body.transform.localRotation = spinBase * Quaternion.Euler(0, 360f * k * k * (3f - 2f * k), 0);
+                if (k >= 1f) { body.transform.localRotation = spinBase; spinT = -1f; }
+            }
+        }
+
         public void KillCredit(Enemy e)
         {
             if (Dead) return;
@@ -156,6 +166,7 @@ namespace Gravemarch.Core
         public void SigilStep(Vector3 to, float dur)
         {
             stepFrom = transform.position; stepTo = to; stepDur = Mathf.Max(0.2f, dur); stepStart = Time.time;
+            RefundTechnique("sigil-step");
             state = State.Free; anim.Stop(0.1f); intent.Clear();
             FxPool.Play("dash", transform.position + Vector3.up, Quaternion.LookRotation(Flat(to - transform.position, transform.forward)), 1f, 0.8f);
         }
@@ -273,6 +284,8 @@ namespace Gravemarch.Core
             if (Time.time >= lsWindow + 1f) { lsWindow = Time.time; lsUsed = 0f; }
             float room = HpMax * 0.03f - lsUsed; if (room <= 0f) return;
             float a = Mathf.Min(room, amount); lsUsed += a; Heal(a);
+            if (Techniques.CrySteal > 0f && Stats.LifeSteal > 0f) Techniques.CryHealed += a * Techniques.CrySteal / Stats.LifeSteal;   // step 8: War Cry's share
+            AutoPilotStep8Knight.StealWindow(lsUsed / Mathf.Max(1f, HpMax));
         }
 
         public static readonly Dictionary<string, float> DamageBy = new();
@@ -294,6 +307,10 @@ namespace Gravemarch.Core
         }   // round 17: what an enemy missile was (arrow, bolt) for the damage tally
         public void ResetForBattle(int level)
         {
+            queuedTechnique = null; techniqueTake = null; techniqueCursor = 0;
+            nextTechnique = scanTechnique = afterRoll = 0; PreviousTechniqueHit = float.NegativeInfinity;
+            Techniques.BattleStart();
+            AutoPilotStep8Knight.BattleStart(this);
             DamageBy.Clear(); LastHits.Clear(); DeathLog = "";
             HpMax = Stats.StartingLife(level);                 // round 19: gear life
             FlasksMax = Stats.StartingFlasks; DodgesMax = 2 + Gear.SumI("roll"); // round 19: gear flasks and roll charges (passives add in battle)
@@ -342,12 +359,7 @@ namespace Gravemarch.Core
                 try { Abilities.Tick(this, dt); }
                 finally { AutomaticSkillTick = false; hasAimPoint = restoreAim; }
             }
-            if (spinT >= 0f && body)
-            {
-                spinT += dt; float k = Mathf.Clamp01(spinT / spinDur);
-                body.transform.localRotation = spinBase * Quaternion.Euler(0, 360f * k * k * (3f - 2f * k), 0);
-                if (k >= 1f) { body.transform.localRotation = spinBase; spinT = -1f; }
-            }
+            TickBodySpin(dt);
             // casting with the off hand: the left hand opens while a spell is cast, then closes again
             if (InStrike) StrikeTime += dt; else if (state == State.Cast) SpellTime += dt;
             if (!grip && body && body.animator) grip = body.animator.GetComponent<HandGrip>();
@@ -389,7 +401,14 @@ namespace Gravemarch.Core
             {
                 case State.Free: Free(dt); break;
                 case State.Attack: case State.Heavy: case State.Cast: Acting(dt); break;
-                case State.Dodge: Dodging(dt); break;
+                case State.Dodge:
+                    Dodging(dt);
+                    if (state != State.Dodge)
+                    {
+                        afterRoll = Time.time + .5f;
+                        AutoPilotStep8Knight.RollEnded();
+                    }
+                    break;
             }
             if (lungeLeft > 0) LungeTick(dt);
             if (InStrike && intent.move.sqrMagnitude > 0.04f && !Stepping)
@@ -742,7 +761,7 @@ namespace Gravemarch.Core
 
         /// Plays a combined clip so the hit frame lands `hitAfter` seconds from now; afterwards plays a little faster.
         /// slow (round 20): the weapon type's swing time (1 = round 19); the recovery is slowed by the same share.
-        void StartAttack(State st, string key, float hitAfter, float slow = 0f)
+        void StartAttack(State st, string key, float hitAfter, float slow = 0f, float contact = -1f, float from = 0f)
         {
             SigilCut();   // round 31: a new action before the Sigil's blow
             var c = Library.Clip(key);
@@ -752,9 +771,11 @@ namespace Gravemarch.Core
             swingWhooshPlayed = false;
             float hit = c.hit > 0 ? c.hit : c.clip.length * 0.35f;
             if (slow > 0f && curMove != null && curMove.hitAt > 0f) hit = Mathf.Min(curMove.hitAt, c.clip.length - 0.05f);   // round 24
+            if (contact >= 0f) hit = Mathf.Clamp(contact, .01f, c.clip.length - .01f);
             float sp = hit / hitAfter, start = 0f;
-            if (slow > 0f && sp > 1.8f) { start = hit - hitAfter * 1.8f; sp = 1.8f; }   // trim the long wind-up of a full take
-            float aspd = st == State.Attack || st == State.Heavy ? Stats.AttackSpeed : 1f;   // Blood points
+            if ((slow > 0f || contact >= 0f) && sp > 1.8f) { start = hit - hitAfter * 1.8f; sp = 1.8f; }   // trim the long wind-up of a full take
+            if (contact >= 0f && from > start) { start = Mathf.Min(from, hit - .05f); sp = (hit - start) / hitAfter; }   // step 8: skip a guard pose (t_pommel)
+            float aspd = st == State.Attack || st == State.Heavy ? Stats.AttackSpeed : 1f;   // Blood points (and War Cry, through Stats)
             preSpeed = Mathf.Clamp(sp, 0.5f, 1.8f) * aspd;
             combatFaceUntil = Time.time + 1.2f;
             postSpeed = (st == State.Heavy ? 1.0f : 1.15f) * aspd / (slow > 0f ? Mathf.Max(0.8f, slow) : 1f);
@@ -773,8 +794,9 @@ namespace Gravemarch.Core
             atkStart = Time.time; atkChained = wasActing && (st == State.Attack || st == State.Heavy);
             float fadeIn = even != null && wasActing ? even.chainFade : st == State.Attack && combo > 1 ? ChainFade : 0.1f;
             anim.Play(c.clip, fadeIn, preSpeed, start);
-            bool mv = MoveWhileActing && intent.move.sqrMagnitude > 0.04f;
-            anim.SetSplit(mv ? 1f : 0f, now: !wasActing);   // from locomotion: no full-body frames that slide the feet
+            bool plants = contact >= 0f && PlantingCast;   // step 8: Bonebreaker and Rime Stomp plant the feet
+            bool mv = MoveWhileActing && intent.move.sqrMagnitude > 0.04f && !plants;
+            anim.SetSplit(mv ? 1f : 0f, now: !wasActing || plants);   // from locomotion: no full-body frames that slide the feet
             if (!mv) anim.Move(0);
             // round 21 (owner: "while moving are extremely jerky"): the instant turn to the aim at the start of every swing
             // snapped the whole body round; with AimTurn > 0 the body turns fast instead (Acting, before the hit frame)
@@ -818,6 +840,7 @@ namespace Gravemarch.Core
         void Acting(float dt)
         {
             float t = anim.InAction ? anim.Time : 999f;
+            if (TechniqueCast && !fired && t < curHitAt && AutoPilotStep8Knight.RollRequested(castSkill)) intent.dodge = true;
             // Follow the blade shortly before contact, including on a miss. The Sigil has its own charge.
             if (!fired && !swingWhooshPlayed && !sigilPending && (state == State.Attack || state == State.Heavy)
                 && t >= curHitAt - 0.09f * preSpeed)
@@ -826,20 +849,26 @@ namespace Gravemarch.Core
                 GMAudio.Play(HeavySwingSound ? "swing.heavy" : "swing");
             }
             bool past = t >= curHitAt;
+            bool leaping = TechniqueCast && castSkill.def.id == "headsmansleap" && !fired;
+            if (leaping && !AdvanceLeap(past)) return;
+            if (TechniqueCast) aim = castAim;
             if (!fired && past)
             {
                 fired = true; firedAt = Time.time;
                 anim.SetSpeed(even != null && even.ease > 0f ? preSpeed : postSpeed);
+                bool countWeapon = AutoPilotStep8Knight.MeasureWeapon && !sigilPending && (state == State.Attack || state == State.Heavy);
+                float before = countWeapon ? AutoPilotStep8Knight.WeaponLedger : 0;
                 Resolve();
+                if (countWeapon) AutoPilotStep8Knight.WeaponHit(before);
             }
             // round 15 (owner: "if i try to move while attacking i'm blocked"): with auto-attack, move input always moves.
             // The legs run (directional locomotion) and the swing plays on the upper body; the blow still lands.
-            if (MoveWhileActing && intent.move.sqrMagnitude > 0.04f)
+            if (MoveWhileActing && intent.move.sqrMagnitude > 0.04f && !TechniquePlanted)
             {
                 Vector3 mv = intent.move;
                 float share = UseTypes && state != State.Cast ? Weapons.Kind.moveWhileSwinging : 0.92f;   // round 20: sword full speed, greatsword 80%
                 Vector3 vel = mv * moveSpeed * Stats.MoveSpeed * share * (Time.time < speedBuffUntil ? 1.3f : 1f);
-                Move(dt, vel);
+                if (!leaping) Move(dt, vel);
                 Vector3 local = transform.InverseTransformDirection(mv);
                 smoothLocal = Vector3.Slerp(smoothLocal, local.sqrMagnitude > 0.01f ? local.normalized : Vector3.forward, 1 - Mathf.Exp(-10f * dt));
                 anim.MoveDir(smoothLocal); anim.Move(vel.magnitude);
@@ -852,7 +881,7 @@ namespace Gravemarch.Core
                 bool close = Horde.I && Horde.I.Nearest(transform.position + transform.forward * 0.9f, 1.1f);
                 Move(dt, close ? Vector3.zero : transform.forward * (state == State.Heavy ? 2.2f : 1.6f));
             }
-            else { anim.SetSplit(0f); anim.Move(0f); Move(dt, Vector3.zero); }
+            else { anim.SetSplit(0f); anim.Move(0f); if (!leaping) Move(dt, Vector3.zero); }
             if (!fired) Turn(aim, AimTurn > 0f && state != State.Cast ? AimTurn : 10f, dt);
             else if (MoveWhileActing) Turn(aim, 8f, dt);
 
@@ -864,9 +893,11 @@ namespace Gravemarch.Core
 
             if (fired && even != null && even.ease > 0f) anim.SetSpeed(Mathf.Lerp(preSpeed, postSpeed, Mathf.Clamp01((Time.time - firedAt) / even.ease)));
             float cancelAt = curHitAt + (even != null && even.follow >= 0f ? even.follow : state == State.Heavy ? 0.16f : ChainCancel);
+            FollowFlurry();
+            if (HoldTechniquePose) return;
             if (t >= cancelAt)
             {
-                if (buffered || intent.attack || intent.heavy || AnySkill())
+                if (queuedTechnique != null || buffered || intent.attack || intent.heavy || AnySkill())
                 {
                     if (TryStartAction()) return;
                 }
@@ -888,7 +919,13 @@ namespace Gravemarch.Core
             {
                 // Lane casts set castSkill and castAim when starting their clip.
                 if (castSkill?.def.id == "bolt") { ResolveBolt(); return; }
-                if (castSkill != null && Techniques.Owns(castSkill.def.id)) { Techniques.Resolve(this, castSkill, o, castAim); return; }
+                if (castSkill != null && Techniques.Owns(castSkill.def.id))
+                {
+                    AutomaticSkillTick = true;
+                    try { Techniques.Resolve(this, castSkill, o, castAim); }
+                    finally { AutomaticSkillTick = false; }
+                    return;
+                }
                 if (castSkill != null && Spells.Owns(castSkill.def.id)) { Spells.Resolve(this, castSkill, o, castAim); return; }
                 // round 7: a Sigil cast flash at the off (left) hand on the cast frame
                 if (!LegacyAnim && castSkill != null && castSkill.def.form != Form.Strike && body && body.animator)
@@ -1142,6 +1179,7 @@ namespace Gravemarch.Core
 
         void StartDodge()
         {
+            RefundTechnique("roll");
             DodgesUsed++;
             var rollDir = intent.move.sqrMagnitude > 0.04f ? intent.move.normalized : transform.forward;
             Relics.OnRoll(this, rollDir);   // round 19: The Reeve's Spurs, Winter's Last Breath
