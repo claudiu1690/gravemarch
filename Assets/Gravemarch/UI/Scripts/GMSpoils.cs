@@ -108,7 +108,7 @@ public class GMSpoils : MonoBehaviour
         if (i < compareLabels.Length && compareLabels[i])
         {
             compareLabels[i].gameObject.SetActive(on);
-            compareLabels[i].text = !on ? "" : worn == null ? "Nothing worn as " + GMGear.SlotName(g.slot).ToLowerInvariant() + ": every line is new" : worn.id == g.id ? "On your hero now" : "Against your " + GMGear.FullName(worn);
+            compareLabels[i].text = !on ? "" : worn == null ? "Nothing worn as " + GMGear.SlotName(g.slot).ToLowerInvariant() + ": every line is new" : worn.id == g.id ? "On your hero now" : "Against your <color=#" + ColorUtility.ToHtmlStringRGB(GMGear.RarityColor(worn.rarity)) + ">" + GMGear.FullName(worn) + "</color>";
         }
     }
 

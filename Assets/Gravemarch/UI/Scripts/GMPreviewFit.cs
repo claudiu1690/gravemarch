@@ -16,7 +16,19 @@ public class GMPreviewFit : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!preview) { seek -= Time.unscaledDeltaTime; if (seek > 0f) return; seek = 0.5f; preview = FindAnyObjectByType<Gravemarch.Core.HeroPreview>(); if (!preview) return; }
+        if (!preview || !preview.cam || preview.cam.targetTexture != GameState.HeroPreviewRT)
+        {
+            seek -= Time.unscaledDeltaTime;
+            if (seek > 0f) return;
+            seek = 0.5f;
+            preview = null;
+            foreach (var stage in FindObjectsByType<Gravemarch.Core.HeroPreview>(FindObjectsSortMode.None))
+            {
+                if (!stage.cam || !stage.cam.targetTexture || stage.cam.targetTexture != GameState.HeroPreviewRT) continue;
+                preview = stage; break;
+            }
+            if (!preview) return;
+        }
         var cam = preview.cam; var body = preview.body;
         if (!cam || !body || !cam.targetTexture) return;
         bool any = false; var b = new Bounds();

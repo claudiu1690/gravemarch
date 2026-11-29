@@ -4,12 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// Gravemarch UI (round 19, round 21): one piece of gear as a card, the same language as the level-up cards: the Domain's
-/// cloth, the rarity frame (Worn: plain plate; Tempered: star corners; Lordly: studded hooks in ember gold; Ancient: that
-/// frame with the crown and the crimson fire), a render of the item itself (round 21, owner: "we need to see the actual
-/// item"), the name, what it is in words ("Axe, one-handed, Lordly, Hex"), the weapon type's line, rarity pips, the lines,
-/// and a boxed relic line. Compared with another piece every line shows the change ("+6% -> +9%") with an arrow and a colour.
-/// Card 590 x 960; everything under the name is laid out here, so a card without a type line or a relic has no gaps.
+/// Spoils card and shared stat comparison rows. Gear publishes both values in a comparison.
 public class GMItemCard : MonoBehaviour
 {
     public GMCloth cloth;
@@ -25,12 +20,12 @@ public class GMItemCard : MonoBehaviour
     public float cardHeight = 960f, rowHeight = 54f;
     public CanvasGroup group;
 
-    public GMGearItem Item { get; private set; }
+    public GMGearItem Item { get; protected set; }
     static readonly Regex Num = new Regex(@"\d+(\.\d+)?");
     static Color C(int rgb, float a = 1f) { return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a); }
     static Color A(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
 
-    static void TL(RectTransform r, float x, float y, float w, float h)
+    protected static void TL(RectTransform r, float x, float y, float w, float h)
     {
         if (!r) return;
         r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
@@ -44,17 +39,15 @@ public class GMItemCard : MonoBehaviour
         if (g == null) return;
         if (group) group.alpha = 1f;   // never faded (owner, round 21)
         int r = overrideRarity >= 0 ? overrideRarity : g.rarity;
-        bool neutral = !g.hasDomain;
-        var accent = neutral ? GMUIStyle.NeutralAccent : GMUIStyle.DomainColor(g.domain);
-        if (cloth) cloth.Set(GMUIStyle.CardLit(g.domain, neutral), GMUIStyle.CardBody(g.domain, neutral), GMUIStyle.CardEdge(g.domain, neutral), accent, r >= 2 ? 1f : 0.85f);
-        int shape = Mathf.Clamp(r, 0, 2);
+        var accent = GMUIStyle.Parchment;
+        if (cloth) cloth.Set(C(0x714B2D), C(0x2A1A0C), C(0x160D07), accent, .85f);
+        int shape = GMGear.FrameShape(r);
         if (frame)
         {
             frame.sprite = frames[shape]; frame.pixelsPerUnitMultiplier = mults[shape];
             var o = offsets[shape];
             frame.rectTransform.offsetMin = new Vector2(-o.x, -o.y); frame.rectTransform.offsetMax = new Vector2(o.z, o.w);
-            var metal = GMUIStyle.CardMetal(g.domain, neutral);
-            frame.color = r >= 2 ? GMUIStyle.EmberGold : r == 1 ? GMGear.RarityColor(1) : new Color(metal.r * 0.8f, metal.g * 0.8f, metal.b * 0.8f, 1f);
+            frame.color = GMGear.RarityColor(r);
             if (frameShadow)
             {
                 frameShadow.sprite = shadows[shape]; frameShadow.pixelsPerUnitMultiplier = mults[shape];
@@ -62,7 +55,7 @@ public class GMItemCard : MonoBehaviour
                 frameShadow.color = new Color(0.02f, 0.012f, 0.04f, 0.85f);
             }
         }
-        if (glow) { glow.gameObject.SetActive(r >= 2); glow.color = r == 3 ? C(0xB0182A, 0.75f) : C(0xFF9A2E, 0.45f); }
+        if (glow) { glow.gameObject.SetActive(r >= 2); glow.color = A(GMGear.RarityColor(r), .32f); }
         if (crown) crown.gameObject.SetActive(r == 3);
 
         // the item itself: its render at this rarity, else its icon
@@ -70,9 +63,9 @@ public class GMItemCard : MonoBehaviour
         if (view) { view.sprite = render; view.enabled = render != null; view.preserveAspect = true; }
         if (icon) { icon.gameObject.SetActive(render == null); icon.sprite = GMGear.Icon(g); icon.color = g.icon != null ? Color.white : accent; }
         if (plateBack) plateBack.gameObject.SetActive(render == null);
-        if (plateFrame) { plateFrame.gameObject.SetActive(render == null); plateFrame.color = r >= 2 ? GMUIStyle.EmberGold : C(0xE2DCDC); }
+        if (plateFrame) { plateFrame.gameObject.SetActive(render == null); plateFrame.color = GMGear.RarityColor(r); }
 
-        if (nameLabel) { nameLabel.text = g.name; nameLabel.color = r >= 2 ? C(0xFFE6A8) : C(0xFFF6E4); }
+        if (nameLabel) { nameLabel.text = g.name; nameLabel.color = GMGear.RarityColor(r); }
         if (subLabel) subLabel.text = GMGear.TypeWords(g) + ", " + GMGear.RarityName(r) + (g.hasDomain ? ", " + GMUIStyle.DomainName(g.domain) : "");
         float y = 404f + 46f;
         string detail = GMGear.TypeDetail(g);
@@ -103,7 +96,9 @@ public class GMItemCard : MonoBehaviour
         }
     }
 
-    int Lines(List<GMStatLine> mine, GMGearItem compare, float top)
+    protected float RowsHeight { get; private set; }
+
+    protected int Lines(List<GMStatLine> mine, GMGearItem compare, float top)
     {
         var rows = new List<(string label, string value, int dir)>();
         // Core's own comparison (GameState.GearCompare: label, now = the worn piece's value, next = this piece's) when it has one
@@ -118,8 +113,8 @@ public class GMItemCard : MonoBehaviour
             {
                 if (c.now == c.next) rows.Add((c.label, c.next, 0));
                 else if (string.IsNullOrEmpty(c.now)) rows.Add((c.label, "<color=#58E0A0>" + c.next + "</color>", 1));
-                else if (string.IsNullOrEmpty(c.next)) rows.Add((c.label, "<color=#B9A88C>" + c.now + "</color>  →  <color=#FF6A5A>none</color>", -1));
-                else { int dir = Better(c.next, c.now); rows.Add((c.label, "<color=#B9A88C>" + c.now + "</color>  →  <color=" + (dir >= 0 ? "#58E0A0" : "#FF6A5A") + ">" + c.next + "</color>", dir)); }
+                else if (string.IsNullOrEmpty(c.next)) rows.Add((c.label, "<color=#B9A88C>" + c.now + "</color>  →  <color=#E8B783>none</color>", -1));
+                else { int dir = Better(c.next, c.now); rows.Add((c.label, "<color=#B9A88C>" + c.now + "</color>  →  <color=" + (dir >= 0 ? "#58E0A0" : "#E8B783") + ">" + c.next + "</color>", dir)); }
             }
         }
         else
@@ -135,26 +130,44 @@ public class GMItemCard : MonoBehaviour
                 else
                 {
                     int dir = Better(l.now, o.now);
-                    rows.Add((l.label, "<color=#B9A88C>" + o.now + "</color>  →  <color=" + (dir >= 0 ? "#58E0A0" : "#FF6A5A") + ">" + l.now + "</color>", dir));
+                    rows.Add((l.label, "<color=#B9A88C>" + o.now + "</color>  →  <color=" + (dir >= 0 ? "#58E0A0" : "#E8B783") + ">" + l.now + "</color>", dir));
                 }
             }
             if (compare != null)
                 foreach (var o in compare.lines)
-                    if (!used.Contains(o.label)) rows.Add((o.label, "<color=#B9A88C>" + o.now + "</color>  →  <color=#FF6A5A>none</color>", -1));
+                    if (!used.Contains(o.label)) rows.Add((o.label, "<color=#B9A88C>" + o.now + "</color>  →  <color=#E8B783>none</color>", -1));
         }
+        // Comparisons can add lost attributes from the worn piece to the item's own rows.
+        bool flexible = this is GMItemTip;
+        if (flexible && rows.Count > labels.Length)
+        {
+            int old = labels.Length;
+            System.Array.Resize(ref labels, rows.Count); System.Array.Resize(ref values, rows.Count); System.Array.Resize(ref arrows, rows.Count);
+            for (int i = old; i < rows.Count; i++)
+            {
+                labels[i] = Instantiate(labels[0], transform);
+                values[i] = Instantiate(values[0], transform);
+                arrows[i] = Instantiate(arrows[0], transform);
+            }
+        }
+        RowsHeight = 0;
         for (int i = 0; i < labels.Length; i++)
         {
             bool on = i < rows.Count;
-            float ry = top + i * rowHeight;
-            if (labels[i]) { labels[i].gameObject.SetActive(on); if (on) { labels[i].text = rows[i].label; TL(labels[i].rectTransform, 36, ry, 250, rowHeight); } }
-            if (values[i]) { values[i].gameObject.SetActive(on); if (on) { values[i].text = rows[i].value; TL(values[i].rectTransform, 200, ry, 296, rowHeight); } }
+            float ry = top + RowsHeight, height = rowHeight;
+            if (on && flexible)
+                height = Mathf.Max(height, labels[i].GetPreferredValues(rows[i].label, 245, Mathf.Infinity).y + 4,
+                    values[i].GetPreferredValues(rows[i].value, 235, Mathf.Infinity).y + 4);
+            if (on) RowsHeight += height;
+            if (labels[i]) { labels[i].gameObject.SetActive(on); if (on) { labels[i].text = rows[i].label; TL(labels[i].rectTransform, 30, ry, 245, height); } }
+            if (values[i]) { values[i].gameObject.SetActive(on); if (on) { values[i].text = rows[i].value; TL(values[i].rectTransform, 278, ry, 235, height); } }
             if (arrows[i])
             {
                 bool show = on && rows[i].dir != 0;
                 arrows[i].gameObject.SetActive(show);
                 if (show)
                 {
-                    arrows[i].color = rows[i].dir > 0 ? GMUIStyle.Green : C(0xFF6A5A);
+                    arrows[i].color = rows[i].dir > 0 ? GMUIStyle.Green : C(0xE8B783);
                     arrows[i].rectTransform.localRotation = Quaternion.Euler(0, 0, rows[i].dir > 0 ? 90f : -90f);
                     TL(arrows[i].rectTransform, 520, ry + 12f, 30, 30);
                 }
