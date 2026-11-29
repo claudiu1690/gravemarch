@@ -31,7 +31,11 @@ namespace Gravemarch.Core
         static bool loaded;
 
         public static string SavePathOverride;   // editor tests only: never the owner's file
+#if GM_SANDBOX
+        public static string SavePath => System.IO.Path.Combine(SandboxArena.SaveFolder, "gravemarch_gear.json");
+#else
         public static string SavePath => SavePathOverride ?? System.IO.Path.Combine(Application.persistentDataPath, "gravemarch_gear.json");
+#endif
         public static bool ForcePersist;          // editor tests only
         public static void Unload() { loaded = false; }
         static string Arg(string name) { var a = Environment.GetCommandLineArgs(); for (int i = 0; i < a.Length - 1; i++) if (a[i] == name) return a[i + 1]; return null; }

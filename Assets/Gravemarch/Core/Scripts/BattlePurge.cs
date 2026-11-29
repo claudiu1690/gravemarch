@@ -18,6 +18,7 @@ namespace Gravemarch.Core
         float purgeOuterDistance, farthestHome;
         Vector3 rallyPoint;
         float rallyMoveUntil;
+        bool rallyPending;
         internal float nearestCallBody = float.PositiveInfinity;
         Enemy purgeCaptain;
         readonly Enemy[] purgeGuardRank = new Enemy[6];
@@ -531,16 +532,7 @@ namespace Gravemarch.Core
             }
             if (shareAge >= 0 && !GameState.CaptainCame && Time.frameCount != heraldFrame && (heraldLeft -= dt) <= 0)
                 ArrivePurgeCaptain();
-            if (GameState.CaptainCame)
-            {
-                if (!captainSlain && purgeCaptain && purgeCaptain.Alive)
-                {
-                    float hp = Mathf.Clamp01(purgeCaptain.hp / purgeCaptain.maxHp);
-                    GameState.BossName = purgeCaptain.kind.name; GameState.Boss01 = hp;
-                    QueuePurgeCalls(purgeCaptain.Pos, hp, false);
-                }
-                RaisePurgeCalls();
-            }
+            if (GameState.CaptainCame) TickCaptainCalls();
             PublishPurgeCount();
             if (SecondLine > 0 && GameState.FieldLeft == SecondLine && AutoPilot.I)
                 AutoPilot.I.ScoutPurge(this);
@@ -596,6 +588,7 @@ namespace Gravemarch.Core
                 if (i == 0)
                 {
                     purgeCaptain = e;
+                    rallyPending = false;
                     e.walkUntil = float.PositiveInfinity;
                 }
             }
@@ -615,6 +608,17 @@ namespace Gravemarch.Core
             levelsAtArrival = (Build?.level ?? entryLevel) - entryLevel;
             PublishPurgeCount();
             FieldLog($"arrival age={arrivalAge:F3} captains={arrivalCount} guards={guards} hp={purgeCaptain.maxHp:F0} left={GameState.FieldLeft}");
+        }
+
+        internal void TickCaptainCalls()
+        {
+            if (!captainSlain && purgeCaptain && purgeCaptain.Alive)
+            {
+                float hp = Mathf.Clamp01(purgeCaptain.hp / purgeCaptain.maxHp);
+                GameState.BossName = purgeCaptain.kind.name; GameState.Boss01 = hp;
+                QueuePurgeCalls(purgeCaptain.Pos, hp, false);
+            }
+            RaisePurgeCalls();
         }
 
         void QueuePurgeCalls(Vector3 position, float hp, bool lethal)
@@ -650,7 +654,7 @@ namespace Gravemarch.Core
                     liveCaptainCalls++;
                     purgeCaptain.walkUntil = 0f;
                     purgeCaptain.PlayGesture(purgeCaptain.moves.spawn);
-                    SetRallyPoint(at);
+                    rallyPending = true;
                 }
                 pendingCalls.Dequeue(); callsRaised++; summoned += call.size;
                 PublishPurgeCount();
@@ -756,10 +760,18 @@ namespace Gravemarch.Core
             }
         }
 
+        internal bool HoldingPurgeSummon(Enemy e) => rallyPending && !captainSlain && e == purgeCaptain &&
+            e.moves.spawn != null && e.anim.PlayingOrBlendingOut(Library.AnimClip(e.moves.spawn));
+
         internal bool RallyMove(Enemy e, float slow, out Vector3 velocity)
         {
             velocity = Vector3.zero;
             if (captainSlain || e != purgeCaptain) return false;
+            if (rallyPending)
+            {
+                rallyPending = false;
+                SetRallyPoint(e.Pos);
+            }
             if (Time.time < rallyMoveUntil)
             {
                 var to = Flat(rallyPoint - e.Pos);

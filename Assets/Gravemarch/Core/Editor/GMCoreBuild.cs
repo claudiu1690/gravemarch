@@ -255,6 +255,7 @@ namespace Gravemarch.CoreEditor
 
         internal static void BuildExe(bool dev, string path, bool debugPanel = true, bool keepPrevious = true)
         {
+            GMSandboxBuild.CheckClips();
             if (!keepPrevious) EnsurePlayersStopped();
             var scenes = SceneList();
             PlayerSettings.enableFrameTimingStats = true;   // CPU/GPU frame timings for the autotest's slow-frame report

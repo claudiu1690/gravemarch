@@ -1506,7 +1506,11 @@ namespace Gravemarch.Core
         public static void OnHeroDied()
         {
             var battle = I;
+#if GM_SANDBOX
+            if (battle) battle.After2(2.2f, () => { if (Hero.I && Hero.I.Dead) Hero.I.SandboxRevive(); });
+#else
             if (battle && !battle.over) battle.After2(2.2f, () => { if (!battle.over) battle.End(false); });
+#endif
         }
         void After2(float s, Action a) { timers.Add((Time.time + s, a, false)); }
 

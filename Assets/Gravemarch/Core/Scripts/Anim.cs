@@ -108,6 +108,8 @@ namespace Gravemarch.Core
         public float Time => current != null ? (float)current.p.GetTime() : 0f;
         public float Length => current != null ? current.clip.length : 0f;
         public bool InAction => current != null;
+        internal bool PlayingOrBlendingOut(AnimationClip clip) =>
+            clip && slots.TryGetValue(clip, out var slot) && (slot == current || slot.w > 0f);
         /// Round 24 (motion log): the current action's blend weight, the loco weight and the upper-body split.
         public float ActionW => current != null ? current.w : 0f;
         public float LocoW => locoW;

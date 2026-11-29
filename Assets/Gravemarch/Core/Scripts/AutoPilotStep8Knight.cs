@@ -109,6 +109,16 @@ namespace Gravemarch.Core
             }
             return false;
         }
+        internal static OwnedSkill HoldForTest(Build build, string id)
+        {
+            var skill = build.Owned(id);
+            if (skill != null) return skill;
+            var def = BuildData.Skill(id) ?? throw new InvalidOperationException("Unknown test skill " + id);
+            skill = new OwnedSkill { def = def };
+            build.skills.Add(skill);
+            return skill;
+        }
+
         internal static void BattleStart(Hero hero)
         {
             if (!Logging || HeroKit.Current != HeroKit.Knight || HeroKit.OldKnight) return;
@@ -116,7 +126,7 @@ namespace Gravemarch.Core
             if (requested != null && build.Owned(requested) == null)
             {
                 if (build.skills.Count >= Build.MaxSlots) throw new InvalidOperationException("No free test technique slot");
-                build.skills.Add(new OwnedSkill { def = BuildData.Skill(requested) });
+                HoldForTest(build, requested);
             }
             if (!numbers) return;
             fires = contacts = refunds = badTiming = crossSkillGaps = 0; previousId = null;
@@ -150,6 +160,8 @@ namespace Gravemarch.Core
         internal static void Refunded(Hero h, OwnedSkill s, string reason)
         {
             if (!Logging) return;
+            // A refunded wind-up releases its reservation. BeforeHit still measures the gap between landed blows.
+            priorStart = float.NegativeInfinity;
             if (s.def.id == requested && reason == "roll") { refunds++; canceledCast = castNumber; refunded |= s.cd == 0; }
             Debug.Log($"[KnightRefund] {s.def.id} t={F(Time.time)} clip={F(h.TechniqueClipTime)} cooldown={F(s.cd)} reason={reason}");
         }
@@ -335,13 +347,11 @@ namespace Gravemarch.Core
             build.skills.RemoveAll(s => s.def.id != requested && !(mixed && companions.Contains(s.def.id)));
             if (mixed) foreach (var id in companions)
             {
-                var companion = build.Owned(id);
-                if (companion == null) { companion = new OwnedSkill { def = BuildData.Skill(id) }; build.skills.Add(companion); }
+                var companion = HoldForTest(build, id);
                 Array.Clear(companion.up, 0, companion.up.Length);
                 companion.mastery = companion.capstone = companion.evolved = false; companion.Relevel();
             }
-            var target = build.Owned(requested);
-            if (target == null) { target = new OwnedSkill { def = BuildData.Skill(requested) }; build.skills.Add(target); }
+            var target = HoldForTest(build, requested);
             Array.Clear(target.up, 0, target.up.Length);
             foreach (var track in Techniques.Tracks[requested].tracks) target.up[track.index] = 1;
             target.mastery = true; target.capstone = target.evolved = false; target.Relevel();

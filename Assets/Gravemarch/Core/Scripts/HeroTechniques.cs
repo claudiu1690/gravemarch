@@ -7,12 +7,15 @@ namespace Gravemarch.Core
     public partial class Hero
     {
         internal OwnedSkill queuedTechnique;
-        internal int techniqueCursor;
         float nextTechnique, scanTechnique, afterRoll;
         Techniques.Take techniqueTake;
         Vector3 leapStart, leapEnd;
-        internal bool CanQueueTechnique => queuedTechnique == null && Time.time >= nextTechnique &&
-            Time.time >= scanTechnique && Time.time >= afterRoll && state != State.Dodge && !Stepping && !Dead;
+        internal bool ScanTechniqueDue => Time.time >= scanTechnique;
+        internal bool CanQueueTechnique =>
+#if GM_SANDBOX
+            sandboxRequest == null &&
+#endif
+            Time.time >= nextTechnique && Time.time >= afterRoll && state != State.Dodge && !Stepping && !Dead;
         internal void ScannedTechniques() => scanTechnique = Time.time + .10f;
         bool TechniqueCast => state == State.Cast && techniqueTake != null && castSkill != null && Techniques.Owns(castSkill.def.id);
         internal float TechniqueClipTime => anim.Time;
@@ -27,17 +30,41 @@ namespace Gravemarch.Core
         bool TryStartTechnique()
         {
             var s = queuedTechnique;
-            if (s == null || Time.time < nextTechnique || Time.time < afterRoll || state == State.Dodge) return false;
+            if (s == null) return false;
+            bool audition = false;
+#if GM_SANDBOX
+            audition = s == sandboxRequest;
+#endif
+            if ((!audition && Time.time < nextTechnique) || Time.time < afterRoll || state == State.Dodge) return false;
             queuedTechnique = null;
-            if (!Techniques.IsEquipped(s) || s.cd > 0 || !Horde.I) return false;
-            Vector3 dir, destination;
+#if GM_SANDBOX
+            sandboxRequest = null;
+            reportedWait = null;
+#endif
+            if (!Horde.I) { SandboxCastTrace.Skip(s.def.id, "No foes available"); return false; }
             bool auto = AutomaticSkillTick;
             AutomaticSkillTick = true;
-            try { if (!Techniques.Aim(this, s, out dir, out destination)) return false; }
+            try
+            {
+                if (TryCastTechnique(s, audition)) return true;
+                if (audition || Battle.Build == null) return false;
+                // Targets can change between the scan and this animation window.
+                Techniques.Scan(this, except: s);
+                while ((s = Techniques.OldestReady()) != null)
+                    if (TryCastTechnique(s, false)) return true;
+                return false;
+            }
             finally { AutomaticSkillTick = auto; }
+        }
+
+        bool TryCastTechnique(OwnedSkill s, bool audition)
+        {
+            Techniques.LeaveQueue(s);
+            if (!Techniques.IsEquipped(s)) { SandboxCastTrace.Skip(s.def.id, "Skill no longer held"); return false; }
+            if (!audition && s.cd > 0) { SandboxCastTrace.Skip(s.def.id, "On cooldown"); return false; }
+            if (!Techniques.TryTake(s, out var take) || !Techniques.Aim(this, s, out var dir, out var destination, casting: true))
+                return false;
             bool great = Weapons.Current == WeaponType.Greatsword;
-            var take = Techniques.ById[s.def.id].Selected(great);
-            if (take == null || !Library.AnimClip(take.key) || take.then != null && !Library.AnimClip(take.then)) return false;
             leapStart = transform.position; leapEnd = destination;
             aim = castAim = dir; castSkill = s; castOpenHand = false;
             techniqueTake = take;
@@ -60,9 +87,16 @@ namespace Gravemarch.Core
 
         void RefundTechnique(string reason)
         {
+#if GM_SANDBOX
+            if (queuedTechnique != null) SandboxCastTrace.Skip(queuedTechnique.def.id, "Interrupted by " + reason);
+            sandboxRequest = null;
+            reportedWait = null;
+#endif
             if (TechniqueCast && !fired)
             {
                 castSkill.cd = 0;
+                nextTechnique = 0f;
+                SandboxCastTrace.Skip(castSkill.def.id, "Interrupted by " + reason);
                 AutoPilotStep8Knight.Refunded(this, castSkill, reason);
             }
             techniqueTake = null; queuedTechnique = null;

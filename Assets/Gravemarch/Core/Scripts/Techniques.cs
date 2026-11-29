@@ -39,6 +39,14 @@ namespace Gravemarch.Core
                 int i = twoHand ? great : oneHand;
                 return i >= 0 ? Candidates[i] : null;
             }
+            public string MissingClip(WeaponType weapon, Func<string, AnimationClip> resolve, out Take take)
+            {
+                take = Selected(weapon == WeaponType.Greatsword);
+                if (take == null) return "(no selected take)";
+                if (string.IsNullOrEmpty(take.key)) return "(empty clip key)";
+                if (!resolve(take.key)) return take.key;
+                return take.then != null && !resolve(take.then) ? take.then : null;
+            }
         }
         // Shipped picks (lead's ruling, docs/step8_agent_ops.md): the first index is 1H (sword, axe, mace), the second GS.
         //  Rime Sweep      w_gs_turn 0.894 (both)
@@ -111,7 +119,7 @@ namespace Gravemarch.Core
                 { flurry = (3, .12f, .4f, 3, 6) },
             ["bonebreaker"] = new Rule(2.2f, 1, 2.4f, 0, 60, 3, 2.6f, SkillTracks.Extra, "Throws further", 2, "Scatter", "A thrown foe makes foes Brittle where it lands.")
                 { brittleSeconds = 5, plant = .3f, kick = (.6f, 1.5f) },
-            ["gravequake"] = new Rule(3.5f, 4, 3.5f, .35f, 360, 0, 0, SkillTracks.Area, "Wider", 3, "Aftershock", "A second, wider quake follows.")
+            ["gravequake"] = new Rule(4f, 3, 3.5f, .35f, 360, 0, 0, SkillTracks.Area, "Wider", 3, "Aftershock", "A second, wider quake follows.")
                 { brittleSeconds = 5, staggerSeconds = .5f, aftershock = (.4f, 1.5f, .6f) },
             // Wave 2 (brief 3.5). Onslaught is left out (no owned clip passed Gate 0; lead's ruling).
             ["rimestomp"] = new Rule(3, 4, 3, .3f, 360, 0, 0, SkillTracks.Area, "Wider", 3, "Deep Freeze", "It freezes two more foes, and they stay frozen longer.")
@@ -169,16 +177,24 @@ namespace Gravemarch.Core
         static Vector3 Flat(Vector3 d) { d.y = 0; return d; }
         static bool Special(Enemy e) => e.kind.elite || e.kind.captain || e.kind.warden || e.kind.boss;
         static bool Targetable(Enemy e) => e && e.Alive && !e.InTell && !e.warded && e.state != Enemy.State.Wander && e.state != Enemy.State.Rising;
+        static readonly Predicate<Enemy> thrustTarget = Targetable;
         static readonly List<Enemy> nearby = new();
         static Enemy aimedFoe;
-        internal static bool Aim(Hero h, OwnedSkill s, out Vector3 aim, out Vector3 landing)
+        internal static bool Aim(Hero h, OwnedSkill s, out Vector3 aim, out Vector3 landing, bool casting = false)
         {
             var p = h.transform.position;
             aim = h.transform.forward; landing = p;
             Rule rule = For(s);
             string id = s.def.id;
-            if (id == "markingthrust") return Hero.DensestDirection(p, rule.trigger, out aim) >= rule.need;
-            float range = id == "warcry" ? Mathf.Max(rule.trigger, rule.cry.specialRange) : rule.trigger;
+            if (id == "markingthrust")
+            {
+                bool found = Hero.DensestDirection(p, rule.trigger, out aim, eligible: thrustTarget) >= rule.need;
+                if (!found) SandboxCastTrace.Skip(id, "No target in reach");
+                return found;
+            }
+            // Quake keeps its half-metre trigger margin as the actual hit radius grows.
+            float trigger = id == "gravequake" ? Reach(s) * Stats.Area + (rule.trigger - rule.reach) : rule.trigger;
+            float range = id == "warcry" ? Mathf.Max(trigger, rule.cry.specialRange) : trigger;
             Horde.I.Query(p, range, nearby);
             int n = 0, specials = 0, bestPriority = -1;
             float bestScore = float.MinValue;
@@ -188,7 +204,7 @@ namespace Gravemarch.Core
                 if (!Targetable(e)) continue;
                 var d = Flat(e.Pos - p);
                 if (Special(e) && d.sqrMagnitude <= range * range) specials++;
-                if (d.sqrMagnitude > rule.trigger * rule.trigger) continue;
+                if (d.sqrMagnitude > trigger * trigger) continue;
                 n++;
                 int priority = id == "shatterblow" && e.Frozen || (id == "bonebreaker" || id == "doomingblow") && Special(e) ? 1 : 0;
                 float score = id == "doomingblow" ? e.hp : -d.sqrMagnitude;
@@ -201,28 +217,87 @@ namespace Gravemarch.Core
                 aim = h.intent.move.sqrMagnitude > .04f ? Flat(h.intent.move).normalized : h.transform.forward;
                 return n >= rule.need || specials > 0;
             }
-            if (n < rule.need) return false;
-            if (id == "doomingblow") aimedFoe = best;
+            if (n < rule.need)
+            {
+                SandboxCastTrace.Skip(id, n == 0 ? "No target in reach" : "Too few targets");
+                return false;
+            }
+            if (casting && id == "doomingblow") aimedFoe = best;
             if (id != "headsmansleap") return true;
-            if (!h.LeapTarget(nearby, rule, out landing)) return false;
+            if (!h.LeapTarget(nearby, rule, out landing))
+            {
+                SandboxCastTrace.Skip(id, "No clear landing ahead");
+                return false;
+            }
             aim = Flat(landing - p).normalized;
             return true;
         }
+        static readonly Func<string, AnimationClip> resolveClip = Library.AnimClip;
+        static readonly HashSet<(string skill, WeaponType weapon)> warnedClips = new();
+        internal static bool TryTake(OwnedSkill s, out Take take)
+        {
+            var weapon = Weapons.Current;
+            string missing = ById[s.def.id].MissingClip(weapon, resolveClip, out take);
+            if (missing == null) return true;
+            if (warnedClips.Add((s.def.id, weapon)))
+                Debug.LogWarning($"[Techniques] {s.def.id} ({weapon}) missing clip {missing} in GMCoreLibrary.");
+            SandboxCastTrace.Skip(s.def.id, "Weapon has no clip");
+            return false;
+        }
+
+        // Carry a timestamp forward only while the same owned skill stays eligible across scans.
+        static Dictionary<OwnedSkill, float> readySince = new(), lastScan = new();
+        internal static void Scan(Hero h, OwnedSkill except = null)
+        {
+            (lastScan, readySince) = (readySince, lastScan);
+            readySince.Clear();
+            foreach (var s in Battle.Build.skills)
+            {
+                if (s == except || !IsEquipped(s)) continue;
+                if (s.cd > 0)
+                {
+                    SandboxCastTrace.Skip(s.def.id, "On cooldown");
+                    continue;
+                }
+                if (TryTake(s, out _) && Aim(h, s, out _, out _))
+                    readySince[s] = lastScan.TryGetValue(s, out var since) ? since : Time.time;
+            }
+        }
+
+        internal static OwnedSkill OldestReady()
+        {
+            OwnedSkill oldest = null;
+            float first = float.PositiveInfinity;
+            foreach (var s in Battle.Build.skills)
+                if (readySince.TryGetValue(s, out var since) && since < first)
+                { oldest = s; first = since; }
+            return oldest;
+        }
+
+        internal static void LeaveQueue(OwnedSkill s) => readySince.Remove(s);
+
+        internal static void ClearQueue()
+        {
+            readySince.Clear();
+            lastScan.Clear();
+        }
+
         public static void Tick(Hero h, float dt)
         {
-            if (HeroKit.Current != HeroKit.Knight || HeroKit.OldKnight || !h.CanQueueTechnique) return;
-            // Continue round-robin after the last selected skill when several come due together.
-            var owned = Battle.Build.skills;
-            h.ScannedTechniques();
-            for (int i = 0; i < owned.Count; i++)
+            if (HeroKit.Current != HeroKit.Knight || HeroKit.OldKnight) return;
+            if (h.ScanTechniqueDue)
             {
-                int index = (h.techniqueCursor + i) % owned.Count;
-                var s = owned[index];
-                if (s.cd > 0 || !Tracks.ContainsKey(s.def.id) || !Aim(h, s, out _, out _)) continue;
-                if (ById[s.def.id].Selected(Weapons.Current == WeaponType.Greatsword) == null) continue;
-                h.queuedTechnique = s; h.techniqueCursor = index + 1;
-                return;
+                h.ScannedTechniques();
+                Scan(h);
             }
+            else if (h.queuedTechnique != null || readySince.Count == 0) return;
+            if (!h.CanQueueTechnique) return;
+            h.queuedTechnique = OldestReady();
+#if GM_SANDBOX
+            foreach (var other in readySince.Keys)
+                if (other != h.queuedTechnique && h.queuedTechnique != null)
+                    SandboxCastTrace.Skip(other.def.id, "Queued: " + h.queuedTechnique.def.name);
+#endif
         }
 
         // War Cry's effect and the wave 2 state, reset at every battle start.
@@ -236,6 +311,7 @@ namespace Gravemarch.Core
         internal static void BattleStart()
         {
             cryUntil = cryBonus = cryBoost = 0; CryHealed = 0;
+            ClearQueue();
             doomed.Clear(); stompFrozen.Clear(); aimedFoe = null;
         }
 
@@ -297,8 +373,9 @@ namespace Gravemarch.Core
 
         public static void Resolve(Hero h, OwnedSkill s, Vector3 o, Vector3 aim)
         {
-            if (!IsEquipped(s)) return;
+            if (!IsEquipped(s)) { SandboxCastTrace.Skip(s?.def?.id, "Skill no longer held"); return; }
             var b = new Blow(h, s, o, aim);
+            SandboxCastTrace.Cast(s.def.id);
             AutoPilotStep8Knight.BeforeHit(h, s);
             h.TechniqueLanded();
             Battle.Build.lastSkillId = s.def.id; Battle.Build.lastSkillDamage = b.power;
@@ -329,7 +406,7 @@ namespace Gravemarch.Core
         {
             var list = new List<Enemy>();
             Horde.I.Query(p, radius, list);
-            list.RemoveAll(e => !Targetable(e) || e.warded || angle < 360 && Vector3.Angle(dir, Flat(e.Pos - p)) > angle * .5f);
+            list.RemoveAll(e => !Targetable(e) || angle < 360 && Vector3.Angle(dir, Flat(e.Pos - p)) > angle * .5f);
             list.Sort((a,b) => (a.Pos-p).sqrMagnitude.CompareTo((b.Pos-p).sqrMagnitude));
             if (limit > 0 && list.Count > limit) list.RemoveRange(limit, list.Count - limit);
             return list;
@@ -347,7 +424,7 @@ namespace Gravemarch.Core
         static bool Hit(Blow b, Enemy e, Vector3 from, float power, bool stagger = false, float knock = 0,
             int chill = 0, float curse = 0, float stop = 0)
         {
-            if (!Targetable(e) || e.warded) return false;
+            if (!Targetable(e)) return false;
             var was = e.state;
             Skills.HitOne(e, from, power, b.skill, stagger, knock, 0, chill, curse);
             // Hurt owns poise and immunity. Set the length only for a newly accepted reaction.
@@ -577,7 +654,9 @@ namespace Gravemarch.Core
                 for (int i = 0; i < 6; i++)
                 {
                     var d = Quaternion.AngleAxis(60 * i, Vector3.up) * b.aim;
-                    Fx("bone_burst", null, b.origin + d * r, d, .6f);
+                    var eruption = b.origin + d * r;
+                    eruption.y = Horde.GroundY(eruption, b.origin.y);
+                    Fx("bone_burst", null, eruption, d, .6f);
                 }
             }
             var affected = Contacts(b.origin, r, b.aim);

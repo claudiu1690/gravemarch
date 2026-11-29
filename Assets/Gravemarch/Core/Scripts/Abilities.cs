@@ -46,14 +46,19 @@ namespace Gravemarch.Core
             GameEvents.SkillFired?.Invoke(id);
         }
 
-        // Real ability timers are absolute timestamps. Kill, swing and shield-fill counters have no cooldown.
+        // Techniques use remaining seconds. Always-on ability timers use absolute timestamps.
         internal static int ShortenCooldowns(Build build, float seconds)
         {
             int changed = 0;
             foreach (var skill in build.skills)
             {
                 string id = skill.def.id;
-                if (LaneOwns(id)) continue;
+                if (Techniques.Owns(id))
+                {
+                    if (skill.cd > 0f) { skill.cd = Mathf.Max(0f, skill.cd - seconds); changed++; }
+                    continue;
+                }
+                if (Spells.Owns(id)) continue;
                 if (On && next.TryGetValue(id, out var due) && due > Time.time)
                 { next[id] = Mathf.Max(Time.time, due - seconds); changed++; }
                 if (!On && skill.cd > 0f) { skill.cd = Mathf.Max(0f, skill.cd - seconds); changed++; }
@@ -296,7 +301,11 @@ namespace Gravemarch.Core
             var s = S("cleave");
             if (HeroKit.Current.ranged || Battle.Build?.attack.def.id != "cleave" || !SkillTracks.HasCleave(s)) return false;
             swings++;
-            if (swings % SkillTracks.CleaveEvery(s) != 0) return false;
+            if (swings % SkillTracks.CleaveEvery(s) != 0)
+            {
+                SandboxCastTrace.Skip("cleave", "Building swing count");
+                return false;
+            }
             if (!On) { Skills.Cast(h, s, o, aim); return true; } // the legacy cast uses the weapon attack's runes
             Fired("cleave");
             float power = Power(s, h);
@@ -422,9 +431,17 @@ namespace Gravemarch.Core
             Spells.OnKill(e);
             var s = S("harvest");
             if (s == null) return;
+#if GM_SANDBOX
+            // TestFire supplies a null victim to trigger the same spin for the F8 audition.
+            if (e && !SandboxArena.Auto) return;
+#endif
             harvestKills++;
             int need = SkillTracks.HarvestNeed(s);
-            if (harvestKills < need) return;
+            if (harvestKills < need)
+            {
+                SandboxCastTrace.Skip("harvest", "Building kill count");
+                return;
+            }
             harvestKills = 0; Fired("harvest");
             Vector3 p = h.transform.position, aim = h.transform.forward;
             float hr = SkillTracks.Radius(s);

@@ -453,6 +453,7 @@ namespace Gravemarch.Core
                 GMAudio.EnemyVoice(e);
             }
             e.AmbientAnimation();
+            bool summoning = k.captain && Battle.I && Battle.I.HoldingPurgeSummon(e);
             switch (e.state)
             {
                 case Enemy.State.Rising:
@@ -517,7 +518,7 @@ namespace Gravemarch.Core
 
                 case Enemy.State.Chase:
                 {
-                    if (frozen) break;
+                    if (frozen || summoning) break;
                     if (e.held) { Face(e, dir, 3f, dt); break; }   // round 27: the Regent on his dais, a warded Oath-bearer
                     if (k.behaviour == "regent" && Regent(e, dist, dir)) break;
                     if (Battle.I && (Battle.I.PlaceDormant(e, dist) || Battle.I.RoundsDormant(e))) break;   // round 32: The Rounds' standing guards   // round 21 (Core C): the Reliquary's camp stands until woken (FieldPlaces)
@@ -602,7 +603,8 @@ namespace Gravemarch.Core
             if (e.state == Enemy.State.Chase) move *= e.MoveSpeedShare;
             bool striding = e.state == Enemy.State.Chase && !frozen && e.moves?.glide != true && move.sqrMagnitude > 0.2f;
             // separation from neighbours (round 31: a boss is never shoved; the bodies round him step aside)
-            if (e.state != Enemy.State.Rising && !e.Immovable)
+            if (summoning) move = Vector3.zero;
+            else if (e.state != Enemy.State.Rising && !e.Immovable)
             {
                 Query(p, e.Radius + 0.9f, near);
                 Vector3 push = Vector3.zero;
@@ -647,7 +649,7 @@ namespace Gravemarch.Core
                     }
                 }
             }
-            if (e.state == Enemy.State.Chase && !frozen)
+            if (e.state == Enemy.State.Chase && !frozen && !summoning)
             {
                 Vector3 fd = move.sqrMagnitude > 0.2f && dist > 4f ? move.normalized : dir;
                 Face(e, fd, 8f, dt);

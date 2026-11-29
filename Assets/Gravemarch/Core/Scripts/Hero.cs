@@ -138,7 +138,11 @@ namespace Gravemarch.Core
             ResetGearLive();
             Hp = Mathf.Min(Hp, HpMax); Flasks = Mathf.Min(Flasks, FlasksMax); Dodges = Mathf.Min(Dodges, DodgesMax);
             combo = 0; buffered = false; bufferedKind = null;
-            if (state == State.Attack || state == State.Heavy) ToFree(0.1f);
+            if (state == State.Attack || state == State.Heavy)
+            {
+                if (!fired) SandboxCastTrace.Skip("weapon", "Weapon changed");
+                ToFree(0.1f);
+            }
             stanceOf = null;   // ApplyStance re-seats the stance, the two-hand grip and the held length next frame
             Publish();         // round 22 (UI): the pause shows the new life at once (Update does not run while paused)
         }
@@ -307,7 +311,10 @@ namespace Gravemarch.Core
         }   // round 17: what an enemy missile was (arrow, bolt) for the damage tally
         public void ResetForBattle(int level)
         {
-            queuedTechnique = null; techniqueTake = null; techniqueCursor = 0;
+            queuedTechnique = null; techniqueTake = null;
+#if GM_SANDBOX
+            sandboxRequest = reportedWait = null;
+#endif
             nextTechnique = scanTechnique = afterRoll = 0; PreviousTechniqueHit = float.NegativeInfinity;
             Techniques.BattleStart();
             AutoPilotStep8Knight.BattleStart(this);
@@ -341,13 +348,22 @@ namespace Gravemarch.Core
                 AutoPilot.I.DriveField(this, Battle.I);
                 B1Readout.SupplyMove(this);
             }
-#if GM_DEBUG
+#if GM_SANDBOX
+            bool allowAutomatic = SandboxArena.Auto;
+#elif GM_DEBUG
             bool allowAutomatic = !autopilot || !AutoPilot.I || !AutoPilot.I.PassiveForLoss;
             if (!allowAutomatic) intent.Clear();
 #else
             const bool allowAutomatic = true;
 #endif
+#if GM_SANDBOX
+            bool pressedAttack = intent.attack, pressedHeavy = intent.heavy;
+#endif
             if (allowAutomatic && !Manual && !LegacyAnim) { AutoFire(); faceAim = !AutoAimOn; }
+#if GM_SANDBOX
+            intent.attack |= pressedAttack;
+            intent.heavy |= pressedHeavy;
+#endif
             GameState.AutoAim = AutoAimOn;
             if (sigilCd > 0) sigilCd -= dt;
             if (allowAutomatic && !LegacyAnim)
@@ -463,6 +479,7 @@ namespace Gravemarch.Core
             if (AutoAimOn) { AutoAimFire(h); return; }
             Vector3 p = transform.position, a = Flat(intent.aim, transform.forward);
             if (h.Nearest(p + a * 1.5f, 1.9f + Stats.ExtraSwingReach)) intent.attack = true;
+            else SandboxCastTrace.Skip("weapon", "No target in reach");
             var b = Battle.Build; if (b == null || b.skills.Count == 0 || Abilities.On) return;   // round 11: the abilities fire themselves
             int n = b.skills.Count;
             for (int k = 0; k < n; k++)
@@ -544,6 +561,7 @@ namespace Gravemarch.Core
             if (!swing && !lord) swing = h.Nearest(p, 2.8f + Stats.ExtraSwingReach, regent);
             if (AutoPilot.I) AutoPilot.I.AimChoice(swing, swingReach, "sword");
             if (swing) { intent.attack = true; intent.aim = Flat(swing.Pos - p, intent.aim); autoTarget = swing; }
+            else SandboxCastTrace.Skip("weapon", "No target in reach");
         }
 
         static float FlatDist(Vector3 a, Vector3 b) { a.y = 0; b.y = 0; return Vector3.Distance(a, b); }
@@ -578,13 +596,13 @@ namespace Gravemarch.Core
 
         // the densest direction: enemies within r in 8 sectors round the hero; the fullest sector's mean direction
         static readonly int[] secN = new int[8]; static readonly Vector3[] secSum = new Vector3[8];
-        internal static int DensestDirection(Vector3 p, float r, out Vector3 dir, Enemy except = null)
+        internal static int DensestDirection(Vector3 p, float r, out Vector3 dir, Enemy except = null, System.Predicate<Enemy> eligible = null)
         {
             for (int i = 0; i < 8; i++) { secN[i] = 0; secSum[i] = Vector3.zero; }
             float r2 = r * r;
             foreach (var e in Enemy.All)
             {
-                if (e == except || !e.Alive || e.WaitingTarget) continue;
+                if (e == except || !e.Alive || e.WaitingTarget || eligible != null && !eligible(e)) continue;
                 Vector3 d = e.Pos - p; d.y = 0; if (d.sqrMagnitude > r2 || d.sqrMagnitude < 0.01f) continue;
                 float a = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; if (a < 0) a += 360f;
                 int s = Mathf.FloorToInt(a / 45f) % 8; secN[s]++; secSum[s] += d.normalized;
@@ -725,7 +743,11 @@ namespace Gravemarch.Core
         bool TryStartAction()
         {
             if (intent.dodge && Dodges > 0 && !(Battle.Build?.HasKeystone("unmoved") ?? false)) { StartDodge(); return true; }
-            if (TryStartTechnique()) return true;
+            if (TryStartTechnique())
+            {
+                if (intent.attack || intent.heavy) SandboxCastTrace.Skip("weapon", "Casting " + castSkill.def.name);
+                return true;
+            }
             if (HeroKit.Current.ranged) return TryStartBolt();
             for (int i = 0; i < 6; i++)
                 if (intent.skill[i] && Battle.Build != null && i < Battle.Build.skills.Count)
@@ -765,7 +787,11 @@ namespace Gravemarch.Core
         {
             SigilCut();   // round 31: a new action before the Sigil's blow
             var c = Library.Clip(key);
-            if (c == null || !c.clip) { state = State.Free; return; }
+            if (c == null || !c.clip)
+            {
+                SandboxCastTrace.Skip(st == State.Cast ? castSkill?.def.id : "weapon", "Weapon has no clip");
+                state = State.Free; return;
+            }
             if (slow <= 0f) curMove = null;   // casts, the Sigil and round-19 swings resolve the old way
             state = st; stateT = 0; fired = false; buffered = false; curClip = c;
             swingWhooshPlayed = false;
@@ -894,6 +920,9 @@ namespace Gravemarch.Core
             if (fired && even != null && even.ease > 0f) anim.SetSpeed(Mathf.Lerp(preSpeed, postSpeed, Mathf.Clamp01((Time.time - firedAt) / even.ease)));
             float cancelAt = curHitAt + (even != null && even.follow >= 0f ? even.follow : state == State.Heavy ? 0.16f : ChainCancel);
             FollowFlurry();
+#if GM_SANDBOX
+            if (queuedTechnique != null && (HoldTechniquePose || t < cancelAt)) TraceQueueWait();
+#endif
             if (HoldTechniquePose) return;
             if (t >= cancelAt)
             {
@@ -937,6 +966,7 @@ namespace Gravemarch.Core
                 }
                 Skills.Cast(this, castSkill, o, castAim); return;
             }
+            SandboxCastTrace.Cast("weapon");
             if (UseTypes && curMove != null) { ResolveTyped(o); return; }
             bool heavy = state == State.Heavy, finisher = combo == 3;
             float dmg = BaseDamage * Stats.SwingDamage * (heavy ? 2.4f : finisher ? 1.6f : 1f);
@@ -1179,6 +1209,7 @@ namespace Gravemarch.Core
 
         void StartDodge()
         {
+            if (!fired && (state == State.Attack || state == State.Heavy)) SandboxCastTrace.Skip("weapon", "Interrupted by roll");
             RefundTechnique("roll");
             DodgesUsed++;
             var rollDir = intent.move.sqrMagnitude > 0.04f ? intent.move.normalized : transform.forward;
@@ -1412,6 +1443,9 @@ namespace Gravemarch.Core
 
         void Die()
         {
+#if GM_SANDBOX
+            RefundTechnique("death");
+#endif
             DeathLog = "hero died; the last hits:\n  " + string.Join("\n  ", LastHits);
             Debug.Log("[Hero] " + DeathLog);
             state = State.Dead; Hp = 0;

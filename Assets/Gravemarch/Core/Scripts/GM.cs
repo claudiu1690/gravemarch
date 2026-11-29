@@ -84,7 +84,11 @@ namespace Gravemarch.Core
             GameRequests.ToStash = uid => { if (!GearOpen) return; if (Gear.ToStash(uid)) AfterGear(); };
             Battle.GearPickup = OnGearPickup;
             // round 35 (Ending): recovery needs the isolated gear and campaign paths before either first read.
+#if GM_SANDBOX
+            SandboxArena.OpenSaveFolder();
+#else
             { var sa = Environment.GetCommandLineArgs(); int si = Array.FindIndex(sa, a => string.Equals(a, "-savedir", StringComparison.OrdinalIgnoreCase)); if (si >= 0 && si < sa.Length - 1) { System.IO.Directory.CreateDirectory(sa[si + 1]); Campaign.SavePathOverride = System.IO.Path.Combine(sa[si + 1], "gravemarch_save.json"); Gear.SavePathOverride = System.IO.Path.Combine(sa[si + 1], "gravemarch_gear.json"); Debug.Log("[GM] test save folder " + sa[si + 1]); } }
+#endif
             Gear.EnsureLoaded(); Gear.Publish();
             // the UI's pause screen lists the march's keystones through this hook
             global::GMPauseScreen.Keystones = () => campaign?.build.keystones.Select(k => k.name).ToList() ?? new List<string>();
@@ -117,7 +121,14 @@ namespace Gravemarch.Core
         }
 
         internal bool LoadingScene => loading;
-        void Start() { Title(); }
+        void Start()
+        {
+#if GM_SANDBOX
+            StartSandbox();
+#else
+            Title();
+#endif
+        }
 
         void MakeCamera()
         {
@@ -167,7 +178,9 @@ namespace Gravemarch.Core
         void PublishSkills()
         {
             var b = campaign?.build; if (b == null) return;
-            b.FillViews(GameState.Skills);
+#if !GM_SANDBOX
+            b.FillViews(GameState.Skills); // The campaign belt has six slots. The sandbox draws its full loadout.
+#endif
             GameState.Ultimate = null; GameState.Ultimate01 = 0f;   // round 12 (owner): the old ultimate (V) is removed
             GameState.Level = b.level;
             GameState.Xp01 = Mathf.Clamp01(b.xp / (float)BuildData.XpToNext(b.level));

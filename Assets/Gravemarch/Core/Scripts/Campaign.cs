@@ -100,7 +100,11 @@ namespace Gravemarch.Core
         HashSet<string> pendingHeld;
 
         public static string SavePathOverride;   // round 28: the debug panel's test run writes its own file, never the owner's
+#if GM_SANDBOX
+        public static string SavePath => Path.Combine(SandboxArena.SaveFolder, "gravemarch_save.json");
+#else
         public static string SavePath => SavePathOverride ?? System.IO.Path.Combine(Application.persistentDataPath, "gravemarch_save.json");
+#endif
         public static bool HasSave => System.IO.File.Exists(SavePath);
 
         static void WriteCheckpoint(string path, string json, int? previousVersion = null)

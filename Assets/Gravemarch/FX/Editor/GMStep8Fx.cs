@@ -60,7 +60,7 @@ namespace Gravemarch.FXEditor
             // is an empty prefab so the lane's Fx("t_leap_slash","k_slash_fin") plays nothing instead of the slash.
             new("headsmansleap","t_leap_slash",Ink.Hex,All+"Slash Magic",null,.68f,.8f),
             new("bonebreaker","t_bone_kick",Ink.Bone,"mace_blunt","hit_puff",1,.8f,.12f,"bone_chips"),
-            new("gravequake","t_quake_ring",Ink.Bone,Synty+"FX_GroundCrack_Blast_01","mace_ring",.8f,0,.23f,"mace_shock"),
+            new("gravequake","t_quake_ring",Ink.Bone,Synty+"FX_GroundCrack_Blast_01","mace_ring",.8f,0,.23f,"mace_shock",approved:"primary"),
             new("rimestomp","t_stomp_ring",Ink.Frost,"nova_frost","burst_frost",.75f,0,.22f,"gs_dust_wave"),
             new("doomingblow","t_doom_hit",Ink.Hex,Hovl+"Prick 2","curse_hit",.34f,1,.12f,"mace_blunt",approved:"primary"),
             new("warcry","t_cry_ring",Ink.Blood,Rivals+"FX_EnergyPush_01","blood_cast",.55f,0,.23f,approved:"sigil"),
