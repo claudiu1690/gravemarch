@@ -250,12 +250,7 @@ namespace Gravemarch.Core
             if (!doomed.Remove(e, out float until)) return;
             var doom = Battle.Build.Owned("doomingblow");
             if (doom == null || !doom.mastery || Time.time >= until || !e.Cursed) return;
-            var rule = For(doom);
-            Fx("burst_hex", null, e.Pos, Vector3.forward, .55f);
-            int n = 0;
-            foreach (var other in Contacts(e.Pos, rule.doom.spreadRadius, Vector3.forward))
-                if (other != e) { other.ApplyCurse(rule.doom.spreadCurse); n++; }
-            AutoPilotStep8Knight.DoomSpread(n);
+            SpreadDoom(e, For(doom));
         }
         public static float OnHit(Hero hero, float damage) => damage;
 
@@ -587,19 +582,19 @@ namespace Gravemarch.Core
             Sound(s.def.id, b.origin, "hit.heavy");
             Fx("t_stomp_ring", "burst_frost", b.origin, b.aim, b.reach / 3f);
             Fx("gs_dust_wave", null, b.origin, b.aim);
+            // The nearest foes that survive the blow freeze (in a dense crowd the nearest often die of it).
             var foes = Contacts(b.origin, b.reach, b.aim);
+            var survivors = new List<Enemy>();
+            foreach (var e in foes)
+                if (Hit(b, e, b.origin, b.power, true, stop: rule.staggerSeconds) && e.Alive) survivors.Add(e);
             int freeze = FreezeCount(s), frozen = 0;
-            for (int i = 0; i < foes.Count; i++)
+            for (int i = 0; i < survivors.Count; i++)
             {
-                var e = foes[i];
-                bool nearest = i < freeze;
-                if (!Hit(b, e, b.origin, b.power, true, stop: rule.staggerSeconds, chill: nearest ? 0 : rule.chillStacks)) continue;
-                if (!e.Alive) continue;
-                if (!nearest) { Fx("frost_hit", null, e.Pos + Vector3.up, b.aim, .65f); continue; }
+                var e = survivors[i];
+                if (i >= freeze) { e.ApplyChill(rule.chillStacks); Fx("frost_hit", null, e.Pos + Vector3.up, b.aim, .65f); continue; }
                 if (Special(e)) { ChillBelowFreeze(e, rule.stomp.eliteChill, b.aim); continue; }
                 e.ApplyChill(DomainRules.FreezeStacks);
-                if (!e.Frozen) continue;
-                e.frozenUntil = Time.time + FreezeSeconds(s);
+                e.frozenUntil = Mathf.Max(e.frozenUntil, Time.time + FreezeSeconds(s));
                 stompFrozen[e] = e.frozenUntil;
                 frozen++;
             }
@@ -626,7 +621,18 @@ namespace Gravemarch.Core
             Fx("t_doom_hit", "curse_hit", target.Pos + Vector3.up, b.aim, .7f);
             if (!Hit(b, target, b.origin, power, !lord, stop: lord ? 0 : rule.staggerSeconds, curse: DoomCurse(s))) return;
             AutoPilotStep8Knight.DoomHit(Special(target));
-            if (s.mastery && target.Alive) doomed[target] = Time.time + DoomCurse(s);
+            if (!s.mastery) return;
+            // The Curse lands before the blow (HitOne), so a foe the blow kills also dies Cursed.
+            if (target.Alive) doomed[target] = Time.time + DoomCurse(s);
+            else { doomed.Remove(target); SpreadDoom(target, rule); }
+        }
+        static void SpreadDoom(Enemy e, Rule rule)
+        {
+            Fx("burst_hex", null, e.Pos, Vector3.forward, .55f);
+            int n = 0;
+            foreach (var other in Contacts(e.Pos, rule.doom.spreadRadius, Vector3.forward))
+                if (other != e) { other.ApplyCurse(rule.doom.spreadCurse); n++; }
+            AutoPilotStep8Knight.DoomSpread(n);
         }
 
         // War Cry: no hit. Foes within reach stagger (not captains, elites, Wardens or Lords); for a few seconds the

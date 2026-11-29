@@ -74,6 +74,39 @@ The shortest gap between two technique blows was 1.20 s; a roll before the hit r
 (`[KnightRefund] cooldown=0.0000 reason=roll`, then `[KnightRetry]` and a resolved blow).
 The bot rolls often, so many casts are rolled out before their hit (up to 49 refunds in a battle 4 Rime Sweep run,
 whose 0.48 s wind-up is the longest); fires per minute are what landed.
+Leap retune: at 1.0 every 12 s, sword b4 seed 41 .34, GS b4 seed 109 .24, sword b1 seed 73 .03 (one fire).
+
+### Wave 2 numbers (3x; battle 1 seed 73, battle 4 seed 109 or 41; solo with Mastery unless "mixed")
+
+| Technique | Weapon | Fires/min b1, b4 | Foes/fire b1, b4 | Technique share b1, b4 | Attack share b1, b4 |
+|---|---|---|---|---|---|
+| Rime Stomp | sword | 0.74 / 1.15, 2.02 / 1.99 | 11.0 / 8.4, 12.7 / 14.9 | .17 / .16, .30 / .32 | .83, .70 / .68 |
+| Rime Stomp | GS | 0.11 (one fire), 1.58 | 7.0, 12.7 | .01, .16 | .99, .84 |
+| Dooming Blow | sword | 4.43, 7.15 / 6.64 | 1, 1 | .21, .26 / .22 | .79, .74 / .78 |
+| Dooming Blow | GS | 2.34, 5.64 | 1, 1 | .10, .16 | .90, .84 |
+| War Cry | sword | 0.89, 0.95 | 6.0, 5.3 staggered | 0, 0 | 1.0, 1.0 |
+| War Cry | GS | 1.08, 1.36 | 0.4, 5.7 staggered | 0, 0 | 1.0, 1.0 |
+
+- **Rime Stomp frozen per fire: 0** in every run (54 fires, before and after making the nearest *surviving* foes
+  freeze). Power 1.2 kills every fodder foe in the ring (about 51 a foe in battle 1, 130 in battle 4, all equal), so
+  nothing is left to freeze, and captains/elites only Chill. Shatterblow therefore never shattered a stomp-frozen foe
+  (mixed runs, seeds 41 and 73). A design call for the lead: a lower stomp power (so fodder lives to freeze) or the
+  freeze landing before the blow; no rule added.
+- **Dooming Blow** on a captain/elite/Warden/Lord: 30%, 58%, 7%, 0%, 10% solo; 40% and 42% in the mixed runs.
+  Spreading Doom (after counting a foe the blow itself kills, since the Curse lands first): 35 spreads to 155 foes in
+  one battle 4 run.
+- **War Cry** up 7.9 to 13.6 s a minute; life healed through it 17 to 154 a minute (max life 460 to 748); the life
+  steal peak per second sat exactly at the cap (0.0300 of max life) and never above it.
+- Mixed (Rime Stomp with Mastery, Shatterblow, Dooming Blow, War Cry, battle 4): shares .05/.06/.02/0 (GS, seed 41)
+  and .10/.09/.10/0 (sword, seed 73); the attack .87 and .71.
+- **Normal-speed final** (battle 4, GS, seed 41, Rime Sweep with Mastery + Marking Thrust, Grave Quake, Rending Flurry,
+  proposed numbers): worst timing error 0.005 clip s, shortest gap 1.47 s, attack .81, Thrust .11, Sweep .06, Flurry
+  .02, Quake 0 (no fire). In a mixed loadout Marking Thrust (one foe is enough) takes most technique slots and the
+  crowd techniques rarely find their crowd when the slot is free (Quake 0 to 1 fires, Sweep 1 to 4 a battle).
+- One run (Leap, seed 73, battle 4, sword) stalled after the captain fell: the field was empty, "Reaping 0:00 left",
+  the battle never ended and the player timed out without a receipt (Purge flow, not technique code as far as the log
+  shows; bot shots in that run's `bot` folder).
+
 These runs strip the build to one technique and an uncleaved attack, so the bot loses most of them; they measure
 shares, not win rates. `-oldknight` battle 1 (1x): won at level 13, Grave Spikes 29%, Marrow Shards 23%, Sword 17%,
 Marshal's Cleave 13% (the old Knight still works).
