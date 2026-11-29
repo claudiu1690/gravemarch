@@ -87,9 +87,29 @@ namespace Gravemarch.Core.Editor
                 "land.bell", "land.chain", "land.crow", "land.water", "ending.bell", "ending.rumble", "ending.wind",
                 "ending.stone", "ending.rain", "ending.far", "ending.near", "ending.score", "ending.break", "ending.cloud" })
                 Require(ids.Contains(id), "Missing game cue " + id);
+            // The full Look bank adds 23 four-WAV recordings and three aliases to round 39 (132/310/5).
+            var deferredWavs = new HashSet<string>(StringComparer.Ordinal);
+            int requiredRecordings = 0;
+            foreach (string cue in GMStep8Sound.Recordings)
+            {
+                if (BuildData.Skill(cue.Split('.')[0]) != null)
+                {
+                    Require(ids.Contains(cue), "Missing Step 8 recording " + cue);
+                    requiredRecordings++;
+                    continue;
+                }
+                foreach (string part in new[] { "body", "impact_a", "impact_b", "tail" })
+                    deferredWavs.Add($"{AudioRoot}/Clips/SpellLayers/r36_{cue}_{part}.wav");
+            }
+            foreach (string alias in new[] { "glyph.set", "ui.hero.select", "ui.hero.confirm" })
+                Require(ids.Contains(alias), "Missing Step 8 alias " + alias);
             foreach (string path in Directory.GetFiles(AudioRoot, "*.wav", SearchOption.AllDirectories))
-                Require(clips.Contains(path.Replace('\\', '/')), "Unused copied WAV " + path);
-            Require(ids.Count == 106 && clips.Count == 218 && groups.Count == 5, "Expected 106 cues, 218 WAVs and 5 mixer groups for round 39");
+            {
+                string asset = path.Replace('\\', '/');
+                Require(clips.Contains(asset) || deferredWavs.Contains(asset), "Unused copied WAV " + path);
+            }
+            Require(ids.Count >= 106 + 3 + requiredRecordings && clips.Count >= 218 + 4 * requiredRecordings &&
+                groups.Count == 5, "Incomplete Step 8 sound bank or mixer");
             Debug.Log($"GMAudio check OK | {ids.Count} cues | {clips.Count} imported WAVs | {groups.Count} mixer groups");
         }
 

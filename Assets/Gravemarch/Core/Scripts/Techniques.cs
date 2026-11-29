@@ -67,6 +67,8 @@ namespace Gravemarch.Core
         };
         internal static readonly Dictionary<string, ClipRow> ById = Clips.ToDictionary(r => r.id);
         public static bool Owns(string id) => id != null && id != "harvest" && ById.ContainsKey(id);
+        internal static bool IsEquipped(OwnedSkill s) => HeroKit.Current == HeroKit.Knight && !HeroKit.OldKnight &&
+            Owns(s?.def?.id) && BuildData.Skill(s.def.id) == s.def && Battle.Build?.Owned(s.def.id) == s;
 
         // The seam owns base power and cooldown in SkillDef. Keep the deal, trigger,
         // geometry and stat preview on the same row; distance is independent of grip.
@@ -226,7 +228,7 @@ namespace Gravemarch.Core
         // War Cry's effect and the wave 2 state, reset at every battle start.
         static float cryUntil, cryBonus, cryBoost;
         static readonly Dictionary<Enemy, float> doomed = new(), stompFrozen = new();
-        public static bool CryActive => Time.time < cryUntil;
+        public static bool CryActive => cryUntil > 0f && Time.time < cryUntil && Battle.Build?.Owned("warcry") != null;
         /// War Cry: attack speed multiplier (Stats.AttackSpeed) and extra life steal (Stats.LifeSteal, so the cap holds).
         public static float CrySpeed => CryActive ? 1f + cryBoost : 1f;
         public static float CrySteal => CryActive ? ((Rule)Tracks["warcry"]).cry.steal : 0f;
@@ -293,6 +295,7 @@ namespace Gravemarch.Core
 
         public static void Resolve(Hero h, OwnedSkill s, Vector3 o, Vector3 aim)
         {
+            if (!IsEquipped(s)) return;
             var b = new Blow(h, s, o, aim);
             AutoPilotStep8Knight.BeforeHit(h, s);
             h.TechniqueLanded();

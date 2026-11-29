@@ -247,7 +247,7 @@ namespace Gravemarch.CoreEditor
             return note;
         }
 
-        internal static void BuildExe(bool dev, string path)   // round 35: internal so GMCoreBuildR35 can call it
+        internal static void BuildExe(bool dev, string path, bool debugPanel = true)
         {
             var scenes = SceneList();
             PlayerSettings.enableFrameTimingStats = true;   // CPU/GPU frame timings for the autotest's slow-frame report
@@ -261,7 +261,7 @@ namespace Gravemarch.CoreEditor
             var opts = new BuildPlayerOptions { scenes = scenes, locationPathName = path, target = BuildTarget.StandaloneWindows64, options = dev ? BuildOptions.Development : BuildOptions.None };
             // round 28 (lead): the debug panel (F10) is compiled in with GM_DEBUG, on for Build/ and the test players for now;
             // a release build will drop it (-nodebugpanel on the Unity command line leaves it out)
-            if (!System.Environment.GetCommandLineArgs().Contains("-nodebugpanel")) opts.extraScriptingDefines = new[] { "GM_DEBUG" };
+            if (debugPanel && !System.Environment.GetCommandLineArgs().Contains("-nodebugpanel")) opts.extraScriptingDefines = new[] { "GM_DEBUG" };
             var r = BuildPipeline.BuildPlayer(opts);
             Debug.Log($"[GMCoreBuild] player {r.summary.result}, {r.summary.totalSize / 1048576f:0.0} MB, {r.summary.totalErrors} errors, into {path}{kept}, scenes: {string.Join(", ", scenes)}");
             if (r.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);

@@ -22,15 +22,22 @@ $saves = LocalPath $SaveDir
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.6.5f1\Editor\Unity.exe'
 $target = '(?i)(?:^|\s)-projectPath\s+"?' + [regex]::Escape($project) + '\\?"?(?=\s|$)'
 $mutex = New-Object Threading.Mutex($false, ('Local\Gravemarch_' + $project.ToUpperInvariant().Replace('\','_').Replace(':','_')))
-# step 8 (Core A, owner rule 2026-11-28): at most TWO Unity instances across all copies (a machine-wide semaphore of 2),
-# a second one only with 12 GB or more of free RAM; at most ONE game window (Tools\MachineLock.ps1 holds that lock).
-# Caveat: a killed RunUnity leaks one semaphore slot until reboot; then name a new semaphore here.
-$machine = New-Object Threading.Semaphore(2, 2, 'Global\Gravemarch_Unity2')
-$haveSlot = $false
+# step 8 (Core A, owner rule 2026-11-29): as many Unity instances as the RAM allows. Each launch waits until free RAM
+# is at least 12 GB and committed memory at most 56 GB (the page file is small); a machine-wide admission mutex is held
+# from that check until the new editor has run 60 s, so two launches cannot pass the check together. One game window
+# at a time is Tools\MachineLock.ps1's job.
+$admit = New-Object Threading.Mutex($false, 'Global\Gravemarch_UnityAdmit')
+$admitted = $false
+function MemoryOk {
+    $os = Get-CimInstance Win32_OperatingSystem
+    $freeGB = $os.FreePhysicalMemory / 1MB
+    $committedGB = ($os.TotalVirtualMemorySize - $os.FreeVirtualMemory) / 1MB
+    return ($freeGB -ge 12 -and $committedGB -le 56)
+}
 try {
-    [void]$machine.WaitOne(); $haveSlot = $true
-    while ((Get-Process -Name Unity -ErrorAction SilentlyContinue) -and
-           ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB) -lt 12) { Start-Sleep -Seconds 15 }
+    try { [void]$admit.WaitOne() } catch [Threading.AbandonedMutexException] {}
+    $admitted = $true
+    while (!(MemoryOk)) { Start-Sleep -Seconds 15 }
     try { [void]$mutex.WaitOne() } catch [Threading.AbandonedMutexException] {}
     while (Get-Process -Name Unity -ErrorAction SilentlyContinue) {
         $editors = Get-CimInstance Win32_Process -Filter "Name='Unity.exe'"
@@ -52,6 +59,8 @@ try {
             '-gear', 'ossuary_mace:3,crown_pale_warden:3,gravediggers_gauntlets:3,bonewardens_mail:2', '-screen-width', '1920', '-screen-height', '1080')
     }
     $p = Start-Process -FilePath $unity -ArgumentList $argsUnity -WorkingDirectory $project -WindowStyle Hidden -PassThru
+    Start-Sleep -Seconds 60
+    if ($admitted) { $admit.ReleaseMutex(); $admitted = $false }
     $p.WaitForExit()
     if ($p.ExitCode -ne 0) {
         Write-Output "Unity FAILED ($($p.ExitCode))"
@@ -76,5 +85,5 @@ try {
 } finally {
     $mutex.ReleaseMutex()
     $mutex.Dispose()
-    if ($haveSlot) { [void]$machine.Release() }; $machine.Dispose()
+    if ($admitted) { $admit.ReleaseMutex() }; $admit.Dispose()
 }

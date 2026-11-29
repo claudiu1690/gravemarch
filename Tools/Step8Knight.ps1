@@ -64,7 +64,7 @@ $run = Local ('docs\step8_proof\knight\' + $Stage + '_' + (Get-Date -Format yyyy
 $gateDir = Local 'docs\step8_proof\gate0\knight'
 $exe = Local 'Builds\Player_step8_knight\Gravemarch.exe'
 [void][IO.Directory]::CreateDirectory($run)
-$allIds = 'rimesweep','shatterblow','markingthrust','headsmansleap','rendingflurry','bonebreaker','gravequake','rimestomp','doomingblow','warcry'
+$allIds = 'rimesweep','shatterblow','markingthrust','headsmansleap','rendingflurry','bonebreaker','gravequake'
 function List([string]$s) { @($s.Split(',') | Where-Object { $_ -ne '' }) }
 Push-Location -LiteralPath $project
 try {
@@ -86,7 +86,7 @@ try {
         Editor 'Gravemarch.CoreEditor.GMStep8Knight.RenderGate0' 'build'
         if (!(Select-String -LiteralPath "$run\build.log" -SimpleMatch '[Gate0] player ready' -Quiet)) { throw 'Missing Gate player receipt' }
         $quickDir = Local 'docs\step8_proof\gate0\knight_quick'
-        $quickTakes = @{ sword = 'markingthrust:k_atk1,warcry:t_cry'; greatsword = 'shatterblow:k_atk2h,rimesweep:w_gs_turn,doomingblow:t_pommel' }
+        $quickTakes = @{ sword = 'markingthrust:k_atk1,bonebreaker:t_kick'; greatsword = 'shatterblow:k_atk2h,rimesweep:w_gs_turn,gravequake:w_axe_hew' }
         foreach ($weapon in 'sword','greatsword') {
             $log = Player "gate_$weapon" @('-seed','41','-weapon',$weapon,'-knightgate0','-gatetakes',$quickTakes[$weapon])
             if (!(Select-String -LiteralPath $log -SimpleMatch "[Gate0] complete $weapon" -Quiet)) { throw "Incomplete $weapon quick Gate 0" }

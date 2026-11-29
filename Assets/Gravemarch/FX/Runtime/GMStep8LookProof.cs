@@ -72,7 +72,7 @@ namespace Gravemarch.FX
             finally { Destroy(t); }
         }
 
-        static readonly string[] Knight="rimesweep shatterblow markingthrust headsmansleap rendingflurry bonebreaker gravequake rimestomp doomingblow warcry".Split(' ');
+        static readonly string[] Knight="rimesweep shatterblow markingthrust headsmansleap rendingflurry bonebreaker gravequake".Split(' ');
         static readonly string[] Sorcerer={"glyph","bloodray","redtide","lance","witchmark","shards"};
         static void Belt(IEnumerable<string> ids,bool mastery)
         {

@@ -579,6 +579,8 @@ namespace Gravemarch.Core
                         if (e.aimFx) { FxPool.Stop(e.aimFx, 0f); e.aimFx = null; }
                         e.atkStruck++;
                         Strike(e, h, hp, dist, dir);
+                        // A ward or Bulwark can kill the attacker inside TakeHit.
+                        if (!e.Alive) return;
                         e.state = Enemy.State.Recover; e.timer = 0;
                         e.anim.SetSpeed(1.05f);
                     }

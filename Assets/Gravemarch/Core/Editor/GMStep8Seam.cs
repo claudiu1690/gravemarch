@@ -11,11 +11,14 @@ namespace Gravemarch.CoreEditor
     public static partial class GMStep8Seam
     {
         const int Hands = 200;
+        public static void IntegratedPlayer() =>
+            GMCoreBuild.BuildExe(false, "Builds/Player_step8_integrate/Gravemarch.exe", debugPanel: false);
+
         static readonly string[] OldSpells = { "lance", "hoarfrost", "witchmark", "spikes", "shards" };
         static readonly string[] NewSpells = { "glyph", "bloodray", "redtide" };
         static readonly string[] Shared = { "bulwark", "gravecircle", "aegis" };
         static readonly string[] KnightSkills = { "harvest", "rimesweep", "shatterblow", "markingthrust", "headsmansleap",
-            "rendingflurry", "bonebreaker", "gravequake", "rimestomp", "doomingblow", "warcry" };
+            "rendingflurry", "bonebreaker", "gravequake" };
 
         static void Check(bool pass, string message)
         {
@@ -33,6 +36,8 @@ namespace Gravemarch.CoreEditor
                 Check(!Application.isPlaying && !Stats.OldStart && !Battle.OldThreat, "Run DealCheck in edit mode with default battle rules.");
                 Gear.NoPersist = true;
                 Abilities.On = true;
+                foreach (var id in new[] { "rimestomp", "doomingblow", "warcry" })
+                    Check(BuildData.Skill(id) == null, "Deferred technique is registered: " + id);
                 CheckKit("knight", false);
                 CheckKit("knight", true);
                 CheckKit("sorcerer", false);
@@ -56,7 +61,7 @@ namespace Gravemarch.CoreEditor
             Check(HeroKit.OldKnight == legacy && GameState.HeroId == hero && new Build().attack.def.id == attack, "Wrong hero or attack");
             var crowd = sorcerer ? new[] { "spikes", "hoarfrost", "gravecircle", "redtide" } :
                 legacy ? new[] { "spikes", "hoarfrost", "gravecircle", "harvest" } :
-                new[] { "harvest", "gravecircle", "rimesweep", "gravequake", "rimestomp" };
+                new[] { "harvest", "gravecircle", "rimesweep", "gravequake" };
             Check(new HashSet<string>(HeroKit.Current.Crowd).SetEquals(crowd), "Wrong crowd list");
             Check(HeroKit.Current.life == (sorcerer ? 240 : 320) && HeroKit.Current.ranged == sorcerer, "Wrong base kit");
             if (legacy)

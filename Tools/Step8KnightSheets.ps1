@@ -10,7 +10,7 @@ $expected = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\docs\step8_proof
 if ((Resolve-Path -LiteralPath $Folder).ProviderPath -ne $expected) { throw 'Unexpected Gate 0 output folder.' }
 $rows = @(Import-Csv -Delimiter ([char]9) -LiteralPath "$Folder\contacts_$Weapon.tsv")
 if (@($rows | Group-Object technique,clip | Where-Object Count -ne 1).Count) { throw 'Gate 0 takes must be unique.' }
-if (!$Quick -and $rows.Count -ne 32) { throw 'Expected 32 unique Gate 0 takes.' }
+if (!$Quick -and $rows.Count -ne 18) { throw 'Expected 18 unique wave 1 and Red Harvest Gate 0 takes.' }
 $font = [Drawing.Font]::new('Segoe UI',20,[Drawing.FontStyle]::Regular)
 $big = [Drawing.Font]::new('Segoe UI',26,[Drawing.FontStyle]::Bold)
 function Label($g,[string]$label,[int]$x,[int]$y,$f=$font,$brush=[Drawing.Brushes]::Ivory) { $g.DrawString($label,$f,$brush,$x,$y) }

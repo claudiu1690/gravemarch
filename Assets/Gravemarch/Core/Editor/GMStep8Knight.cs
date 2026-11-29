@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Gravemarch.Core;
 using UnityEngine;
 
@@ -9,7 +10,7 @@ namespace Gravemarch.CoreEditor
         // RunUnity exits before the launcher starts either Gate 0 player.
         public static void RenderGate0()
         {
-            foreach (var row in Techniques.Clips)
+            foreach (var row in Techniques.Clips.Where(row => BuildData.Skill(row.id) != null))
                 foreach (var take in row.Candidates)
                     foreach (var key in new[] { take.key, take.then })
                         if (key != null && key != "BodySpin" && !Library.AnimClip(key))

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEngine;
 
@@ -78,7 +79,7 @@ namespace Gravemarch.Core
 
         [System.Serializable] class SaveData
         {
-            public int version; public Carry carry; public HeroLook look; public int taken; public bool regionTaken; public string lastProvince;
+            public int version; public string hero; public Carry carry; public HeroLook look; public int taken; public bool regionTaken; public string lastProvince;
             public List<string> held = new(), armoury = new();
             public List<string> sigils = new(), rolls = new(); public string carried = ""; public int mapSeed = 12345;
             public List<string> loot = new();
@@ -102,16 +103,25 @@ namespace Gravemarch.Core
         public static string SavePath => SavePathOverride ?? System.IO.Path.Combine(Application.persistentDataPath, "gravemarch_save.json");
         public static bool HasSave => System.IO.File.Exists(SavePath);
 
+        static void WriteCheckpoint(string path, string json, int? previousVersion = null)
+        {
+            string temp = path + ".tmp";
+            File.WriteAllText(temp, json);
+            if (!File.Exists(path)) { File.Move(temp, path); return; }
+
+            // ReplaceFile preserves the exact previous bytes when publishing the new checkpoint.
+            // A later save (including after restoring an older backup) must leave that first copy alone.
+            string backup = path + ".before_step8";
+            if (File.Exists(backup) || (previousVersion ?? JsonUtility.FromJson<SaveData>(File.ReadAllText(path)).version) is not (1 or 2))
+                backup = null;
+            File.Replace(temp, path, backup);
+        }
+
         public void Save()
         {
-            // An interrupted write must leave the last committed campaign readable by Continue.
-            var path = SavePath;
-            var temp = path + ".tmp";
             try
             {
-                System.IO.File.WriteAllText(temp, ToJson());
-                if (System.IO.File.Exists(path)) System.IO.File.Replace(temp, path, null);
-                else System.IO.File.Move(temp, path);
+                WriteCheckpoint(SavePath, ToJson());
                 build.bonusesChanged = false;
             }
             catch (System.Exception e) { Debug.LogWarning("[Campaign] save failed: " + e.Message); }
@@ -124,12 +134,11 @@ namespace Gravemarch.Core
             if (!build.bonusesChanged || !HasSave) return;
             try
             {
-                var checkpoint = JsonUtility.FromJson<SaveData>(System.IO.File.ReadAllText(SavePath));
-                if (checkpoint == null) return;
+                var checkpoint = ReadCheckpoint(File.ReadAllText(SavePath));
+                int previousVersion = checkpoint.version;
+                Upgrade(checkpoint);
                 checkpoint.earnedDomains = build.earned;
-                string temp = SavePath + ".domain-" + System.Guid.NewGuid().ToString("N");
-                System.IO.File.WriteAllText(temp, JsonUtility.ToJson(checkpoint, true));
-                System.IO.File.Replace(temp, SavePath, null);
+                WriteCheckpoint(SavePath, JsonUtility.ToJson(checkpoint, true), previousVersion);
                 build.bonusesChanged = false;
             }
             catch (System.Exception ex) { Debug.LogWarning("[Campaign] could not save Domain bonuses: " + ex.Message); }
@@ -139,7 +148,7 @@ namespace Gravemarch.Core
         public string ToJson()
         {
             {
-                var d = new SaveData { version = 2, carry = battleEntry ?? Carry.Capture(build), look = look, taken = taken, regionTaken = regionTaken, lastProvince = lastProvince };
+                var d = new SaveData { version = 3, hero = HeroKit.Current.id, carry = battleEntry ?? Carry.Capture(build), look = look, taken = taken, regionTaken = regionTaken, lastProvince = lastProvince };
                 d.held = provinces.Count > 0 ? provinces.Where(p => p.held).Select(p => p.id).ToList() : (pendingHeld?.ToList() ?? new List<string>());
                 d.armoury = armoury.Select(g => g.id).ToList();
                 d.sigils = sigils.ToList(); d.carried = carried; d.mapSeed = mapSeed; d.loot = loot.ToList(); d.battleDomains = battleDomains.ToList();
@@ -158,17 +167,66 @@ namespace Gravemarch.Core
             }
         }
 
-        public static Campaign Load() => HasSave ? FromJson(System.IO.File.ReadAllText(SavePath)) : null;
+        static SaveData ReadCheckpoint(string json)
+        {
+            var d = JsonUtility.FromJson<SaveData>(json);
+            if (d == null || d.version < 1 || d.version > 3) throw new InvalidDataException("Unsupported conquest version");
+            if (d.version < 3) d.hero = "knight";
+            if (d.hero != HeroKit.Current.id || d.version == 3 && d.carry == null)
+                throw new InvalidDataException("Invalid conquest hero or carry");
+            return d;
+        }
 
-        public static Campaign FromJson(string json)
+        static void Upgrade(SaveData d)
+        {
+            if (d.version == 3) return;
+            if (d.version == 1)
+            {
+                // Version 1 only recorded the last province's temporary build.
+                d.carry = new Carry { level = 1, attack = new Carry.Ability { id = "cleave", level = 1 } };
+            }
+            else
+            {
+                static int Track(int[] up, int index) => up != null && index < up.Length ? up[index] : 0;
+                var c = d.carry ??= new Carry { level = 1 };
+                if (c.attack?.id != "cleave") c.attack = c.skills?.FirstOrDefault(s => s?.id == "cleave");
+                var attack = c.attack ??= new Carry.Ability { id = "cleave", level = 1 };
+                attack.up = new[] { Track(attack.up, SkillTracks.Dmg), Track(attack.up, SkillTracks.Area), 0, 0, attack.mastery ? 1 : 0 };
+                attack.mastery = true;
+                foreach (var skill in c.skills ?? System.Array.Empty<Carry.Ability>())
+                {
+                    string target = skill?.id switch {
+                        "lance" => "rimesweep", "hoarfrost" => "shatterblow", "witchmark" => "markingthrust",
+                        "spikes" => "gravequake", "shards" => "bonebreaker", _ => null
+                    };
+                    if (target == null) continue;
+                    var up = new int[5];
+                    up[SkillTracks.Dmg] = Track(skill.up, SkillTracks.Dmg);
+                    foreach (var track in SkillTracks.Defs[target].tracks)
+                        if (track.index != SkillTracks.Dmg)
+                            up[track.index] = Mathf.Clamp(Track(skill.up, track.index), 0, track.cap);
+                    Debug.Log($"[Campaign] migrated {skill.id} -> {target}");
+                    skill.id = target;
+                    skill.up = up;
+                    skill.capstone = skill.evolved = false;
+                }
+            }
+            d.legacyRoads |= d.provincePlans == null && d.rolls?.Count > 0;
+            d.version = 3;
+        }
+
+        public static Campaign Load() => HasSave ? ReadCampaign(null, SavePath) : null;
+        public static Campaign FromJson(string json) => ReadCampaign(json, null);
+
+        static Campaign ReadCampaign(string json, string path)
         {
             try
             {
-                var d = JsonUtility.FromJson<SaveData>(json);
-                if (d == null || (d.look == null && d.version != 1 && d.version != 2)) return null;
+                var d = ReadCheckpoint(path != null ? File.ReadAllText(path) : json);
+                int previousVersion = d.version;
+                Upgrade(d);
                 var c = new Campaign { look = d.look ?? new HeroLook(), taken = d.taken, regionTaken = d.regionTaken, lastProvince = d.lastProvince, unlockAll = d.unlockAll };
-                // Version 1 recorded the last province's temporary build and omitted its card tracks.
-                if (d.version >= 2 && d.carry != null) d.carry.Restore(c.build);
+                d.carry.Restore(c.build);
                 // r37 domains: old saves derive their thresholds on the first real map sync.
                 if (d.earnedDomains != null)
                     foreach (var domain in BuildData.Domains)
@@ -195,6 +253,11 @@ namespace Gravemarch.Core
                 // round 19: the round-13 placeholder loot and the old armoury become Worn pieces once (brief section 8, migration)
                 Gear.Migrate((d.loot?.Count ?? 0) + (d.armoury?.Count ?? 0));
                 c.loot.Clear(); c.armoury.Clear();
+                if (path != null && previousVersion < 3)
+                {
+                    try { WriteCheckpoint(path, JsonUtility.ToJson(d, true), previousVersion); }
+                    catch (System.Exception e) { Debug.LogWarning("[Campaign] upgrade write pending: " + e.Message); }
+                }
                 return c;
             }
             catch (System.Exception e) { Debug.LogWarning("[Campaign] load failed: " + e.Message); return null; }

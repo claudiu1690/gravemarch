@@ -108,12 +108,7 @@ namespace Gravemarch.Core
             while (!GM.I) yield return null;
             if (Mode == "night") GM.I.mapScene = "Conquest_Harrowmark_C";
             while (GameState.Flow != FlowState.ConquestMap || GM.I.LoadingScene || !GMUIRoot.Instance?.map?.conquest)
-            {
-#if !STEP8_INVENTORY_BEFORE
-                if (GameState.Flow == FlowState.ChooseHero) GameRequests.NewConquest?.Invoke(GMMapUi.Argument("-hero") ?? "knight");
-#endif
                 yield return null;
-            }
             AutoPilot.I.StopAllCoroutines();
             root = GMUIRoot.Instance; arm = root.armoury;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;

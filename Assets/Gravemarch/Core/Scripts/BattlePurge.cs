@@ -560,7 +560,8 @@ namespace Gravemarch.Core
                 if (!lastMarch) WakeField("last");
                 else if ((lastPackDelay -= dt) <= 0) SendLastPack("last");
             }
-            if (GameState.FieldLeft != 0 || PlacedDead != plan.Roll || pendingCalls.Count != 0 || callsRaised < plan.Calls) return;
+            if (GameState.FieldLeft != 0 || SecondLine != 0 || pendingPosts.Count != 0 || pendingCalls.Count != 0 || callsRaised < plan.Calls) return;
+            if (PlacedDead != plan.Roll) Debug.LogWarning($"[Purge] clear with rollDead={PlacedDead} of roll={plan.Roll}");
             purgeCleared = true; clearAge = OpeningAge;
             FieldLog($"clear age={clearAge:F3} rollDead={PlacedDead} calls={callsRaised} summoned={summoned} left={GameState.FieldLeft} kills={kills}");
         }

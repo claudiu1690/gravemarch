@@ -27,7 +27,7 @@ namespace Gravemarch.Core
     {
         public static readonly HeroDef Knight = new("knight", "Knight-Marshal", "cleave", 320, false,
             "Fights in the thick of the crowd with sword, axe, mace or greatsword.",
-            "harvest", "gravecircle", "rimesweep", "gravequake", "rimestomp");
+            "harvest", "gravecircle", "rimesweep", "gravequake");
         public static readonly HeroDef Sorcerer = new("sorcerer", "Sorcerer", "bolt", 240, true,
             "Keeps his distance and kills with bolts and spells.", "spikes", "hoarfrost", "gravecircle", "redtide");
         internal static readonly string[] OldCrowd = { "spikes", "hoarfrost", "gravecircle", "harvest" };
@@ -48,20 +48,29 @@ namespace Gravemarch.Core
 
         public static void Configure(string[] args)
         {
+#if GM_DEBUG || UNITY_EDITOR
             int i = Array.IndexOf(args, "-hero");
             legacyRequested = Array.IndexOf(args, "-oldknight") >= 0;
             Set(i >= 0 && i + 1 < args.Length ? args[i + 1] : "knight");
+#else
+            legacyRequested = false;
+            Set("knight");
+#endif
         }
 
         public static void Set(string id)
         {
+#if GM_DEBUG || UNITY_EDITOR
             Current = string.Equals(id, Sorcerer.id, StringComparison.OrdinalIgnoreCase) ? Sorcerer : Knight;
+#else
+            Current = Knight;
+#endif
             GameState.HeroId = Current.id;
             SkillTracks.SelectKnightTracks(OldKnight);
         }
 
-        public static bool CanDeal(SkillDef skill) => OldKnight
+        public static bool CanDeal(SkillDef skill) => skill != null && (OldKnight
             ? skill.id is "lance" or "hoarfrost" or "witchmark" or "spikes" or "shards" or "harvest" or "gravecircle" or "bulwark" or "aegis"
-            : skill.hero == "" || skill.hero == Current.id;
+            : skill.hero == "" || skill.hero == Current.id);
     }
 }

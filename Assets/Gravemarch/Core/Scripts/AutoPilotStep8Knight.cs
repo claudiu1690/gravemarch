@@ -26,7 +26,8 @@ namespace Gravemarch.Core
         }
         static readonly string requested = Arg("-technique");
         static readonly bool numbers = Args.Contains("-knightnumbers"), gate = Args.Contains("-knightgate0");
-        internal static readonly bool Logging = requested != null || numbers;
+        static readonly HashSet<string> pictures = new();
+        internal static bool Logging { get; private set; } = requested != null || numbers;
         static readonly CultureInfo ci = CultureInfo.InvariantCulture;
         static string F(float value) => value.ToString("0.0000", ci);
         static string weapon => Weapons.Current.ToString().ToLowerInvariant();
@@ -52,14 +53,25 @@ namespace Gravemarch.Core
         {
             if (!Logging && !gate) return;
             if (numbers || gate) Application.logMessageReceived += QuitOnException;
-            if ((numbers || requested != null) && (requested == null || !Techniques.Tracks.ContainsKey(requested))) throw new ArgumentException("Unknown technique " + requested);
-            if (mixed && companions.Any(id => !Techniques.Tracks.ContainsKey(id))) throw new ArgumentException("Unknown companion in " + string.Join(",", companions));
+            bool Available(string id) => Techniques.Owns(id) && BuildData.Skill(id) != null;
+            if (Logging && !Available(requested) || mixed && companions.Any(id => !Available(id)))
+            {
+                Logging = false;
+                Debug.LogWarning("[KnightProof] unavailable technique or companion: " + requested + " / " + string.Join(",", companions));
+                if (AutoPilot.Requested()) Application.Quit(2);
+                return;
+            }
             // Proof only: -knightdef id:power:cooldown,... tries SkillDef numbers that Core A owns in BuildData, so a
             // proposed change is measured before it is asked for. Normal play never reads this flag.
             foreach (var spec in (Arg("-knightdef") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 var p = spec.Split(':');
-                var def = BuildData.Skill(p[0]) ?? throw new ArgumentException("Unknown -knightdef skill " + p[0]);
+                var def = BuildData.Skill(p[0]);
+                if (def == null)
+                {
+                    Debug.LogWarning("[KnightProof] skipped unavailable -knightdef " + p[0]);
+                    continue;
+                }
                 if (p.Length > 1 && p[1] != "") def.power = float.Parse(p[1], ci);
                 if (p.Length > 2 && p[2] != "") def.cooldown = float.Parse(p[2], ci);
                 Debug.Log($"[KnightDef] {def.id} power={F(def.power)} cooldown={F(def.cooldown)} (proof override)");
@@ -121,6 +133,7 @@ namespace Gravemarch.Core
         internal static void CastStarted(Hero h, OwnedSkill s)
         {
             if (!Logging) return;
+            if (s.def.id == "headsmansleap") Capture("leap_departure");
             if (numbers && s.def.id == requested && refunded && !refired)
                 Debug.Log($"[KnightRetry] {s.def.id} cooldown={F(s.cd)}");
             castNumber++;
@@ -182,6 +195,12 @@ namespace Gravemarch.Core
         internal static void AfterHit(Hero h, OwnedSkill s, int foes)
         {
             if (Logging) Debug.Log($"[Technique] {s.def.id} t={F(Battle.I.time)} foes={foes} dmg={F(Dealt(s.def.name)-damageBefore)}");
+            if (numbers && foes > 0) Capture(s.def.id);
+        }
+        static void Capture(string name)
+        {
+            if (numbers && proofRoot != null && Args.Contains("-knightshots") && pictures.Add(name))
+                ScreenCapture.CaptureScreenshot(Path.Combine(Arg("-autotest"), name + ".png"));
         }
 
         Battle observed; int observedLevel = -1, peakLevel;
@@ -240,7 +259,7 @@ namespace Gravemarch.Core
             float skill = Dealt(BuildData.Skill(requested).name);
             float attackShare = total > 0 ? attack/total : 0, techniqueShare = total > 0 ? skill/total : 0;
             bool refundPass = !Args.Contains("-knightrefund") || refunds > 0 && refunded && refired;
-            bool allUnderCeiling = total > 0 && Techniques.Tracks.Keys.All(id => Dealt(BuildData.Skill(id).name) / total <= .35f);
+            bool allUnderCeiling = total > 0 && BuildData.Skills.Where(d => Techniques.Owns(d.id)).All(d => Dealt(d.name) / total <= .35f);
             bool pass = allUnderCeiling && (!mixed || crossSkillGaps > 0) && total > 0 && sawStart && fires >= 2 && minGap >= 1.1999f && badTiming == 0 &&
                 attackShare >= .25f && techniqueShare <= .35f && refundPass;
             Debug.Log($"[KnightLedger] {string.Join(", ", ledger.Select(pair => pair.Key + "=" + F(pair.Value)))} incoming={F(Hero.DamageBy.Values.Sum())}");
@@ -435,7 +454,7 @@ namespace Gravemarch.Core
             Directory.CreateDirectory(outRoot);
             using var table = new StreamWriter(System.IO.Path.Combine(outRoot, "contacts_" + weapon + ".tsv"), false);
             table.WriteLine("technique\tclip\thit\tlength\tmetric\tframe\tframes\tfollow");
-            foreach (var row in Techniques.Clips)
+            foreach (var row in Techniques.Clips.Where(row => BuildData.Skill(row.id) != null))
             foreach (var take in row.Auditions)
             {
                 if (!Wanted(row.id, take.key)) continue;

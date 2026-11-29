@@ -76,14 +76,14 @@ namespace Gravemarch.Core
         {
             b.level = Math.Max(1, level);
             b.xp = b.level == int.MaxValue ? 0 : Math.Max(0, xp);
-            var cleave = BuildData.Skill("cleave");
-            var savedAttack = attack?.id == cleave.id ? attack : skills?.FirstOrDefault(s => s?.id == cleave.id);
-            b.attack = savedAttack?.Restore(cleave) ?? new OwnedSkill { def = cleave };
+            var attackDef = BuildData.Skill(HeroKit.Current.attackId);
+            var savedAttack = attack?.id == attackDef.id ? attack : skills?.FirstOrDefault(s => s?.id == attackDef.id);
+            b.attack = savedAttack?.Restore(attackDef) ?? new OwnedSkill { def = attackDef };
             b.skills.Clear();
             foreach (var saved in skills ?? Array.Empty<Ability>())
             {
                 var def = BuildData.Skill(saved?.id);
-                if (def != null && b.Owned(def.id) == null && b.skills.Count < Build.MaxSlots)
+                if (HeroKit.CanDeal(def) && b.Owned(def.id) == null && b.skills.Count < Build.MaxSlots)
                     b.skills.Add(saved.Restore(def));
             }
             b.passives.Clear();

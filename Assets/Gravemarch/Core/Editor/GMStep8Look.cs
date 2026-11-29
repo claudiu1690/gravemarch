@@ -49,6 +49,7 @@ namespace Gravemarch.CoreEditor
                 ("warcry","Status","FortifiedAttack_01"), ("glyph","Stats","Magic_04"),
                 ("bloodray","Status","Thirst_01"), ("redtide","Status","Wet_01") };
             foreach (var (id,category,glyph) in icons) {
+                if (BuildData.Skill(id) == null) continue;
                 string prefix=category switch { "Elements"=>"Element", "Stats"=>"Stat", _=>category };
                 string path=$"Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_{category}/ICON_DarkFantasy_{prefix}_{glyph}_Stroke.png";
                 var sprite=AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().SingleOrDefault()

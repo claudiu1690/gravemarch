@@ -131,6 +131,7 @@ namespace Gravemarch.Core
         void Start()
         {
             if (Environment.GetCommandLineArgs().Contains("-autoaim")) Hero.AutoAim = true;
+            if (Environment.GetCommandLineArgs().Contains("-step8acontinue")) { StartCoroutine(Step8AContinue()); return; }
 #if GM_DEBUG
             if (!PrepareCombatProof()) return;
             if (Arg("-carrytest") != null) { StartCoroutine(RunCarryProof()); return; }
@@ -315,6 +316,57 @@ namespace Gravemarch.Core
             Application.Quit();
         }
 
+        // Exercise the title's real Continue button with a copy-local legacy fixture.
+        IEnumerator Step8AContinue()
+        {
+            if (!GMMapShots.Isolated(dir) || !GMMapShots.Isolated(Arg("-savedir")) || !Campaign.HasSave)
+            {
+                Debug.LogError("[8A] Continue proof requires an isolated fixture");
+                Application.Quit(2); yield break;
+            }
+            yield return WaitFlow(FlowState.Title);
+            while (GM.I.LoadingScene) yield return null;
+            var ui = GMUIRoot.Instance;
+            if (HeroKit.Current != HeroKit.Knight || HeroKit.OldKnight || !ui.title.continueGame.gameObject.activeInHierarchy)
+            {
+                Debug.LogError("[8A] Expected Knight and visible Continue");
+                Application.Quit(2); yield break;
+            }
+            Shot("8a_title"); yield return new WaitForEndOfFrame();
+            ui.title.continueGame.onClick.Invoke();
+            yield return WaitFlow(FlowState.ConquestMap, 90f);
+            if (GameState.Flow != FlowState.ConquestMap || GM.I.campaign == null)
+            {
+                Debug.LogError("[8A] Continue did not reach the map");
+                Application.Quit(2); yield break;
+            }
+            var c = GM.I.campaign;
+            Debug.Log($"[8A] continued hero={HeroKit.Current.id} name={c.look.name} level={c.build.level} xp={c.build.xp} skills={string.Join(",", c.build.skills.Select(s => s.def.id))}");
+            c.Save(); // A second save must preserve the original pre-upgrade bytes.
+            Shot("8a_map"); yield return new WaitForEndOfFrame();
+            ui.OpenArmoury(false);
+            yield return new WaitForSecondsRealtime(.6f);
+            if (!GameState.ArmouryOpen || !ui.armoury.gameObject.activeInHierarchy) { Application.Quit(2); yield break; }
+            Shot("8a_inventory"); yield return new WaitForEndOfFrame();
+            ui.CloseOverlays();
+            var province = GameState.Provinces.First(p => p.attackable && !p.isStronghold);
+            GameRequests.AttackProvince.Invoke(province.id);
+            yield return WaitFlow(FlowState.Battle, 90f);
+            if (GameState.Flow == FlowState.Battle)
+            {
+                GameRequests.Pause.Invoke();
+                yield return new WaitForSecondsRealtime(.6f);
+                Shot("8a_pause"); yield return new WaitForEndOfFrame();
+                if (GameState.Flow != FlowState.Paused) { Application.Quit(2); yield break; }
+                GameRequests.Resume.Invoke();
+                yield return new WaitForSecondsRealtime(.5f);
+                Shot("8a_resumed"); yield return new WaitForEndOfFrame();
+            }
+            bool passed = GameState.Flow == FlowState.Battle && Hero.I && Battle.Build == c.build && errors.Count == 0;
+            Debug.Log($"[8A] Continue to battle pass={passed} errors={errors.Count}");
+            Application.Quit(passed ? 0 : 2);
+        }
+
         IEnumerator LossReturnProof(string lost)
         {
             var map = GM.I.campaign;
@@ -415,7 +467,8 @@ namespace Gravemarch.Core
                 foreach (var id in ss.Split(','))
                 {
                     var def = BuildData.Skill(id.Trim());
-                    if (def != null && Battle.Build.Owned(def.id) == null && Battle.Build.skills.Count < 6) Battle.Build.skills.Add(new OwnedSkill { def = def });
+                    if (HeroKit.CanDeal(def) && Battle.Build.Owned(def.id) == null && Battle.Build.skills.Count < Build.MaxSlots)
+                        Battle.Build.skills.Add(new OwnedSkill { def = def });
                 }
             // -startmax gives every owned ability 4 damage upgrades and its Mastery for the FPS check.
             if (Environment.GetCommandLineArgs().Any(a => a == "-startmax") && Battle.Build != null)

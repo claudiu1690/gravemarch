@@ -29,8 +29,7 @@ namespace Gravemarch.Core
             var s = queuedTechnique;
             if (s == null || Time.time < nextTechnique || Time.time < afterRoll || state == State.Dodge) return false;
             queuedTechnique = null;
-            if (HeroKit.Current != HeroKit.Knight || HeroKit.OldKnight || Battle.Build?.Owned(s.def.id) != s ||
-                s.cd > 0 || !Horde.I) return false;
+            if (!Techniques.IsEquipped(s) || s.cd > 0 || !Horde.I) return false;
             Vector3 dir, destination;
             bool auto = AutomaticSkillTick;
             AutomaticSkillTick = true;
@@ -51,7 +50,9 @@ namespace Gravemarch.Core
             if (s.def.id == "headsmansleap")
             {
                 Techniques.Sound(s.def.id, leapStart, "swing");
-                FxPool.Play("dash", leapStart + Vector3.up, Quaternion.LookRotation(dir), 1f, .5f, BuildData.DomainColour(Domain.Hex));
+                bool hasTrail = Library.Fx("t_leap_dash");
+                FxPool.Play(hasTrail ? "t_leap_dash" : "dash", leapStart + Vector3.up, Quaternion.LookRotation(dir),
+                    1f, .5f, hasTrail ? default : BuildData.DomainColour(Domain.Hex));
             }
             AutoPilotStep8Knight.CastStarted(this, s);
             return true;
