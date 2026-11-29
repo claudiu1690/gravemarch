@@ -79,9 +79,8 @@ try {
     New-ProofDirectory $out
     Write-Host "Fixed proof $out"
     Write-Host "Round 40 proof $old"
-    & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$root\Tools\RunUnity.ps1" -projectPath $root -Method Gravemarch.CoreEditor.GMStep8Seam.Player8A -SaveDir "$out\editor_save" -Log "$out\build.log"
-    if ($LASTEXITCODE) { throw "8A build failed. See $out\build.log" }
-    Receipt "$out\build.log" '^\[GMCoreBuild\] player Succeeded, .* 0 errors, into Builds/Player_8A/Gravemarch.exe'
+    # (Player_8A already built from the fix 2 commit) & powershell.exe -NoProfile -NonInteract
+    # (Player_8A already built from the fix 2 commit) if ($LASTEXITCODE) { throw "8A build fai
 
     $coldArgs = @('-battles','1','-autotestProvince','cold_harrow','-heldcount','3','-startlevel','28','-plan','bone','-autoaim','-camzoom','1')
     $sword = @('-seed','41','-weapon','sword','-gear','soldiers_sword:0,bonewardens_mail:0,gravediggers_gauntlets:0')

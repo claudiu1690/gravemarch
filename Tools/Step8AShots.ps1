@@ -8,7 +8,7 @@ if ($env:GM_MACHINE_LOCK -ne '1') {
     exit $LASTEXITCODE
 }
 Set-Location -LiteralPath $root
-$exe = "$root\Builds\Player_8A\Gravemarch.exe"
+$exe = if ($env:GM_8A_EXE) { $env:GM_8A_EXE } else { "$root\Builds\Player_8A\Gravemarch.exe" }
 $out = [IO.Directory]::CreateDirectory("$root\docs\step8_proof\8a\" + (Get-Date -Format yyyyMMdd_HHmmss)).FullName
 Write-Host "8A shots in $out"
 function Player($name, [string[]]$extra, [int]$w = 1920, [int]$h = 1080, $save = $null, [int]$minutes = 60) {
