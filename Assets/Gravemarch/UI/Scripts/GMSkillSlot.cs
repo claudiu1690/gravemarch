@@ -63,6 +63,7 @@ public class GMSkillSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
     {
         bool has = s != null && !string.IsNullOrEmpty(s.id);
         Current = has ? s : null;
+        bool neutral = has && Gravemarch.Core.BuildData.Skill(s.id)?.noDomain == true;
         // an ability has just fired when its cooldown jumps back up
         float cdNow = has ? Mathf.Clamp01(s.cooldown01) : 0f;
         if (has && cdNow > lastCd + 0.25f && Application.isPlaying) flashAt = Time.unscaledTime;
@@ -94,11 +95,11 @@ public class GMSkillSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         }
         if (cooldown) { cooldown.enabled = has && s.cooldown01 > 0.01f; if (has) cooldown.fillAmount = Mathf.Clamp01(s.cooldown01); }
         if (cooldownBar) { cooldownBar.enabled = has; if (has) { float r = 1f - Mathf.Clamp01(s.cooldown01); cooldownBar.fillAmount = r; cooldownBar.color = r >= 0.999f ? GMUIStyle.Gold : new Color32(0x9A, 0x8C, 0xC8, 255); } }
-        if (domainGem) { domainGem.enabled = has; if (has) domainGem.color = GMUIStyle.DomainColor(s.domain); }
+        if (domainGem) { domainGem.enabled = has && !neutral; if (domainGem.enabled) domainGem.color = GMUIStyle.DomainColor(s.domain); }
         if (evolvedGlow) evolvedGlow.enabled = has && s.evolved;
         if (backdrop)
         {
-            var dc = has ? GMUIStyle.DomainColor(s.domain) : new Color(0.25f, 0.2f, 0.22f);
+            var dc = neutral ? GMUIStyle.NeutralAccent : has ? GMUIStyle.DomainColor(s.domain) : new Color(0.25f, 0.2f, 0.22f);
             backdrop.color = new Color(dc.r * 0.42f, dc.g * 0.42f, dc.b * 0.42f, 1f);
         }
         if (levelLabel) levelLabel.text = has ? (s.evolved ? "MAX" : "Lv " + s.level) : "";

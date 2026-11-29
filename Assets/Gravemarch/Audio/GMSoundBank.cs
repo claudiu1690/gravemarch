@@ -30,6 +30,13 @@ namespace Gravemarch.Core
         public int priority, maxVoices = 1;
         public float cooldown, range, leadIn;
         public bool loop, loopLayer;
+
+        public SoundCue WithId(string alias)
+        {
+            var copy = (SoundCue)MemberwiseClone();
+            copy.id = alias;
+            return copy;
+        }
     }
 
     public sealed class GMSoundBank : ScriptableObject

@@ -50,8 +50,9 @@ public class GMSkillTip : MonoBehaviour
     float Fill(SkillView s)
     {
         var rows = GMSkillStats.For(s);
-        var dc = GMUIStyle.DomainColor(s.domain);
-        Colour(dc, GMUIStyle.CardEdge(s.domain, false));
+        bool neutral = Gravemarch.Core.BuildData.Skill(s.id)?.noDomain == true;
+        var dc = neutral ? GMUIStyle.NeutralAccent : GMUIStyle.DomainColor(s.domain);
+        Colour(dc, GMUIStyle.CardEdge(s.domain, neutral));
         float y = pad;
         y = Put(title, y, width, pad, true, s.name);
         if (title) title.color = Color.Lerp(dc, Color.white, 0.35f);

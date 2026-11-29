@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Swing_Axe
+  m_Shader: {fileID: 4800000, guid: 9327f6ec4636ea24dbaf124b28540cf7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _NoiseTex:
+        m_Texture: {fileID: 2800000, guid: 0bbf8b087d7d52a408dd6774dca5a789, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Alpha: 0.9
+    - _ArcDeg: 130
+    - _Body: 2.2
+    - _Dir: 1
+    - _Inner: 0.5
+    - _NoiseScale: 1.6
+    - _Opaque: 1
+    - _Ragged: 1
+    - _RimW: 0.05
+    - _Smear: 0.9
+    m_Colors:
+    - _ColorCore: {r: 0.16264722, g: 0.5382356, b: 0.95510465, a: 1}
+    - _ColorEdge: {r: 0.024935486, g: 0.07146909, b: 0.12073314, a: 0.39}
+    - _ColorMid: {r: 0.09647997, g: 0.31020755, b: 0.5452359, a: 0.78}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

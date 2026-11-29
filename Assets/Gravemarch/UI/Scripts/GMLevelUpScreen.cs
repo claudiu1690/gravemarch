@@ -95,10 +95,10 @@ public class GMLevelUpScreen : MonoBehaviour
             foreach (var c in offered)
             {
                 if (c == null) continue;
-                string tag = GMSkillStats.Tag(c);
+                string tag = GMCard.CardTag(c);
                 if (!seen.Add(tag)) continue;
                 if (sb.Length > 0) sb.Append("     ");
-                sb.Append("<color=").Append(GMUIStyle.Hex(GMUIStyle.TagColor(tag))).Append(">").Append(tag).Append("</color>  ").Append(GMUIStyle.TagGloss(tag));
+                sb.Append("<color=").Append(GMUIStyle.Hex(GMUIStyle.TagColor(tag == "CAPSTONE" ? "MASTERY" : tag))).Append(">").Append(tag).Append("</color>  ").Append(tag == "CAPSTONE" ? "A major skill upgrade." : GMUIStyle.TagGloss(tag));
             }
         if (!string.IsNullOrEmpty(GameState.ChoiceKind)) return sb.ToString();   // pacts and the guard call are not Domain cards
         if (offered != null && offered.Exists(c => c != null && c.kind != CardKind.Boon && c.kind != CardKind.Keystone && !GMSkillStats.Neutral(c)))
