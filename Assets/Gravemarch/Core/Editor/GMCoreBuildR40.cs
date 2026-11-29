@@ -8,7 +8,7 @@ namespace Gravemarch.CoreEditor
     {
         /// Round 39's preparation, then the round 40 field growth (Cold Harrow and Gallows Heath to 100 m), the edge dressing of
         /// every battle field (after the Gate rebuild and the growth), and the top HUD's goal plate on GMUIRoot.
-        static void Prepare()
+        internal static void Prepare()
         {
             GMCoreBuildR36.Prepare();
             Gravemarch.WorldEditor.R37Gate.Build();
