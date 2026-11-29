@@ -13,6 +13,8 @@ namespace Gravemarch.CoreEditor
         const int Hands = 200;
         public static void IntegratedPlayer() =>
             GMCoreBuild.BuildExe(false, "Builds/Player_step8_integrate/Gravemarch.exe", debugPanel: false);
+        public static void Player8AFix1() =>
+            GMCoreBuild.BuildExe(false, "Builds/Player_step8_8a_fix1/Gravemarch.exe");
 
         static readonly string[] OldSpells = { "lance", "hoarfrost", "witchmark", "spikes", "shards" };
         static readonly string[] NewSpells = { "glyph", "bloodray", "redtide" };

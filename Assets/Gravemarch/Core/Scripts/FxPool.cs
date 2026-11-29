@@ -108,6 +108,45 @@ namespace Gravemarch.Core
             return key;
         }
         static readonly Dictionary<string, bool> sigil = new();
+        internal const string RimeWake = "rime_wake";
+        static readonly Dictionary<Material, Material> wakeMaterials = new();
+
+        // Give the wake its own pool. Hoarfrost still uses the original short, closing seal.
+        internal static void PlayRimeWake(Vector3 at, Vector3 outward, float width, float length, float life)
+        {
+            var prefab = Library.Fx("zone_frost_end");
+            if (prefab) PlayInstance(RimeWake, prefab, at, Quaternion.LookRotation(outward),
+                new Vector3(length, 1f, width), life, default, null);
+        }
+
+        static void PrepareWake(GameObject go)
+        {
+            // The Sigil end seal contains only ground decals. Keep the disc and one ring.
+            Object.DestroyImmediate(go.transform.Find("inner").gameObject);
+            var fade = go.transform.Find("ring").GetComponent<ParticleSystem>().colorOverLifetime.color;
+            foreach (var ps in go.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                bool dark = ps.name == "dark";
+                var main = ps.main;
+                main.startSizeX = main.startSizeZ = dark ? 1f : .87f;
+                main.startSizeY = .1f;
+                var size = ps.sizeOverLifetime; size.enabled = false;
+                var spin = ps.rotationOverLifetime; spin.enabled = false;
+                var colour = ps.colorOverLifetime; colour.color = fade;
+                var r = ps.GetComponent<ParticleSystemRenderer>();
+                var source = r.sharedMaterial;
+                if (!wakeMaterials.TryGetValue(source, out var sheet))
+                {
+                    sheet = new Material(source);
+                    sheet.SetFloat(receiverTest, (float)UnityEngine.Rendering.CompareFunction.LessEqual);
+                    sheet.SetFloat("_Alpha", dark ? .78f : .48f);
+                    wakeMaterials.Add(source, sheet);
+                }
+                r.sharedMaterial = sheet;
+                r.sortingOrder = dark ? -1 : 0;
+            }
+        }
+
         public static bool IsSigil(string key, GameObject prefab)
         {
             if (!sigil.TryGetValue(key, out var v)) sigil[key] = v = prefab && prefab.name.StartsWith("FX_Sigil_");
@@ -118,6 +157,9 @@ namespace Gravemarch.Core
         public static void StopAll() { for (int i = live.Count - 1; i >= 0; i--) Recycle(i); }
 
         public static GameObject Play(string key, Vector3 pos, Quaternion rot, float scale = 1f, float life = 2.5f, Color tint = default, Transform follow = null)
+            => Play(key, pos, rot, scale, life, tint, follow, scaleSigil: false);
+
+        internal static GameObject Play(string key, Vector3 pos, Quaternion rot, float scale, float life, Color tint, Transform follow, bool scaleSigil)
         {
             if (!Hero.LegacyAnim && Remap.TryGetValue(key, out var nk) && Library.Fx(nk)) key = nk;
             if (Size.TryGetValue(key, out var sz)) scale *= sz;
@@ -125,7 +167,13 @@ namespace Gravemarch.Core
             if (!prefab) return null;
             // Sigil prefabs: particle colour is shader data, so never tint; authored at scale 1 except zones (radius / 4),
             // bursts and the per-enemy marks, crusts and freeze rings (sized by the caller)
-            if (IsSigil(key, prefab)) { tint = default; if (!KeepScale.Contains(key) && !KeepScale.Contains(BaseOf(key))) scale = 1f; }
+            if (IsSigil(key, prefab)) { tint = default; if (!scaleSigil && !KeepScale.Contains(key) && !KeepScale.Contains(BaseOf(key))) scale = 1f; }
+            return PlayInstance(key, prefab, pos, rot, Vector3.one * scale, life, tint, follow);
+        }
+
+        static GameObject PlayInstance(string key, GameObject prefab, Vector3 pos, Quaternion rot, Vector3 scale,
+            float life, Color tint, Transform follow)
+        {
             if (live.Count >= Budget) Recycle(0);
             GameObject go = null;
             if (free.TryGetValue(key, out var st)) while (st.Count > 0 && !go) go = st.Pop();
@@ -145,12 +193,13 @@ namespace Gravemarch.Core
                 scale *= follow.lossyScale.x;   // as before, when the effect inherited the target's scale
             }
             else { if (ff) { ff.target = null; ff.enabled = false; } go.transform.SetPositionAndRotation(pos, rot); }
-            go.transform.localScale = Vector3.one * scale;
+            go.transform.localScale = scale;
             if (contactMarks.TryGetValue(go, out var marks)) SeatMarks(go, marks);
             go.SetActive(true);
             var ps = go.GetComponentsInChildren<ParticleSystem>(true);
             foreach (var p in ps)
             {
+                if (key == RimeWake) { var m = p.main; m.startLifetime = life; }
                 if (tint.a > 0)
                 {
                     var m = p.main;
@@ -171,6 +220,7 @@ namespace Gravemarch.Core
             if (!staging) { var st = new GameObject("[FxStaging]"); st.SetActive(false); staging = st.transform; }
             var go = Object.Instantiate(prefab, staging);
             go.name = key;
+            if (key == RimeWake) PrepareWake(go);
             foreach (var p in go.GetComponentsInChildren<ParticleSystem>(true)) { var m = p.main; m.playOnAwake = false; m.stopAction = ParticleSystemStopAction.None; m.scalingMode = ParticleSystemScalingMode.Hierarchy; }
             foreach (var l in go.GetComponentsInChildren<Light>(true)) l.enabled = false;
             foreach (var a in go.GetComponentsInChildren<AudioSource>(true)) a.enabled = false;
@@ -230,6 +280,8 @@ namespace Gravemarch.Core
             foreach (var st in free.Values) foreach (var g in st) if (g) Object.Destroy(g);
             free.Clear();
             contactMarks.Clear();
+            foreach (var material in wakeMaterials.Values) Object.Destroy(material);
+            wakeMaterials.Clear();
         }
     }
 

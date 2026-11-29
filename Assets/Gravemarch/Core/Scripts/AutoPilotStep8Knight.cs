@@ -26,7 +26,11 @@ namespace Gravemarch.Core
         }
         static readonly string requested = Arg("-technique");
         static readonly bool numbers = Args.Contains("-knightnumbers"), gate = Args.Contains("-knightgate0");
+        static readonly bool shots = numbers && Args.Contains("-knightshots");
         static readonly HashSet<string> pictures = new();
+        static readonly HashSet<string> takingPair = new();
+        static readonly Dictionary<string, ContactPair> fallbackPairs = new();
+        static AutoPilotStep8Knight runner;
         internal static bool Logging { get; private set; } = requested != null || numbers;
         static readonly CultureInfo ci = CultureInfo.InvariantCulture;
         static string F(float value) => value.ToString("0.0000", ci);
@@ -85,7 +89,8 @@ namespace Gravemarch.Core
             gateRoot = Path.Combine(root, "docs", "step8_proof", "gate0", "knight");
             if (!Local(root, gateRoot) || !Local(root, proofRoot)) throw new IOException("Linked output path");
             var go = new GameObject("Knight technique proof");
-            DontDestroyOnLoad(go); go.AddComponent<AutoPilotStep8Knight>();
+            DontDestroyOnLoad(go); runner = go.AddComponent<AutoPilotStep8Knight>();
+            if (shots) Application.quitting += SaveFallbackPairs;
         }
         static void QuitOnException(string message, string stack, LogType type)
         {
@@ -133,7 +138,8 @@ namespace Gravemarch.Core
         internal static void CastStarted(Hero h, OwnedSkill s)
         {
             if (!Logging) return;
-            if (s.def.id == "headsmansleap") Capture("leap_departure");
+            if (shots && s.def.id == "headsmansleap" && ClearBattleFrame(Battle.I) && pictures.Add("leap_departure"))
+                ScreenCapture.CaptureScreenshot(Path.Combine(Arg("-autotest"), "leap_departure.png"));
             if (numbers && s.def.id == requested && refunded && !refired)
                 Debug.Log($"[KnightRetry] {s.def.id} cooldown={F(s.cd)}");
             castNumber++;
@@ -195,12 +201,106 @@ namespace Gravemarch.Core
         internal static void AfterHit(Hero h, OwnedSkill s, int foes)
         {
             if (Logging) Debug.Log($"[Technique] {s.def.id} t={F(Battle.I.time)} foes={foes} dmg={F(Dealt(s.def.name)-damageBefore)}");
-            if (numbers && foes > 0) Capture(s.def.id);
+            if (!shots || foes <= 0 || !ClearBattleFrame(Battle.I)) return;
+            string id = s.def.id;
+            if (pictures.Contains(id) || fallbackPairs.TryGetValue(id, out var pair) && foes <= pair.foes ||
+                !takingPair.Add(id)) return;
+            runner.StartCoroutine(Capture(id, foes, Battle.I));
         }
-        static void Capture(string name)
+
+        static bool ClearBattleFrame(Battle battle)
         {
-            if (numbers && proofRoot != null && Args.Contains("-knightshots") && pictures.Add(name))
-                ScreenCapture.CaptureScreenshot(Path.Combine(Arg("-autotest"), name + ".png"));
+            if (!battle || battle != Battle.I || battle.over || GameState.Flow != FlowState.Battle ||
+                Time.timeScale <= 0f || GameState.SigilChoiceOpen || GameState.ArmouryOpen) return false;
+            var ui = GMUIRoot.Instance;
+            var banner = ui ? ui.banner : null;
+            if (!banner || !banner.group) return battle.time >= 12f;
+            return !banner.group.gameObject.activeInHierarchy || banner.group.alpha <= 0f;
+        }
+
+        sealed class ContactPair
+        {
+            public int foes, frameA, frameB;
+            public float contact, delayA, delayB, stepA, stepB;
+            public byte[] a, b;
+        }
+
+        static IEnumerator Capture(string id, int foes, Battle battle)
+        {
+            double start = Time.timeAsDouble;
+            var pair = new ContactPair { foes = foes, contact = battle.time };
+            Texture2D first = null, second = null;
+            try
+            {
+                // Sample rendered gameplay time, including on the default 3x numbers run.
+                // Both deadlines are relative to the contact. Encode only after both readbacks.
+                do { yield return endFrame; if (!ClearBattleFrame(battle)) yield break; }
+                while (Time.timeAsDouble < start + .15);
+                pair.delayA = (float)(Time.timeAsDouble - start);
+                if (pair.delayA >= .35f) yield break;
+                pair.frameA = Time.frameCount;
+                pair.stepA = Time.deltaTime;
+                first = ScreenCapture.CaptureScreenshotAsTexture();
+                do { yield return endFrame; if (!ClearBattleFrame(battle)) yield break; }
+                while (Time.timeAsDouble < start + .35);
+                pair.delayB = (float)(Time.timeAsDouble - start);
+                pair.frameB = Time.frameCount;
+                pair.stepB = Time.deltaTime;
+                second = ScreenCapture.CaptureScreenshotAsTexture();
+                if (id == "rimesweep") LogWakeView(pair.contact);
+                pair.a = first.EncodeToPNG();
+                pair.b = second.EncodeToPNG();
+                if (foes >= 3)
+                {
+                    SavePair(id, pair);
+                    fallbackPairs.Remove(id);
+                }
+                else fallbackPairs[id] = pair;
+            }
+            finally
+            {
+                if (first) Destroy(first);
+                if (second) Destroy(second);
+                takingPair.Remove(id);
+            }
+        }
+
+        static void SavePair(string id, ContactPair pair)
+        {
+            string path = Arg("-autotest");
+            File.WriteAllBytes(Path.Combine(path, id + ".png"), pair.a);
+            File.WriteAllBytes(Path.Combine(path, id + "_b.png"), pair.b);
+            pictures.Add(id);
+            Debug.Log($"[KnightShot] {id} t={F(pair.contact)} foes={pair.foes} delayA={F(pair.delayA)} delayB={F(pair.delayB)} stepA={F(pair.stepA)} stepB={F(pair.stepB)} frames={pair.frameA},{pair.frameB}");
+        }
+
+        static void SaveFallbackPairs()
+        {
+            foreach (var entry in fallbackPairs) SavePair(entry.Key, entry.Value);
+            fallbackPairs.Clear();
+        }
+
+        // The old 046s shot also shows blue foreground geometry before the first sweep.
+        // Report visible scenery bounds on the sightline without altering the captured view.
+        static void LogWakeView(float contact)
+        {
+            var marks = FxPool.LiveFrom(0).Where(f => f.key == FxPool.RimeWake && f.go).ToList();
+            var cam = Camera.main;
+            if (!cam || !Hero.I) return;
+            var eye = cam.transform.position;
+            var toHero = Hero.I.transform.position + Vector3.up - eye;
+            var ray = new Ray(eye, toHero.normalized);
+            var foreground = new List<string>();
+            foreach (var r in FindObjectsByType<MeshRenderer>())
+            {
+                if (!r.isVisible || r.forceRenderingOff || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly ||
+                    !r.bounds.IntersectRay(ray, out var distance) || distance >= toHero.magnitude - 1f) continue;
+                var material = r.sharedMaterial;
+                if (material && material.renderQueue >= (int)RenderQueue.AlphaTest)
+                    foreground.Add($"{TreePath(r.transform)} ({material.name})");
+            }
+            float width = marks.Count > 0 ? marks[0].go.transform.localScale.z : 0f;
+            Debug.Log($"[KnightWakeView] t={F(contact)} marks={marks.Count} width={F(width)} foregroundBounds=[{string.Join(", ", foreground)}]");
         }
 
         Battle observed; int observedLevel = -1, peakLevel;

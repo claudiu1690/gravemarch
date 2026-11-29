@@ -267,9 +267,11 @@ namespace Gravemarch.Core
             }
             GMAudio.Play(soundKeys.Contains(id) ? id : fallback, at);
         }
+        const int MaxHitFlashes = 3;
         static void Fx(string key, string fallback, Vector3 at, Vector3 aim, float scale = 1f, float life = 1.2f)
         {
-            FxPool.Play(fallback != null && !Library.Fx(key) ? fallback : key, at, Quaternion.LookRotation(aim), scale, life);
+            FxPool.Play(fallback != null && !Library.Fx(key) ? fallback : key, at, Quaternion.LookRotation(aim),
+                scale, life, default, null, scaleSigil: true);
         }
 
         sealed class Blow
@@ -368,13 +370,12 @@ namespace Gravemarch.Core
             e.GetComponentInChildren<Anim>()?.Stop(.15f);
         }
         // Chill short of freezing (captains, elites, Wardens and Lords where a rule says "Chilled instead").
-        static void ChillBelowFreeze(Enemy e, int add, Vector3 aim)
+        static void ChillBelowFreeze(Enemy e, int add)
         {
             int freezeAt = Battle.Build.Dominion(Domain.Frost, 3) ? DomainRules.DeepChill : DomainRules.FreezeStacks;
             int stacks = Time.time <= e.chillUntil ? e.chill : 0;
             e.chill = Mathf.Min(freezeAt - 1, stacks + add);
             e.chillUntil = Time.time + 3f + Stats.ChillLonger;
-            Fx("frost_hit", null, e.Pos + Vector3.up, aim);
         }
 
         static void Sweep(Blow b)
@@ -383,16 +384,24 @@ namespace Gravemarch.Core
             Sound(b.skill.def.id, b.origin, "lance");
             Fx("t_rime_arc", "k_slash_fin", b.origin + Vector3.up, b.aim);
             Skills.Arc(b.origin, b.aim, Reach(b.skill), rule.angle, b.power, b.skill, false, rule.knock, chill: rule.chillStacks);
-            foreach (var e in Skills.Struck)
-            { b.Count(e); Fx("frost_hit", null, e.Pos + Vector3.up, b.aim, .65f); }
+            for (int i = 0; i < Skills.Struck.Count; i++)
+            {
+                var e = Skills.Struck[i];
+                b.Count(e);
+                if (i < MaxHitFlashes) Fx("frost_hit", null, e.Pos + Vector3.up, b.aim, .65f);
+            }
             if (!b.skill.mastery) return;
             float mid = b.reach, halfWidth = rule.wake.width * .5f;
-            for (int i = 0; i <= 8; i++)
+            const int marks = 5;
+            float sector = rule.angle / marks;
+            // Local X follows the tangent. Allow the soft ends to overlap at each sector boundary.
+            float length = 2.3f * mid * Mathf.Tan(sector * .5f * Mathf.Deg2Rad);
+            for (int i = 0; i < marks; i++)
             {
-                var d = Quaternion.AngleAxis(rule.angle * (i / 8f - .5f), Vector3.up) * b.aim;
+                var d = Quaternion.AngleAxis((i + .5f) * sector - rule.angle * .5f, Vector3.up) * b.aim;
                 var at = b.origin + d * mid;
                 at.y = Horde.GroundY(at, b.origin.y);
-                Fx("zone_frost", null, at, d, .48f, rule.wake.seconds);
+                FxPool.PlayRimeWake(at, d, rule.wake.width, length, rule.wake.seconds);
             }
             for (int i = 1; i * rule.wake.interval <= rule.wake.seconds; i++) b.Later(i * rule.wake.interval, () => {
                 foreach (var e in Contacts(b.origin, mid + halfWidth, b.aim, rule.angle))
@@ -418,14 +427,19 @@ namespace Gravemarch.Core
             }
             if (shards.Count == 0 && s.mastery && first && first.Alive)
             {
-                if (Special(first)) ChillBelowFreeze(first, rule.shatter.eliteChill, b.aim);
+                if (Special(first))
+                {
+                    ChillBelowFreeze(first, rule.shatter.eliteChill);
+                    Fx("frost_hit", null, first.Pos + Vector3.up, b.aim, .65f);
+                }
                 else { first.ApplyChill(DomainRules.FreezeStacks); first.frozenUntil = Time.time + rule.shatter.freezeSeconds; }
             }
-            foreach (var shard in shards)
+            for (int i = 0; i < shards.Count; i++)
             {
+                var shard = shards[i];
                 Sound("shatterblow.shatter", shard.pos, "lance.hit");
-                Fx("t_shatter_ice", "burst_frost", shard.pos, b.aim);
-                if (Library.Fx("t_shatter_ice")) Fx("burst_frost", null, shard.pos, b.aim);
+                if (i == 0) Fx("t_shatter_ice", "burst_frost", shard.pos, b.aim, .8f);
+                else Fx("burst_frost", null, shard.pos, b.aim, .45f);
                 foreach (var other in Contacts(shard.pos, ShatterRadius(s) * Stats.Area, b.aim))
                     if (other != shard.foe) Hit(b, other, shard.pos, b.power * (rule.shatter.power / s.def.power), chill: rule.shatter.chill);
             }
@@ -438,14 +452,14 @@ namespace Gravemarch.Core
             list.Sort((a,c) => Vector3.Dot(a.Pos - c.Pos, b.aim).CompareTo(0f));
             var right = Vector3.Cross(Vector3.up, b.aim);
             var rule = For(b.skill);
-            bool first = true;
+            int hits = 0;
             foreach (var e in list)
             {
                 var d = Flat(e.Pos - b.origin); float along = Vector3.Dot(d, b.aim);
                 if (along < 0 || along > b.reach + e.Radius || Mathf.Abs(Vector3.Dot(right, d)) > rule.lineWidth * .5f + e.Radius) continue;
-                bool deep = first && b.skill.mastery;
+                bool deep = hits == 0 && b.skill.mastery;
                 if (!Hit(b, e, b.origin, b.power * (deep ? rule.deepMark.damage : 1f), knock: rule.knock, curse: rule.curseSeconds * (deep ? rule.deepMark.curse : 1f))) continue;
-                Fx("curse_hit", null, e.Pos + Vector3.up, b.aim, .65f); first = false;
+                if (hits++ < MaxHitFlashes) Fx("curse_hit", null, e.Pos + Vector3.up, b.aim, .65f);
             }
         }
         static void Landing(Blow b)
@@ -483,11 +497,12 @@ namespace Gravemarch.Core
             var p = b.hero.transform.position;
             FxPool.Play("k_slash_blood", p + Vector3.up, Quaternion.LookRotation(b.aim) * Quaternion.Euler(0,0,rolls[index % 3]), 1f, .5f);
             var rule = For(b.skill);
+            int flashes = 0;
             foreach (var e in Contacts(p, b.reach, b.aim, rule.angle, rule.limit))
             {
                 float hp = e.hp;
                 if (!Hit(b, e, p, b.power)) continue;
-                Fx("hit_axe_blood", null, e.Pos + Vector3.up, b.aim, .6f);
+                if (flashes++ < MaxHitFlashes) Fx("hit_axe_blood", null, e.Pos + Vector3.up, b.aim, .6f);
                 if (e.Alive && hp > e.hp)
                     e.StartCoroutine(CutBleed(b, e, (hp-e.hp) * rule.flurry.bleed / rule.flurry.duration,
                         b.skill.mastery ? rule.flurry.masteryDuration : rule.flurry.duration));
@@ -584,18 +599,25 @@ namespace Gravemarch.Core
             var s = b.skill; var rule = For(s);
             Sound(s.def.id, b.origin, "hit.heavy");
             Fx("t_stomp_ring", "burst_frost", b.origin, b.aim, b.reach / 3f);
-            Fx("gs_dust_wave", null, b.origin, b.aim);
+            var ring = Library.Fx("t_stomp_ring");
+            if (!ring || !ring.transform.Find("gs_dust_wave")) Fx("gs_dust_wave", null, b.origin, b.aim);
             // The nearest foes that survive the blow freeze (in a dense crowd the nearest often die of it).
             var foes = Contacts(b.origin, b.reach, b.aim);
             var survivors = new List<Enemy>();
             foreach (var e in foes)
                 if (Hit(b, e, b.origin, b.power, true, stop: rule.staggerSeconds) && e.Alive) survivors.Add(e);
             int freeze = FreezeCount(s), frozen = 0;
+            int flashes = 0;
             for (int i = 0; i < survivors.Count; i++)
             {
                 var e = survivors[i];
-                if (i >= freeze) { e.ApplyChill(rule.chillStacks); Fx("frost_hit", null, e.Pos + Vector3.up, b.aim, .65f); continue; }
-                if (Special(e)) { ChillBelowFreeze(e, rule.stomp.eliteChill, b.aim); continue; }
+                if (i >= freeze || Special(e))
+                {
+                    if (i >= freeze) e.ApplyChill(rule.chillStacks);
+                    else ChillBelowFreeze(e, rule.stomp.eliteChill);
+                    if (flashes++ < MaxHitFlashes) Fx("frost_hit", null, e.Pos + Vector3.up, b.aim, .65f);
+                    continue;
+                }
                 e.ApplyChill(DomainRules.FreezeStacks);
                 e.frozenUntil = Mathf.Max(e.frozenUntil, Time.time + FreezeSeconds(s));
                 stompFrozen[e] = e.frozenUntil;
