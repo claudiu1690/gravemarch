@@ -19,7 +19,6 @@ namespace Gravemarch.Core
         internal static bool Auto { get; private set; }
         internal enum ShakeMode { HeavyOnly, EverySkill, None }
         internal static ShakeMode SkillShake { get; private set; }
-        internal static bool BronzeBlood { get; private set; }
         internal static bool QuakeCrack { get; private set; }
         internal static string SaveFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "save"));
         internal static void OpenSaveFolder()
@@ -56,10 +55,11 @@ namespace Gravemarch.Core
             for (int i = 0; i < Hotbar.Length; i++)
             {
                 var skill = Battle.Build.Owned(Hotbar[i]);
+                if (skill == null) continue;
                 Add(skill.def.id, "F" + (i + 1), skill.def.name, skill);
             }
             Add("weapon", "Mouse", Battle.Build.attack.def.name, Battle.Build.attack);
-            Add("cleave", "", "Cleave", Battle.Build.attack);
+            if (Battle.Build.attack.mastery) Add("cleave", "", "Cleave", Battle.Build.attack);
             Current = this;
             try
             {
@@ -73,6 +73,11 @@ namespace Gravemarch.Core
             battle.PrepareSandbox();
             var args = Environment.GetCommandLineArgs();
             bool Requested(string flag) => Array.Exists(args, arg => string.Equals(arg, flag, StringComparison.OrdinalIgnoreCase));
+            if (Requested("-sandboxshieldtest"))
+            {
+                StartShieldTest();
+                return;
+            }
             if (Requested("-sandboxmovetest"))
             {
                 StartMoveTest();
@@ -204,6 +209,7 @@ namespace Gravemarch.Core
             GameEvents.SkillFired -= OnAbilityFired;
             if (Current == this) Current = null;
             fxTest?.RestoreCaptureRate();
+            if (shield) Destroy(shield.gameObject);
             CloseLog();
         }
 
@@ -222,7 +228,7 @@ namespace Gravemarch.Core
             var hero = Hero.I;
             if (!hero || GameState.Flow != FlowState.Battle) return;
             if (fxTest != null) { fxTest.Tick(hero); return; }
-            if (moveTest) return;
+            if (moveTest || shieldTest) return;
             if (GameState.CaptainCame) battle.TickCaptainCalls();
             battle.TickSandboxHorde();
             if (hordeTest != null) return;
@@ -230,11 +236,6 @@ namespace Gravemarch.Core
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb.escapeKey.wasPressedThisFrame) { Application.Quit(); return; }
-            if (kb.bKey.wasPressedThisFrame)
-            {
-                BronzeBlood = !BronzeBlood;
-                FxPool.RefreshBloodInk();
-            }
             if (kb.vKey.wasPressedThisFrame) SkillShake = (ShakeMode)(((int)SkillShake + 1) % 3);
             if (kb.qKey.wasPressedThisFrame) QuakeCrack = !QuakeCrack;
             if (kb.tKey.wasPressedThisFrame)
@@ -246,6 +247,7 @@ namespace Gravemarch.Core
             if (kb.digit2Key.wasPressedThisFrame) GM.I.EquipSandboxWeapon(weapons[1]);
             if (kb.digit3Key.wasPressedThisFrame) GM.I.EquipSandboxWeapon(weapons[2]);
             HandleMoveKeys(kb);
+            if (kb.digit5Key.wasPressedThisFrame) shieldRequested = !shieldRequested;
             if (kb.gKey.wasPressedThisFrame) Hero.ClipInvulnerable = !Hero.ClipInvulnerable;
             if (kb.equalsKey.wasPressedThisFrame || kb.numpadPlusKey.wasPressedThisFrame) ChangeLevel(hero, 1);
             if (kb.minusKey.wasPressedThisFrame || kb.numpadMinusKey.wasPressedThisFrame) ChangeLevel(hero, -1);
@@ -267,10 +269,15 @@ namespace Gravemarch.Core
             }
             if (kb.kKey.wasPressedThisFrame) { battle.ClearSandboxFoes(); status = "Field cleared"; }
             for (int i = 0; i < Hotbar.Length; i++)
-                if (kb[Key.F1 + i].wasPressedThisFrame) hero.SandboxFire(rows[i].skill);
+                if (kb[Key.F1 + i].wasPressedThisFrame && byId.TryGetValue(Hotbar[i], out var row))
+                    hero.SandboxFire(row.skill);
         }
 
-        void LateUpdate() => hordeTest?.Tick();
+        void LateUpdate()
+        {
+            hordeTest?.Tick();
+            if (Hero.I) UpdateShield(Hero.I);
+        }
 
         static void ChangeLevel(Hero hero, int delta)
         {
@@ -298,7 +305,7 @@ namespace Gravemarch.Core
 
         void OnGUI()
         {
-            if (RunningFxTest || !battle || !Hero.I || Event.current.type != EventType.Repaint) return;
+            if (RunningFxTest || shieldTest || !battle || !Hero.I || Event.current.type != EventType.Repaint) return;
             if (label == null)
             {
                 label = new GUIStyle(GUI.skin.label) { fontSize = 16, normal = { textColor = new Color(.93f, .94f, .90f) } };
@@ -328,6 +335,7 @@ namespace Gravemarch.Core
                 Cell(12, 615, GearTable.Get(worn.id).name + "   ·   Knight skills", heading);
                 y += 31;
                 Cell(12, 620, $"Level {Battle.Build.level}    Life {Hero.I.Hp:0} / {Hero.I.HpMax:0}    Auto {(Auto ? "on" : "off")}    Invincible {(Hero.ClipInvulnerable ? "on" : "off")}", label);
+                Cell(564, 128, $"Shield: {(ShieldVisible ? "on" : "off")}", label);
                 y += 25;
                 if (showHorde)
                 {
@@ -351,21 +359,19 @@ namespace Gravemarch.Core
                     Cell(214, 106, Timer(row), label);
                     Cell(322, 80, row.casts == 0 ? "—" : $"{Time.time - row.last:0.0} s", label);
                     Cell(406, 52, row.casts.ToString(), label);
-                    Cell(461, 240, MoveSkipText(row), label);
+                    Cell(461, 240, row.lastSkip, label);
                 }
                 y = Screen.height / scale - 202;
                 Plate(188);
                 y += 6;
-                Cell(12, 688, "1  Sword       2  Greatsword       3  Mace       4  Axe       F1–F8  Cast skill", label);
-                y += 24;
-                Cell(12, 688, ThrustToggleText, label);
+                Cell(12, 688, "1  Sword      2  Greatsword      3  Mace      4  Axe      5  Shield      F1–F8  Cast skill", label);
                 y += 24;
                 Cell(12, 688, "T  Toggle auto       R  Respawn crowd       C  Spawn captain       K  Kill all", label);
                 y += 24;
                 Cell(12, 688, "H  Start / stop horde       [  Fewer foes       ]  More foes", label);
                 y += 24;
                 string shake = SkillShake == ShakeMode.HeavyOnly ? "Heavy only" : SkillShake == ShakeMode.EverySkill ? "Every skill" : "None";
-                Cell(12, 688, $"B  Blood {(BronzeBlood ? "Bronze" : "Wine")}       V  Shake {shake}       Q  Quake {(QuakeCrack ? "Crack" : "Ring")}", label);
+                Cell(12, 688, $"V  Shake {shake}       Q  Quake {(QuakeCrack ? "Crack" : "Ring")}", label);
                 y += 24;
                 Cell(12, 620, "G  Toggle invincibility       + / −  Change level       Esc  Quit", label);
                 y += 24;

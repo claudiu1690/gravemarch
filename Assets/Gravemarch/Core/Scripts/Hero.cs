@@ -238,10 +238,11 @@ namespace Gravemarch.Core
         void OnDestroy()
         {
             techniqueBladeFx?.Dispose();
+            harvestBladeFx?.Dispose();
             if (I == this) I = null;
         }
 
-        void OnDisable() => techniqueBladeFx?.Clear();
+        void OnDisable() => ClearBladeEffects();
 
         public void Init(HeroBody b)
         {
@@ -324,7 +325,7 @@ namespace Gravemarch.Core
             sandboxRequest = reportedWait = null;
 #endif
             queuedTechnique = null; techniqueTake = null;
-            techniqueBladeFx?.Clear();
+            ClearBladeEffects();
             nextTechnique = scanTechnique = afterRoll = 0; PreviousTechniqueHit = float.NegativeInfinity;
             Techniques.BattleStart();
             AutoPilotStep8Knight.BattleStart(this);
@@ -1152,7 +1153,7 @@ namespace Gravemarch.Core
         static readonly bool measureMotion = AutoPilot.Requested() || ClipCapture.Requested();
         void LateUpdate()
         {
-            techniqueBladeFx?.Tick(this);
+            TickBladeEffects();
             if (!measureMotion || !body || !body.rightHand) return;
             float dt = Time.deltaTime;
             if (dt <= 0f || !(state == State.Attack || state == State.Heavy)) { mHave = 0; return; }

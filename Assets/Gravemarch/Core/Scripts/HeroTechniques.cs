@@ -10,7 +10,10 @@ namespace Gravemarch.Core
         internal OwnedSkill queuedTechnique;
         float nextTechnique, scanTechnique, afterRoll;
         Techniques.Take techniqueTake;
-        TechniqueBladeFx techniqueBladeFx;
+        TechniqueBladeFx techniqueBladeFx, harvestBladeFx;
+        int nextFlurryTrace;
+        float flurryTraceReach, flurryTraceAngle;
+        Vector3 flurryTraceAim;
         Vector3 leapStart, leapEnd;
         internal bool ScanTechniqueDue => Time.time >= scanTechnique;
         internal bool CanQueueTechnique =>
@@ -42,10 +45,9 @@ namespace Gravemarch.Core
 
         internal readonly struct WeaponContact
         {
-            internal readonly Vector3 head, hilt, travel;
+            internal readonly Vector3 head;
             internal readonly bool valid;
-            internal WeaponContact(Vector3 head, Vector3 hilt, Vector3 travel)
-            { this.head = head; this.hilt = hilt; this.travel = travel; valid = true; }
+            internal WeaponContact(Vector3 head) { this.head = head; valid = true; }
         }
 
         internal void AtWeaponContact(Action<WeaponContact> effect)
@@ -54,22 +56,77 @@ namespace Gravemarch.Core
             techniqueBladeFx.Contact(effect);
         }
 
-        internal void ShowTechniqueTrail(string id, float reach)
-        {
-            bool sweep = id == "rimesweep";
-            var origin = transform.position;
-            var direction = castAim;
-            float bladeScale = sweep ? 1f : reach / Techniques.For(castSkill).reach;
-            AtWeaponContact(pose =>
+        enum TrailInk { Steel, Frost, Wine }
+
+        const string FrostTrailSource = "t_shatter_chop_primary";
+        const string BladeTrailSource = "swing_sword";
+
+        internal void ShowFrostTrail(float reach)
+            => AtWeaponContact(_ => techniqueBladeFx.Trail(FrostTrailSource, reach, .28f, .52f, TrailInk.Frost));
+
+        internal void ShowRimeSweep(Vector3 origin, Vector3 aim, float reach, float angle)
+            => AtWeaponContact(pose => KnightEffects.RimeSweep(origin, aim, reach, angle,
+                pose.valid ? Mathf.Clamp(pose.head.y - origin.y, .75f, 1.35f) : 1.05f, techniqueBladeFx.SwingDirection()));
+
+        internal void ShowThrustTrail(Vector3 origin, Vector3 aim, float reach, float width)
+            => AtWeaponContact(pose =>
             {
-                techniqueBladeFx.Trail("t_shatter_chop_primary",
-                    sweep ? reach : 0f, sweep ? .30f : .35f, sweep ? .20f : .36f, true, bladeScale);
-                KnightEffects.FrostSwing(pose, origin, direction, reach, sweep);
+                float height = pose.valid ? Mathf.Clamp(pose.head.y - origin.y, .6f, 1.3f) : 1f;
+                KnightEffects.ImpactLine("marking-thrust", origin + Vector3.up * height, aim, reach, width, KnightEffects.Hex);
+                if (pose.valid) KnightEffects.CurseHit(pose.head, .21f);
             });
+
+        internal void ShowFlurryTrail(Vector3 aim, float reach, float angle)
+        {
+            flurryTraceAim = aim;
+            flurryTraceReach = reach;
+            flurryTraceAngle = angle;
+            nextFlurryTrace = 0;
+            AtWeaponContact(_ => DrawFlurryTrace());
         }
 
-        internal void ShowCleaveTrail(string key, float reach)
-            => AtWeaponContact(pose => techniqueBladeFx.Trail(key, reach, .23f, .20f, false));
+        void DrawFlurryTrace()
+        {
+            nextFlurryTrace++;
+            FxPool.PlayKnightArc("flurry-contact", transform.position + Vector3.up * .93f, Quaternion.LookRotation(flurryTraceAim),
+                flurryTraceReach, flurryTraceAngle, techniqueBladeFx.SwingDirection(), .17f,
+                new Color(1.43f, .23f, .36f), new Color(.52f, .065f, .105f), new Color(.070f, .012f, .025f), source: BladeTrailSource);
+            if (techniqueBladeFx.Trail(BladeTrailSource, flurryTraceReach, .26f, .48f, TrailInk.Wine))
+                SandboxCastTrace.FxTiming("rendingflurry", "swing_trace", TechniqueClipKey,
+                    TechniqueClipTime, nextFlurryTrace == 1 ? curHitAt : techniqueTake.more[nextFlurryTrace - 2], postSpeed);
+        }
+
+        void TickBladeEffects()
+        {
+            if (TechniqueCast && fired && castSkill.def.id == "rendingflurry" &&
+                nextFlurryTrace > 0 && nextFlurryTrace <= techniqueTake.more.Length &&
+                anim.Time >= techniqueTake.more[nextFlurryTrace - 1])
+                AtWeaponContact(_ => DrawFlurryTrace());
+            techniqueBladeFx?.Tick(this);
+            harvestBladeFx?.Tick(this, harvest: true);
+        }
+
+        internal void ShowCleaveTrail(string key, Vector3 origin, Vector3 aim, float reach, float angle)
+            => AtWeaponContact(_ =>
+            {
+                FxPool.PlayKnightArc("cleave-contact", origin + Vector3.up * 1.02f, Quaternion.LookRotation(aim), reach,
+                    angle, techniqueBladeFx.SwingDirection(), .22f,
+                    new Color(1.45f, 1.45f, 1.33f), new Color(.55f, .62f, .62f), new Color(.05f, .06f, .07f), source: key);
+                techniqueBladeFx.Trail(key, reach, .26f, .48f, TrailInk.Steel);
+            });
+
+        internal void ShowHarvestTrail(float reach)
+        {
+            harvestBladeFx ??= new TechniqueBladeFx();
+            harvestBladeFx.Begin(this, reach);
+        }
+
+        void ClearBladeEffects()
+        {
+            techniqueBladeFx?.Clear();
+            harvestBladeFx?.Clear();
+        }
+
         internal float PreviousTechniqueHit { get; private set; } = float.NegativeInfinity;
         internal void TechniqueLanded()
         {
@@ -126,6 +183,7 @@ namespace Gravemarch.Core
                 return false;
             }
             techniqueBladeFx ??= new TechniqueBladeFx();
+            nextFlurryTrace = 0;
             techniqueBladeFx.Begin(this);
             SandboxCastTrace.FxTiming(s.def.id, "cast_start", take.key, anim.Time, curHitAt, preSpeed);
             Techniques.CastStarted(s);
@@ -142,7 +200,7 @@ namespace Gravemarch.Core
         // affect the weapon and the leading edge together.
         sealed class TechniqueBladeFx
         {
-            const float Lookback = .18f;
+            const float Lookback = .24f;
             static readonly int Arc = Shader.PropertyToID("_ArcDeg"), Direction = Shader.PropertyToID("_Dir"),
                 Inner = Shader.PropertyToID("_Inner"), Core = Shader.PropertyToID("_ColorCore"),
                 Mid = Shader.PropertyToID("_ColorMid"), Edge = Shader.PropertyToID("_ColorEdge");
@@ -158,40 +216,41 @@ namespace Gravemarch.Core
             MeshRenderer renderer;
             GameObject held;
             Vector3 hiltLocal, headLocal;
-            float castStart, reach, trailStart, trailCast, fade, thickness, bladeScale;
-            bool straight;
-            Vector3 travel;
+            float castStart, reach, trailStart, trailCast, trailContactTime, fade, thickness, harvestReach, reachScale;
+            bool harvestPending;
 
-            internal void Begin(Hero hero)
+            internal void Begin(Hero hero, float spinReach = 0f)
             {
                 FlushContacts();
                 samples.Clear();
-                travel = Vector3.zero;
                 castStart = hero.atkStart;
+                harvestReach = spinReach;
+                harvestPending = spinReach > 0f;
                 SetWeapon(hero);
-                Sample(hero, Time.time);
+                if (harvestPending) Sample(hero, 0f, harvest: true);
             }
 
             internal void Contact(Action<WeaponContact> effect) => contacts.Add(effect);
 
-            internal void Trail(string key, float radius, float seconds, float width, bool frost, float bladeScale = 1f)
+            internal bool Trail(string key, float radius, float seconds, float width, TrailInk ink)
             {
-                if (samples.Count < 2 || !PrepareRenderer(key, frost)) return;
+                if (samples.Count < 2 || !PrepareRenderer(key, ink, out var source)) return false;
                 reach = radius;
-                this.bladeScale = bladeScale;
                 trailStart = Time.time;
                 trailCast = castStart;
                 fade = seconds;
                 thickness = width;
                 trail.Clear();
                 trail.AddRange(samples);
-                var first = trail[0]; var last = trail[trail.Count - 1];
-                var radial = last.outer - last.center; radial.y = 0f;
-                var from = first.outer - first.center; from.y = 0f;
-                straight = radius > 0f && Vector3.Angle(from, radial) < 8f &&
-                    Mathf.Abs(Vector3.Dot(travel, radial.normalized)) > .85f;
+                trailContactTime = trail[trail.Count - 1].time;
+                reachScale = 1f;
+                FitReach();
                 renderer.enabled = true;
                 Draw(0f);
+#if GM_SANDBOX
+                SandboxArena.Current?.RecordFxTrace(key, source, renderer.sharedMaterial);
+#endif
+                return true;
             }
 
             void SetWeapon(Hero hero)
@@ -228,10 +287,20 @@ namespace Gravemarch.Core
                 held = weapon;
             }
 
-            internal void Tick(Hero hero)
+            internal void Tick(Hero hero, bool harvest = false)
             {
-                if (hero.atkStart == castStart && (hero.TechniqueCast || hero.state == State.Attack) && hero.anim.InAction)
-                    Sample(hero, Time.time);
+                if (harvest)
+                {
+                    if (hero.spinT >= 0f) Sample(hero, hero.spinT, harvest: true);
+                    if (harvestPending && samples.Count >= 2)
+                    {
+                        Trail("swing_greatsword", harvestReach, .45f, .63f, TrailInk.Wine);
+                        harvestPending = false;
+                    }
+                }
+                else if (hero.atkStart == castStart && (hero.TechniqueCast || hero.state == State.Attack) && hero.anim.InAction)
+                    Sample(hero, hero.anim.Time, harvest: false);
+
                 if (renderer && renderer.enabled)
                 {
                     float age = (Time.time - trailStart) / fade;
@@ -248,13 +317,13 @@ namespace Gravemarch.Core
                 if (samples.Count > 0)
                 {
                     var latest = samples[samples.Count - 1];
-                    pose = new WeaponContact(latest.outer, latest.inner, travel);
+                    pose = new WeaponContact(latest.outer);
                 }
                 foreach (var effect in contacts) effect(pose);
                 contacts.Clear();
             }
 
-            void Sample(Hero hero, float time)
+            void Sample(Hero hero, float time, bool harvest)
             {
                 if (!held || !hero.body || held != hero.body.Held) return;
                 var weapon = held.transform;
@@ -264,21 +333,32 @@ namespace Gravemarch.Core
                 {
                     var last = samples[samples.Count - 1];
                     if (time <= last.time) return;
-                    var delta = head - last.outer;
-                    if (delta.sqrMagnitude > .000004f) travel = delta.normalized;
+                    if ((head - last.outer).sqrMagnitude <= .000004f) return;
                 }
-                // Retain the visible swing through hit-stop and blend-out.
-                while (samples.Count > 1 && samples[1].time < time - Lookback) samples.RemoveAt(0);
-                var sample = (time, hero.transform.position, hilt, head);
+                // The spin and each clip keep only the preceding part of this swing.
+                float lookback = harvest ? .14f : Lookback;
+                while (samples.Count > 2 && samples[0].time < time - lookback) samples.RemoveAt(0);
+                var sample = (time, center: hero.transform.position, inner: hilt, outer: head);
                 samples.Add(sample);
-                if (renderer && renderer.enabled && trailCast == castStart && time <= trailStart + .12f)
+                if (renderer && renderer.enabled && trailCast == castStart &&
+                    time > trail[trail.Count - 1].time && (harvest || time <= trailContactTime + .095f))
+                {
+                    if (harvest)
+                        while (trail.Count > 1 && trail[0].time < time - lookback) trail.RemoveAt(0);
                     trail.Add(sample);
+                    if (harvest) FitReach();
+                }
             }
 
-            bool PrepareRenderer(string key, bool frost)
+            bool PrepareRenderer(string key, TrailInk ink, out GameObject source)
             {
-                var material = SwingMaterial(key);
-                if (!material && frost) material = SwingMaterial("t_shatter_chop");
+                source = Library.Fx(key);
+                var material = SwingMaterial(source);
+                if (!material && key != BladeTrailSource)
+                {
+                    source = Library.Fx(BladeTrailSource);
+                    material = SwingMaterial(source);
+                }
                 if (!material) return false;
                 if (!renderer)
                 {
@@ -295,19 +375,24 @@ namespace Gravemarch.Core
                 properties.SetFloat(Arc, 360f);
                 properties.SetFloat(Direction, 1f); // UV.x is sample order, so either swing direction advances forward in the shader.
                 properties.SetFloat(Inner, .44f);
-                if (frost)
+                if (ink == TrailInk.Frost)
                 {
                     properties.SetColor(Core, new Color(.62f, 1.17f, 1.65f));
                     properties.SetColor(Mid, new Color(.16f, .47f, .78f));
                     properties.SetColor(Edge, new Color(.025f, .075f, .13f));
                 }
+                if (ink == TrailInk.Wine)
+                {
+                    properties.SetColor(Core, new Color(1.55f, .27f, .40f));
+                    properties.SetColor(Mid, new Color(.78f, .073f, .16f));
+                    properties.SetColor(Edge, new Color(.045f, .006f, .016f));
+                }
                 renderer.SetPropertyBlock(properties);
                 return true;
             }
 
-            static Material SwingMaterial(string key)
+            static Material SwingMaterial(GameObject prefab)
             {
-                var prefab = Library.Fx(key);
                 if (!prefab) return null;
                 foreach (var part in prefab.GetComponentsInChildren<ParticleSystemRenderer>(true))
                 {
@@ -317,42 +402,73 @@ namespace Gravemarch.Core
                 return null;
             }
 
-            void Draw(float fade)
+            void Draw(float age)
             {
                 vertices.Clear(); uv.Clear(); colors.Clear(); triangles.Clear();
                 float first = trail[0].time, span = trail[trail.Count - 1].time - first;
-                var color = new Color(1f, 1f, fade * .85f, 1f - fade);
+                var color = new Color(1f, 1f, 0f, 1f - age);
                 for (int i = 0; i < trail.Count; i++)
                 {
                     var sample = trail[i];
-                    float age = (sample.time - first) / span;
-                    var outer = sample.inner + (sample.outer - sample.inner) * bladeScale;
-                    var inner = Vector3.MoveTowards(outer, sample.inner, thickness);
-                    if (reach > 0)
+                    var head = HeadWithinReach(sample.center, sample.outer);
+                    var blade = (sample.inner - sample.outer).normalized;
+                    var tangent = trail[Mathf.Min(i + 1, trail.Count - 1)].outer - trail[Mathf.Max(0, i - 1)].outer;
+                    // On a straight thrust the weapon axis and path can coincide. Give the strip width across the path.
+                    if (Mathf.Abs(Vector3.Dot(blade, tangent.normalized)) > .94f)
                     {
-                        var center = sample.center;
-                        center.y = outer.y;
-                        var radial = (outer - center).normalized;
-                        outer = center + radial * reach;
-                        inner = center + radial * Mathf.Max(.6f, reach - thickness);
-                        if (straight)
-                        {
-                            var side = Vector3.Cross(Vector3.up, radial) * (thickness * .5f);
-                            var middle = center + radial * Mathf.Lerp(.65f, reach, age);
-                            outer = middle + side; inner = middle - side;
-                        }
+                        var across = Vector3.Cross(Vector3.up, tangent);
+                        blade = across.sqrMagnitude > .000004f ? across.normalized : Vector3.right;
                     }
-                    vertices.Add(inner); vertices.Add(outer);
-                    uv.Add(new Vector2(age, .3f)); uv.Add(new Vector2(age, 1f));
-                    colors.Add(color); colors.Add(color);
-                    if (i == 0) continue;
-                    int a = 2 * (i - 1);
-                    triangles.Add(a); triangles.Add(a + 1); triangles.Add(a + 3);
-                    triangles.Add(a); triangles.Add(a + 3); triangles.Add(a + 2);
+                    AddStripPair(head + blade * thickness, head, (sample.time - first) / span, color, i > 0);
                 }
+
                 mesh.Clear();
                 mesh.SetVertices(vertices); mesh.SetUVs(0, uv); mesh.SetColors(colors);
                 mesh.SetTriangles(triangles, 0);
+            }
+
+            internal float SwingDirection()
+            {
+                float turn = 0f;
+                for (int i = 1; i < samples.Count; i++)
+                {
+                    var a = samples[i - 1];
+                    var b = samples[i];
+                    turn += Vector3.Cross(a.outer - a.center, b.outer - b.center).y;
+                }
+                return turn < 0f ? -1f : 1f;
+            }
+
+            void FitReach()
+            {
+                float furthest = 0f;
+                foreach (var sample in trail)
+                {
+                    var offset = sample.outer - sample.center;
+                    offset.y = 0f;
+                    furthest = Mathf.Max(furthest, offset.sqrMagnitude);
+                }
+                if (furthest > .01f) reachScale = reach / Mathf.Sqrt(furthest);
+            }
+
+            Vector3 HeadWithinReach(Vector3 center, Vector3 head)
+            {
+                var offset = head - center;
+                offset.y = 0f;
+                var capped = center + Vector3.ClampMagnitude(offset * reachScale, reach);
+                capped.y = head.y;
+                return capped;
+            }
+
+            void AddStripPair(Vector3 inner, Vector3 outer, float along, Color color, bool join)
+            {
+                vertices.Add(inner); vertices.Add(outer);
+                uv.Add(new Vector2(along, .3f)); uv.Add(new Vector2(along, 1f));
+                colors.Add(color); colors.Add(color);
+                if (!join) return;
+                int a = vertices.Count - 4;
+                triangles.Add(a); triangles.Add(a + 1); triangles.Add(a + 3);
+                triangles.Add(a); triangles.Add(a + 3); triangles.Add(a + 2);
             }
 
             internal void Clear()
@@ -360,6 +476,7 @@ namespace Gravemarch.Core
                 samples.Clear();
                 trail.Clear();
                 contacts.Clear();
+                harvestPending = false;
                 if (renderer) renderer.enabled = false;
             }
 

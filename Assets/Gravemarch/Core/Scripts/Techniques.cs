@@ -259,14 +259,6 @@ namespace Gravemarch.Core
         internal static bool TryTake(OwnedSkill s, out Take take, bool casting = false)
         {
             var weapon = Weapons.Current;
-#if GM_SANDBOX
-            if (SandboxArena.Current?.ThrustDisabled(s.def.id, weapon) == true)
-            {
-                take = null;
-                SandboxCastTrace.Skip(s.def.id, SandboxArena.ThrustUnavailable);
-                return false;
-            }
-#endif
             string missing = ById[s.def.id].MissingClip(weapon, resolveClip, out take);
             if (missing == null) return true;
             if (warnedClips.Add((s.def.id, weapon)))
@@ -377,12 +369,6 @@ namespace Gravemarch.Core
             GMAudio.Play(soundKeys.Contains(id) ? id : fallback, at);
         }
         const int MaxHitFlashes = 3;
-        static void Fx(string key, string fallback, Vector3 at, Vector3 aim, float scale = 1f, float life = 1.2f)
-        {
-            FxPool.Play(fallback != null && !Library.Fx(key) ? fallback : key, at, Quaternion.LookRotation(aim),
-                scale, life, default, null, scaleSigil: true);
-        }
-
         internal static void ShakeContact(Vector3 at, int heavy = 0)
         {
 #if GM_SANDBOX
@@ -443,7 +429,7 @@ namespace Gravemarch.Core
                     Quake(b, false);
                     if (s.mastery) b.Later(For(s).aftershock.delay, () => Quake(b, true));
                     break;
-                case "rimestomp": Stomp(b); break;
+                case "rimestomp": FxPool.WithoutFrostImpact(() => Stomp(b)); break;
                 case "doomingblow": Doom(b); break;
                 case "warcry": Cry(b); break;
             }
@@ -515,29 +501,18 @@ namespace Gravemarch.Core
         static void Sweep(Blow b)
         {
             var rule = For(b.skill);
-            b.hero.ShowTechniqueTrail(b.skill.def.id, b.reach);
+            b.hero.ShowRimeSweep(b.origin, b.aim, b.reach, rule.angle);
             Sound(b.skill.def.id, b.origin, "lance");
             Skills.Arc(b.origin, b.aim, Reach(b.skill), rule.angle, b.power, b.skill, false, rule.knock, chill: rule.chillStacks);
             for (int i = 0; i < Skills.Struck.Count; i++)
             {
                 var e = Skills.Struck[i];
                 b.Count(e);
-                if (i < MaxHitFlashes) KnightEffects.Flash("frost_hit", "core", e.Pos + Vector3.up * .8f, .48f);
+                if (i < MaxHitFlashes) KnightEffects.IceChips(e.Pos + Vector3.up * .85f, b.aim);
             }
             ShakeContact(b.origin);
             float mid = b.reach, halfWidth = rule.wake.width * .5f;
             bool mastery = b.skill.mastery;
-            int marks = mastery ? 5 : 9;
-            float sector = rule.angle / marks;
-            // Local X follows the tangent. Allow the soft ends to overlap at each sector boundary.
-            float length = 2.3f * mid * Mathf.Tan(sector * .5f * Mathf.Deg2Rad);
-            for (int i = 0; i < marks; i++)
-            {
-                var d = Quaternion.AngleAxis((i + .5f) * sector - rule.angle * .5f, Vector3.up) * b.aim;
-                var at = b.origin + d * mid;
-                at.y = Horde.GroundY(at, b.origin.y);
-                FxPool.PlayRimeWake(at, d, mastery ? rule.wake.width : .42f, length, mastery ? rule.wake.seconds : .8f);
-            }
             if (!mastery) return;
             for (int i = 1; i * rule.wake.interval <= rule.wake.seconds; i++) b.Later(i * rule.wake.interval, () => FxPool.WithoutFrostImpact(() => {
                 foreach (var e in Contacts(b.origin, mid + halfWidth, b.aim, rule.angle))
@@ -548,7 +523,7 @@ namespace Gravemarch.Core
         static void Shatter(Blow b)
         {
             var s = b.skill; var rule = For(s);
-            b.hero.ShowTechniqueTrail(s.def.id, b.reach);
+            b.hero.ShowFrostTrail(b.reach);
             Sound(s.def.id, b.origin, "hit.heavy");
             var list = PreferredCone(b, e => e.Frozen);
             // Include the direct hits and any foes struck by the frozen burst in the same hold.
@@ -576,9 +551,7 @@ namespace Gravemarch.Core
             {
                 var shard = shards[i];
                 Sound("shatterblow.shatter", shard.pos, "lance.hit");
-                float radius = ShatterRadius(s) * Stats.Area;
-                if (i == 0) KnightEffects.Shards(shard.pos, b.aim);
-                KnightEffects.Ring("burst_frost", shard.pos, radius, .45f, KnightEffects.Frost);
+                if (i == 0) KnightEffects.Shards(shard.pos, b.aim, ShatterRadius(s) * Stats.Area);
                 foreach (var other in Contacts(shard.pos, ShatterRadius(s) * Stats.Area, b.aim))
                     if (other != shard.foe) Hit(b, other, shard.pos, b.power * (rule.shatter.power / s.def.power), chill: rule.shatter.chill);
             }
@@ -588,11 +561,11 @@ namespace Gravemarch.Core
         static void Thrust(Blow b)
         {
             Sound(b.skill.def.id, b.origin, "witchmark");
-            b.hero.AtWeaponContact(pose => KnightEffects.Thrust(pose, b.origin, b.aim, b.reach));
+            var rule = For(b.skill);
+            b.hero.ShowThrustTrail(b.origin, b.aim, b.reach, rule.lineWidth);
             var list = Contacts(b.origin + b.aim * (.5f * b.reach), .5f * b.reach + 1f, b.aim);
             list.Sort((a,c) => Vector3.Dot(a.Pos - c.Pos, b.aim).CompareTo(0f));
             var right = Vector3.Cross(Vector3.up, b.aim);
-            var rule = For(b.skill);
             int hits = 0;
             foreach (var e in list)
             {
@@ -603,16 +576,13 @@ namespace Gravemarch.Core
                 if (hits < MaxHitFlashes) KnightEffects.CurseHit(e.Pos + Vector3.up * .8f, hits == 0 ? .45f : .30f);
                 hits++;
             }
-            KnightEffects.Crack(b.origin + b.aim * b.reach * .5f, b.aim, .45f, b.reach, .6f, KnightEffects.Hex);
             ShakeContact(b.origin);
         }
         static void Landing(Blow b)
         {
-            // Lead's ruling: the landing shows burst_hex and crack, no slash.
             Sound("headsmansleap.land", b.origin, "hit.heavy");
-            KnightEffects.Ring("burst_hex", b.origin, b.reach, .30f, KnightEffects.Hex);
-            KnightEffects.Flash("burst_hex", "core", b.origin + Vector3.up * .08f + b.aim * .7f, .55f);
-            KnightEffects.Crack(b.origin, b.aim, b.reach * 2f, b.reach * 2f, 1f, KnightEffects.Hex);
+            KnightEffects.Flash("burst_hex", "core", b.origin + Vector3.up * .25f, .55f);
+            KnightEffects.GroundCracks(b.origin, b.reach, KnightEffects.Hex);
             var rule = For(b.skill);
             b.heldFoes = new HashSet<Enemy>();
             foreach (var e in Contacts(b.origin, b.reach, b.aim))
@@ -628,24 +598,25 @@ namespace Gravemarch.Core
         {
             var s = b.skill; var rule = For(s);
             Sound(s.def.id, b.origin, "harvest");
-            Cut(b, 0);
+            b.hero.ShowFlurryTrail(b.aim, b.reach, rule.angle);
             var take = b.hero.CurrentTake;
+            Cut(b, 0, visualContact: true);
             float first = take != null ? take.Contact(Weapons.Current == WeaponType.Greatsword) : 0f;
             float speed = Mathf.Max(.1f, b.hero.TechniqueSpeedAfter), delay = 0f;
             for (int i = 1; i < Cuts(s); i++)
             {
                 int cut = i;
-                delay = take != null && i - 1 < take.more.Length ? (take.more[i - 1] - first) / speed : delay + rule.flurry.interval;
-                b.Later(delay, () => Cut(b, cut));
+                bool visualContact = take != null && i - 1 < take.more.Length;
+                delay = visualContact ? (take.more[i - 1] - first) / speed : delay + rule.flurry.interval;
+                b.Later(delay, () => Cut(b, cut, visualContact));
             }
             b.hero.HoldTechnique(delay);
         }
-        static void Cut(Blow b, int index)
+        static void Cut(Blow b, int index, bool visualContact)
         {
             var p = b.hero.transform.position;
             bool last = index == Cuts(b.skill) - 1;
             bool mace = Weapons.Current == WeaponType.Mace;
-            b.hero.AtWeaponContact(pose => KnightEffects.Cut(pose, p, b.aim, b.reach, mace, last));
             if (last) b.heldFoes = new HashSet<Enemy>();
             var rule = For(b.skill);
             int flashes = 0;
@@ -653,7 +624,12 @@ namespace Gravemarch.Core
             {
                 float hp = e.hp;
                 if (!Hit(b, e, p, b.power)) continue;
-                if (flashes++ < MaxHitFlashes) KnightEffects.BloodHit(e.Pos + Vector3.up * .85f, b.aim);
+                if (visualContact && flashes++ < MaxHitFlashes)
+                {
+                    var at = e.Pos + Vector3.up * .85f;
+                    if (mace) KnightEffects.Flash("mace_blunt", "fin_flash", at, .35f);
+                    else KnightEffects.BloodHit(at, b.aim);
+                }
                 if (e.Alive && hp > e.hp)
                     e.StartCoroutine(CutBleed(b, e, (hp-e.hp) * rule.flurry.bleed / rule.flurry.duration,
                         b.skill.mastery ? rule.flurry.masteryDuration : rule.flurry.duration));
@@ -687,7 +663,7 @@ namespace Gravemarch.Core
         static void Kick(Blow b)
         {
             Sound(b.skill.def.id, b.origin, "hit.heavy");
-            b.hero.AtWeaponContact(_ => KnightEffects.Boot(b.hero, b.aim));
+            b.hero.AtWeaponContact(_ => KnightEffects.Boot(b.hero, b.origin, b.aim, b.reach));
             var rule = For(b.skill);
             float knock = Knock(b.skill);
             b.heldFoes = new HashSet<Enemy>();
@@ -717,7 +693,7 @@ namespace Gravemarch.Core
             } while (e.state == Enemy.State.Flinch);
             if ((e.Pos-start).sqrMagnitude < .01f) yield break;
             var at = e.Pos; var rule = For(b.skill);
-            KnightEffects.Scatter(at, b.aim, rule.kick.scatterRadius);
+            KnightEffects.Scatter(at, rule.kick.scatterRadius);
             b.hero.AutomaticTechnique(() => {
                 foreach (var other in Contacts(at, rule.kick.scatterRadius, b.aim)) other.ApplyBrittle(rule.brittleSeconds);
             });
@@ -728,7 +704,7 @@ namespace Gravemarch.Core
             var rule = For(b.skill);
             float r = b.reach * (after ? rule.aftershock.radius : 1f);
             if (after) Sound("gravequake.after", b.origin, "shards.hit");
-            KnightEffects.Quake(b.origin, b.aim, r, after);
+            KnightEffects.Quake(b.origin, r, after);
             var affected = Contacts(b.origin, r, b.aim);
             var healthBefore = after ? null : affected.Select(e => e.hp).ToArray();
             var alreadyFlinching = new HashSet<Enemy>(affected.Where(e => e.state == Enemy.State.Flinch));
@@ -756,9 +732,7 @@ namespace Gravemarch.Core
         {
             var s = b.skill; var rule = For(s);
             Sound(s.def.id, b.origin, "hit.heavy");
-            Fx("t_stomp_ring", "burst_frost", b.origin, b.aim, b.reach / 3f);
-            var ring = Library.Fx("t_stomp_ring");
-            if (!ring || !ring.transform.Find("gs_dust_wave")) Fx("gs_dust_wave", null, b.origin, b.aim);
+            KnightEffects.FrostDust(b.origin, b.reach);
             // The nearest foes that survive the blow freeze (in a dense crowd the nearest often die of it).
             var foes = Contacts(b.origin, b.reach, b.aim);
             var survivors = new List<Enemy>();
@@ -769,11 +743,11 @@ namespace Gravemarch.Core
             for (int i = 0; i < survivors.Count; i++)
             {
                 var e = survivors[i];
+                if (flashes++ < MaxHitFlashes) KnightEffects.IceChips(e.Pos + Vector3.up, b.aim);
                 if (i >= freeze || Special(e))
                 {
                     if (i >= freeze) e.ApplyChill(rule.chillStacks);
                     else ChillBelowFreeze(e, rule.stomp.eliteChill);
-                    if (flashes++ < MaxHitFlashes) Fx("frost_hit", null, e.Pos + Vector3.up, b.aim, .65f);
                     continue;
                 }
                 e.ApplyChill(DomainRules.FreezeStacks);
@@ -801,7 +775,7 @@ namespace Gravemarch.Core
             UnityEngine.Random.state = st;
             float power = rolled ? b.power : b.power * Stats.CritDamage;
             bool lord = target.kind.boss;
-            Fx("t_doom_hit", "curse_hit", target.Pos + Vector3.up, b.aim, .7f);
+            KnightEffects.CurseHit(target.Pos + Vector3.up, .46f);
             if (!Hit(b, target, b.origin, power, !lord, stop: lord ? 0 : rule.staggerSeconds, curse: DoomCurse(s))) return;
             AutoPilotStep8Knight.DoomHit(Special(target));
             if (!s.mastery) return;
@@ -811,7 +785,7 @@ namespace Gravemarch.Core
         }
         static void SpreadDoom(Enemy e, Rule rule)
         {
-            Fx("burst_hex", null, e.Pos, Vector3.forward, .55f);
+            KnightEffects.Flash("burst_hex", "core", e.Pos + Vector3.up * .7f, .45f);
             int n = 0;
             foreach (var other in Contacts(e.Pos, rule.doom.spreadRadius, Vector3.forward))
                 if (other != e) { other.ApplyCurse(rule.doom.spreadCurse); n++; }
@@ -824,7 +798,7 @@ namespace Gravemarch.Core
         {
             var s = b.skill; var rule = For(s);
             Sound(s.def.id, b.origin, "harvest");
-            Fx("t_cry_ring", "blood_cast", b.origin + Vector3.up * .1f, b.hero.transform.forward, .8f, .8f);
+            KnightEffects.Flash("burst_hex", "core", b.origin + Vector3.up * 1.2f, .48f, blood: true);
             foreach (var e in Contacts(b.origin, b.reach, b.aim))
             {
                 if (Special(e)) continue;
@@ -849,8 +823,37 @@ namespace Gravemarch.Core
         static void Ink(ParticleSystem p, Color color)
             => FxPool.KnightInk(p.GetComponent<ParticleSystemRenderer>(), color, color * .56f, color * .15f);
 
+        static Material rimeWake;
+        internal static void RimeSweep(Vector3 origin, Vector3 aim, float radius, float angle, float height, float direction)
+        {
+            var rotation = Quaternion.LookRotation(aim);
+            FxPool.PlayKnightArc("rime-sweep", origin + Vector3.up * height, rotation, radius, angle, direction,
+                .32f, new Color(1.05f, 2.05f, 3.1f), new Color(.14f, .58f, 1.12f), new Color(.025f, .10f, .22f));
+            if (!rimeWake) rimeWake = Resources.Load<Material>("KnightRimeWake");
+            FxPool.PlayKnightArc(FxPool.RimeWake, Ground(origin) + Vector3.up * .10f, rotation, radius, angle, direction,
+                .65f, new Color(.30f, .90f, 1.28f), new Color(.10f, .56f, .84f), new Color(.035f, .16f, .28f), rimeWake);
+        }
+
+        internal static void ImpactLine(string profile, Vector3 origin, Vector3 aim, float reach, float width, Color color)
+        {
+            // The Sigil thrust mesh runs from -0.5 to +0.5 along its long axis.
+            FxPool.PlayKnight("swing_sword_thrust", profile, origin + aim * (reach * .5f), Quaternion.LookRotation(aim),
+                new Vector3(width, width, reach), .23f, p =>
+                {
+                    bool keep = p.name == "fin_streak";
+                    FxPool.KeepKnightLayers(p, keep);
+                    if (!keep) return;
+                    p.transform.localPosition = Vector3.zero;
+                    FxPool.KnightParticle(p, .23f, 1f);
+                    FxPool.KnightBurst(p);
+                    FxPool.KnightFade(p, 1f, .25f);
+                    Ink(p, color * 1.6f);
+                });
+        }
+
         internal static void Flash(string key, string layer, Vector3 at, float diameter, bool blood = false)
-            => FxPool.PlayKnight(key, "flash", at, Quaternion.identity, Vector3.one * diameter, .078f, p =>
+            => FxPool.PlayKnight(key, (blood ? "wine-flash-" : "flash-") + layer,
+                at, Quaternion.identity, Vector3.one * diameter, .078f, p =>
             {
                 FxPool.KeepKnightLayers(p, p.name == layer);
                 if (p.name != layer) return;
@@ -874,84 +877,45 @@ namespace Gravemarch.Core
             });
         }
 
-        internal static void Crack(Vector3 at, Vector3 aim, float width, float length, float life, Color color)
+        internal static void GroundCracks(Vector3 at, float radius, Color color, bool quake = false)
         {
-            string variant = color == Bone ? "quake" : life > .6f ? "landing" : "lane";
-            FxPool.PlayKnight("crack", variant, Ground(at), Quaternion.LookRotation(aim),
-                new Vector3(width / 2.2f, .36f, length / 2.2f), life, p =>
+            // The mace's branching earth crack uses T_GraveCrack. The Sigil lane
+            // and axe gash both use T_Crack, which has three chevrons over it.
+            FxPool.PlayKnight("mace_ring", quake ? "quake-fracture" : color == Hex ? "hex-cracks" : "impact-cracks",
+                Ground(at), Quaternion.identity, new Vector3(radius / 1.6f, .28f, radius / 1.6f), .52f, p =>
                 {
-                    FxPool.KeepKnightLayers(p, p.name == "mark");
-                    if (p.name != "mark") return;
-                    p.transform.localPosition = Vector3.zero;
-                    FxPool.KnightParticle(p, life);
-                    var size = p.sizeOverLifetime; size.enabled = false;
+                    bool keep = p.name == "crack";
+                    FxPool.KeepKnightLayers(p, keep);
+                    if (!keep) return;
+                    FxPool.KnightParticle(p, .52f);
+                    FxPool.KnightBurst(p);
                     FxPool.KnightGround(p);
-                    Ink(p, color * .62f);
+                    Ink(p, color * .55f);
                 });
         }
 
-        internal static void Ring(string key, Vector3 at, float radius, float life, Color color)
+        internal static void IceChips(Vector3 at, Vector3 aim)
         {
-            // The round Sigil mace annulus has a measured radius of 1.6 m at unit scale.
-            // Use it for the outer range line. The landing/shatter pulse retains its own authored texture.
-            bool mace = key == "mace_shock" || key == "mace_ring";
-            string layer = mace ? "fin_ring" : "pulse";
-            FxPool.PlayKnight(key, "rim", Ground(at), Quaternion.identity, new Vector3(radius / 1.6f, .28f, radius / 1.6f), life, p =>
-            {
-                FxPool.KeepKnightLayers(p, p.name == layer);
-                if (p.name != layer) return;
-                p.transform.localPosition = Vector3.zero;
-                FxPool.KnightParticle(p, life);
-                var main = p.main;
-                main.startSize3D = true;
-                main.startSizeX = main.startSizeZ = 3.56f;
-                main.startSizeY = 1.4f;
-                var growth = p.sizeOverLifetime;
-                growth.enabled = false;
-                FxPool.KnightGround(p);
-                Ink(p, color);
-            });
-        }
-
-        internal static void FrostSwing(Hero.WeaponContact pose, Vector3 origin, Vector3 aim, float reach, bool sweep)
-        {
-            if (!sweep)
-            {
-                var direction = pose.valid ? Unit(Flat(pose.head - origin), aim) : aim;
-                string key = Library.Fx("t_shatter_chop_primary") ? "t_shatter_chop_primary" : "t_shatter_chop";
-                FxPool.PlayKnight(key, "gash", Ground(origin), Quaternion.LookRotation(direction),
-                    new Vector3(1f, .26f, reach / 2.8f), .6f, p =>
-                    {
-                        FxPool.KeepKnightLayers(p, p.name == "gash");
-                        if (p.name == "gash") { FxPool.KnightParticle(p, .6f); FxPool.KnightGround(p); Ink(p, Frost); }
-                    });
-                return;
-            }
-            if (!pose.valid) return;
-            var outwards = Unit(Flat(pose.head - origin), aim);
-            var at = Ground(origin + outwards * reach) + Vector3.up * .12f;
-            var rotation = Quaternion.LookRotation(Unit(Flat(pose.travel), aim));
-            string arc = Library.Fx("t_rime_arc_primary") ? "t_rime_arc_primary" : "t_rime_arc";
-            FxPool.PlayKnight(arc, "rim-ice", at, rotation, new Vector3(reach / 3.4f, .24f, reach / 3.4f), .30f, p =>
-            {
-                // The sampled strip carries the sweep. Seat the prefab's accent on its leading edge.
-                FxPool.KeepKnightLayers(p, p.name == "Sparks" || p.name == "Slash");
-                if (p.name == "Sparks") { FxPool.KnightParticle(p, .30f); FxPool.KnightBurst(p, 7); }
-                if (p.name == "Slash")
+            string key = Library.Fx("t_shatter_ice_primary") ? "t_shatter_ice_primary" : "t_shatter_ice";
+            FxPool.PlayKnight(key, "frost-contact-chips", at, Quaternion.LookRotation(aim), Vector3.one * .34f,
+                .24f, p =>
                 {
-                    p.transform.localPosition = Vector3.zero;
-                    FxPool.KnightParticle(p, .24f, .42f);
-                    FxPool.KnightBurst(p);
-                    p.GetComponent<ParticleSystemRenderer>().alignment = ParticleSystemRenderSpace.Local;
-                }
-            });
+                    bool keep = p.name == "FX_ShardIce_Debris_End_01";
+                    FxPool.KeepKnightLayers(p, keep);
+                    if (!keep) return;
+                    FxPool.KnightParticle(p, .24f);
+                    FxPool.KnightBurst(p, 4);
+                    var main = p.main;
+                    main.startSpeed = 2f;
+                });
         }
 
-        internal static void Shards(Vector3 at, Vector3 aim)
+        internal static void Shards(Vector3 at, Vector3 aim, float radius)
         {
             var rot = Quaternion.LookRotation(aim);
             string key = Library.Fx("t_shatter_ice_primary") ? "t_shatter_ice_primary" : "t_shatter_ice";
-            FxPool.PlayKnight(key, "shards", Ground(at), rot, new Vector3(.66f, .24f, .66f), .45f, p =>
+            float spread = radius / 1.24f; // 4.5 m ice mesh particle in the 0.55-scale wrapper
+            FxPool.PlayKnight(key, "shards", Ground(at), rot, new Vector3(spread, .24f, spread), .45f, p =>
             {
                 bool ice = p.name is "FX_ShardIce_Explosion_01" or "FX_ShardIce_Smaller_01";
                 bool keep = ice || p.name.Contains("Debris");
@@ -971,46 +935,6 @@ namespace Gravemarch.Core
                     main.startSizeY = 2.6f;
                 }
             });
-            FxPool.PlayRimeWake(Ground(at), aim, 1.1f, 1.4f, .8f);
-        }
-
-        internal static void Thrust(Hero.WeaponContact pose, Vector3 origin, Vector3 aim, float reach)
-        {
-            Vector3 at = pose.valid ? pose.head : origin + Vector3.up;
-            // Use the weapon axis for the thrust and flip a reversed mesh axis toward the strike.
-            Vector3 direction = pose.valid ? Unit(pose.head - pose.hilt, aim) : aim;
-            if (Vector3.Dot(direction, aim) < 0f) direction = -direction;
-            direction = Unit(Flat(direction), aim);
-            float length = Mathf.Max(.25f, reach - Vector3.Dot(at - origin, direction));
-            var rot = Quaternion.LookRotation(direction);
-            string key = Library.Fx("t_mark_prick_prick2") ? "t_mark_prick_prick2" : "t_mark_prick";
-            FxPool.PlayKnight(key, "streak", at, rot, new Vector3(1f, .55f, length / 4.5f), .20f, p =>
-            {
-                bool keep = p.name == "LightCone1";
-                FxPool.KeepKnightLayers(p, keep);
-                if (!keep) return;
-                FxPool.KnightParticle(p, .20f);
-                FxPool.KnightBurst(p);
-                var shape = p.shape; shape.enabled = false;
-                var main = p.main; main.startSpeed = 0f;
-                var renderer = p.GetComponent<ParticleSystemRenderer>();
-                if (renderer.mesh)
-                {
-                    var bounds = renderer.mesh.bounds;
-                    Vector3 fit = new(1f / Mathf.Max(.01f, bounds.size.x),
-                        .42f / Mathf.Max(.01f, bounds.size.y), 4.5f / Mathf.Max(.01f, bounds.size.z));
-                    main.startSize3D = true;
-                    main.startSizeX = fit.x; main.startSizeY = fit.y; main.startSizeZ = fit.z;
-                    main.startRotation3D = false;
-                    main.startRotation = 0f;
-                    var size = p.sizeOverLifetime; size.enabled = false;
-                    // The copied Hovl root contributes the authored .65 scale.
-                    p.transform.parent.localScale = Vector3.one;
-                    p.transform.localPosition = Vector3.forward * 2.25f - Vector3.Scale(fit, bounds.center);
-                }
-                Ink(p, Hex);
-            });
-            Flash(key, "FlashCore", at, .25f);
         }
 
         internal static void LeapTrail(Vector3 from, Vector3 to, Vector3 aim)
@@ -1024,38 +948,6 @@ namespace Gravemarch.Core
                 });
         }
 
-        internal static void Cut(Hero.WeaponContact pose, Vector3 origin, Vector3 aim, float reach, bool mace, bool last)
-        {
-            if (!pose.valid) return;
-            float life = last ? .25f : .10f;
-            if (mace)
-            {
-                float diameter = .35f * (last ? 1.5f : 1f);
-                Flash("mace_blunt", "fin_flash", pose.head, diameter, blood: true);
-                FxPool.PlayKnight("mace_blunt", last ? "last-cut" : "cut", pose.head, Quaternion.identity, Vector3.one * diameter,
-                    life, p =>
-                    {
-                        FxPool.KeepKnightLayers(p, p.name == "fin_shock");
-                        if (p.name == "fin_shock") FxPool.KnightParticle(p, life, 1f);
-                    }, blood: true);
-                return;
-            }
-            Vector3 radial = Unit(pose.head - pose.hilt, aim);
-            Vector3 tangent = Unit(pose.travel, radial);
-            Vector3 normal = Unit(Vector3.Cross(radial, tangent), Vector3.up);
-            var rot = Quaternion.LookRotation(normal, tangent);
-            float r = reach * (last ? 1.5f : 1f);
-            var center = Flat(pose.head - origin);
-            var at = new Vector3(origin.x, pose.head.y, origin.z) + Unit(center, aim) * (r * .57f);
-            FxPool.PlayKnight("k_slash_blood", last ? "last-cut" : "cut", at, rot, new Vector3(r / 2.6f, .23f, 1f),
-                life, p =>
-                {
-                    FxPool.KnightParticle(p, life);
-                    FxPool.KnightBurst(p);
-                    p.GetComponent<ParticleSystemRenderer>().alignment = ParticleSystemRenderSpace.Local;
-                }, blood: true);
-        }
-
         internal static void BloodHit(Vector3 at, Vector3 aim)
         {
             FxPool.PlayKnight("hit_axe_blood", "blood-hit", at, Quaternion.LookRotation(aim), Vector3.one * .45f,
@@ -1066,20 +958,15 @@ namespace Gravemarch.Core
                 }, blood: true);
         }
 
-        internal static void Boot(Hero hero, Vector3 aim)
+        internal static void Boot(Hero hero, Vector3 origin, Vector3 aim, float reach)
         {
             if (!hero.body || !hero.body.animator || !hero.body.animator.isHuman) return;
             var left = hero.body.animator.GetBoneTransform(HumanBodyBones.LeftFoot);
             var right = hero.body.animator.GetBoneTransform(HumanBodyBones.RightFoot);
             if (!left || !right) return;
             var tip = Vector3.Dot(left.position - right.position, aim) > 0f ? left.position : right.position;
-            Flash("t_bone_kick", "fin_flash", tip, .55f);
-            FxPool.PlayKnight("t_bone_kick", "boot", tip, Quaternion.LookRotation(aim), Vector3.one * .55f,
-                .10f, p =>
-                {
-                    FxPool.KeepKnightLayers(p, p.name == "fin_shock");
-                    if (p.name == "fin_shock") { FxPool.KnightParticle(p, .10f, 1f); Ink(p, Bone); }
-                });
+            Flash("t_bone_kick", "fin_flash", tip, .75f);
+            ImpactLine("bonebreaker", origin + Vector3.up * .66f, aim, reach, 1.2f, Bone);
         }
 
         internal static void Throw(Vector3 at, Vector3 origin, Vector3 aim, float length)
@@ -1099,76 +986,114 @@ namespace Gravemarch.Core
                 .50f, p => FxPool.KnightParticle(p, .50f));
         }
 
-        internal static void Scatter(Vector3 at, Vector3 aim, float radius)
+        internal static void Scatter(Vector3 at, float radius)
+            => GroundDust(at, radius, Bone);
+
+        internal static void FrostDust(Vector3 at, float radius)
+            => GroundDust(at, radius, Frost);
+
+        static void GroundDust(Vector3 at, float radius, Color color)
         {
-            FxPool.PlayKnight("bone_hit", "scatter", Ground(at) + Vector3.up * .13f,
-                Quaternion.LookRotation(aim) * Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 2f, radius * 2f, .18f),
-                .36f, p =>
+            FxPool.PlayKnight("gs_dust_wave", color == Frost ? "frost-dust" : "impact-dust",
+                Ground(at), Quaternion.identity, new Vector3(radius, .35f, radius), .38f, p =>
                 {
-                    FxPool.KeepKnightLayers(p, p.name == "stamp");
-                    if (p.name == "stamp") { FxPool.KnightParticle(p, .36f); Ink(p, Bone); }
+                    FxPool.KnightParticle(p, .32f, .22f);
+                    FxPool.KnightBurst(p, 12);
+                    var main = p.main;
+                    main.startSpeed = .45f;
+                    var size = p.sizeOverLifetime;
+                    size.enabled = false;
+                    Ink(p, color * .6f);
                 });
         }
 
-        internal static void Quake(Vector3 at, Vector3 aim, float radius, bool after)
+        internal static void Quake(Vector3 at, float radius, bool after)
         {
             if (after)
             {
-                FxPool.PlayKnight("mace_shock", "aftershock", Ground(at), Quaternion.identity,
-                    new Vector3(radius / 1.6f, .26f, radius / 1.6f), .45f, QuakeRing);
+                GroundDust(at, radius, Bone);
                 return;
             }
-            Ring("mace_shock", at, radius, .23f, Bone * .52f);
             bool crack = false;
 #if GM_SANDBOX
             crack = SandboxArena.QuakeCrack;
 #endif
-            string key = crack ? "t_quake_ring_primary" : "t_quake_ring_fallback";
-            if (!Library.Fx(key)) key = crack ? "t_quake_ring" : "mace_ring";
-            FxPool.PlayKnight(key, "quake", Ground(at), Quaternion.identity, new Vector3(radius / 1.6f, .24f, radius / 1.6f),
-                .65f, QuakeRing);
-            Flash("mace_shock", "fin_flash", at + aim * .6f, .6f);
-            Crack(at, aim, radius * 2f, radius * 2f, 1.20f, Bone);
-            FxPool.PlayKnight("gs_dust_wave", "quake", Ground(at), Quaternion.identity, new Vector3(radius, .16f, radius),
-                .70f, p =>
-                {
-                    FxPool.KnightParticle(p, .65f, .12f / 3.5f);
-                    var shape = p.shape; shape.arc = 360f;
-                    var main = p.main; main.startSpeed = .23f;
-                    var velocity = p.velocityOverLifetime; velocity.enabled = false;
-                });
-            for (int i = 0; i < 6; i++)
-            {
-                var dir = Quaternion.AngleAxis(i * 60f, Vector3.up) * aim;
-                var edge = Ground(at + dir * radius);
-                FxPool.PlayKnight("bone_burst", "quake-edge", edge, Quaternion.LookRotation(dir), new Vector3(.57f, .19f, .57f),
-                    .65f, p =>
-                    {
-                        bool keep = p.name == "main" || p.name == "sides" || p.name == "crumbs";
-                        FxPool.KeepKnightLayers(p, keep);
-                        if (keep) FxPool.KnightParticle(p, .65f);
-                    });
-            }
-        }
-
-        static void QuakeRing(ParticleSystem p)
-        {
-            bool ring = p.name == "fin_ring", crack = p.name == "FX_GroundCrack_Blast_01";
-            FxPool.KeepKnightLayers(p, ring || crack);
-            if (ring)
-            {
-                FxPool.KnightParticle(p, .65f);
-                var size = p.sizeOverLifetime;
-                size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, .22f, .31f, 1f));
-                FxPool.KnightGround(p);
-                Ink(p, Bone);
-            }
             if (crack)
             {
-                FxPool.KnightParticle(p, .65f, 3.3f);
-                FxPool.KnightBurst(p);
-                var main = p.main; main.startSpeed = 0f;
-                Ink(p, Bone);
+                GroundCracks(at, radius, new Color(2.05f, 1.38f, .71f), quake: true);
+                string key = Library.Fx("t_quake_ring_primary") ? "t_quake_ring_primary" : "t_quake_ring";
+                FxPool.PlayKnight(key, "ground-crack-blast", Ground(at) + Vector3.up * .04f,
+                    Quaternion.identity, Vector3.one * radius, .80f, p =>
+                    {
+                        bool ground = p.name == "FX_GroundCrack_01";
+                        bool blast = p.name == "FX_GroundCrack_Blast_01";
+                        bool dust = p.name == "FX_GroundCrack_Dust_01";
+                        FxPool.KeepKnightLayers(p, ground || blast || dust);
+                        if (ground)
+                        {
+                            // Project the Synty fracture mask across the footprint through the usual floor receiver.
+                            FxPool.KnightCrackDecal(p);
+                            FxPool.KnightParticle(p, .80f, 2.72f);
+                            FxPool.KnightBurst(p);
+                            var shape = p.shape; shape.enabled = false;
+                            var main = p.main; main.startSpeed = 0f;
+                            main.startRotation = 0f;
+                            FxPool.KnightFade(p, 1f, .52f);
+                            FxPool.KnightInk(p.GetComponent<ParticleSystemRenderer>(), new Color(1.18f, .84f, .48f),
+                                new Color(.69f, .44f, .23f), new Color(.18f, .095f, .043f));
+                        }
+                        if (blast)
+                        {
+                            FxPool.KnightParticle(p, .36f, 4.2f);
+                            FxPool.KnightBurst(p);
+                            FxPool.KnightFade(p, .78f, .15f);
+                        }
+                        if (dust)
+                        {
+                            FxPool.KnightParticle(p, .62f, .34f);
+                            FxPool.KnightBurst(p, 16);
+                            var main = p.main; main.startSpeed = new ParticleSystem.MinMaxCurve(.50f, 1f);
+                            var shape = p.shape;
+                            shape.enabled = true;
+                            shape.shapeType = ParticleSystemShapeType.Circle;
+                            shape.rotation = new Vector3(90f, 0f, 0f);
+                            shape.radius = .85f;
+                        }
+                    });
+                FxPool.PlayKnight("mace_ring", "quake-debris", Ground(at), Quaternion.identity,
+                    new Vector3(radius / 2f, 1f, radius / 2f), .62f, p =>
+                    {
+                        bool keep = p.name is "stones" or "chips";
+                        FxPool.KeepKnightLayers(p, keep);
+                    });
+            }
+            else FxPool.PlayKnight("mace_shock", "expanding-ring", Ground(at), Quaternion.identity,
+                new Vector3(radius, 1f, radius), .40f, p =>
+                {
+                    bool keep = p.name == "fin_ring";
+                    FxPool.KeepKnightLayers(p, keep);
+                    if (!keep) return;
+                    FxPool.KnightParticle(p, .40f);
+                    // T_ShockRing peaks at 93% of the unit square's half-width.
+                    var main = p.main;
+                    main.startSizeX = main.startSizeZ = 2f / .93f;
+                    FxPool.KnightBurst(p);
+                    var growth = p.sizeOverLifetime;
+                    growth.enabled = true;
+                    growth.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                        new Keyframe(0f, .78f), new Keyframe(.42f, 1f), new Keyframe(1f, 1f)));
+                    FxPool.KnightFade(p, 1f, .52f);
+                    FxPool.KnightGround(p);
+                    FxPool.KnightInk(p.GetComponent<ParticleSystemRenderer>(), new Color(2.1f, 1.92f, 1.48f),
+                        new Color(1.18f, 1.03f, .74f), new Color(.47f, .38f, .23f));
+                });
+
+            for (int i = 0; i < 8; i++)
+            {
+                var outward = Quaternion.Euler(0f, i * 45f, 0f);
+                var edge = Ground(at + outward * Vector3.forward * radius);
+                FxPool.PlayKnight("bone_burst", "quake-edge", edge, outward, Vector3.one * .54f, 1.08f, p =>
+                    FxPool.KeepKnightLayers(p, p.name is "main" or "sides"));
             }
         }
     }

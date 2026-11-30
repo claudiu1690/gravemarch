@@ -11,21 +11,11 @@ namespace Gravemarch.Core
     public sealed partial class SandboxArena
     {
         const string AxeItem = "headsmans_axe";
-        internal const string ThrustUnavailable = "Not with this weapon";
-        bool thrustStandIn = true, moveTest;
-
-        internal bool ThrustDisabled(string skill, WeaponType weapon) =>
-            !thrustStandIn && skill == "markingthrust" && weapon is WeaponType.Axe or WeaponType.Mace;
-
-        string ThrustToggleText => "N  Thrust on axe/mace: " + (thrustStandIn ? "stand-in" : "off");
-
-        string MoveSkipText(Row row) => ThrustDisabled(row.id, Weapons.Current) ? ThrustUnavailable :
-            row.lastSkip == ThrustUnavailable ? "—" : row.lastSkip;
+        bool moveTest;
 
         void HandleMoveKeys(Keyboard keyboard)
         {
             if (keyboard.digit4Key.wasPressedThisFrame) GM.I.EquipSandboxWeapon(AxeItem);
-            if (keyboard.nKey.wasPressedThisFrame) thrustStandIn = !thrustStandIn;
         }
 
         void StartMoveTest()

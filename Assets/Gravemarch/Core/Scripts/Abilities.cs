@@ -314,8 +314,8 @@ namespace Gravemarch.Core
             // reaping sweep, 200 degrees, Bleed twice as hard. Mace: the quake, a ring 3.2 m round the hero. Greatsword:
             // the great turn, 360 degrees at 3.8 m.
             float fxReach = radius * Stats.Area;
-            if (t == WeaponType.Mace) KnightEffects.Ring("mace_ring", o, fxReach, .23f, KnightEffects.Bone);
-            else h.ShowCleaveTrail(t == WeaponType.Greatsword ? "swing_greatsword" : t == WeaponType.Axe ? "swing_axe" : "swing_sword", fxReach);
+            if (t == WeaponType.Mace) KnightEffects.GroundCracks(o, fxReach, KnightEffects.Bone);
+            else h.ShowCleaveTrail(t == WeaponType.Greatsword ? "swing_greatsword" : t == WeaponType.Axe ? "swing_axe" : "swing_sword", o, aim, fxReach, arcDeg);
             Techniques.ShakeContact(o);
 #if GM_SANDBOX
             SandboxArena.Current?.RecordAbilityFx("cleave", h);
@@ -338,7 +338,7 @@ namespace Gravemarch.Core
                     {
                         Vector3 c = o + aim * d;
                         GMAudio.Play("verdict.wave", c);
-                        FxPool.Play(Library.Fx("crack_evo") ? "crack_evo" : "crack", c, Quaternion.LookRotation(aim), 1.7f, 1.6f);   // round 15: Verdict's own crack
+                        KnightEffects.GroundCracks(c, 2.4f * Stats.Area, KnightEffects.Bone);
                         Skills.Area(c, 2.4f, power * 0.8f, o, s, stagger: true, knock: 2.2f);
                     });
                 }
@@ -348,7 +348,7 @@ namespace Gravemarch.Core
                 Battle.After(0.25f, () =>
                 {
                     Vector3 c = h ? h.transform.position : o;
-                    FxPool.Play("crack", c + Vector3.up * 0.05f, Quaternion.LookRotation(aim), radius * 0.9f, 1.4f);
+                    KnightEffects.GroundCracks(c, radius * 1.5f * Stats.Area, KnightEffects.Bone);
                     Skills.Area(c, radius * 1.5f, power * 0.6f, c, s, stagger: true, knock: 1.8f);
                 });
             }
@@ -357,7 +357,7 @@ namespace Gravemarch.Core
                 Battle.After(0.1f, () =>
                 {
                     Vector3 c = o + aim * 3.2f;
-                    FxPool.Play("crack", c, Quaternion.LookRotation(aim), 1.3f, 1.4f);
+                    KnightEffects.GroundCracks(c, 2.2f * Stats.Area, KnightEffects.Bone);
                     Skills.Area(c, 2.2f, power * 0.6f, o, s, stagger: true, knock: 1.8f);
                 });
             }
@@ -456,40 +456,13 @@ namespace Gravemarch.Core
             int n = Skills.Arc(p, aim, hr, 360f, power, s, stagger: false, knock: 1.0f, bleed: power * 0.35f);
             h.Heal(h.HpMax * Mathf.Min(0.12f, SkillTracks.HarvestHeal(s) * n));
             h.BodySpin(0.35f);
-            HarvestFx(h, s, p, aim, hr * Stats.Area, n > 0);
+            h.ShowHarvestTrail(hr * Stats.Area);
+            if (n > 0) KnightEffects.Flash(FxPool.FxKey("harvest", s.level, s.evolved),
+                "spokes", p + Vector3.up * 1.05f, .22f, blood: true);
             Techniques.ShakeContact(p);
 #if GM_SANDBOX
             SandboxArena.Current?.RecordAbilityFx("harvest", h);
 #endif
-        }
-
-        static void HarvestFx(Hero hero, OwnedSkill skill, Vector3 at, Vector3 aim, float radius, bool healed)
-        {
-            string key = FxPool.FxKey("harvest", skill.level, skill.evolved);
-            var rotation = Quaternion.LookRotation(aim);
-            FxPool.PlayKnight(key, "spin", at, rotation, new Vector3(radius / 4f, .17f, radius / 4f), .48f, p =>
-            {
-                bool keep = p.name.StartsWith("sweep") || p.name == "scythe";
-                FxPool.KeepKnightLayers(p, keep);
-                if (!keep) return;
-                FxPool.KnightParticle(p, .48f);
-                var spin = p.rotationOverLifetime; spin.enabled = false;
-                if (p.name != "scythe") return;
-                var size = p.sizeOverLifetime; size.enabled = false;
-            }, blood: true, spin: hero.body ? hero.body.transform : null);
-            if (!healed) return;
-            // A single faint glint travels inward and disappears while the Knight spins.
-            FxPool.PlayKnight(key, "heal", at + aim * .8f + Vector3.up * .23f, Quaternion.LookRotation(-aim),
-                Vector3.one, .078f, p =>
-                {
-                    FxPool.KeepKnightLayers(p, p.name == "spokes");
-                    if (p.name != "spokes") return;
-                    p.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-                    FxPool.KnightParticle(p, .078f, .05f);
-                    FxPool.KnightBurst(p);
-                    var shape = p.shape; shape.enabled = false;
-                    var main = p.main; main.startSpeed = 4f;
-                }, blood: true);
         }
 
         /// Witchmark: a Cursed foe's Curse jumps to 1, then 2 (level 3), then 3 (level 5) neighbours when it dies.
