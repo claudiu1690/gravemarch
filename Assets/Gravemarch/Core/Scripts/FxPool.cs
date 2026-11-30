@@ -146,6 +146,38 @@ namespace Gravemarch.Core
                 effectName: key, prepare: prepare, onSpawn: onSpawn) : null;
         }
 
+        // Render an identical simulation frame without the live effects. Do not deactivate the emitters or advance their clocks.
+        internal static void CaptureWithoutEffects(Action capture)
+        {
+            var renderers = new List<Renderer>();
+            var lights = new List<Light>();
+            try
+            {
+                foreach (var effect in live)
+                {
+                    if (!effect.go) continue;
+                    foreach (var renderer in effect.go.GetComponentsInChildren<Renderer>())
+                    {
+                        if (!renderer.enabled || renderer.forceRenderingOff) continue;
+                        renderers.Add(renderer);
+                        renderer.forceRenderingOff = true;
+                    }
+                    foreach (var light in effect.go.GetComponentsInChildren<Light>())
+                    {
+                        if (!light.enabled) continue;
+                        lights.Add(light);
+                        light.enabled = false;
+                    }
+                }
+                capture();
+            }
+            finally
+            {
+                foreach (var renderer in renderers) if (renderer) renderer.forceRenderingOff = false;
+                foreach (var light in lights) if (light) light.enabled = true;
+            }
+        }
+
         // Frost/curse status logic still runs. Contact visuals come from the casting kit.
         static bool muteKnightImpact;
         internal static KnightImpactScope SuppressKnightImpact() => new(muteKnightImpact);

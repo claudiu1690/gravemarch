@@ -40,10 +40,13 @@ namespace Gravemarch.Core
             animTest?.Effect(key, "weapon path");
         }
 
+        internal void RecordKnightBladeFrame(Hero hero, bool flurry, bool harvest) => fxTest?.BladeFrame(hero, flurry, harvest);
+
         sealed class FxTest
         {
             const int CaptureRate = 60, IntervalMs = 50, LastMs = 800, FramesPerShot = CaptureRate * IntervalMs / 1000;
             const int ShatterPostContactMs = 150;
+            const int VisibilityDelay = 100 * CaptureRate / 1000;
             static readonly (string skill, string variant)[] Cases = {
                 ("rimesweep", ""), ("shatterblow", ""), ("markingthrust", ""), ("headsmansleap", ""),
                 ("rendingflurry", ""), ("bonebreaker", ""), ("gravequake", "crack"),
@@ -60,6 +63,9 @@ namespace Gravemarch.Core
             readonly HashSet<string> phaseFxLayers = new(StringComparer.Ordinal);
             readonly Dictionary<string, int> phaseSpawns = new(StringComparer.Ordinal);
             readonly Queue<string> captures = new();
+            readonly Queue<(string id, string stem, int frame, double target)> comparisons = new();
+            readonly StringBuilder visibility = new();
+            readonly StringBuilder poses = new();
             readonly float previousCaptureDelta = Time.captureDeltaTime;
             CameraCapture cameraCapture;
             readonly Quaternion facing;
@@ -67,10 +73,17 @@ namespace Gravemarch.Core
             string weapon, skill, variant, failure;
             int phase = -1, requestFrame, startFrame = -1, shot;
             int contactFrame, flurryContacts, flurryEffects, flurryVisuals;
+            readonly float[] flurryTurn = new float[2];
+            Vector3 previousTip;
+            Vector3 heldScale;
+            float heldBladeLength;
+            float previousBladeTime, harvestTurn;
+            int harvestFrames;
             float latestContact;
             double started, startedWall, deadline;
             float sourceContact;
             bool crowd, swing, spawned, resolved, done;
+            int compared, visibilityMisses;
             Enemy captain, archer;
             OwnedSkill configuredSkill;
             bool originalMastery, originalEvolution;
@@ -85,6 +98,11 @@ namespace Gravemarch.Core
                 Application.runInBackground = true;
                 Time.captureFramerate = CaptureRate;
                 report.AppendLine("weapon\tskill\tsetup\tvariant\tevent\tframe\tgame_s\twall_s\tcast_ms\twall_cast_ms\tclip\tclip_s\tcontact_clip_s\tnominal_speed");
+                visibility.AppendLine("Crowd, default high camera, same pose and camera at contact + 100 ms.");
+                visibility.AppendLine("Coverage counts Rec.709 display-luma increases >25% over FX-off. Peak gain is in luma percentage points.");
+                visibility.AppendLine("Live effect renderers and lights are disabled only for the FX-off render. Point lights supported: " + KnightFx.ImpactLights);
+                visibility.AppendLine("skill\tcoverage %\tpeak gain pp\tcoverage target %\tresult");
+                poses.AppendLine("skill\tsetup\tframe\tclip or spin s\tgrip xyz (relative to hero)\ttip xyz (relative to hero)\ttip radius m\toutward dot\tgrip to tip m");
                 heldCases = Cases.Where(test => arena.byId.ContainsKey(test.skill)).ToArray();
                 foreach (string id in Cases.Select(test => test.skill).Distinct())
                     if (!arena.byId.ContainsKey(id)) report.AppendLine($"# Skipped {id}: not held.");
@@ -105,11 +123,23 @@ namespace Gravemarch.Core
                 while (!done)
                 {
                     yield return endOfFrame;
-                    if (captures.Count == 0) continue;
+                    bool compare = comparisons.Count > 0 && comparisons.Peek().frame <= Time.frameCount;
+                    if (captures.Count == 0 && !compare) continue;
                     try
                     {
                         cameraCapture ??= new CameraCapture();
                         while (captures.Count > 0) cameraCapture.Write(CameraRig.I.cam, captures.Dequeue());
+                        while (comparisons.Count > 0 && comparisons.Peek().frame <= Time.frameCount)
+                        {
+                            var (id, stem, frame, target) = comparisons.Dequeue();
+                            if (frame != Time.frameCount) throw new InvalidOperationException($"Missed paired crowd frame {frame} for {id}.");
+                            var (coverage, peak) = cameraCapture.CompareEffects(CameraRig.I.cam, Path.Combine(folder, stem));
+                            bool passed = coverage >= target && peak >= 25;
+                            compared++;
+                            if (!passed) visibilityMisses++;
+                            visibility.AppendLine(FormattableString.Invariant(
+                                $"{id}\t{coverage:F3}\t{peak:F2}\t{target:F0}\t{(passed ? "PASS" : "FAIL")}"));
+                        }
                     }
                     catch (Exception error)
                     {
@@ -154,13 +184,14 @@ namespace Gravemarch.Core
                         else deadline = Time.realtimeSinceStartupAsDouble + 10;
                         return;
                     }
-                    if (captures.Count > 0 && Time.realtimeSinceStartupAsDouble < deadline) return;
+                    if ((captures.Count > 0 || comparisons.Count > 0) && Time.realtimeSinceStartupAsDouble < deadline) return;
                     foreach (var path in captures) report.AppendLine("# Missing screenshot " + Path.GetFileName(path));
-                    Finish(captures.Count == 0 ? 0 : 1);
+                    Finish(captures.Count == 0 && comparisons.Count == 0 && compared == 10 && visibilityMisses == 0 ? 0 : 1);
                 }
                 catch (Exception error)
                 {
                     Debug.LogException(error);
+                    failure ??= error.Message;
                     report.AppendLine("# " + error.Message);
                     Finish(1);
                 }
@@ -171,6 +202,13 @@ namespace Gravemarch.Core
                 if (phase == 0) Directory.CreateDirectory(folder);
                 if (Gear.Worn(GearSlot.Weapon)?.id != Weapons.KnightGreatswordItem)
                     throw new InvalidOperationException("FX test requires the sandbox greatsword.");
+                if (phase == 0)
+                {
+                    if (!hero.TryKnightBlade(out var grip, out var tip))
+                        throw new InvalidOperationException("FX test could not measure the equipped greatsword.");
+                    heldScale = hero.body.Held.transform.localScale;
+                    heldBladeLength = Vector3.Distance(grip, tip);
+                }
                 weapon = "greatsword";
                 int test = phase % VariantsPerWeapon;
                 crowd = test >= heldCases.Length;
@@ -180,6 +218,9 @@ namespace Gravemarch.Core
                 contactFrame = -1;
                 latestContact = float.NaN;
                 shot = flurryContacts = flurryEffects = flurryVisuals = 0;
+                flurryTurn[0] = flurryTurn[1] = harvestTurn = 0f;
+                previousTip = Vector3.zero;
+                harvestFrames = 0;
                 phaseFxLayers.Clear();
                 phaseSpawns.Clear();
                 swing = spawned = resolved = false;
@@ -295,6 +336,12 @@ namespace Gravemarch.Core
                             failure = $"{ShotStem}: effect before its contact or duplicate effect at {clipTime:F3} s.";
                     }
                 }
+                if (stage == "contact" && crowd && (variant.Length == 0 || variant == "crack"))
+                {
+                    double target = skill is KnightFx.Rime or KnightFx.Quake or KnightFx.Leap or KnightFx.Harvest ? 4 : 2;
+                    string cut = skill == KnightFx.Flurry ? $"_cut{flurryContacts}" : "";
+                    comparisons.Enqueue((id + cut, $"crowd_{ShotStem}{cut}_contact_plus_100", contactFrame + VisibilityDelay, target));
+                }
                 report.AppendLine(FormattableString.Invariant(
                     $"{weapon}\t{skill}\t{(crowd ? "crowd" : "base")}\t{variant}\t{stage}\t{Time.frameCount}\t{now:F6}\t{wall:F6}\t{(now - started) * 1000:F2}\t{(wall - startedWall) * 1000:F2}\t{clip}\t{clipTime:F4}\t{clipContact:F4}\t{speed:F4}"));
                 if (!crowd && stage == "cast_start") CaptureDue();
@@ -311,6 +358,51 @@ namespace Gravemarch.Core
             }
 
             string ShotStem => $"{weapon}_{skill}" + (variant.Length == 0 ? "" : "_" + variant);
+
+            internal void BladeFrame(Hero hero, bool flurry, bool harvest)
+            {
+                if (done || startFrame < 0) return;
+                if (!hero.TryKnightBlade(out var grip, out var tip))
+                {
+                    failure ??= $"{ShotStem}: lost the held greatsword on frame {Time.frameCount}.";
+                    return;
+                }
+                var blade = tip - grip;
+                if (hero.body.Held.transform.localScale != heldScale || Mathf.Abs(blade.magnitude - heldBladeLength) > .01f)
+                    failure ??= $"{ShotStem}: held greatsword changed size on frame {Time.frameCount} ({blade.magnitude:F3} m from grip to tip, expected {heldBladeLength:F3} m).";
+                flurry &= skill == KnightFx.Flurry;
+                if (!flurry && !(harvest && skill == KnightFx.Harvest)) return;
+                float t = flurry ? hero.TechniqueClipTime : hero.AnimTestSpinTime;
+                float second = flurry ? hero.CurrentTake.more[0] : 0f;
+                int cut = flurry && t > (sourceContact + second) * .5f ? 1 : 0;
+                float marker = cut == 0 ? sourceContact : second;
+                if (flurry && Mathf.Abs(t - marker) > .12f) return;
+                Vector3 root = hero.transform.position;
+                var radial = Vector3.ProjectOnPlane(tip - root, Vector3.up);
+                var axis = blade.normalized;
+                var outward = Vector3.Dot(radial.normalized, axis);
+                if (flurry && t > marker - .060f && t <= marker + .072f && previousBladeTime >= marker - .078f)
+                    flurryTurn[cut] += Vector3.SignedAngle(previousTip, radial, Vector3.up);
+                if (!flurry)
+                {
+                    if (harvestFrames++ > 0) harvestTurn += Vector3.SignedAngle(previousTip, radial, Vector3.up);
+                    float armReach = Vector3.ProjectOnPlane(grip - root, Vector3.up).magnitude;
+                    if (armReach < .5f || outward < .96f || Mathf.Abs(axis.y) > .06f || tip.y - root.y is < .65f or > 1.52f)
+                        failure ??= $"{ShotStem}: whirlwind lost its extended, horizontal, outward pose at {t:F3} s (tip radius {radial.magnitude:F3} m).";
+                }
+                previousTip = radial;
+                previousBladeTime = t;
+                poses.AppendLine(FormattableString.Invariant(
+                    $"{skill}\t{(crowd ? "crowd" : "base")}\t{Time.frameCount}\t{t:F4}\t{Point(grip - root)}\t{Point(tip - root)}\t{radial.magnitude:F3}\t{outward:F3}\t{blade.magnitude:F3}"));
+                if (!crowd)
+                {
+                    string band = flurry ? $"cut{cut + 1}" : "spin";
+                    captures.Enqueue(Path.Combine(folder, $"{ShotStem}_{band}_frame_{Time.frameCount:D5}.png"));
+                }
+
+                static string Point(Vector3 v) => FormattableString.Invariant($"{v.x:F3},{v.y:F3},{v.z:F3}");
+            }
+
             bool StillCapturing => crowd ? shot == 0 :
                 contactFrame < 0 || shot * FramesPerShot <= contactFrame - startFrame + CaptureRate * LastMs / 1000;
 
@@ -412,6 +504,15 @@ namespace Gravemarch.Core
                     int expected = 1 + Techniques.ById[skill].Selected(Weapons.Current).more.Length;
                     if (flurryContacts != expected || flurryEffects != expected || flurryVisuals != expected)
                         throw new InvalidOperationException($"{ShotStem}: {flurryContacts} contacts, {flurryEffects} effect marks and {flurryVisuals} visuals. Expected {expected} of each.");
+                    if (Mathf.Abs(flurryTurn[0]) < 35f || Mathf.Abs(flurryTurn[1]) < 35f || flurryTurn[0] * flurryTurn[1] >= 0f)
+                        throw new InvalidOperationException($"{ShotStem}: contact windows did not show opposite slashes ({flurryTurn[0]:F1}°, {flurryTurn[1]:F1}°).");
+                    poses.AppendLine(FormattableString.Invariant($"# {ShotStem} {(crowd ? "crowd" : "base")}: contact turns {flurryTurn[0]:F1}°, {flurryTurn[1]:F1}°."));
+                }
+                if (skill == KnightFx.Harvest)
+                {
+                    if (harvestFrames < 27 || Mathf.Abs(harvestTurn) < 345f || Mathf.Abs(harvestTurn) > 370f)
+                        throw new InvalidOperationException($"{ShotStem}: expected one full whirlwind, observed {harvestTurn:F1}° in {harvestFrames} samples.");
+                    poses.AppendLine(FormattableString.Invariant($"# {ShotStem} {(crowd ? "crowd" : "base")}: whirlwind tip turned {harvestTurn:F1}° in {harvestFrames} sampled frames."));
                 }
                 if (skill == KnightFx.Shatter)
                 {
@@ -461,6 +562,10 @@ namespace Gravemarch.Core
                 {
                     Directory.CreateDirectory(SaveFolder);
                     File.WriteAllText(Path.Combine(SaveFolder, "fxtest_times.txt"), report.ToString());
+                    File.WriteAllText(Path.Combine(SaveFolder, "fxtest_blade_frames.txt"), poses.ToString());
+                    visibility.AppendLine($"Compared {compared}/10 crowd contacts. {visibilityMisses} below target.");
+                    if (failure != null) visibility.AppendLine("Test stopped: " + failure);
+                    File.WriteAllText(Path.Combine(SaveFolder, "fxtest_visibility.txt"), visibility.ToString());
                     using var output = new StreamWriter(Path.Combine(SaveFolder, "fxtest_marks.txt"));
                     output.WriteLine("# Instantiated effects and sampled meshes observed from cast start through recovery.");
                     output.WriteLine("# Sampled meshes list their material source prefab.");

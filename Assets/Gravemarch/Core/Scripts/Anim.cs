@@ -84,6 +84,45 @@ namespace Gravemarch.Core
         public float Split => split;
         AvatarMask flickMask;
 
+#if GM_SANDBOX
+        AnimationClipPlayable knightPose;
+        int knightPoseLayer = -1;
+
+        internal void SetKnightPose(AnimationClip clip, float seconds, float weight, bool evaluate = false)
+        {
+            if (!clip || !layers.IsValid() || !upMask) return;
+            if (knightPoseLayer < 0)
+            {
+                knightPoseLayer = layers.GetInputCount();
+                layers.SetInputCount(knightPoseLayer + 1);
+                layers.SetLayerMaskFromAvatarMask((uint)knightPoseLayer, upMask);
+            }
+            if (knightPose.IsValid() && knightPose.GetAnimationClip() != clip)
+            {
+                graph.Disconnect(layers, knightPoseLayer);
+                knightPose.Destroy();
+            }
+            if (!knightPose.IsValid())
+            {
+                knightPose = AnimationClipPlayable.Create(graph, clip);
+                knightPose.SetApplyFootIK(false);
+                knightPose.SetSpeed(0);
+                graph.Connect(knightPose, 0, layers, knightPoseLayer);
+            }
+            knightPose.SetTime(seconds);
+            knightPose.SetTime(seconds);
+            layers.SetInputWeight(knightPoseLayer, weight);
+            if (evaluate) graph.Evaluate(0);
+        }
+
+        internal void ClearKnightPose(bool evaluate = false)
+        {
+            if (!knightPose.IsValid() || layers.GetInputWeight(knightPoseLayer) <= 0f) return;
+            layers.SetInputWeight(knightPoseLayer, 0f);
+            if (evaluate) graph.Evaluate(0);
+        }
+#endif
+
         public void SetFlickLayer(AnimationClip clip, AvatarMask mask)
         {
             if (!layers.IsValid() || !clip || mask == null) return;

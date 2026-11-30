@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Gravemarch.Core
 {
@@ -92,6 +94,35 @@ namespace Gravemarch.Core
             return at;
         }
 
+        const float GroundLife = 1.08f;
+        internal static bool ImpactLights => GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp &&
+            urp.additionalLightsRenderingMode == LightRenderingMode.PerPixel && urp.maxAdditionalLightsCount > 0;
+
+        static KnightFxMotion Art(GameObject go, string skill, Vector3 flashAt, float range, string layer = "Contact flare",
+            MeshRenderer existing = null)
+        {
+            var motion = go.GetComponent<KnightFxMotion>() ?? go.AddComponent<KnightFxMotion>();
+            var (core, rim, light) = skill switch
+            {
+                Rime => (0xD8F7FFu, 0x56C6FFu, 0x9BE2FFu),
+                Shatter => (0xE1F4FFu, 0x79BAFFu, 0xC5EEFFu),
+                Thrust => (0xEFEAFFu, 0x8D87FFu, 0xAAA4F2u),
+                Leap => (0xE5E3FFu, 0x9D90FFu, 0xB2A8FFu),
+                Flurry => (0xFFEDE0u, 0x501A30u, 0xE7D9D0u),
+                Bone => (0xFFF2D6u, 0xF3BB69u, 0xFFD397u),
+                Quake => (0xFFF0CFu, 0xD29753u, 0xFFD2A1u),
+                Harvest => (0xF1DCD4u, 0x4D192Fu, 0xE0CCC4u),
+                _ => (0xF4F6EDu, 0xACCAD4u, 0xE2E8DDu)
+            };
+            float rimGain = skill is Flurry or Harvest ? 2.15f : 2.8f;
+            motion.Contact(catalogue.spriteShader, Ink(core) * 4.8f, Ink(rim) * rimGain, layer, existing);
+            if (range > 0f && ImpactLights)
+                motion.Flash(go.transform.InverseTransformPoint(flashAt), (Color)new Color32(
+                    (byte)(light >> 16), (byte)(light >> 8), (byte)light, 255), range,
+                    skill is Thrust or Shatter or Flurry ? 15f : skill is Bone or Rime ? 6.8f : 3.2f);
+            return motion;
+        }
+
         static GameObject Play(string skill, string role, Vector3 at, Quaternion rotation, Vector3 scale, float life,
             string layers, Action<Renderer> configure, Action<GameObject> onSpawn = null)
         {
@@ -140,11 +171,12 @@ namespace Gravemarch.Core
             FxPool.KnightBurst(p);
         }
 
-        static void Spray(ParticleSystem p, float life, float size, float speed, short count, float opacity, float fadeHold = .15f)
+        static void Spray(ParticleSystem p, float life, float size, float speed, short count, float opacity,
+            float fadeHold = .15f, bool enableShape = true)
         {
             Pinned(p, life, size);
             var main = p.main; main.startSpeed = speed;
-            var shape = p.shape; shape.enabled = true;
+            var shape = p.shape; shape.enabled = enableShape;
             FxPool.KnightBurst(p, count);
             FxPool.KnightFade(p, opacity, fadeHold);
         }
@@ -159,7 +191,7 @@ namespace Gravemarch.Core
         }
 
         static void SpriteInk(Renderer renderer, uint core, uint mid, uint edge, string textureProperty = null,
-            float opacity = 1f, float opaque = .82f)
+            float opacity = 1f, float opaque = .82f, float emission = 1f)
         {
             if (textureProperty != null)
             {
@@ -179,7 +211,7 @@ namespace Gravemarch.Core
                     });
                 }
             }
-            FxPool.KnightInk(renderer, Ink(core), Ink(mid), Ink(edge));
+            FxPool.KnightInk(renderer, Ink(core) * emission, Ink(mid) * Mathf.Sqrt(emission), Ink(edge));
         }
 
         // A clone is prepared inside FxPool's inactive staging object.
@@ -294,7 +326,15 @@ namespace Gravemarch.Core
         }
 
         internal static void RimeSweep(Vector3 at, Vector3 aim, float reach, float angle, float direction)
-            => Strip(Rime, "Core", at, Face(aim), reach, angle, .45f, .24f, direction, 0xB7E8FF, 0x4389BC, 0x24567D, "_MainTex");
+            => Strip(Rime, "Core", at, Face(aim), reach, angle, .78f, .44f, direction, 0xD8F7FF, 0x4389BC, 0x24567D, "_MainTex", go =>
+            {
+                var ground = Ground(at) - at;
+                var art = Art(go, Rime, at + aim * (reach * .53f), reach);
+                art.Arc(reach * .29f, reach, angle, ground.y + .09f, 1f, .11f);
+                art.Arc(reach * .58f, reach, angle, -.28f, .77f, .60f);
+                art.Arc(reach * .22f, reach, angle, ground.y + .06f, .7f, .32f, residue: true);
+                art.DrawBands();
+            });
 
         internal static void RimeWake(Vector3 at, Vector3 aim, float reach, float angle, float width, float seconds)
         {
@@ -305,7 +345,7 @@ namespace Gravemarch.Core
             {
                 var p = r.GetComponent<ParticleSystem>();
                 p.transform.localPosition = Vector3.up * .07f;
-                Spray(p, particleLife, .27f, .17f, 30, .48f);
+                Spray(p, particleLife, .27f, .17f, 30, .48f, enableShape: false);
                 var main = p.main; main.duration = seconds - particleLife;
                 var emission = p.emission; emission.rateOverTime = 34f;
                 SpriteInk(r, 0x9DB5C0, 0x64889D, 0x3D5667);
@@ -316,10 +356,11 @@ namespace Gravemarch.Core
                 var mesh = go.GetComponent<KnightFxMotion>()?.Mesh;
                 if (!mesh) mesh = go.AddComponent<KnightFxMotion>().Mesh;
                 KnightFxMotion.FillStrip(mesh, reach + width * .5f, angle, width, 1f);
+                shape.mesh = mesh;
                 shape.shapeType = ParticleSystemShapeType.Mesh;
                 shape.meshShapeType = ParticleSystemMeshShapeType.Triangle;
-                shape.mesh = mesh;
                 shape.randomDirectionAmount = .20f;
+                shape.enabled = true;
             });
         }
 
@@ -330,24 +371,25 @@ namespace Gravemarch.Core
             // Roll around the chop line so the high camera sees the band and the tip stays on aim.
             float side = camera ? Vector3.Dot(camera.transform.position - origin, facing * Vector3.right) : 0f;
             var tilted = facing * Quaternion.AngleAxis(side < 0f ? -25f : 25f, Vector3.forward);
-            Strip(Shatter, "Sword Slash 14", origin + Vector3.up * .18f, tilted, reach, 88f, .67f, .29f,
+            Strip(Shatter, "Sword Slash 14", origin + Vector3.up * .18f, tilted, reach, 88f, .76f, .44f,
                 1f, 0xFFFFFF, 0xB3E9FF, 0x549DDC, "_MainTexture");
 
-            ShatterGround(Ground(origin + aim * reach), facing);
+            ShatterGround(Ground(origin + aim * reach), facing, reach);
         }
 
-        static void ShatterGround(Vector3 landing, Quaternion facing)
+        static void ShatterGround(Vector3 landing, Quaternion facing, float reach)
         {
-            const float length = 2.8f, life = .54f;
-            Play(Shatter, "ground", landing, facing, Vector3.one, life, "puffs|spikes|star", r =>
+            const float length = 2.8f, life = .92f;
+            Play(Shatter, "ground", landing, facing, Vector3.one, GroundLife, "puffs|spikes|star", r =>
             {
                 var p = r.GetComponent<ParticleSystem>();
                 var renderer = (ParticleSystemRenderer)r;
                 if (r.name == "star")
                 {
                     p.transform.localPosition = Vector3.up * .55f;
-                    Pinned(p, .23f, 1.24f);
+                    Pinned(p, .29f, .88f);
                     FxPool.KnightFade(p, 1f, .36f);
+                    SpriteInk(r, 0xDAF4FF, 0xA4DFFF, 0x549DDC, emission: 4f);
                     return;
                 }
 
@@ -365,6 +407,14 @@ namespace Gravemarch.Core
                 shape.randomDirectionAmount = 0f;
                 shape.sphericalDirectionAmount = 0f;
                 shape.alignToDirection = false;
+            }, go =>
+            {
+                var art = Art(go, Shatter, landing + Vector3.up * 1.28f, reach + 1.14f);
+                art.Lane(-reach + .46f, .42f, 1.53f, .09f, 1f);
+                art.Lane(-reach + .48f, .55f, 1.58f, .055f, .78f, residue: true);
+                art.Arc(.31f, 1.76f, 249f, .095f, .88f, .79f, phase: 180f);
+                art.Arc(.19f, 1.76f, 249f, .068f, .77f, .53f, residue: true, phase: 180f);
+                art.DrawBands();
             });
         }
 
@@ -393,15 +443,26 @@ namespace Gravemarch.Core
             });
         }
 
-        internal static void MarkingLine(Vector3 origin, Vector3 aim, float reach)
+        internal static void MarkingLine(Vector3 origin, Vector3 aim, float reach, float width)
         {
-            Play(Thrust, "primary", origin, Face(aim), new Vector3(.34f / .45f, .34f / .45f, reach / 3.4f), .23f,
+            Play(Thrust, "primary", origin, Face(aim), Vector3.one, GroundLife,
                 "fin_streak", r =>
                 {
                     var p = r.GetComponent<ParticleSystem>();
-                    Pinned(p, .23f);
-                    FxPool.KnightFade(p, 1f, .33f);
-                    SpriteInk(r, 0xC1B5F4, 0x8061D7, 0x35235D);
+                    Pinned(p, .43f);
+                    FxPool.KnightFade(p, 1f, .40f);
+                    SpriteInk(r, 0xE5E1FF, 0x8884EF, 0x35235D, emission: 4.5f);
+                }, go =>
+                {
+                    var streak = go.GetComponentInChildren<ParticleSystemRenderer>();
+                    if (streak && streak.transform != go.transform)
+                        streak.transform.localScale = new Vector3(1f, 1f, reach / 3.4f);
+                    var art = Art(go, Thrust, origin + aim * (reach * .49f) + Vector3.up * .30f, reach * 1.12f);
+                    art.Lane(.10f, reach, width, -.08f, 1.03f);
+                    float floor = Ground(origin).y - origin.y;
+                    art.Lane(.13f, reach, width, floor + .055f, .94f);
+                    art.Lane(.13f, reach, width, floor + .035f, .85f, residue: true);
+                    art.DrawBands();
                 });
         }
 
@@ -414,13 +475,13 @@ namespace Gravemarch.Core
                 t.alignment = LineAlignment.View;
                 t.textureMode = LineTextureMode.Stretch;
                 t.widthCurve = new AnimationCurve(new Keyframe(0f, .92f), new Keyframe(.55f, 1f), new Keyframe(1f, .20f));
-                t.widthMultiplier = .42f;
+                t.widthMultiplier = .55f;
                 t.time = 2f;
                 t.emitting = false;
                 t.autodestruct = false;
                 t.startColor = Color.white;
                 t.endColor = Color.white;
-                SpriteInk(t, 0x977DE3, 0x3F2C76, 0x2B1C53, "_MainTex");
+                SpriteInk(t, 0xA19DFF, 0x5445AE, 0x2B1C53, "_MainTex", opaque: .12f, emission: 3.1f);
             }, instance =>
             {
                 leapTrail = instance.GetComponent<KnightFxMotion>();
@@ -437,36 +498,62 @@ namespace Gravemarch.Core
 
         internal static void LeapLanding(Vector3 at, float reach)
         {
-            float spread = reach * (2f / 7f);
-            Play(Leap, "ground", Ground(at), Quaternion.identity, new Vector3(spread, .07f, spread), .35f,
+            Play(Leap, "ground", Ground(at), Quaternion.identity, Vector3.one, GroundLife,
                 "FX_MagicBlast_Ground_02", r =>
                 {
                     var p = r.GetComponent<ParticleSystem>();
-                    Pinned(p, .35f);
+                    Pinned(p, .44f);
                     var main = p.main;
-                    main.startSize3D = true; main.startSizeX = 7f; main.startSizeY = 8f; main.startSizeZ = 7f;
-                    FxPool.KnightFade(p, .85f, .30f);
-                    SpriteInk(r, 0x9E86E5, 0x4C3A72, 0x322443, "_MainTex");
+                    main.startSize3D = true; main.startSizeY = .55f;
+                    FxPool.KnightFade(p, .64f, .44f);
+                    SpriteInk(r, 0xC1B8FF, 0x7062E2, 0x322443, "_MainTex", opaque: .1f, emission: 3.8f);
+                }, go =>
+                {
+                    var p = go.GetComponentsInChildren<ParticleSystem>(true).First(x => x.name == "FX_MagicBlast_Ground_02");
+                    var main = p.main;
+                    main.startSizeX = main.startSizeZ = reach * 2f;
+                    var art = Art(go, Leap, at + Vector3.up * 1.3f, reach * 1.2f);
+                    art.Arc(reach * .53f, reach, 360f, .13f, 1f, .27f);
+                    art.Arc(reach * .25f, reach * .56f, 360f, .09f, .62f, .88f);
+                    art.Arc(reach * .27f, reach, 360f, .075f, .84f, .77f, residue: true);
+                    art.DrawBands();
                 });
         }
 
-        internal static void FlurryCut(Vector3 at, Vector3 aim, float reach, float angle, float direction)
-            => Strip(Flurry, "FX_Slash_Large_01", at, Face(aim), reach, angle, .30f, .14f, direction,
-                0x8B5269, 0x4B172B, 0x2F1120, "_MainTex");
-
-        internal static void Boot(Vector3 origin, Vector3 aim, float reach)
+        internal static void FlurryCut(Hero hero, float cast, float contact, float reach,
+            IReadOnlyList<(float time, Vector3 center, Vector3 inner, Vector3 outer)> samples)
         {
-            float scale = reach / 2.4f;
-            Play(Bone, "primary", Ground(origin) + Vector3.up * .21f, Face(aim), new Vector3(scale, .19f, scale), .20f,
+            Vector3 origin = hero.transform.position;
+            Vector3 tip = samples.Count == 0 ? origin + hero.transform.forward : samples[samples.Count - 1].outer;
+            Play(Flurry, "primary", origin, Quaternion.identity, Vector3.one, GroundLife, "", _ => {}, go =>
+            {
+                var art = Art(go, Flurry, tip + Vector3.up * .42f, reach + .89f, "FX_Slash_Large_01");
+                art.Cut(hero, cast, contact, reach, Ground(origin).y - origin.y + .07f, samples);
+            });
+        }
+
+        internal static void Boot(Vector3 origin, Vector3 aim, float reach, float throwDistance, float angle)
+        {
+            float extent = reach + throwDistance;
+            Play(Bone, "primary", Ground(origin), Face(aim), Vector3.one, GroundLife,
                 "FX_EnergyPush_01", r =>
                 {
                     var p = r.GetComponent<ParticleSystem>();
-                    Spray(p, .20f, .13f, 12f, 24, .83f);
+                    p.transform.localPosition = Vector3.up * .24f;
+                    Spray(p, .93f, .31f, 4.1f, 38, .70f, fadeHold: .24f);
                     var shape = p.shape;
-                    shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 30f; shape.radius = .035f;
+                    shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = angle * .5f; shape.radius = .13f;
                     shape.position = Vector3.zero; shape.rotation = Vector3.zero;
                     shape.randomDirectionAmount = 0f;
-                    SpriteInk(r, 0xF1E4CA, 0xA99C82, 0x6F6351, "_MainTex");
+                    SpriteInk(r, 0xF1E4CA, 0xB5A087, 0x6F6351, "_MainTex", opaque: .12f, emission: 3.3f);
+                }, go =>
+                {
+                    var art = Art(go, Bone, origin + aim * reach + Vector3.up * .85f, extent);
+                    art.Arc(extent * .66f, extent, angle, .22f, 1f, .42f);
+                    art.Arc(extent * .40f, extent * .69f, angle, .17f, .88f, .9f);
+                    art.Arc(.58f, extent * .43f, angle, .13f, .81f, .25f);
+                    art.Arc(.58f, extent, angle, .07f, .69f, .55f, residue: true);
+                    art.DrawBands();
                 });
         }
 
@@ -499,11 +586,11 @@ namespace Gravemarch.Core
         internal static void QuakeFracture(Vector3 at, float radius)
         {
             float diameter = radius * 2f;
-            Play(Quake, "ground", Ground(at), Quaternion.identity, new Vector3(diameter, .96f, diameter), .79f,
+            Play(Quake, "ground", Ground(at), Quaternion.identity, Vector3.one, GroundLife,
                 "FX_GroundCrack_01", r =>
                 {
                     var p = r.GetComponent<ParticleSystem>();
-                    Pinned(p, .79f, 1f);
+                    Pinned(p, 1.03f, 1f);
                     FxPool.KnightFade(p, 1f, .34f);
                     var renderer = (ParticleSystemRenderer)r;
                     var mat = new Material(catalogue.fractureShader) {
@@ -520,31 +607,50 @@ namespace Gravemarch.Core
                         ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color,
                         ParticleSystemVertexStream.UV, ParticleSystemVertexStream.Center
                     });
+                }, go =>
+                {
+                    var renderer = go.GetComponentsInChildren<ParticleSystemRenderer>(true).First(r => r.name == "FX_GroundCrack_01");
+                    var p = renderer.GetComponent<ParticleSystem>();
+                    var main = p.main; main.startSize3D = true;
+                    main.startSizeX = main.startSizeZ = diameter;
+                    main.startSizeY = .96f;
+                    var art = Art(go, Quake, at + Vector3.up * 1.25f, radius);
+                    art.Arc(radius * .62f, radius, 360f, .105f, 1f, .84f);
+                    art.Arc(radius * .28f, radius * .65f, 360f, .072f, .76f, .21f);
+                    art.Arc(radius * .28f, radius, 360f, .055f, .78f, .87f, residue: true);
+                    art.DrawBands();
                 });
         }
 
         internal static void HarvestSpin(Hero hero, Vector3 origin, Vector3 aim, float reach)
         {
-            Play(Harvest, "primary", origin + Vector3.up * .85f, Face(aim), Vector3.one, .36f, "VenomSlash", r =>
+            Play(Harvest, "primary", origin, Face(aim), Vector3.one, GroundLife, "VenomSlash", r =>
             {
                 r.transform.localPosition = Vector3.zero;
                 r.transform.localScale = Vector3.one;
-                SpriteInk(r, 0x80526B, 0x42162B, 0x311022, "_Shape2Tex");
-                r.GetComponent<MeshFilter>().sharedMesh = Motion(r.transform).Mesh;
-            }, go => go.GetComponent<KnightFxMotion>().Spin(hero, reach));
+                r.transform.localRotation = Quaternion.identity;
+            }, go =>
+            {
+                var slash = go.GetComponentsInChildren<MeshRenderer>(true).First(r => r.name == "VenomSlash");
+                var art = Art(go, Harvest, origin + aim * 1.5f + Vector3.up, reach, existing: slash);
+                art.Spin(hero, reach, Ground(origin).y - origin.y);
+            });
         }
 
         internal static void CleaveArc(Vector3 origin, Vector3 aim, float reach, float angle, float direction)
         {
-            Play(Cleave, "primary", origin + Vector3.up * 1.12f, Face(aim), Vector3.one * reach, .22f, "fin_arc", r =>
+            Vector3 center = origin + Vector3.up * 1.12f;
+            Play(Cleave, "primary", center, Face(aim), Vector3.one, GroundLife, "fin_arc", r =>
             {
                 var p = r.GetComponent<ParticleSystem>();
-                Pinned(p, .22f, 1f);
-                FxPool.KnightFade(p, 1f, .28f, .70f);
-                SpriteInk(r, 0xEBECE1, 0xB8C4C4, 0x657476);
+                Pinned(p, .43f, 1f);
+                FxPool.KnightFade(p, 1f, .44f, .70f);
+                SpriteInk(r, 0xEBECE1, 0xB8C4C4, 0x657476, emission: 3.4f);
             }, go =>
             {
-                var r = go.GetComponentInChildren<ParticleSystemRenderer>();
+                var r = go.GetComponentsInChildren<ParticleSystemRenderer>(true).First(x => x.name == "fin_arc");
+                var main = r.GetComponent<ParticleSystem>().main;
+                main.startSize = reach;
                 var block = new MaterialPropertyBlock();
                 r.GetPropertyBlock(block);
                 block.SetFloat("_ArcDeg", angle);
@@ -552,6 +658,12 @@ namespace Gravemarch.Core
                 block.SetFloat("_Inner", Mathf.Clamp(1f - .38f / reach, .3f, .98f));
                 block.SetFloat("_RimW", Mathf.Clamp(.14f / reach, .01f, .12f));
                 r.SetPropertyBlock(block);
+                var art = Art(go, Cleave, center + aim * (reach * .55f), reach);
+                float floor = Ground(origin).y - center.y;
+                art.Arc(reach * .64f, reach, angle, -.16f, .92f, .09f);
+                art.Arc(reach * .51f, reach, angle, floor + .09f, .78f, .72f);
+                art.Arc(reach * .37f, reach, angle, floor + .06f, .76f, .49f, residue: true);
+                art.DrawBands();
             });
         }
 
@@ -573,9 +685,9 @@ namespace Gravemarch.Core
         }
 
         static void Strip(string skill, string layer, Vector3 at, Quaternion rotation, float reach, float angle, float width,
-            float life, float direction, uint core, uint mid, uint edge, string texture)
+            float life, float direction, uint core, uint mid, uint edge, string texture, Action<GameObject> decorate = null)
         {
-            Play(skill, "primary", at, rotation, Vector3.one, life, layer, r =>
+            Play(skill, "primary", at, rotation, Vector3.one, decorate == null ? life : GroundLife, layer, r =>
             {
                 var p = r.GetComponent<ParticleSystem>();
                 if (r.transform.parent && r.transform.parent.name != "[FxStaging]")
@@ -584,17 +696,17 @@ namespace Gravemarch.Core
                 r.transform.localScale = Vector3.one;
                 r.transform.localPosition = Vector3.zero;
                 Pinned(p, life, 1f);
-                FxPool.KnightFade(p, 1f, .19f);
+                FxPool.KnightFade(p, .94f, .38f);
                 var atlas = p.textureSheetAnimation; atlas.enabled = false;
                 var particles = (ParticleSystemRenderer)r;
                 particles.renderMode = ParticleSystemRenderMode.Mesh;
                 particles.mesh = Motion(r.transform).Mesh;
-                SpriteInk(r, core, mid, edge, texture);
+                SpriteInk(r, core, mid, edge, texture, opaque: .12f, emission: 4.2f);
             }, go =>
             {
                 var mesh = go.GetComponent<KnightFxMotion>().Mesh;
-                KnightFxMotion.FillStrip(mesh, reach, angle, width, direction,
-                    overhead: skill == Shatter, swipeAtlas: skill == Flurry);
+                KnightFxMotion.FillStrip(mesh, reach, angle, width, direction, overhead: skill == Shatter);
+                decorate?.Invoke(go);
             });
         }
     }
@@ -602,18 +714,6 @@ namespace Gravemarch.Core
     public partial class Hero
     {
         internal bool KnightLeapAirborne => TechniqueCast && castSkill.def.id == KnightFx.Leap && !fired;
-
-        internal void ShowKnightFlurryFx(Vector3 aim, float reach, float angle)
-        {
-            AtWeaponContact(pose =>
-            {
-                float height = pose.valid ? Mathf.Clamp(pose.head.y - transform.position.y, .75f, 1.25f) : .93f;
-                KnightFx.FlurryCut(transform.position + Vector3.up * height, aim, reach, angle, techniqueBladeFx.SwingDirection());
-                // FlurryContact already queues its original sampled trace. Consume the samples
-                // here so that the old trace falls through without creating its shared renderer.
-                techniqueBladeFx.ClearSamples();
-            });
-        }
 
         internal void ShowKnightCleaveFx(Vector3 origin, Vector3 aim, float reach, float angle)
             => AtWeaponContact(_ => KnightFx.CleaveArc(origin, aim, reach, angle, techniqueBladeFx.SwingDirection()));

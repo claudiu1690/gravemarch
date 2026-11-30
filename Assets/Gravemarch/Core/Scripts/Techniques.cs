@@ -628,7 +628,7 @@ namespace Gravemarch.Core
             b.hero.AtWeaponContact(pose =>
             {
                 float y = pose.valid ? Mathf.Clamp(pose.head.y - b.origin.y, .6f, 1.3f) : 1f;
-                KnightFx.MarkingLine(b.origin + Vector3.up * y, b.aim, b.reach);
+                KnightFx.MarkingLine(b.origin + Vector3.up * y, b.aim, b.reach, rule.lineWidth);
             });
 #else
             b.hero.ShowThrustTrail(b.origin, b.aim, b.reach, rule.lineWidth);
@@ -637,6 +637,9 @@ namespace Gravemarch.Core
             list.Sort((a,c) => Vector3.Dot(a.Pos - c.Pos, b.aim).CompareTo(0f));
             var right = Vector3.Cross(Vector3.up, b.aim);
             int hits = 0;
+#if GM_SANDBOX
+            b.heldFoes = new HashSet<Enemy>();
+#endif
             foreach (var e in list)
             {
                 var d = Flat(e.Pos - b.origin); float along = Vector3.Dot(d, b.aim);
@@ -650,6 +653,9 @@ namespace Gravemarch.Core
 #endif
                 hits++;
             }
+#if GM_SANDBOX
+            b.Hold(.06f);
+#endif
             ShakeContact(b.origin);
         }
         static void Landing(Blow b)
@@ -671,8 +677,14 @@ namespace Gravemarch.Core
                 if (hit) KnightFx.Foe(KnightFx.Leap, e.Pos + Vector3.up * .65f, b.aim);
 #endif
             }
+#if GM_SANDBOX
+            b.Hold(.07f);
+            if (SandboxArena.SkillShake != SandboxArena.ShakeMode.None)
+                CameraRig.Shake(1, b.origin, 25f, .65f);
+#else
             b.Hold(.04f);
             ShakeContact(b.origin, 2);
+#endif
         }
 
         // The first cut lands on the clip's first contact; a take with later contacts (t_flurry_gs) lands the next
@@ -682,11 +694,10 @@ namespace Gravemarch.Core
             var s = b.skill; var rule = For(s);
             Sound(s.def.id, b.origin, "harvest");
 #if GM_SANDBOX
-            b.hero.ShowFlurryTrail(b.aim, b.reach, rule.angle, index =>
+            b.hero.ShowFlurryTrail(b.reach, index =>
             {
                 if (!b.Live) return;
                 using var impact = FxPool.SuppressKnightImpact();
-                b.hero.ShowKnightFlurryFx(b.aim, b.reach, rule.angle);
                 b.hero.AutomaticTechnique(() => Cut(b, index, visualContact: true));
                 if (index != b.hero.CurrentTake.more.Length) return;
                 // Keep the existing damage/bleed count. Bonus hits have no authored cut or cast effect.
@@ -771,13 +782,13 @@ namespace Gravemarch.Core
         static void Kick(Blow b)
         {
             Sound(b.skill.def.id, b.origin, "hit.heavy");
+            var rule = For(b.skill);
+            float knock = Knock(b.skill);
 #if GM_SANDBOX
-            b.hero.AtWeaponContact(_ => KnightFx.Boot(b.origin, b.aim, b.reach));
+            b.hero.AtWeaponContact(_ => KnightFx.Boot(b.origin, b.aim, b.reach, SkillTracks.ThrowMetres(knock), rule.angle));
 #else
             b.hero.AtWeaponContact(_ => KnightEffects.Boot(b.hero, b.origin, b.aim, b.reach));
 #endif
-            var rule = For(b.skill);
-            float knock = Knock(b.skill);
             b.heldFoes = new HashSet<Enemy>();
             foreach (var e in PreferredCone(b, Special))
             {
@@ -794,8 +805,14 @@ namespace Gravemarch.Core
                 if (b.skill.mastery && e.Alive && !e.Immovable && e.state == Enemy.State.Flinch)
                     e.StartCoroutine(ScatterAtRest(b, e));
             }
+#if GM_SANDBOX
+            b.Hold(.065f);
+            if (SandboxArena.SkillShake != SandboxArena.ShakeMode.None)
+                CameraRig.Shake(1, b.origin, 25f, .55f);
+#else
             b.Hold(.035f);
             ShakeContact(b.origin);
+#endif
         }
         static IEnumerator ScatterAtRest(Blow b, Enemy e)
         {

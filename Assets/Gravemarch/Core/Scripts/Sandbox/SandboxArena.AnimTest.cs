@@ -155,7 +155,7 @@ namespace Gravemarch.Core
                         case "heavy": heavy = true; break;
                         case "dodge": dodge = true; clip = "k_roll"; break;
                         case "cleave": Abilities.PrimeFxTestCleave(); combo = 1; break;
-                        case "harvest": clip = "BodySpin"; Queue("start", 0f, .197f); hero.SandboxFire(arena.byId[id].skill); break;
+                        case "harvest": clip = "BodySpin"; Queue("start", 0f, 0f); hero.SandboxFire(arena.byId[id].skill); break;
                         default: hero.SandboxFire(arena.byId[id].skill); break;
                     }
 
@@ -172,8 +172,7 @@ namespace Gravemarch.Core
                         }
                         if (id == "harvest")
                         {
-                            if (hero.AnimTestSpinTime >= .197f) Queue("contact", hero.AnimTestSpinTime, .197f);
-                            if (hero.AnimTestSpinTime < 0f && phases.Contains("contact")) Queue("end", .35f, .197f);
+                            if (hero.AnimTestSpinTime < 0f && phases.Contains("contact")) Queue("end", Hero.KnightHarvestDuration, 0f);
                         }
                         while (captures.Count > 0) WriteViews(captures.Dequeue());
                     }
@@ -224,7 +223,11 @@ namespace Gravemarch.Core
             {
                 if (id != name) return;
                 if (id == "cleave") Timing(id, "contact", h.TechniqueClipKey, h.TechniqueClipTime, h.TechniqueContactTime);
-                if (id == "harvest") WriteLog("gameplay_contact", h.AnimTestSpinTime, 0f, "On-kill proc");
+                if (id == "harvest")
+                {
+                    WriteLog("gameplay_contact", h.AnimTestSpinTime, 0f, "On-kill proc");
+                    Queue("contact", h.AnimTestSpinTime, 0f);
+                }
             }
 
             internal void ActionEnded(Hero h)

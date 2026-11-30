@@ -95,10 +95,42 @@ namespace Gravemarch.Core
             if (!body || spinT >= 0f) return;
             spinT = 0f; spinDur = dur; spinBase = body.transform.localRotation;
         }
+#if GM_SANDBOX
+        internal const float KnightHarvestDuration = .52f;
+        const float HarvestPoseTime = 1.467f; // The greatsword flourish's extended contact frame.
+        bool harvesting;
+
+        internal void KnightHarvestSpin()
+        {
+            if (!body || spinT >= 0f) return;
+            BodySpin(KnightHarvestDuration);
+            harvesting = true;
+            anim.SetKnightPose(Library.AnimClip("w_gs_turn"), HarvestPoseTime, 1f, evaluate: true);
+            GuideGreatsword();
+        }
+#endif
         void TickBodySpin(float dt)
         {
             if (spinT >= 0f && body)
             {
+#if GM_SANDBOX
+                if (harvesting)
+                {
+                    if (spinT < spinDur)
+                    {
+                        spinT = Mathf.Min(spinT + dt, spinDur);
+                        body.transform.localRotation = spinBase * Quaternion.Euler(0, 360f * spinT / spinDur, 0);
+                    }
+                    else
+                    {
+                        body.transform.localRotation = spinBase;
+                        spinT = -1f;
+                        harvesting = false;
+                        anim.ClearKnightPose();
+                    }
+                    return;
+                }
+#endif
                 spinT += dt; float k = Mathf.Clamp01(spinT / spinDur);
                 body.transform.localRotation = spinBase * Quaternion.Euler(0, 360f * k * k * (3f - 2f * k), 0);
                 if (k >= 1f) { body.transform.localRotation = spinBase; spinT = -1f; }

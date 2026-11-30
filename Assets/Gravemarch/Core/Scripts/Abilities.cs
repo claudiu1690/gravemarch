@@ -510,11 +510,12 @@ namespace Gravemarch.Core
 #endif
             int n = Skills.Arc(p, aim, hr, 360f, power, s, stagger: false, knock: 1.0f, bleed: power * 0.35f);
             h.Heal(h.HpMax * Mathf.Min(0.12f, SkillTracks.HarvestHeal(s) * n));
-            h.BodySpin(0.35f);
 #if GM_SANDBOX
+            h.KnightHarvestSpin();
             KnightFx.HarvestSpin(h, p, aim, hr * Stats.Area);
             KnightProcHits(KnightFx.Harvest, Skills.Struck, aim);
 #else
+            h.BodySpin(0.35f);
             h.ShowHarvestTrail(hr * Stats.Area);
             if (n > 0) KnightEffects.Flash(FxPool.FxKey("harvest", s.level, s.evolved),
                 "spokes", p + Vector3.up * 1.05f, .22f, blood: true);
