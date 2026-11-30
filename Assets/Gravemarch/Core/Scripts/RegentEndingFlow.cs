@@ -18,7 +18,7 @@ namespace Gravemarch.Core
         }
         internal Enemy FallenRegent => regentWon ? regentE : null;
         internal bool EndingHadPicks { get; private set; }
-#if GM_DEBUG
+#if GM_DEBUG || DEBUG
         internal bool EndingTestStrike()
         {
             if (!regentE || !regentE.Alive || !Hero.I) return false;

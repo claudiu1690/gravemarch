@@ -1410,6 +1410,11 @@ namespace Gravemarch.Core
         public static Action<string> SigilCarry;                 // GM: carry this Sigil (adds it to the collection too)
         public static readonly List<string> SigilLog = new();    // autotest
         string sigilOffer, sigilCurrent; float sigilChoiceAt;
+#if (GM_DEBUG || DEBUG) && !UNITY_EDITOR && !GM_SANDBOX
+        internal void AuditOfferSigil() => OpenSigilChoice(Hero.CarriedSigil == "frost" ? "hex" : "frost",
+            Hero.CarriedSigil);
+#endif
+
         void OpenSigilChoice(string offer, string current)
         {
             sigilOffer = offer; sigilCurrent = current; sigilChoiceAt = Time.realtimeSinceStartup;

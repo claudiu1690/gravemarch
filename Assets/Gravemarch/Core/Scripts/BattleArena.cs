@@ -449,6 +449,10 @@ namespace Gravemarch.Core
 
         readonly HashSet<int> wagerOffered = new();
         bool WagerDue() => Gear.ItemsEnabled && (wave == 5 || wave == 10 || wave == 15) && wagers.Count < 3 && !wagerOffered.Contains(wave);
+#if (GM_DEBUG || DEBUG) && !UNITY_EDITOR && !GM_SANDBOX
+        internal void AuditOfferWager() => OfferWager(null);
+#endif
+
         void OfferWager(Action then)
         {
             wagerOffered.Add(wave);

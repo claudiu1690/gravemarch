@@ -468,7 +468,13 @@ namespace Gravemarch.Core
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             { Debug.LogWarning("[RegentEnding] " + ex.Message); }
         }
-        void Log(string line) => LogAt(Now,line);
+        void Log(string line)
+        {
+            LogAt(Now, line);
+#if (GM_DEBUG || DEBUG) && !UNITY_EDITOR && !GM_SANDBOX
+            GMUIAuditRunner.EndingCue?.Invoke(line);
+#endif
+        }
         void LogAt(double clock,string line) => log?.WriteLine((clock-KillClock).ToString("F3",CultureInfo.InvariantCulture)+"  "+line);
         internal static void SoundLog(string action,AudioSource s,float target=-1f,double clock=-1)
         {

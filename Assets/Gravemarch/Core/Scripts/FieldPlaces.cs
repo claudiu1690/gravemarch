@@ -633,6 +633,10 @@ namespace Gravemarch.Core
         };
         string LootEnd => GameState.Provinces.FirstOrDefault(p => p.id == GameState.SelectedProvinceId)?.lootEnd ?? "";
 
+#if (GM_DEBUG || DEBUG) && !UNITY_EDITOR && !GM_SANDBOX
+        internal void AuditOfferAltar() => OfferPacts();
+#endif
+
         void OfferPacts()
         {
             var cards = new List<CardView>();

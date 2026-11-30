@@ -418,151 +418,17 @@ public sealed partial class GMRunesScreen
         return label;
     }
 
-#if GM_SANDBOX
+#if GM_DEBUG || DEBUG || GM_SANDBOX
     internal int AuditLayout(int width, int height, string state, ICollection<string> report)
     {
-        Canvas.ForceUpdateCanvases();
-        int violations = 0;
-        var lines = new List<(TMP_Text label, Rect bounds)>();
-        var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-        var screen = new Rect(0, 0, width, height);
-        float scale = Mathf.Min(width / 1920f, height / 1080f);
-        float padding = TextPadding * scale;
-        Rect frame = ScreenRect(panel);
-        if (!Contains(screen, frame) || Mathf.Abs(frame.width - FrameWidth * scale) > 1 ||
-            Mathf.Abs(frame.height - FrameHeight * scale) > 1)
-            Fail(panel.name, $"frame {frame} does not fit the target resolution");
-
-        // EventTrigger controls (including sockets and pouch slots) and standard uGUI buttons.
-        var controls = hits.Values.Select(hit => hit.rect)
-            .Concat(panel.GetComponentsInChildren<Button>().Where(button => button.isActiveAndEnabled)
-                .Select(button => (RectTransform)button.transform))
-            .Where(rect => rect.gameObject.activeInHierarchy)
-            .Distinct().Select(rect => (rect, bounds: ScreenRect(rect))).ToArray();
-        var plateRails = new Dictionary<RectTransform, float> { [panel] = FrameRail };
+        var rails = new Dictionary<RectTransform, float> { [panel] = FrameRail };
         foreach (var image in panel.GetComponentsInChildren<Image>())
             if (image.isActiveAndEnabled && sprites.plate && image.sprite == sprites.plate)
-                plateRails[(RectTransform)image.rectTransform.parent] =
+                rails[(RectTransform)image.rectTransform.parent] =
                     image.pixelsPerUnitMultiplier == BarTrimScale ? BarRail : PanelRail;
-        var plates = plateRails.Keys.Where(rect => rect != panel && !controls.Any(control => control.rect == rect))
-            .Select(rect => (rect, bounds: ScreenRect(rect))).ToArray();
-        Rect detailViewport = ScreenRect(detailScroll.viewport);
-        int textCount = 0;
-        foreach (var label in panel.GetComponentsInChildren<TMP_Text>())
-        {
-            if (!label.isActiveAndEnabled || string.IsNullOrWhiteSpace(label.text) ||
-                label.color.a * label.canvasRenderer.GetInheritedAlpha() <= 0) continue;
 
-            textCount++;
-            label.ForceMeshUpdate();
-            if (label.isTextOverflowing || label.isTextTruncated)
-                Fail(label.name, "TMP reports overflow or truncation");
-            if (label.fontSize < 16)
-                Fail(label.name, $"font size {label.fontSize:0.##} is below 16 at the reference scale");
-
-            bool scrolls = label == detailText;
-            var owner = scrolls ? detailPlate : (RectTransform)label.transform.parent;
-            Rect ownerInset = Padded(owner, ScreenRect(owner));
-            Rect labelBox = ScreenRect(label.rectTransform);
-            var renderedLines = new Dictionary<int, Rect>();
-            var info = label.textInfo;
-            bool outsideTextBox = false;
-            for (int i = 0; i < info.characterCount; i++)
-            {
-                var character = info.characterInfo[i];
-                if (!character.isVisible || character.color.a == 0) continue;
-                var rect = ProjectBounds(label.rectTransform, character.bottomLeft, character.topRight);
-                outsideTextBox |= !Contains(labelBox, rect, 1);
-                // The Domain text can scroll. Audit its whole text box for overflow and the visible
-                // portion of each glyph for plate padding and collisions.
-                if (scrolls)
-                {
-                    if (!rect.Overlaps(detailViewport)) continue;
-                    rect = Intersection(rect, detailViewport);
-                }
-                renderedLines[character.lineNumber] = renderedLines.TryGetValue(character.lineNumber, out var line)
-                    ? Union(line, rect) : rect;
-            }
-            if (renderedLines.Count == 0 && !scrolls) Fail(label.name, "non-empty label renders no characters");
-            if (outsideTextBox) Fail(label.name, $"rendered characters overflow the text box {labelBox}");
-            foreach (var entry in renderedLines)
-            {
-                var bounds = entry.Value;
-                if (!Contains(ownerInset, bounds))
-                    Fail(label.name, $"line {entry.Key + 1} {bounds} breaks the {padding:0.##} px inset of {owner.name} {ownerInset}");
-                if (owner != panel && !Contains(Padded(panel, frame), bounds))
-                    Fail(label.name, $"line {entry.Key + 1} {bounds} breaks the {padding:0.##} px inset of {panel.name}");
-                lines.Add((label, bounds));
-            }
-        }
-        if (textCount == 0) Fail(panel.name, "no visible TMP labels were audited");
-
-        var overlaps = new HashSet<(TMP_Text, TMP_Text)>();
-        var covered = new HashSet<(TMP_Text, RectTransform)>();
-        for (int i = 0; i < lines.Count; i++)
-        {
-            var (label, bounds) = lines[i];
-            for (int j = i + 1; j < lines.Count; j++)
-            {
-                var other = lines[j];
-                if (label != other.label && bounds.Overlaps(other.bounds) && overlaps.Add((label, other.label)))
-                    Fail(label.name, $"text overlaps {other.label.name}");
-            }
-            foreach (var (rect, control) in controls)
-                if (!label.transform.IsChildOf(rect) && bounds.Overlaps(control) && covered.Add((label, rect)))
-                    Fail(label.name, $"text overlaps control {rect.name}");
-            foreach (var (rect, plate) in plates)
-            {
-                if (label.transform.IsChildOf(rect))
-                {
-                    if (label.transform.parent != rect && (label != detailText || rect != detailPlate) &&
-                        !Contains(Padded(rect, plate), bounds) && covered.Add((label, rect)))
-                        Fail(label.name, $"text breaks the {padding:0.##} px inset of {rect.name}");
-                }
-                else if (bounds.Overlaps(plate) && covered.Add((label, rect)))
-                    Fail(label.name, $"text overlaps plate {rect.name}");
-            }
-        }
-        if (tipCard.gameObject.activeInHierarchy)
-        {
-            Rect tip = ScreenRect(tipCard);
-            if (!Contains(screen, tip)) Fail(tipCard.name, "tooltip extends outside the screen");
-            if (tip.Overlaps(ScreenRect(detailPlate))) Fail(tipCard.name, "tooltip covers the Domain detail panel");
-            foreach (var (rect, bounds) in controls)
-                if (tip.Overlaps(bounds)) Fail(tipCard.name, $"tooltip covers control {rect.name}");
-            foreach (var label in lines.Where(line => line.label != tipText && tip.Overlaps(line.bounds))
-                .Select(line => line.label).Distinct())
-                Fail(tipCard.name, $"tooltip covers {label.name}");
-        }
-        report.Add($"[{width}x{height} {state}] {textCount} TMP labels checked, {violations} violations.");
-        return violations;
-
-        void Fail(string name, string reason)
-        {
-            violations++;
-            report.Add($"[{width}x{height} {state}] {name}: {reason}");
-        }
-
-        Rect ScreenRect(RectTransform rect) => ProjectBounds(rect, rect.rect.min, rect.rect.max);
-
-        Rect Padded(RectTransform rect, Rect bounds) =>
-            Inset(bounds, padding + (plateRails.TryGetValue(rect, out float rail) ? rail * scale : 0));
-
-        Rect ProjectBounds(RectTransform rect, Vector3 min, Vector3 max)
-        {
-            var a = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(min));
-            var b = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(max));
-            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
-        }
-
-        static Rect Inset(Rect rect, float pad) => Rect.MinMaxRect(rect.xMin + pad, rect.yMin + pad, rect.xMax - pad, rect.yMax - pad);
-        static Rect Union(Rect a, Rect b) => Rect.MinMaxRect(Mathf.Min(a.xMin, b.xMin), Mathf.Min(a.yMin, b.yMin),
-            Mathf.Max(a.xMax, b.xMax), Mathf.Max(a.yMax, b.yMax));
-        static Rect Intersection(Rect a, Rect b) => Rect.MinMaxRect(Mathf.Max(a.xMin, b.xMin), Mathf.Max(a.yMin, b.yMin),
-            Mathf.Min(a.xMax, b.xMax), Mathf.Min(a.yMax, b.yMax));
-        static bool Contains(Rect outer, Rect inner, float tolerance = .2f) =>
-            inner.xMin >= outer.xMin - tolerance && inner.yMin >= outer.yMin - tolerance &&
-            inner.xMax <= outer.xMax + tolerance && inner.yMax <= outer.yMax + tolerance;
+        return UILayoutAudit.Run(panel, state, width, height, report, rails,
+            hits.Values.Select(hit => hit.rect), tipCard, detailPlate, new Vector2(FrameWidth, FrameHeight), TextPadding);
     }
 #endif
 }
