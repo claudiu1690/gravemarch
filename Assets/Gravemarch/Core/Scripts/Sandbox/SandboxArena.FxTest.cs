@@ -43,6 +43,7 @@ namespace Gravemarch.Core
         sealed class FxTest
         {
             const int CaptureRate = 60, IntervalMs = 50, LastMs = 800, FramesPerShot = CaptureRate * IntervalMs / 1000;
+            const int ShatterPostContactMs = 150;
             static readonly (string skill, string variant)[] Cases = {
                 ("rimesweep", ""), ("shatterblow", ""), ("markingthrust", ""), ("headsmansleap", ""),
                 ("rendingflurry", ""), ("bonebreaker", ""), ("gravequake", "crack"),
@@ -108,7 +109,7 @@ namespace Gravemarch.Core
                     try
                     {
                         cameraCapture ??= new CameraCapture();
-                        cameraCapture.Write(CameraRig.I.cam, captures.Dequeue());
+                        while (captures.Count > 0) cameraCapture.Write(CameraRig.I.cam, captures.Dequeue());
                     }
                     catch (Exception error)
                     {
@@ -137,6 +138,12 @@ namespace Gravemarch.Core
                         }
                         if (phase >= 0 && Time.realtimeSinceStartupAsDouble >= deadline)
                             throw new InvalidOperationException($"Capture or recovery timed out for {weapon}/{skill}.");
+                        if (skill == KnightFx.Shatter && contactFrame >= 0 &&
+                            Time.frameCount == contactFrame + CaptureRate * ShatterPostContactMs / 1000)
+                        {
+                            string stem = crowd ? "crowd_" + ShotStem : ShotStem;
+                            captures.Enqueue(Path.Combine(folder, $"{stem}_contact_plus_{ShatterPostContactMs}.png"));
+                        }
                         if (phase >= 0 && StillCapturing) { CaptureDue(); return; }
                         if (hero.state != Hero.State.Free || phase >= 0 &&
                             Time.frameCount < contactFrame + CaptureRate * LastMs / 1000) return;
@@ -327,6 +334,9 @@ namespace Gravemarch.Core
                 phaseSpawns[key] = count + 1;
                 if (skill == KnightFx.Flurry && key == KnightFx.Flurry + ".primary")
                     CheckFlurryVisual();
+                if (skill == KnightFx.Shatter && (key is "shatterblow.primary" or "shatterblow.ground") &&
+                    Time.frameCount != contactFrame)
+                    failure = $"{ShotStem}: off-frame effect {key} on frame {Time.frameCount}, expected {contactFrame}.";
                 var layers = new List<string>();
                 var ground = new List<string>();
                 foreach (var layer in instance.GetComponentsInChildren<Renderer>())
@@ -403,7 +413,15 @@ namespace Gravemarch.Core
                     if (flurryContacts != expected || flurryEffects != expected || flurryVisuals != expected)
                         throw new InvalidOperationException($"{ShotStem}: {flurryContacts} contacts, {flurryEffects} effect marks and {flurryVisuals} visuals. Expected {expected} of each.");
                 }
-                if (skill == KnightFx.Shatter) RequireLayer("frozen", "FX_ShardIce_Explosion_01");
+                if (skill == KnightFx.Shatter)
+                {
+                    RequireLayer("frozen", "FX_ShardIce_Explosion_01");
+                    RequireLayer("ground", "puffs");
+                    RequireLayer("ground", "spikes");
+                    RequireLayer("ground", "star");
+                    RequireSpawns("primary", 1);
+                    RequireSpawns("ground", 1);
+                }
                 if (skill == KnightFx.Quake)
                 {
                     RequireLayer("ground", "FX_GroundCrack_01");

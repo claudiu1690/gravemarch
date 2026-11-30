@@ -14,7 +14,7 @@ namespace Gravemarch.Core
             Leap = "headsmansleap", Flurry = "rendingflurry", Bone = "bonebreaker", Quake = "gravequake",
             Harvest = "harvest", Cleave = "cleave";
         static readonly (string skill, string roles)[] Kits = {
-            (Rime, "primary foe ground"), (Shatter, "primary foe frozen"), (Thrust, "primary foe"),
+            (Rime, "primary foe ground"), (Shatter, "primary foe ground frozen"), (Thrust, "primary foe"),
             (Leap, "primary foe ground"), (Flurry, "primary foe"), (Bone, "primary foe"),
             (Quake, "primary foe ground"), (Harvest, "primary foe"), (Cleave, "primary foe ground")
         };
@@ -140,13 +140,13 @@ namespace Gravemarch.Core
             FxPool.KnightBurst(p);
         }
 
-        static void Spray(ParticleSystem p, float life, float size, float speed, short count, float opacity)
+        static void Spray(ParticleSystem p, float life, float size, float speed, short count, float opacity, float fadeHold = .15f)
         {
             Pinned(p, life, size);
             var main = p.main; main.startSpeed = speed;
             var shape = p.shape; shape.enabled = true;
             FxPool.KnightBurst(p, count);
-            FxPool.KnightFade(p, opacity, .15f);
+            FxPool.KnightFade(p, opacity, fadeHold);
         }
 
         static void Shrink(ParticleSystem p)
@@ -325,10 +325,47 @@ namespace Gravemarch.Core
 
         internal static void ShatterCut(Vector3 origin, Vector3 aim, float reach)
         {
-            // The overhead cut lives in the up/aim plane. The source's streak mask
-            // runs along the strip, with the lower end finishing at full forward reach.
-            Strip(Shatter, "Sword Slash 14", origin + Vector3.up * .18f, Face(aim), reach, 88f, .50f, .29f,
-                1f, 0xE2F7FF, 0x5CA7D4, 0x386D97, "_MainTexture");
+            var facing = Face(aim);
+            var camera = CameraRig.I ? CameraRig.I.cam : null;
+            // Roll around the chop line so the high camera sees the band and the tip stays on aim.
+            float side = camera ? Vector3.Dot(camera.transform.position - origin, facing * Vector3.right) : 0f;
+            var tilted = facing * Quaternion.AngleAxis(side < 0f ? -25f : 25f, Vector3.forward);
+            Strip(Shatter, "Sword Slash 14", origin + Vector3.up * .18f, tilted, reach, 88f, .67f, .29f,
+                1f, 0xFFFFFF, 0xB3E9FF, 0x549DDC, "_MainTexture");
+
+            ShatterGround(Ground(origin + aim * reach), facing);
+        }
+
+        static void ShatterGround(Vector3 landing, Quaternion facing)
+        {
+            const float length = 2.8f, life = .54f;
+            Play(Shatter, "ground", landing, facing, Vector3.one, life, "puffs|spikes|star", r =>
+            {
+                var p = r.GetComponent<ParticleSystem>();
+                var renderer = (ParticleSystemRenderer)r;
+                if (r.name == "star")
+                {
+                    p.transform.localPosition = Vector3.up * .55f;
+                    Pinned(p, .23f, 1.24f);
+                    FxPool.KnightFade(p, 1f, .36f);
+                    return;
+                }
+
+                bool spikes = r.name == "spikes";
+                p.transform.localPosition = new Vector3(0f, spikes ? .22f : .08f, -length * .5f);
+                renderer.pivot = Vector3.zero;
+                renderer.renderMode = spikes ? ParticleSystemRenderMode.Billboard : ParticleSystemRenderMode.HorizontalBillboard;
+                Spray(p, life, spikes ? .52f : .50f, spikes ? 1.55f : .10f,
+                    spikes ? (short)12 : (short)18, spikes ? 1f : .80f, fadeHold: .62f);
+                var shape = p.shape;
+                shape.shapeType = ParticleSystemShapeType.Box;
+                shape.scale = new Vector3(.58f, length - .52f, .025f);
+                shape.position = Vector3.zero;
+                shape.rotation = new Vector3(-90f, 0f, 0f);
+                shape.randomDirectionAmount = 0f;
+                shape.sphericalDirectionAmount = 0f;
+                shape.alignToDirection = false;
+            });
         }
 
         internal static void ShatterBurst(Vector3 at, Vector3 aim, float radius)
