@@ -338,7 +338,7 @@ namespace Gravemarch.Core
                 float titleStart=rain ? 1.47f : 1.50f, titleEnd=rain ? 3.85f : 4.80f;
                 float titleIn=Ease(titleStart,titleStart+(rain ? .54f : .75f),mapTime);
                 float cover=rain ? 1f-Mathf.Clamp01(mapTime/.66f) : 1f-Ease(0f,.68f,mapTime);
-                look.Frame(cover,titleIn*(1f-Ease(titleEnd-(rain ? .54f : .79f),titleEnd,mapTime)),Ease(titleStart,titleStart+1.68f,mapTime));
+                look.Frame(cover,titleIn*(1f-Ease(titleEnd-(rain ? .54f : .79f),titleEnd,mapTime)));
                 if (!captured && mapTime>=standardAt)
                 {
                     captured=true; if (keep) keep.SetOwner(true);

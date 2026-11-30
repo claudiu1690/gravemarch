@@ -166,7 +166,7 @@ public sealed partial class GMRunesScreen
         void AnimateChest()
         {
             float elapsed = Time.unscaledTime - noticeAt;
-            if (elapsed >= 3 || GameState.Flow != FlowState.Battle)
+            if (elapsed >= 3 || GameState.Flow != FlowState.Battle || RegentEnding.Active)
             {
                 notice.gameObject.SetActive(false);
                 if (fly) fly.gameObject.SetActive(false);
@@ -191,6 +191,12 @@ public sealed partial class GMRunesScreen
         {
             if (!current || GameState.Flow != FlowState.Result) return;
             NextReward();
+            if (GM.ShowingEndingResult && current.result)
+            {
+                if (foundSummary) foundSummary.gameObject.SetActive(false);
+                current.result.SetRegentRunes(chests);
+                return;
+            }
             if (chests.Count == 0) return;
             EnsureResultLayer();
             if (foundSummary) Destroy(foundSummary.gameObject);

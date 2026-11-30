@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static GMMenuStyle;
 
 /// Gravemarch UI: Create Hero. Edits GameState.HeroDraft, calls GameState.HeroDraftChanged after every edit,
 /// shows GameState.HeroPreviewRT, and confirms with GameRequests.ConfirmHero.
@@ -16,9 +17,111 @@ public class GMCreateHeroScreen : MonoBehaviour
     public Button confirm, randomise, back;
     bool wired, loading;
 
+    void BuildIronHero(GMUIRoot root)
+    {
+        int nameLimit = nameField ? nameField.characterLimit : 18;
+        Sprite floorGlow = null;
+        foreach (var image in GetComponentsInChildren<Image>(true))
+            if (image.name == "SPR_Glow" && image.sprite) { floorGlow = image.sprite; break; }
+        HidePrefabChildren(transform);
+        var style = new GMMenuStyle(root);
+        var window = style.MenuWindow(transform, root.canvas, "CREATE YOUR HERO", 390, Large);
+        var look = style.Panel(window, "Look", 54, 112, 1018, 776);
+        var knight = style.Panel(window, "Your knight", 1092, 112, 654, 776);
+        style.Title(look, "LOOK", 28, 16, 158, 69, PanelTitleSize);
+        style.Title(knight, "YOUR KNIGHT", 28, 16, 258, 69, PanelTitleSize);
+
+        Section("BODY", 100, 72);
+        masculine = SliderRow("Masculine", 146, out masculineValue);
+        heavy = SliderRow("Heavy", 210, out heavyValue);
+        muscular = SliderRow("Muscular", 274, out muscularValue);
+        Section("FACE AND HAIR", 354, 154);
+        head = PickerRow("Head", 402);
+        hair = PickerRow("Hair", 466);
+        beard = PickerRow("Beard", 530);
+        skinTone = PickerRow("Skin tone", 594, true);
+        hairColour = PickerRow("Hair colour", 658, true);
+
+        var stage = style.Inset(knight, "Knight preview", 34, 96, 586, 530);
+        stage.gameObject.AddComponent<RectMask2D>();
+        if (floorGlow)
+        {
+            var floor = Picture(stage, floorGlow, 87, 423, 412, 96, WithAlpha(IronTrim, .42f));
+            floor.preserveAspect = false;
+        }
+        var raw = Node(stage, "Live preview", 0, 0, 586, 530);
+        preview = raw.gameObject.AddComponent<RawImage>();
+        preview.raycastTarget = false;
+        previewFit = raw.gameObject.AddComponent<AspectRatioFitter>();
+        previewFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+        previewFit.aspectRatio = 1070f / 920;
+        previewMissing = style.Label(stage, "Loading preview", 36, 211, 514, 108,
+            color: Muted, center: true).gameObject;
+        style.Label(knight, "Name", 36, 638, 100, 74, color: Muted);
+        nameField = style.MenuInput(knight, 144, 638, 476, nameLimit);
+        var nameHint = style.Label(knight, "Enter a name to begin.", 144, 715, 476, 38, CaptionSize, Muted);
+
+        back = style.Button(window, "BACK", 54, 904, 204, () => { });
+        randomise = style.Button(window, "RANDOMISE", 278, 904, 204, () => { });
+        confirm = style.Button(window, "BEGIN THE MARCH", 1416, 897, 330, () => { }, height: 72, primary: true);
+        nameHint.gameObject.SetActive(false);
+        ironNameHint = nameHint;
+
+        var pickers = new[] { head, hair, beard, skinTone, hairColour };
+        Navigate(masculine, null, null, back, heavy);
+        Navigate(heavy, null, null, masculine, muscular);
+        Navigate(muscular, null, null, heavy, head.prev);
+        for (int i = 0; i < pickers.Length; i++)
+        {
+            var picker = pickers[i];
+            Navigate(picker.prev, null, picker.next, i == 0 ? muscular : pickers[i - 1].prev,
+                i == pickers.Length - 1 ? back : pickers[i + 1].prev);
+            Navigate(picker.next, picker.prev, nameField, i == 0 ? muscular : pickers[i - 1].next,
+                i == pickers.Length - 1 ? randomise : pickers[i + 1].next);
+        }
+        Navigate(nameField, hairColour.next, null, null, confirm);
+        Navigate(back, null, randomise, hairColour.prev, masculine);
+        Navigate(randomise, back, confirm, hairColour.next, masculine);
+        Navigate(confirm, randomise, null, nameField, null);
+
+        void Section(string caption, float y, float ruleStart)
+        {
+            style.Label(look, caption, 40, y, ruleStart, 36, CaptionSize, Bronze);
+            style.Rule(look, 40 + ruleStart, y + 16, 938 - ruleStart);
+        }
+
+        Slider SliderRow(string caption, float y, out TMP_Text value)
+        {
+            style.Label(look, caption, 40, y, 300, 64, color: Muted);
+            var control = Node(look, caption + " slider", 360, y + 3, 420, 58);
+            value = style.Label(look, "", 804, y, 140, 64, name: caption + " value");
+            value.alignment = TextAlignmentOptions.MidlineRight;
+            return style.MenuSlider(control, .5f);
+        }
+
+        GMPicker PickerRow(string caption, float y, bool swatch = false)
+        {
+            var row = Node(look, caption + " picker", 40, y, 938, 64);
+            var picker = row.gameObject.AddComponent<GMPicker>();
+            picker.nameLabel = style.Label(look, caption, 40, y, 300, 64, color: Muted);
+            picker.prev = style.PickerArrow(row, "Previous " + caption, 320, 3, false);
+            picker.next = style.PickerArrow(row, "Next " + caption, 682, 3, true);
+            picker.valueLabel = style.Label(row, "", 402, 0, 256, 64, center: true, name: "Value");
+            if (swatch)
+            {
+                picker.swatch = Picture(row, style.Art.recess, 890, 8, 48, 48, Color.white);
+                Picture(row, style.Art.socket, 890, 8, 48, 48, IronTrim);
+            }
+            return picker;
+        }
+    }
+
+    TMP_Text ironNameHint;
+
     public void Wire()
     {
         if (wired) return;
+        if (Application.isPlaying && GMUIRoot.Instance) BuildIronHero(GMUIRoot.Instance);
         wired = true;
         if (masculine) masculine.onValueChanged.AddListener(v => { if (!loading && Application.isPlaying) { GameState.HeroDraft.masculine01 = v; Changed(); } });
         if (heavy) heavy.onValueChanged.AddListener(v => { if (!loading && Application.isPlaying) { GameState.HeroDraft.heavy01 = v; Changed(); } });
@@ -100,7 +203,9 @@ public class GMCreateHeroScreen : MonoBehaviour
             preview.enabled = rt != null;
         }
         if (previewMissing && previewMissing.activeSelf != (rt == null)) previewMissing.SetActive(rt == null);
-        if (confirm) confirm.interactable = !string.IsNullOrWhiteSpace(GameState.HeroDraft != null ? GameState.HeroDraft.name : null);
+        bool named = !string.IsNullOrWhiteSpace(GameState.HeroDraft?.name);
+        if (confirm) confirm.interactable = named;
+        if (ironNameHint && ironNameHint.gameObject.activeSelf == named) ironNameHint.gameObject.SetActive(!named);
     }
 
     void Randomise()

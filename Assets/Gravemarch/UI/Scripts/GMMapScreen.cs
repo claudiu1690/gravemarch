@@ -82,6 +82,7 @@ public class GMMapScreen : MonoBehaviour
     bool wired;
     RectTransform defeatShade;
     bool defeatLayoutDirty;
+    RectTransform defeatWindow;
     internal Button DefeatClose { get; private set; }
     internal TMP_Text DefeatMessage { get; private set; }
     internal TMP_Text DefeatTitle { get; private set; }
@@ -575,54 +576,60 @@ public class GMMapScreen : MonoBehaviour
         if (string.IsNullOrEmpty(map?.pendingDefeat) || !provinceName) return;
         var lost = map.Find(map.pendingDefeat);
         if (lost == null) return;
-        var font = stateLabel.font;
-        var rows = new System.Collections.Generic.List<string> { $"Level back to {map.build.level}." };
+        var rows = new System.Collections.Generic.List<string> { $"You return at level {map.build.level}." };
         foreach (var id in map.skullGains)
         {
             var p = GameState.Provinces?.Find(view => view.id == id);
             if (p != null) rows.Add($"{p.name} gained a skull (now {GMMapWords.Skulls(p)}/2): {GMMapWords.SkullEffect(p)}");
         }
         if (rows.Count == 1)
-            rows.Add($"No bordering {lost.domain} province qualified, so no province gained a skull.");
+            rows.Add($"No nearby {lost.domain} province gained a skull.");
 
-        defeatShade = GMDomainLedger.Rect(transform, "Defeat result");
-        GMDomainLedger.Paint(defeatShade, new Color(.085f, .042f, .018f, .30f)).raycastTarget = true;
+        var root = GetComponentInParent<GMUIRoot>();
+        if (!root) return;
+        var style = new GMMenuStyle(root);
+        defeatShade = GMMenuStyle.Node(transform, "Defeat result", 0, 0, 0, 0);
+        GMMenuStyle.Stretch(defeatShade);
+        var shade = style.Shade(defeatShade);
+        shade.color = new Color32(8, 10, 14, 105);
         if (B2Map)
         {
-            conquest.Overlay(defeatShade, 3);   // above the B2 tips (1) and the proof cursor (2)
+            conquest.Overlay(defeatShade, 3);
             defeatShade.gameObject.AddComponent<GraphicRaycaster>();
         }
         if (GMSkillTip.Instance) GMSkillTip.Instance.Hide();
-        var panel = GMDomainLedger.Rect(defeatShade, "Report", 0, 0, 0, 0);
-        panel.pivot = Vector2.zero;
-        DefeatTitle = GMDomainLedger.Label(GMDomainLedger.Rect(panel, "Province"), provinceName.font, 54,
-            GMUIStyle.Parchment, $"Defeat at {lost.name}.");
-        DefeatMessage = GMDomainLedger.Label(GMDomainLedger.Rect(panel, "Consequences"), font, 44,
-            GMUIStyle.Parchment, string.Join("\n", rows));
-        var source = GetComponentInParent<GMUIRoot>().pause.sheet.ground;
-        var oak = Instantiate(source.transform.parent.gameObject, panel, false);
-        oak.transform.SetAsFirstSibling();
-        var cloth = oak.GetComponentInChildren<GMCloth>(true);
-        cloth.Set(new Color32(97, 68, 42, 255), new Color32(54, 34, 23, 255),
-            new Color32(35, 21, 15, 255), new Color32(184, 144, 90, 255));
-        var glow = cloth.lit.rectTransform;
-        glow.anchorMin = Vector2.zero; glow.anchorMax = Vector2.one;
-        glow.offsetMin = glow.offsetMax = Vector2.zero;
-        DefeatClose = GMDomainLedger.MenuButton(panel, "Close", font);
+
+        const float width = 760;
+        defeatWindow = style.Window(defeatShade, "Defeat report", new Vector2(width, 380));
+        defeatWindow.anchorMin = defeatWindow.anchorMax = defeatWindow.pivot = Vector2.zero;
+        var title = style.Title(defeatWindow, "DEFEAT REPORT", 44, 26, 310, 76, GMMenuStyle.WindowTitleSize);
+        DefeatTitle = title.GetComponentInChildren<TMP_Text>();
+        style.Rule(defeatWindow, 44, 110, 672);
+        DefeatMessage = style.Label(defeatWindow, $"Defeat at {lost.name}.\n" + string.Join("\n", rows),
+            44, 130, 672, 184, name: "Consequences");
+        DefeatMessage.alignment = TextAlignmentOptions.TopLeft;
+        float messageHeight = Mathf.Max(138, DefeatMessage.GetPreferredValues(DefeatMessage.text, 672, 0).y + 14);
+        DefeatMessage.rectTransform.sizeDelta = new Vector2(672, messageHeight);
+        float height = 130 + messageHeight + 112;
+        defeatWindow.sizeDelta = new Vector2(width, height);
+        style.Rule(defeatWindow, 44, height - 96, 672);
+        DefeatClose = style.Button(defeatWindow, "CLOSE", 44, height - 80, 204, CloseReport);
+        Gravemarch.Core.GMAudioButton.Bind(defeatWindow);
+        FitDefeat();
         defeatLayoutDirty = true;
-        FitDefeat(); // first visible frame; Refresh positions the map tags and sheet next
-        defeatLayoutDirty = true;
-        DefeatClose.navigation = new Navigation { mode = Navigation.Mode.None };
-        DefeatClose.onClick.AddListener(() => {
+        DefeatClose.Select();
+
+        void CloseReport()
+        {
             GM.I.CloseDefeat();
             defeatShade.gameObject.SetActive(false);
             Destroy(defeatShade.gameObject);
             defeatShade = null;
             DefeatClose = null;
             DefeatTitle = DefeatMessage = null;
+            defeatWindow = null;
             if (attack && attack.interactable) attack.Select();
-        });
-        DefeatClose.Select();
+        }
     }
     void OnRectTransformDimensionsChange()
     {
@@ -666,7 +673,7 @@ public class GMMapScreen : MonoBehaviour
                                    viewport.xMax - screenMargin, viewport.yMax - screenMargin);
         if (area.width <= 0 || area.height <= 0) return;
         defeatLayoutDirty = false;
-        var panel = (RectTransform)DefeatTitle.transform.parent;
+        var panel = defeatWindow;
         var hud = MapHudRects();
         var plates = new System.Collections.Generic.List<Rect>();
         foreach (var tag in tags)
@@ -674,34 +681,10 @@ public class GMMapScreen : MonoBehaviour
         if (B2Map && conquest && conquest.TagLayer)
             foreach (Transform child in conquest.TagLayer)
                 if (child is RectTransform r && r.gameObject.activeInHierarchy && r.rect.width < 600) plates.Add(BoundsIn(r, defeatShade));
-        // The oak rails occupy about 48 design units inside the nominal panel edge.
-        const float rail = 48, innerPadding = 28, pad = rail + innerPadding, gap = 22;
-        // Match the rendered size of the ordinary map button, including its prefab scale.
-        var buttonSize = armouryButton ? BoundsIn((RectTransform)armouryButton.transform, defeatShade).size : Vector2.zero;
-        float buttonW = buttonSize.x > 0 ? buttonSize.x : 494;
-        float buttonH = buttonSize.y > 0 ? buttonSize.y : 83;
-        float desired = Mathf.Max(DefeatMessage.preferredWidth, DefeatTitle.preferredWidth + gap + buttonW) + 2 * pad;
-        float w = Mathf.Clamp(desired, 920, Mathf.Max(920, Mathf.Min(1560, area.width * .40f)));
-        float textW = w - 2 * pad;
-        float titleW = textW - gap - buttonW;
-        float headerH = Mathf.Max(buttonH, DefeatTitle.GetPreferredValues(DefeatTitle.text, titleW, 0).y);
-        float bodyH = DefeatMessage.GetPreferredValues(DefeatMessage.text, textW, 0).y + 8;
-        float h = 2 * pad + headerH + gap + bodyH;
-        panel.sizeDelta = new Vector2(w, h);
-        GMBuildSheet.TL(DefeatTitle.rectTransform, pad, pad, titleW, headerH);
-        GMBuildSheet.TL((RectTransform)DefeatClose.transform, w-pad-buttonW, pad+(headerH-buttonH)*.5f, buttonW, buttonH);
-        GMBuildSheet.TL(DefeatMessage.rectTransform, pad, pad+headerH+gap, textW, bodyH);
-
-        // The first child is the oak backdrop. Its stretched frame and shadow extend
-        // beyond the panel on different sides. Place their full footprint on the map.
-        Vector2 frameMin = Vector2.zero, frameMax = Vector2.zero;
-        foreach (RectTransform layer in panel.GetChild(0))
-        {
-            frameMin = Vector2.Min(frameMin, layer.offsetMin);
-            frameMax = Vector2.Max(frameMax, layer.offsetMax);
-        }
-        Vector2 footprint = panel.sizeDelta + frameMax - frameMin;
-        float scale = Mathf.Min(1, area.height / footprint.y, area.width / footprint.x);
+        const float gap = 22;
+        Vector2 footprint = panel.sizeDelta;
+        float reference = GMMenuStyle.Scale(defeatShade.GetComponentInParent<Canvas>().rootCanvas);
+        float scale = Mathf.Min(reference, area.height / footprint.y, area.width / footprint.x);
         Vector2 best = area.min;
         for (; scale > .05f; scale *= .88f)
         {
@@ -746,13 +729,13 @@ public class GMMapScreen : MonoBehaviour
             if (float.IsFinite(bestScore)) break;
         }
         panel.localScale = Vector3.one * scale;
-        panel.anchoredPosition = best - viewport.min - frameMin * scale;
+        panel.anchoredPosition = best - viewport.min;
     }
 
 #if GM_DEBUG
     internal bool DefeatClearOfHud()
     {
-        var box = BoundsIn((RectTransform)DefeatTitle.transform.parent, defeatShade);
+        var box = BoundsIn(defeatWindow, defeatShade);
         foreach (var r in MapHudRects()) if (r.Overlaps(box)) return false;
         return box.xMin >= defeatShade.rect.xMin && box.xMax <= defeatShade.rect.xMax &&
                box.yMin >= defeatShade.rect.yMin && box.yMax <= defeatShade.rect.yMax;

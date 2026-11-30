@@ -13,11 +13,23 @@ using UnityEngine.UI;
 /// Runs the existing player UI against a disposable campaign.
 internal sealed class GMUIAuditRunner : MonoBehaviour
 {
-    const string ReportFile = "layout_audit_before.txt";
+    const string ReportFile = "layout_audit.txt";
+    const string MenusAReportFile = "menusA_layout_audit.txt";
     static string save, output;
+    static bool menusAOnly;
     internal static Action<string> EndingCue;
     GMUIRoot root;
     int width, height, pictures;
+    int menusAViolations, menusAMissing;
+    string MenusAReport => Path.Combine(output, "after", MenusAReportFile);
+    static readonly HashSet<string> MenusA = new(StringComparer.Ordinal)
+    {
+        "title", "title_continue", "options_title", "options_pause", "credits",
+        "hero_creation", "hero_preview_loading", "hero_name_empty",
+        "confirm_title_quit", "confirm_pause_quit", "confirm_sigil", "confirm_defeat_report", "confirm_regent_quit",
+        "loading_battle_transition", "regent_fall", "regent_courtyard", "regent_loading_cloud",
+        "regent_keep_fallen", "regent_keep_lightning", "regent_result", "regent_conquered_map",
+    };
     readonly HashSet<string> states = new(StringComparer.Ordinal);
     readonly Dictionary<string, string> unavailable = new(StringComparer.Ordinal);
     readonly WaitForEndOfFrame endOfFrame = new();
@@ -27,6 +39,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     {
         var args = Environment.GetCommandLineArgs();
         if (!args.Contains("-uiaudit", StringComparer.OrdinalIgnoreCase)) return;
+        menusAOnly = args.Contains("-uiaudit-menusA", StringComparer.OrdinalIgnoreCase);
 #if !GM_DEBUG
         if (!Debug.isDebugBuild) return;
 #endif
@@ -82,9 +95,9 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         {
             failed = true;
             Debug.LogError("[UI audit] FAILED " + e);
-            File.AppendAllText(Path.Combine(output, ReportFile), "FAILED " + e.Message + Environment.NewLine);
+            File.AppendAllText(MenusAReport, "FAILED " + e.Message + Environment.NewLine);
         });
-        Application.Quit(failed ? 2 : 0);
+        Application.Quit(failed || menusAMissing > 0 || menusAViolations > 0 ? 2 : 0);
     }
 
     // Unity schedules nested enumerators separately. Drive them here so a failed screen can
@@ -133,8 +146,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     IEnumerator Run()
     {
         Application.runInBackground = true;
-        File.WriteAllText(Path.Combine(output, ReportFile),
-            "Gravemarch UI layout baseline. Rendered TMP glyphs, 16 px reference padding, text and control overlaps." +
+        Directory.CreateDirectory(Path.GetDirectoryName(MenusAReport));
+        File.WriteAllText(MenusAReport,
+            "Gravemarch menusA. Rendered TMP glyphs, 16 px reference padding, text and control overlaps." +
+            Environment.NewLine + "The conquered-map capture audits the Pale Keep plate. The shared map UI is covered by the conquest audit." +
+            Environment.NewLine);
+        if (!menusAOnly) File.WriteAllText(Path.Combine(output, ReportFile),
+            "Gravemarch UI layout audit. Rendered TMP glyphs, 16 px reference padding, text and control overlaps." +
             Environment.NewLine + "Measurements are in screen pixels. Review intentional layers against their PNGs." +
             Environment.NewLine);
         yield return Until(() => GMUIRoot.Instance && Is(FlowState.Title), "title and GMUIRoot");
@@ -157,13 +175,21 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             states.Clear();
             unavailable.Clear();
             yield return CampaignPass();
+            foreach (string screen in MenusA.OrderBy(s => s, StringComparer.Ordinal))
+                if (!states.Contains(screen))
+                {
+                    menusAMissing++;
+                    string reason = unavailable.TryGetValue(screen, out var cause) ? cause : "the capture route did not reach this state";
+                    File.AppendAllText(MenusAReport, $"[{width}x{height}] UNAVAILABLE {screen} ({reason})" + Environment.NewLine);
+                }
             foreach (var (screen, reason) in unavailable)
                 if (!states.Contains(screen)) Record($"UNAVAILABLE {screen} ({reason})");
             // Card pagination and the available hover targets can change with the layout.
             Record("Captured " + states.Count + " frames at this resolution.");
         }
         string done = $"COMPLETE: {pictures} PNGs across both resolutions.";
-        File.AppendAllText(Path.Combine(output, ReportFile), done + Environment.NewLine);
+        if (!menusAOnly) File.AppendAllText(Path.Combine(output, ReportFile), done + Environment.NewLine);
+        File.AppendAllText(MenusAReport, $"UNAVAILABLE: {menusAMissing}{Environment.NewLine}VIOLATIONS: {menusAViolations}{Environment.NewLine}");
         Debug.Log("[UI audit] " + done);
     }
 
@@ -171,31 +197,32 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     {
         UnityEngine.Random.InitState(10);
         GM.I.SeedOffers(10);
-        yield return Attempt(TitleShots(), "title", "options_title", "credits", "debug_panel");
-        Unavailable("hero_preview_loading", "the preview texture is created synchronously");
+        yield return Attempt(TitleShots(), "title", "options_title", "credits", "confirm_title_quit", "debug_panel");
         Unavailable("legacy_gear", "fixed gear has no gear pickup, Armoury, Spoils or gear confirmation");
         Unavailable("guard_picker", "requires the retired gear system");
         Unavailable("hero_select", "there is no player route for this placeholder");
-        Unavailable("standalone_confirmation", "the player actions open no separate confirmation");
         Unavailable("alternative_map_layouts", "requires a review flag or the missing-UI fallback");
         Unavailable("editor_mockups", "available only in the Unity Editor");
 
-        yield return Attempt(CreateCampaign(), "hero_creation");
+        yield return Attempt(CreateCampaign(), "hero_creation", "hero_preview_loading", "hero_name_empty");
         yield return Attempt(PlayFixture());
         yield return Attempt(StageFrontier());
         yield return Attempt(ContinueFixture(), "title_continue");
-        yield return Attempt(Map(), MapScreens());
+        if (!menusAOnly) yield return Attempt(Map(), MapScreens());
 
         yield return Attempt(Hold(), new[]
         {
             "loading_battle_transition", "battle_opening_notice", "battle_hold", "battle_damage_numbers",
             "battle_rune_notice", "level_up", "shrine_gift", "altar_pact", "result_defeat", "confirm_defeat_report",
         }.Concat(PauseScreens).ToArray());
-        yield return Attempt(March(), "battle_march", "result_victory");
-        yield return Attempt(Arena(), "battle_arena", "arena_wager");
+        if (!menusAOnly)
+        {
+            yield return Attempt(March(), "battle_march", "result_victory");
+            yield return Attempt(Arena(), "battle_arena", "arena_wager");
+        }
         yield return Attempt(Lord(), "confirm_sigil", "result_lord_rune");
         yield return Attempt(Regent(), "battle_regent_boss_bar", "regent_fall", "regent_courtyard",
-            "regent_loading_cloud", "regent_keep_fallen", "regent_keep_lightning", "regent_result", "regent_conquered_map");
+            "regent_loading_cloud", "regent_keep_fallen", "regent_keep_lightning", "regent_result", "confirm_regent_quit", "regent_conquered_map");
 
         yield return Attempt(ReturnToTitle());
     }
@@ -204,7 +231,9 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     {
         bool priorSave = GameState.HasSave;
         GameState.HasSave = false;
+        root.title.Refresh();
         yield return Shot("title");
+        yield return Attempt(QuitConfirmation(root.title.quit, () => root.title.QuitDialog, "confirm_title_quit"), "confirm_title_quit");
         GameState.HasSave = priorSave;
         yield return Attempt(MenuOverlay(() => root.title.options, () => root.options.transform, "options_title"), "options_title");
         yield return Attempt(MenuOverlay(() => root.title.credits, () => root.credits.transform, "credits"), "credits");
@@ -219,6 +248,20 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
 #else
         Unavailable("debug_panel", "requires a GM_DEBUG player");
 #endif
+    }
+
+    IEnumerator QuitConfirmation(Button open, Func<RectTransform> shade, string state)
+    {
+        Click(open);
+        var dialog = shade();
+        Require(dialog && dialog.gameObject.activeInHierarchy, "Quit confirmation did not open.");
+        var keep = dialog.GetComponentsInChildren<Button>().Single(b => b.name == "KEEP PLAYING");
+        try
+        {
+            Require(EventSystem.current.currentSelectedGameObject == keep.gameObject, "Keep Playing did not hold focus.");
+            yield return Shot(state, dialog);
+        }
+        finally { if (CanClick(keep)) Click(keep); }
     }
 
     IEnumerator MenuOverlay(Func<Button> open, Func<Transform> panel, string state)
@@ -244,7 +287,23 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     IEnumerator HeroCreationShot()
     {
         yield return Until(() => GameState.HeroPreviewRT, "hero preview", 5);
+        var preview = GameState.HeroPreviewRT;
+        try
+        {
+            GameState.HeroPreviewRT = null;
+            root.createHero.Refresh();
+            yield return Shot("hero_preview_loading", root.createHero.transform);
+        }
+        finally
+        {
+            GameState.HeroPreviewRT = preview;
+            root.createHero.Refresh();
+        }
+        root.createHero.nameField.text = "";
+        root.createHero.Refresh();
+        yield return Shot("hero_name_empty", root.createHero.transform);
         root.createHero.nameField.text = "Aldren";
+        root.createHero.Refresh();
         yield return Shot("hero_creation", root.createHero.transform);
     }
 
@@ -367,6 +426,18 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         var hold = FindBattle(p => !p.isStronghold && p.battle == "Hold" && p.kind != "Lord", "Hold", "mirewake");
         yield return Attack(hold.id, loadingShot: true, autoplay: false);
         yield return new WaitForSecondsRealtime(1.3f);
+        if (menusAOnly)
+        {
+            GameRequests.Pause();
+            yield return Until(() => Is(FlowState.Paused), "pause for menusA", 5);
+            yield return Attempt(PauseOptions(), "options_pause");
+            yield return Attempt(PauseQuit(), "confirm_pause_quit");
+            GameRequests.Resume();
+            Battle.I.DebugFinish(false);
+            yield return ReturnToMap();
+            yield return Attempt(DefeatReport(), "confirm_defeat_report");
+            yield break;
+        }
         yield return Shot("battle_opening_notice");
         yield return Attempt(HoldHud(), "battle_hold");
         yield return Attempt(DamageNumbers(), "battle_damage_numbers");
@@ -650,13 +721,14 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return Attempt(PauseDomains(), "pause_domains", "pause_domain_ledger");
         yield return Attempt(PauseRunes(), "pause_runes", "pause_runes_tooltip");
         yield return Attempt(PauseOptions(), "options_pause");
+        yield return Attempt(PauseQuit(), "confirm_pause_quit");
     }
 
     void PauseTab(string tab)
     {
-        var control = root.pause.transform.Find("Pause tabs/" + tab);
+        var control = root.pause.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == tab);
         Require(control, "missing pause tab " + tab);
-        Click(control.GetComponent<Button>());
+        Click(control);
     }
 
     IEnumerator PauseSkills()
@@ -722,14 +794,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
 
     IEnumerator PauseOptions()
     {
-        var runes = root.pause.GetComponentInChildren<GMRunesScreen>();
-        if (runes)
-        {
-            var skills = runes.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == "SKILLS");
-            if (skills) Click(skills);
-        }
-        yield return MenuOverlay(() => root.pause.options, () => root.options.transform, "options_pause");
+        yield return MenuOverlay(() => root.pause.GetComponentsInChildren<Button>().Single(b => b.name == "OPTIONS"),
+            () => root.options.transform, "options_pause");
     }
+
+    IEnumerator PauseQuit() => QuitConfirmation(
+        root.pause.GetComponentsInChildren<Button>().Single(b => b.name == "QUIT TO TITLE"),
+        () => (RectTransform)root.pause.transform.Find("Pause shade/QUIT TO TITLE dialog shade"), "confirm_pause_quit");
 
     static void Pointer<T>(Component target, ExecuteEvents.EventFunction<T> handler) where T : IEventSystemHandler =>
         ExecuteEvents.Execute(target.gameObject, new PointerEventData(EventSystem.current), handler);
@@ -780,7 +851,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             if (RegentEnding.Active)
             {
                 yield return new WaitForSecondsRealtime(.55f);
-                yield return Shot("regent_fall");
+                yield return EndingShot("Regent collapses / combat camera holds", "regent_fall", 0);
                 yield return Attempt(EndingShot("cinematic begins / HUD closed", "regent_courtyard", 1.1f), "regent_courtyard");
                 yield return Attempt(EndingShot("map requested under full cover", "regent_loading_cloud", 0), "regent_loading_cloud");
                 yield return Attempt(EndingShot("banner: The Pale Keep has fallen", "regent_keep_fallen", .7f), "regent_keep_fallen");
@@ -795,9 +866,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         }
         finally { EndingCue = null; }
         yield return Attempt(Result("regent_result", won: true), "regent_result");
+        yield return Attempt(QuitConfirmation(root.result.quitToTitle, () => root.result.RegentQuitDialog,
+            "confirm_regent_quit"), "confirm_regent_quit");
         yield return ReturnToMap();
         yield return new WaitForSecondsRealtime(.5f);
-        yield return Shot("regent_conquered_map");
+        Require(root.RegentMapNotice && root.RegentMapNotice.gameObject.activeInHierarchy, "The Pale Keep plate is missing.");
+        yield return Shot("regent_conquered_map", root.RegentMapNotice);
+        if (!menusAOnly) yield return Shot("regent_conquered_map_shared_ui");
 
         IEnumerator EndingShot(string cue, string state, float wait)
         {
@@ -820,7 +895,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     void Record(string line)
     {
         string entry = $"[{width}x{height}] {line}";
-        File.AppendAllText(Path.Combine(output, ReportFile), entry + Environment.NewLine);
+        if (!menusAOnly) File.AppendAllText(Path.Combine(output, ReportFile), entry + Environment.NewLine);
         Debug.Log("[UI audit] " + entry);
     }
     static IEnumerator Until(Func<bool> ready, string state, float seconds = 75)
@@ -844,8 +919,11 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         button.onClick.Invoke();
     }
 
-    IEnumerator Shot(string state, Transform scope = null, GMRunesScreen runes = null, bool allowDark = false) =>
-        Attempt(Capture(state, scope, runes, allowDark), state);
+    IEnumerator Shot(string state, Transform scope = null, GMRunesScreen runes = null, bool allowDark = false)
+    {
+        if (menusAOnly && !MenusA.Contains(state)) yield break;
+        yield return Attempt(Capture(state, scope, runes, allowDark), state);
+    }
 
     IEnumerator Capture(string state, Transform scope, GMRunesScreen runes, bool allowDark)
     {
@@ -863,11 +941,18 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
                     lit = frame.GetPixel(frame.width * x / 6, frame.height * y / 5).maxColorComponent > .05f;
             Require(lit || allowDark, "Empty frame: " + state);
             var audit = new List<string>();
+            int violations = 0;
             if (runes) runes.AuditLayout(width, height, state, audit);
-            else audit.AddRange(UILayoutAudit.Run(scope ? scope : root.canvas.transform, state, width, height));
+            else violations = UILayoutAudit.Run(scope ? scope : root.canvas.transform, state, width, height, audit);
             string file = $"{state}_{width}x{height}.png";
-            File.WriteAllBytes(Path.Combine(output, file), frame.EncodeToPNG());
-            File.AppendAllLines(Path.Combine(output, ReportFile), audit);
+            string directory = menusAOnly ? Path.GetDirectoryName(MenusAReport) : output;
+            File.WriteAllBytes(Path.Combine(directory, file), frame.EncodeToPNG());
+            if (!menusAOnly) File.AppendAllLines(Path.Combine(output, ReportFile), audit);
+            if (MenusA.Contains(state))
+            {
+                menusAViolations += violations;
+                File.AppendAllLines(MenusAReport, audit);
+            }
             states.Add(state);
             pictures++;
             Debug.Log($"[UI audit] {file}: {audit.Last()}");
@@ -886,7 +971,8 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         GameRequests.AttackProvince(id);
         if (loadingShot)
         {
-            if (GM.I.LoadingScene) yield return Shot("loading_battle_transition", allowDark: true);
+            if (GM.I.LoadingScene && root.LoadingMenu)
+                yield return Shot("loading_battle_transition", root.LoadingMenu, allowDark: true);
             else Unavailable("loading_battle_transition", "the load did not expose a frame");
         }
         Require(GM.I.LoadingScene || GameState.Flow == FlowState.Battle, "attack did not start: " + id);

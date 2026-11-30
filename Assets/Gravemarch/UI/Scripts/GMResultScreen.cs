@@ -5,7 +5,7 @@ using UnityEngine.UI;
 /// Gravemarch UI: the province result, filled from GameEvents.RunEnded and played as a short reveal on unscaled time:
 /// crest, stamp, province name, the reward, stat count-ups, the damage-share bar, and embers on a win.
 /// A loss uses the same layout in a sombre tone: no embers, no reward, a dull stamp.
-public class GMResultScreen : MonoBehaviour
+public partial class GMResultScreen : MonoBehaviour
 {
     public RectTransform crest, stamp;
     public CanvasGroup crestGroup, stampGroup, nameGroup, rewardGroup, statsGroup, shareGroup, buttonsGroup;
@@ -126,6 +126,7 @@ public class GMResultScreen : MonoBehaviour
     void OnDisable()
     {
         if (!endingMap) return;
+        CloseRegentResult();
         EndingSpoilsVisible(false);
         endingMap=false;
         if (provinceTags) provinceTags.alpha=tagRestAlpha;
@@ -160,7 +161,12 @@ public class GMResultScreen : MonoBehaviour
     public void Show(RunResult r)
     {
         if (r == null) return;
-        if (Gravemarch.Core.GM.ShowingEndingResult) ShowEndingMap();
+        if (Gravemarch.Core.GM.ShowingEndingResult && Application.isPlaying && GMUIRoot.Instance)
+        {
+            ShowEndingMap();
+            ShowRegentResult(r);
+            return;
+        }
         result = r;
         // round 39: on a real loss the carry rolls back, so the last tile reads the level the hero returns at
         bool rolledBack = !r.won && !Gravemarch.Core.GM.QuickPlayActive;
@@ -239,6 +245,7 @@ public class GMResultScreen : MonoBehaviour
 
     void Update()
     {
+        if (UpdateRegentResult()) return;
         float dt=endingMap ? Gravemarch.Core.RegentEnding.Dt : Time.unscaledDeltaTime;
         if (endingMap && provinceTags)
         {
@@ -255,6 +262,11 @@ public class GMResultScreen : MonoBehaviour
     /// Sets the whole screen to time t of the reveal (the screenshot harness calls this directly).
     public void Evaluate(float time)
     {
+        if (regentView && regentView.gameObject.activeSelf)
+        {
+            EvaluateRegentResult(time);
+            return;
+        }
         t = time;
         if (result == null) return;
         float a = Ease(Seg(time, 0f, 0.4f));

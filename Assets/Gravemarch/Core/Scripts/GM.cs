@@ -1061,17 +1061,29 @@ namespace Gravemarch.Core
         IEnumerator Load(string scene, Action done)
         {
             loading = true;
+            if (!RegentEnding.Active && GMUIRoot.Instance) GMUIRoot.Instance.SetLoadingMenu(true);
             Time.timeScale = 1f;
             if (hero) { Destroy(hero.gameObject); hero = null; }
             FxPool.Clear(); ZoneFx.Clear(); Missile.Clear();
             Enemy.All.Clear();
             GameState.HasObjectivePoint = false;
             rig.target = null; rig.lockTarget = null;
-            var op = SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
-            if (op == null) { Debug.LogError("[GM] cannot load scene " + scene); loading = false; yield break; }
-            while (!op.isDone) yield return null;
-            yield return null;
-            loading = false;
+            try
+            {
+                var op = SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
+                if (op == null)
+                {
+                    Debug.LogError("[GM] cannot load scene " + scene);
+                    yield break;
+                }
+                while (!op.isDone) yield return null;
+                yield return null;
+            }
+            finally
+            {
+                loading = false;
+                if (GMUIRoot.Instance) GMUIRoot.Instance.SetLoadingMenu(false);
+            }
             try { done?.Invoke(); } catch (Exception e) { Debug.LogException(e); }
         }
 
