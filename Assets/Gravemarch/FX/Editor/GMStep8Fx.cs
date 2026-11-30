@@ -482,6 +482,7 @@ namespace Gravemarch.FXEditor
             ("rimesweep.ground", Sigil + "gs_dust_wave", "dust"),
             ("shatterblow.primary", Hovl + "Sword Slash 14", "Sword Slash 14"),
             ("shatterblow.foe", Brush + "frozen_snap", "star"),
+            ("shatterblow.ground", Brush + "frost_hit", "puffs|spikes|star"),
             ("shatterblow.frozen", Particles + "ShardIce_Explosion_01",
                 "FX_ShardIce_Explosion_01|FX_ShardIce_Smaller_01|FX_ShardIce_Debris_End_01|FX_ShardIce_Debris_End_02"),
             ("markingthrust.primary", Sigil + "swing_sword_thrust", "fin_streak"),
