@@ -154,7 +154,7 @@ public class GMMapScreen : MonoBehaviour
         if (attack) attack.onClick.AddListener(() => { if (!string.IsNullOrEmpty(attackId)) GameRequests.AttackProvince?.Invoke(attackId); });
         if (sigilPrev) sigilPrev.onClick.AddListener(() => StepSigil(-1));
         if (sigilNext) sigilNext.onClick.AddListener(() => StepSigil(1));
-        if (armouryButton) armouryButton.onClick.AddListener(() => { if (GMUIRoot.Instance) GMUIRoot.Instance.OpenArmoury(false); });
+        if (armouryButton) armouryButton.gameObject.SetActive(false);
     }
 
     void OnEnable() { Wire(); ShowPendingDefeat(); }
@@ -163,10 +163,6 @@ public class GMMapScreen : MonoBehaviour
     {
         if (sliding || GMDomainLedger.Current) return;
         Refresh();
-        if (defeatShade) return;
-        // G opens the Armoury from the map (gear changes only here, between battles)
-        var kb = Keyboard.current;
-        if (kb != null && kb.gKey.wasPressedThisFrame && GMUIRoot.Instance && GameState.Flow == FlowState.ConquestMap) GMUIRoot.Instance.OpenArmoury(false);
     }
 
     static int CarriedIndex()
@@ -200,7 +196,7 @@ public class GMMapScreen : MonoBehaviour
         bool show = can && n > 0;
         if (handBlock && handBlock.activeSelf != show) handBlock.SetActive(show);
         float y = BlocksTop;
-        // round 19: the province's loot, in plain lines ("Warden's chest: Helm", "Vault: choose 1 of 3")
+        // The selected province’s rewards, in plain lines.
         bool loot = currentLoot.Count > 0;
         if (lootBlock)
         {
@@ -535,8 +531,7 @@ public class GMMapScreen : MonoBehaviour
             currentLoot.Clear();
             if (!B2Map && !sel.held)
             {
-                if (GM.I?.campaign?.Find(sel.id) == null) currentLoot.AddRange(GMGear.Loot(sel));
-                else foreach (var reward in GMMapWords.GearRewards(sel)) currentLoot.Add(reward.label);
+                foreach (var reward in GMMapWords.RuneRewards(sel)) currentLoot.Add(reward.label);
                 GMRuleMarkers.AddSkullLine(sel.id, currentLoot);
             }
             RefreshHand(open);

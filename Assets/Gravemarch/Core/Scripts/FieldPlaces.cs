@@ -12,7 +12,7 @@ namespace Gravemarch.Core
     ///   - (round 22, owner: urns removed; shrine spots are invisible until the shrine wakes)
     ///   - 2 shrine spots at least 25 m from the start and from each other: the 1:45 and 4:30 shrines wake there (dark from 0:00);
     ///   - the Reliquary in the part of the field farthest from the start: 1 elite and 8 guards who stand still until the hero
-    ///     comes within 9 m (or hurts one); kill the elite and the chest opens: 150 XP and a gear piece at the tier's normal odds;
+    ///     comes within 9 m (or hurts one); kill the elite and the chest opens: XP and a rune;
     ///   - the altar: wakes when the Warden falls; stand on it 2 s for a choice of two pacts (or walk away).
     /// Spots come from World's markers when a scene has them (Shrine_A, Shrine_B, Reliquary, Altar), else from a
     /// fixed seed per field (scene + province), so a field always has the same layout.
@@ -509,7 +509,7 @@ namespace Gravemarch.Core
             if (camp.Remove(e.serial))
             {
                 if (!campAwake && !b.rounds) WakeCamp();
-                if (e.serial == eliteSerial) { eliteSerial = -1; OpenReliquary(e.Pos); }
+                if (e.serial == eliteSerial) { eliteSerial = -1; OpenReliquary(); }
             }
             if (guardSerials.Remove(e.serial)) xpGuardElites += xp;
             return xp;
@@ -551,7 +551,7 @@ namespace Gravemarch.Core
                 }
             }
 
-            // the Reliquary: the camp wakes at 9 m (also checked here, in case no camp body thinks this frame); the piece pickup
+            // the Reliquary: the camp wakes at 9 m (also checked here, in case no camp body thinks this frame); the chest claim
             if (reliquary != null && !campAwake && camp.Count > 0 && FlatDist(hp, reliquary.pos) <= CampLeash) WakeCamp();
             if (reliquary != null && eliteSerial >= 0 && elite && (!elite.Alive || elite.serial != eliteSerial) && b.over == false)
             {
@@ -578,45 +578,26 @@ namespace Gravemarch.Core
 
         // ------------------------------------------------------------------ the Reliquary opens; the piece
 
-        bool pickupActive; Vector3 pickupPos; GameObject relChest; Gear.Piece piece;
+        GameObject relChest;
+        // The old field proof reads this list. Rune chests carry no GearViews.
         public readonly List<GearView> found = new();
 
-        void OpenReliquary(Vector3 eliteAt)
+        void OpenReliquary()
         {
-            if (reliquary == null || reliquary.view.state == "open" || reliquary.view.state == "taken") return;
-            reliquary.view.state = "open"; reliquaryOpenAt = b.time;
-            Vector3 c = reliquary.pos; var h = Hero.I; Vector3 toHero = Flat((h ? h.transform.position : start) - c); toHero = toHero.sqrMagnitude > 0.01f ? toHero.normalized : Vector3.forward;
-            if (reliquary.glow) reliquary.glow.intensity = 3.2f;
+            if (reliquary == null || reliquary.view.state is "open" or "taken") return;
+            reliquary.view.state = "taken";
+            reliquaryOpenAt = reliquaryTakenAt = b.time;
+            Vector3 at = reliquary.pos;
+            var hero = Hero.I;
+            Vector3 toHero = Flat((hero ? hero.transform.position : start) - at);
+            if (reliquary.glow) Destroy(reliquary.glow.gameObject);
+            if (relChest) Destroy(relChest);
+            b.OpenRuneChest(at, toHero);
             int xp = OldXp ? 0 : b.GiveXp(ReliquaryXp);
             xpReliquary += xp;
-            // a piece at the tier's normal odds (round 19 Gear.Odds), any slot
-            var r = new System.Random(layoutSeed ^ (AutoPilot.Seed >= 0 ? AutoPilot.Seed * 7919 : Environment.TickCount));
-            piece = b.firstVault ? null : Gear.Roll(r, null, Gear.RollRarity(r, false));
-            if (piece != null)
-            {
-                // Core B's chest (Battle.LootChest): VFX's chest opens, the piece drops toward the hero and flies to him on its own,
-                // then TakePiece runs; our standing prop gives way to it
-                if (relChest) Destroy(relChest);
-                var d = GearTable.Get(piece.id);
-                pickupActive = true;
-                pickupPos = b.LootChest(c, toHero, piece.rarity, d == null || d.noDomain ? (Domain?)null : d.domain, piece.id, TakePiece);
-            }
-            GameEvents.Banner?.Invoke("THE RELIQUARY OPENS", piece == null ? (xp > 0 ? $"+{xp} XP" : "") : xp > 0 ? $"+{xp} XP and a piece of gear" : "A piece of gear");
-            GameEvents.PlaceEvent?.Invoke("reliquary", c, xp > 0 ? $"+{xp} XP" : "");
-        }
-
-        void TakePiece()
-        {
-            if (!pickupActive || piece == null) return;
-            pickupActive = false; reliquary.view.state = "taken"; reliquaryTakenAt = b.time;
-            if (reliquary.glow) Destroy(reliquary.glow.gameObject);
-            string src = "Reliquary, " + b.provinceName;
-            var p = Gear.NewPiece(piece.id, piece.rarity, src);
-            string where = Gear.Add(p, true, src);
-            var v = Gear.View(p); found.Add(v);
-            GameEvents.GearFound?.Invoke(v, true);
-            Debug.Log($"[FieldPlaces] Reliquary: {v.title} -> {where}");
-            if (where == "worn" && Hero.I) { Hero.I.ResetGearLive(); GM.DressBody(Hero.I.body, GearTable.Get(p.id).slot); }
+            GM.I?.ClaimReliquary();
+            GameEvents.Banner?.Invoke("THE RELIQUARY OPENS", xp > 0 ? $"+{xp} XP" : "");
+            GameEvents.PlaceEvent?.Invoke("reliquary", at, xp > 0 ? $"+{xp} XP" : "");
         }
 
         // ------------------------------------------------------------------ the altar and its pacts (brief: a table of 6; the two in the brief first)
@@ -640,7 +621,7 @@ namespace Gravemarch.Core
         /// Lead 2026-11-21: the guard call and the Pact of the Due add at most +1 rarity in all on tier 1 (no Lordly vault at
         /// tier 1), +2 from tier 2. A choice that would pass the cap is not offered.
         public static int RarityCap => Gear.LootTier <= 1 ? 1 : 2;
-        public static bool CanStepUp => GameState.EndRarityStep < RarityCap;
+        public static bool CanStepUp => Gear.ItemsEnabled && GameState.EndRarityStep < RarityCap;
         /// What the ending's reward is called, for the plain lines ("The lord drops one rarity higher.").
         public static string EndRewardLine(string lootEnd) => lootEnd switch
         {
@@ -727,7 +708,6 @@ namespace Gravemarch.Core
             foreach (var p in all)
             {
                 var v = p.view; v.metres = FlatDist(hp, v.pos);
-                if (p == reliquary && pickupActive) v.pos = pickupPos;
                 v.edge = v.kind switch
                 {
                     "shrine" => v.state == "open",
@@ -741,9 +721,6 @@ namespace Gravemarch.Core
 
         public void Results(RunResult r)
         {
-            // a Reliquary piece left on the ground is paid at the end (as the Warden's chest piece is)
-            if (pickupActive) TakePiece();
-            r.gearFound.AddRange(found);
             r.xpFromPlaces = xpReliquary + xpPact;
             int st = shrines.Count(s => s.view.state == "taken");
             r.fieldLines.Add($"Shrines {st} / {shrines.Count}");
@@ -757,7 +734,7 @@ namespace Gravemarch.Core
         public readonly List<string> visits = new();
         readonly HashSet<string> arrived = new();
 
-        /// Where the explore plan walks now (null = fight where you stand). Order (the Reliquary piece flies to the hero on its own): the awake altar,
+        /// Where the explore plan walks now (null = fight where you stand). Order (the Reliquary opens after its guard falls): the awake altar,
         /// the Reliquary once level 6 or 2:30.
         public bool Goal(Hero h, out Vector3 to, out string kind)
         {
@@ -894,7 +871,7 @@ namespace Gravemarch.Core
             var L = new List<string>();
             string T(float s) => s < 0 ? "never" : $"{(int)(s / 60)}:{(int)(s % 60):00}";
             L.Add($"battle {n} plan: {(ExplorePlan ? "explore (visits places)" : "plain (ignores places)")}; layout from {layoutFrom} (seed {layoutSeed}), placed in {planMs:0} ms; the start to the Reliquary {(reliquary != null ? FlatDist(start, reliquary.pos) : 0):0} m, to the shrines {string.Join(" / ", shrines.Select(s => FlatDist(start, s.pos).ToString("0")))} m (apart {(shrines.Count == 2 ? FlatDist(shrines[0].pos, shrines[1].pos) : 0):0} m), to the altar {(altar != null ? FlatDist(start, altar.pos) : 0):0} m");
-            L.Add($"battle {n} places: shrines {string.Join(", ", shrines.Select(s => s.view.state))}; Reliquary camp {campSize} bodies, woke {T(campWokeAt)}, opened {T(reliquaryOpenAt)}, piece taken {T(reliquaryTakenAt)}{(found.Count > 0 ? " (" + found[0].title + ")" : "")}; altar woke {T(altarWokeAt)}, pact {(pactTaken.Length > 0 ? pactTaken + " at " + T(altarUsedAt) : "none")}; visits: {(visits.Count > 0 ? string.Join(", ", visits) : "-")}");
+            L.Add($"battle {n} places: shrines {string.Join(", ", shrines.Select(s => s.view.state))}; Reliquary camp {campSize} bodies, woke {T(campWokeAt)}, opened {T(reliquaryOpenAt)}, chest taken {T(reliquaryTakenAt)}; altar woke {T(altarWokeAt)}, pact {(pactTaken.Length > 0 ? pactTaken + " at " + T(altarUsedAt) : "none")}; visits: {(visits.Count > 0 ? string.Join(", ", visits) : "-")}");
             L.Add(XpLine(n));
             L.Add($"battle {n} level by minute: {string.Join(" ", Enumerable.Range(1, 6).Select(m => $"{m}:00 L{levelAtMinute[m]}"))}; final level {Battle.Build?.level ?? 0}");
             var sp = speedWindows.Where(v => v > 0.3f).OrderBy(v => v).ToList();

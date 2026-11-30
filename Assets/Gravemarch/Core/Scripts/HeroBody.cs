@@ -119,9 +119,7 @@ namespace Gravemarch.Core
             RefreshVisibility();
             foreach (var g in equipped.Values) if (gearMats.TryGetValue(g, out var m)) Recolour(m, g.colorMap);
             foreach (var ls in looks.Values) if (ls.mat && ls.finish) Recolour(ls.mat, ls.finish);
-#if GM_SANDBOX
             foreach (var (mat, finish) in knightFinishes) Recolour(mat, finish);
-#endif
             ApplyShape();
         }
 
@@ -269,10 +267,8 @@ namespace Gravemarch.Core
             var codes = new HashSet<string>(); bool closed = false;
             foreach (var g in equipped.Values) foreach (var p in g.parts) if (p) codes.Add(Code(p.name));
             foreach (var l in looks.Values) { foreach (var r in l.parts) if (r) codes.Add(Code(r.name)); if (l.fam.closedHelm) closed = true; }
-#if GM_SANDBOX
             foreach (var part in knightParts) if (part) codes.Add(Code(part.name));
             closed |= knightClosedHelm;
-#endif
             foreach (var kv in baseParts)
                 if (kv.Value) kv.Value.enabled = !(codes.Contains(kv.Key) || (kv.Key == "HAIR" && codes.Contains("AHED")) || (kv.Key == "FCHR" && (codes.Contains("AFAC") || closed)) || (kv.Key == "NOSE" && closed));   // the nose pokes through visors
         }
@@ -355,14 +351,12 @@ namespace Gravemarch.Core
         public void SetHeld(float length, bool twoHand)
         {
             if (!sword) return;
-#if GM_SANDBOX
             if (sword == knightSword)
             {
                 if (twoHand) ApplyKnightSeat();
                 else if (TryGetComponent<TwoHandGrip>(out var grip)) grip.Set(null, rightHand, leftHand, animator);
                 return;
             }
-#endif
             if (!heldBase.HasValue || heldOf != sword) { heldOf = sword; heldBase = (sword.transform.localPosition, sword.transform.localScale); }
             var (bp, bs) = heldBase.Value;
             sword.transform.localPosition = bp; sword.transform.localScale = bs;

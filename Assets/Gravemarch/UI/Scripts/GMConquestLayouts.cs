@@ -22,10 +22,6 @@ public sealed partial class GMConquestUI
         var held = w.Text(bar, $"Provinces {GameState.MapProvincesHeld} / {GameState.MapProvincesTotal}", bx, joined ? 32 : 3, width - bx - 10, joined ? 28 : 34, 21, Dim);
         Bind(held.rectTransform, "held", () => new("Provinces", $"You hold {GameState.MapProvincesHeld} of {GameState.MapProvincesTotal} provinces, including Home."), 3);
     }
-    void Armoury(Transform p, float x, float y, float width, float height)
-    {
-        Button(p, "armoury", "Inventory (G)", x, y, width, height, GMMapWords.Armoury, () => GMUIRoot.Instance.OpenArmoury(false));
-    }
     void KeyButton(Transform p, float x, float y, float width, float height)
     {
         Button(p, "key", Option == MapUiOption.B ? "Map key\n(K)" : "Map key (K)", x, y, width, height, () => new("Map key", "Read the marks and land colours."), ToggleKey);
@@ -109,7 +105,6 @@ public sealed partial class GMConquestUI
             if (i < 3) w.Prefab(row, GMMapArt.Break, 6, 89, 266, 6);
         }
         Button(column, "ledger", "All Domains", 10, 428, 280, 48, () => new("All Domains", "Inspect every Domain bonus."), OpenLedgerA);
-        Armoury(column, 10, 484, 280, 56);
     }
     void OpenLedgerA()
     {
@@ -164,8 +159,7 @@ public sealed partial class GMConquestUI
         }
         rail.sizeDelta = new Vector2(rail.rect.width, cellTop + 5);
         float buttonsTop = 151 + rail.rect.height + 6;
-        Button(layout, "armoury", "Inventory (G)", 2, buttonsTop, 198, 64, GMMapWords.Armoury, () => GMUIRoot.Instance.OpenArmoury(false));
-        Button(layout, "key", "Map key (K)", 2, buttonsTop + 67, 198, 64, () => new("Map key", "Read the marks and land colours."), ToggleKey);
+        Button(layout, "key", "Map key (K)", 2, buttonsTop, 198, 64, () => new("Map key", "Read the marks and land colours."), ToggleKey);
         if (drawer.HasValue) Drawer(drawer.Value);
     }
     void Gauge(Transform p, Domain d, float x, float y, float size, int gain, bool primary)
@@ -191,7 +185,7 @@ public sealed partial class GMConquestUI
                 n <= points ? color : ghost ? Paper : Color.clear, relief: GMMapArt.Current.Sprite(GMMapArt.Ring)) : w.Arc(rt, (n - 1) * 40 + 2, 36, 8, n <= points ? color : ghost ? Paper : Hollow, ghost);
             arc.raycastTarget = true;
             if (ghost) ghosts.Add(arc);
-            if (n <= points && n > points - GMMapWords.GearPoints(d))
+            if (n <= points && n > points - GMMapWords.RunePoints(d))
             {
                 if (classic) w.Icon(pip, screen.dangerPips[0].sprite, 5, 5, 7, Bronze);
                 else w.Diamond(pip, 6, Bronze);
@@ -287,7 +281,7 @@ public sealed partial class GMConquestUI
         }
         Button(bar, "ledger", "Ledger", 1403, 7, 156, 46, () => new("Campaign ledger", "Inspect the Domains and plan a route."),
             () => { if (drawer.HasValue) { drawer = null; dirty = true; } else DomainClick(Domain.Bone); });
-        Armoury(bar, 1562, 7, 166, 46); KeyButton(bar, 1731, 7, 175, 46);
+        KeyButton(bar, 1731, 7, 175, 46);
         if (!drawer.HasValue) return;
         ledgerPanel = w.Panel(layout, "Campaign ledger", 0, 60, 720, 1020);
         w.Prefab(ledgerPanel, GMMapArt.Crest, 21, 9, 49, 61);
@@ -359,8 +353,9 @@ public sealed partial class GMConquestUI
         else w.Icon(parent, GMMapWords.DomainIcon(d), 6, y + 7, 34, c);
         var head = w.Text(parent, $"{d} · {points} points", single ? 47 : inset, y, width - inset - 47, 43, 30, c, true);
         Bind(head.rectTransform, "detail/" + d, () => GMMapWords.DomainTip(d), domain: d); y += 41;
-        var gear = w.Text(parent, GMMapWords.Split(d), inset, y, width - inset - 8, 31, 21, Dim);
-        Bind(gear.rectTransform, "gear/" + d, () => GMMapWords.DomainText(d, "Worn gear", GMMapWords.GearPieces(d) is string pieces && pieces.Length > 0 ? pieces : "No worn piece gives " + d + " points.")); y += single ? 35 : 67;
+        var runeSources = w.Text(parent, GMMapWords.Split(d), inset, y, width - inset - 8, 31, 21, Dim);
+        Bind(runeSources.rectTransform, "runes/" + d, () => GMMapWords.DomainText(d, "Socketed runes", $"{GMMapWords.RunePoints(d)} {d} points from runes."));
+        y += single ? 35 : 67;
         Body("Each point: " + Stats.Each(d) + ".\n" + GMMapWords.Now(d), 0, Paper);
         foreach (var b in GMMapWords.Bonuses(d))
         {

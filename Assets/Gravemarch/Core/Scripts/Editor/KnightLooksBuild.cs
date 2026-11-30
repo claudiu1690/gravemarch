@@ -11,6 +11,7 @@ namespace Gravemarch.CoreEditor
 {
     public sealed class KnightLooksBuild : IProcessSceneWithReport
     {
+        internal const string Boot = "Assets/Gravemarch/Core/Scenes/Boot.unity";
         const string Arena = "Assets/Gravemarch/World/Scenes/Battle_ColdHarrow.unity";
         const string Outfits = "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/";
         const string Dungeon = "PolygonDungeonRealms";
@@ -74,10 +75,30 @@ namespace Gravemarch.CoreEditor
 
         public void OnProcessScene(Scene scene, BuildReport report)
         {
-            // The existing Build Knight Sandbox entry point sets this product suffix during BuildPlayer.
-            if (report == null || scene.path != Arena ||
-                !PlayerSettings.productName.EndsWith(" Knight Sandbox", StringComparison.Ordinal)) return;
+            if (report == null) return;
+            bool sandbox = PlayerSettings.productName.EndsWith(" Knight Sandbox", StringComparison.Ordinal);
+            if (scene.path == (sandbox ? Arena : Boot)) Install(scene);
+        }
 
+        [InitializeOnLoadMethod]
+        static void InstallForEditorPlay()
+        {
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if (state != PlayModeStateChange.EnteredPlayMode) return;
+                var boot = SceneManager.GetSceneByPath(Boot);
+                if (boot.IsValid() && boot.isLoaded)
+                {
+                    var looks = Install(boot);
+                    var effects = KnightFxBuild.Install(boot);
+                    UnityEngine.Object.DontDestroyOnLoad(looks);
+                    UnityEngine.Object.DontDestroyOnLoad(effects);
+                }
+            };
+        }
+
+        static GameObject Install(Scene scene)
+        {
             var library = AssetDatabase.LoadAssetAtPath<Library>(GMCoreBuild.Root + "Resources/GMCoreLibrary.asset");
             var gear = AssetDatabase.LoadAssetAtPath<GearLooks>(GMGearLooksBuild.AssetPath);
             if (!library || !library.heroSkeleton || !gear)
@@ -105,15 +126,18 @@ namespace Gravemarch.CoreEditor
                     set.leftPalm = leftPalm;
                     set.knightMap = gear.Find("helm_B")?.baseMap;
                     set.sorcererMap = gear.Find("helm_A")?.baseMap;
+                    if (!set.knightMap || !set.sorcererMap)
+                        throw new BuildFailedException("Knight looks require the approved armour colour maps.");
                     set.sword = Load(set.swordPath);
                     foreach (var part in set.parts) part.prefab = Load(part.path);
                 }
 
-                var catalogue = new GameObject("Knight sandbox looks");
+                var catalogue = new GameObject("Knight looks");
                 SceneManager.MoveGameObjectToScene(catalogue, scene);
                 var looks = catalogue.AddComponent<KnightLooks>();
                 looks.handRotation = rotation;
                 looks.sets = Sets;
+                return catalogue;
             }
             finally { UnityEngine.Object.DestroyImmediate(skeleton); }
         }
@@ -121,7 +145,7 @@ namespace Gravemarch.CoreEditor
         static GameObject Load(string path)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (!asset) Debug.LogWarning("[Knight looks] Missing " + path);
+            if (!asset) throw new BuildFailedException("Missing Knight look asset: " + path);
             return asset;
         }
     }

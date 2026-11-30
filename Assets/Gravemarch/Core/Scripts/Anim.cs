@@ -84,7 +84,6 @@ namespace Gravemarch.Core
         public float Split => split;
         AvatarMask flickMask;
 
-#if GM_SANDBOX
         AnimationClipPlayable knightPose;
         int knightPoseLayer = -1;
 
@@ -121,7 +120,6 @@ namespace Gravemarch.Core
             layers.SetInputWeight(knightPoseLayer, 0f);
             if (evaluate) graph.Evaluate(0);
         }
-#endif
 
         public void SetFlickLayer(AnimationClip clip, AvatarMask mask)
         {

@@ -12,13 +12,8 @@ namespace Gravemarch.Core
         Techniques.Take techniqueTake;
         TechniqueBladeFx techniqueBladeFx, harvestBladeFx;
         int nextFlurryTrace;
-#if GM_SANDBOX
         Action<int> flurryCut;
         float flurryVisualReach;
-#else
-        float flurryTraceReach, flurryTraceAngle;
-        Vector3 flurryTraceAim;
-#endif
         Vector3 leapStart, leapEnd;
         internal bool ScanTechniqueDue => Time.time >= scanTechnique;
         internal bool CanQueueTechnique =>
@@ -67,11 +62,7 @@ namespace Gravemarch.Core
         const string BladeTrailSource = "swing_sword";
 
         internal void ShowFrostTrail(float reach)
-#if GM_SANDBOX
             => AtWeaponContact(_ => techniqueBladeFx.Trail(FrostTrailSource, reach, .40f, .86f, TrailInk.Frost, fullBlade: true));
-#else
-            => AtWeaponContact(_ => techniqueBladeFx.Trail(FrostTrailSource, reach, .28f, .52f, TrailInk.Frost));
-#endif
 
         internal void ShowRimeSweep(Vector3 origin, Vector3 aim, float reach, float angle)
             => AtWeaponContact(pose => KnightEffects.RimeSweep(origin, aim, reach, angle,
@@ -85,7 +76,6 @@ namespace Gravemarch.Core
                 if (pose.valid) KnightEffects.CurseHit(pose.head, .21f);
             });
 
-#if GM_SANDBOX
         internal void ShowFlurryTrail(float visualReach, Action<int> cut)
         {
             flurryCut = cut;
@@ -132,32 +122,7 @@ namespace Gravemarch.Core
                 time >= contacts[nextFlurryTrace - 1])
                 FlurryContact(nextFlurryTrace, contacts[nextFlurryTrace - 1], time);
         }
-#else
-        internal void ShowFlurryTrail(Vector3 aim, float reach, float angle)
-        {
-            flurryTraceAim = aim;
-            flurryTraceReach = reach;
-            flurryTraceAngle = angle;
-            nextFlurryTrace = 0;
-            AtWeaponContact(_ => DrawFlurryTrace());
-        }
 
-        void DrawFlurryTrace()
-        {
-            nextFlurryTrace++;
-            DrawFlurryArc();
-            if (techniqueBladeFx.Trail(BladeTrailSource, flurryTraceReach, .26f, .48f, TrailInk.Wine))
-                SandboxCastTrace.FxTiming("rendingflurry", "swing_trace", TechniqueClipKey,
-                    TechniqueClipTime, nextFlurryTrace == 1 ? curHitAt : techniqueTake.more[nextFlurryTrace - 2], postSpeed);
-        }
-
-        void DrawFlurryArc()
-            => FxPool.PlayKnightArc("flurry-contact", transform.position + Vector3.up * .93f, Quaternion.LookRotation(flurryTraceAim),
-                flurryTraceReach, flurryTraceAngle, techniqueBladeFx.SwingDirection(), .17f,
-                new Color(1.43f, .23f, .36f), new Color(.52f, .065f, .105f), new Color(.070f, .012f, .025f), source: BladeTrailSource);
-#endif
-
-#if GM_SANDBOX
         TwoHandGrip sandboxGrip;
         bool flurryPose;
 
@@ -230,21 +195,13 @@ namespace Gravemarch.Core
                 Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(.033f, follow, offset));
             sandboxGrip.AimBlade(castAim, strength);
         }
-#endif
 
         void TickBladeEffects()
         {
-#if GM_SANDBOX
             PoseFirstFlurryCut();
             GuideGreatsword();
             // Evaluate against the pose Unity just produced, before sampling or drawing either cut.
             AdvanceFlurryContacts();
-#else
-            if (TechniqueCast && fired && castSkill.def.id == "rendingflurry" &&
-                nextFlurryTrace > 0 && nextFlurryTrace <= techniqueTake.more.Length &&
-                anim.Time >= techniqueTake.more[nextFlurryTrace - 1])
-                AtWeaponContact(_ => DrawFlurryTrace());
-#endif
             techniqueBladeFx?.Tick(this);
 #if GM_SANDBOX
             SandboxArena.Current?.RecordKnightBladeFrame(this, FlurryCast, harvesting);
@@ -271,9 +228,7 @@ namespace Gravemarch.Core
         {
             techniqueBladeFx?.Clear();
             harvestBladeFx?.Clear();
-#if GM_SANDBOX
             flurryCut = null;
-#endif
         }
 
         internal float PreviousTechniqueHit { get; private set; } = float.NegativeInfinity;
@@ -325,9 +280,7 @@ namespace Gravemarch.Core
             var rule = Techniques.For(s);
             techniqueHoldUntil = 0;
             float delay = rule.plant > 0 ? rule.plant * .8f : s.def.id == "headsmansleap" ? rule.leap.travel : Mathf.Min(.48f, take.hit - take.from);
-#if GM_SANDBOX
             if (take.more.Length > 0) delay = take.hit - take.from; // 1x over both authored cuts.
-#endif
             if (!StartAttack(State.Cast, take.key, delay, contact: take.hit, from: take.from))
             {
                 techniqueTake = null;
@@ -384,9 +337,7 @@ namespace Gravemarch.Core
 
             internal void Contact(Action<WeaponContact> effect) => contacts.Add(effect);
 
-#if GM_SANDBOX
             internal void KnightCut(Hero hero, float contact, float visualReach) => KnightFx.FlurryCut(hero, castStart, contact, visualReach, samples);
-#endif
 
             internal bool Trail(string key, float radius, float seconds, float width, TrailInk ink, bool fullBlade = false)
             {
@@ -486,13 +437,11 @@ namespace Gravemarch.Core
                 var weapon = held.transform;
                 var head = weapon.TransformPoint(headLocal);
                 var hilt = weapon.TransformPoint(hiltLocal);
-#if GM_SANDBOX
                 if (hero.FlurryCast && hero.TryKnightBlade(out var grip, out var tip))
                 {
                     hilt = grip;
                     head = tip;
                 }
-#endif
                 if (samples.Count > 0)
                 {
                     var last = samples[samples.Count - 1];
@@ -658,8 +607,8 @@ namespace Gravemarch.Core
             if (queuedTechnique != null) SandboxCastTrace.Skip(queuedTechnique.def.id, "Interrupted by " + reason, "RefundTechnique/queued");
             sandboxRequest = null;
             reportedWait = null;
-            flurryCut = null;
 #endif
+            flurryCut = null;
             if (TechniqueCast && !fired)
             {
                 castSkill.cd = 0;

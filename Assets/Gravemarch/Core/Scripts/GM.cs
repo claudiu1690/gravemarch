@@ -28,7 +28,7 @@ namespace Gravemarch.Core
         public void SeedOffers(int seed) { rng = new System.Random(seed); }
         HeroPreview preview;
         Hero hero; Horde horde; Battle battle;
-        string pendingSite; bool loading;
+        string pendingSite; bool loading, startFreshOnTitle;
         Campaign.Province attacking;
         public float fps;
 
@@ -72,24 +72,17 @@ namespace Gravemarch.Core
             GameRequests.ReturnToMap = ReturnToMap;
             GameRequests.SelectProvince = SelectProvince;
             GameRequests.ContinueGame = ContinueGame;
-            // round 19 (gear): changes only between battles; the Armoury and the result screen call these
-            GameRequests.Equip = uid => { if (!GearOpen) return; if (Gear.Equip(uid)) AfterGear(); };
-            // round 21 (UI): the Armoury hero is dressed after any gear change, whoever made it (equip, take off, temper,
-            // salvage, the stash, a pickup)
-            GameEvents.GearChanged += () => { if (preview && preview.body) DressBody(preview.body); MapHeroStats(); };
-            GameRequests.TakeOff = slot => { if (!GearOpen) return; if (Gear.TakeOff(slot)) AfterGear(); };
-            GameRequests.Salvage = uid => { if (!GearOpen) return; if (Gear.Salvage(uid)) AfterGear(); };
-            GameRequests.Temper = uid => { if (!GearOpen) return; if (Gear.Temper(uid)) AfterGear(); };
-            GameRequests.ChooseSpoil = ChooseSpoil;
-            GameRequests.ToStash = uid => { if (!GearOpen) return; if (Gear.ToStash(uid)) AfterGear(); };
-            Battle.GearPickup = OnGearPickup;
-            // round 35 (Ending): recovery needs the isolated gear and campaign paths before either first read.
+            Battle.ChestReward = ClaimWardenChest;
+            // Resolve the save paths before archiving any pre-fixed-gear files.
 #if GM_SANDBOX
             SandboxArena.OpenSaveFolder();
 #else
             { var sa = Environment.GetCommandLineArgs(); int si = Array.FindIndex(sa, a => string.Equals(a, "-savedir", StringComparison.OrdinalIgnoreCase)); if (si >= 0 && si < sa.Length - 1) { System.IO.Directory.CreateDirectory(sa[si + 1]); Campaign.SavePathOverride = System.IO.Path.Combine(sa[si + 1], "gravemarch_save.json"); Gear.SavePathOverride = System.IO.Path.Combine(sa[si + 1], "gravemarch_gear.json"); Debug.Log("[GM] test save folder " + sa[si + 1]); } }
 #endif
-            Gear.EnsureLoaded(); Gear.Publish();
+            bool testRun = AutoPilot.Requested() || ClipCapture.Requested();
+            if (!testRun || Campaign.SavePathOverride != null)
+                startFreshOnTitle = Campaign.ArchiveOldSaves() && !testRun;
+            GameState.GearLocked = true;
             // the UI's pause screen lists the march's keystones through this hook
             global::GMPauseScreen.Keystones = () => campaign?.build.keystones.Select(k => k.name).ToList() ?? new List<string>();
             GameState.HasSave = Campaign.HasSave;
@@ -110,7 +103,7 @@ namespace Gravemarch.Core
             if (ClipCapture.Requested()) gameObject.AddComponent<ClipCapture>();
             else if (TerraceProof.Requested()) gameObject.AddComponent<TerraceProof>();   // round 26 (Core C): Keep Terrace proof (with -autotest, which keeps saves untouched)
             else if (AutoPilot.Requested()) gameObject.AddComponent<AutoPilot>();
-            if (Environment.GetCommandLineArgs().Contains("-legacyanim")) Hero.LegacyAnim = true;
+            if (HeroKit.Current.ranged && Environment.GetCommandLineArgs().Contains("-legacyanim")) Hero.LegacyAnim = true;
             // round 9: -manual = round-8 manual combat; -lordsigil = start with the Lord's Sigil (to try it on the horde)
             if (Environment.GetCommandLineArgs().Contains("-manual")) Hero.Manual = true;
             if (Environment.GetCommandLineArgs().Contains("-lordsigil")) Hero.LordSigilOwned = true;
@@ -154,7 +147,6 @@ namespace Gravemarch.Core
             if (RegentEnding.Active) return; // round 35 (Ending): the shot owns the cursor and game input
             fps = Mathf.Lerp(fps, 1f / Mathf.Max(Time.unscaledDeltaTime, 1e-4f), 0.05f);
             var f = GameState.Flow;
-            ArmouryPreview();   // round 19
             GameInput.Locked = f != FlowState.Battle || GameState.SigilChoiceOpen;   // round 31: the Sigil choice owns input
             // round 9: the high camera aims with a visible cursor (confined to the window); third person locks it
             bool high = CameraRig.I && CameraRig.I.CursorAims && !(Hero.I && Hero.I.AutoAimOn);   // round 23 (Core B): the cursor aims only with -oldmouse   // auto-aim: the cursor stays free for the menus
@@ -189,7 +181,6 @@ namespace Gravemarch.Core
         public void SetFlow(FlowState f)
         {
             GameState.Flow = f;
-            if (campaign != null) GameState.GearLocked = !GearOpen;   // round 22: open in the pause menu mid-battle too
             Time.timeScale = f == FlowState.LevelUp || f == FlowState.Paused || GameState.SigilChoiceOpen ? 0f : 1f;   // round 31: the Sigil choice keeps the battle paused
             GameEvents.FlowChanged?.Invoke(f);
         }
@@ -206,21 +197,29 @@ namespace Gravemarch.Core
             StartCoroutine(Load(titleOk ? titleScene : MapSceneName(), () =>
             {
                 rig.target = null; rig.lockTarget = null;
-                if (titleOk && UseMapCamera(true)) { SetFlow(FlowState.Title); return; }   // World's TitleCamera pose
+                if (titleOk && UseMapCamera(true)) { ShowTitle(); return; }   // World's TitleCamera pose
                 UseMapCamera(false);
                 var map = FindAnyObjectByType<ConquestMap>();
                 Vector3 c = map && map.provinces.Length > 0 ? map.provinces.Where(p => p).Aggregate(Vector3.zero, (a, p) => a + p.transform.position) / map.provinces.Count(p => p) : Vector3.zero;
                 rig.orbitCenter = c; rig.orbitRadius = 34f; rig.orbitHeight = 16f; rig.orbitSpeed = 3f; rig.orbitLookHeight = 0f;
                 rig.SetMode(CameraRig.Mode.Orbit, 0f);
-                SetFlow(FlowState.Title);
+                ShowTitle();
             }));
+        }
+
+        void ShowTitle()
+        {
+            SetFlow(FlowState.Title);
+            if (!startFreshOnTitle) return;
+            startFreshOnTitle = false;
+            StartNewGame();
         }
 
         void StartNewGame()
         {
             if (GameState.Flow != FlowState.Title) return;
             GameState.HeroDraft ??= new HeroLook();
-            if (preview) { Destroy(preview.gameObject); preview = null; }   // round 19: the Armoury's dressed hero is not the creation preview
+            if (preview) { Destroy(preview.gameObject); preview = null; }
             preview = HeroPreview.Create(GameState.HeroDraft);
             if (preview.cam) preview.cam.enabled = true;
             SetFlow(FlowState.CreateHero);
@@ -285,45 +284,25 @@ namespace Gravemarch.Core
                         if (campaign.Find(id) is Campaign.Province site) centre.Encapsulate(site.mapPos);
                     MapPan.I.CentreOn(centre.center, .36f);
                 }
-                if (save && CanSaveCampaign) { campaign.Save(); GameState.HasSave = true; }
+                if (save && CanSaveCampaign) { campaign.Save(); GameState.HasSave = Campaign.HasSave; }
                 if (EndingMapReady(map)) return; // round 35 (Ending)
                 SetFlow(FlowState.ConquestMap);
                 if (pendingSite != null) { var s = pendingSite; pendingSite = null; SiteReward(s); }
             }));
         }
 
-        /// Round 12: the map-level state the UI reads: Domain points (your stats), Sigils, the carried one, progress.
-        // ------------------------------------------------------------------ round 19: gear (brief r19_gear)
-
-        // round 22 (owner: "why can't I change gear during battle? I should be able to do that"): gear changes whenever the
-        // game is not running a fight frame: the map, the result screen, and the pause menu in battle (paused, so the ~13 ms
-        // body swap is free). Not while a level-up card is up.
-        bool GearOpen => GameState.Flow != FlowState.Battle && GameState.Flow != FlowState.LevelUp;
-        void AfterGear()
+        // The rune lane can refresh the same Domain effects after sockets change on the map or while paused.
+        internal void RefreshRuneDomains()
         {
             PublishMap();
-            if (campaign != null) GameState.Provinces = campaign.Views();
-            if (preview && campaign != null) DressBody(preview.body);
-            GearInBattle();
-            // r37 domains: keep gear-earned bonuses even if the player swaps back and quits here.
-            if (campaign != null && !QuickPlayActive && !AutoPilot.I && !ClipCapture.Active) campaign.SaveEarnedDomains();
-        }
-
-        /// Round 22 (Core B): a gear change in the pause menu mid-battle counts at once: stats and foes / reach (Gear sums,
-        /// live), life / flasks / rolls, the Domain points from gear (Stats.Points; the card pool follows from the next level-up,
-        /// nothing already picked changes), the hero's look, the weapon type with its stance, grip and effects, and a fresh
-        /// combo for the new weapon.
-        void GearInBattle()
-        {
-            if (!battle || battle.over || !Hero.I || campaign == null) return;
-            Stats.Points = campaign.DomainPoints();
-            Build.AllowedDomains = AllowedDomains(Stats.Points, attacking);
-            var chosen3 = ChosenDomains(attacking); if (chosen3 != null) Build.AllowedDomains = chosen3;   // round 27: bring three Domains
-            DressBody(Hero.I.body);
-            Hero.I.GearSwapped();
-            if (Hero.UseTypes) PrewarmType(Weapons.Current);
-            GameState.HeroStats = Stats.HeroRows(Hero.I);
-            Debug.Log($"[GM] gear changed mid-battle: {Gear.WornLine()}; weapon {Weapons.Current}");
+            if (campaign == null) return;
+            if (battle && !battle.over && Hero.I)
+            {
+                Stats.Points = campaign.DomainPoints();
+                Build.AllowedDomains = ChosenDomains(attacking) ?? AllowedDomains(Stats.Points, attacking);
+                GameState.HeroStats = Stats.HeroRows(Hero.I);
+            }
+            if (CanSaveCampaign) campaign.SaveEarnedDomains();
         }
 
         /// The worn weapon type's effects (round 20; round 22: also when the weapon changes mid-battle).
@@ -388,176 +367,57 @@ namespace Gravemarch.Core
             return allowed.ToArray();
         }
 
-        readonly List<Gear.Piece> spoilChoice = new();
-        string spoilSource = "";
+        // Old capture/autopilot entry points. There are no choices or equipment to apply.
+        internal void TakeBestSpoil() { }
+        public void AutoEquip() { }
 
-        internal void TakeBestSpoil()
-        {
-            if (spoilChoice.Count == 0) return;
-            float Budget(Gear.Piece p) => GearTable.Budget(GearTable.Get(p.id), p.rarity);
-            int best = 0;
-            for (int i = 1; i < spoilChoice.Count; i++)
-                if (Budget(spoilChoice[i]) > Budget(spoilChoice[best])) best = i;
-            ChooseSpoil(best);
-        }
+        void ClaimWardenChest() => ClaimRuneChest(reliquary: false);
+        internal void ClaimReliquary() => ClaimRuneChest(reliquary: true);
 
-        void ChooseSpoil(int i)
+        void ClaimRuneChest(bool reliquary)
         {
-            if (QuickPlayActive || i < 0 || i >= spoilChoice.Count) return;
-            var p = spoilChoice[i];
-            spoilChoice.Clear(); GameState.SpoilsChoice = new List<GearView>();
-            string where = Gear.Add(p, true, spoilSource);
-            EndingSpoilChosen(); // round 35 (Ending): acknowledge after the gear save
-            LastResult?.gearFound.Add(Gear.View(p));
-            Debug.Log($"[GM] spoil kept: {GearTable.Get(p.id).name} ({(Rarity)p.rarity}) -> {where}");
-            AfterGear();
-        }
+            var p = attacking;
+            if (p == null || QuickPlayActive || ClipCapture.Active || AutoPilot.I) return;
+            if (reliquary ? p.reliquaryClaimed : p.chestClaimed || p.chestSlot < 0) return;
 
-        /// The Warden's chest piece was walked over: kept at once (equipped if its slot is empty), win or lose.
-        void OnGearPickup()
-        {
-            var p = attacking; if (p == null || p.chestClaimed || p.chestSlot < 0) return;
-            var piece = Gear.FromKey(p.chestKey, "Warden's chest, " + p.name);
-            if (piece == null) return;
-            p.chestClaimed = true;
-            string where = Gear.Add(piece, true);
-            var v = Gear.View(piece);
-            battleFound.Add(v);
-            GameEvents.GearFound?.Invoke(v, true);
+            RuneBook.GrantFromChest(Gear.LootTier);
+            if (reliquary) p.reliquaryClaimed = true;
+            else p.chestClaimed = true;
             if (CanSaveCampaign) campaign.Save();
-            Debug.Log($"[GM] Warden's chest: {v.title} -> {where}");
-            if (where == "worn" && Hero.I) { Hero.I.ResetGearLive(); DressBody(Hero.I.body, GearTable.Get(piece.id).slot); }   // the one slot: on the hero now
-        }
-        readonly List<GearView> battleFound = new();
-
-        /// Round 21 (Core B): what VFX's chests need to look right: the Warden's piece (its rarity colour, Domain and the model
-        /// that drops out) and the vault's best offer (the colour of the light in the vault chest).
-        void ChestLooks(Campaign.Province p)
-        {
-            battle.chestItem = ""; battle.chestRarity = 0; battle.chestDomain = null; battle.vaultRarity = 0;
-            if (p == null) return;
-            var f = (p.chestKey ?? "").Split(':');
-            var d = GearTable.Get(f[0]);
-            if (d != null) { battle.chestItem = d.id; battle.chestRarity = f.Length > 1 && int.TryParse(f[1], out var r) ? Mathf.Clamp(r, 0, 3) : 0; battle.chestDomain = d.noDomain ? (Domain?)null : d.domain; }
-            foreach (var k in p.endKeys) { var e = k.Split(':'); if (e.Length > 1 && int.TryParse(e[1], out var er)) battle.vaultRarity = Mathf.Max(battle.vaultRarity, Mathf.Clamp(er, 0, 3)); }
         }
 
-        /// The battle's ending pays: vault 1 of 3, champion (piece or relic, plus Grave-iron), lord (relic or piece), boss
-        /// (1 of 3 and a relic). Pieces go onto empty slots, else the stash, else the waiting list.
-        void PayEnding(RunResult r)
+        void PayEnding(RunResult result)
         {
-            var p = attacking; if (p == null || p.endClaimed || p.endKind.Length == 0) return;
+            var p = attacking;
+            if (p.held || p.endClaimed) return;
             p.endClaimed = true;
-            string src = p.endKind switch { "vault" => "Vault, ", "champion" => "Champion, ", "lord" => "Lord, ", "boss" => "The boss, ", _ => "" } + p.name;
-            var found = new List<GearView>();
-            void Take(Gear.Piece piece) { if (piece == null) return; StepUp(piece); Gear.Add(piece, true, src); found.Add(Gear.View(piece)); }
-            string relic = Campaign.RelicFor(p);
-            switch (p.endKind)
+            if (p.kind == "Lord")
             {
-                case "vault":
-                case "boss":
-                    spoilChoice.Clear(); spoilSource = src;
-                    foreach (var k in p.endKeys) { var o = Gear.Offer(k, src); if (o != null) { StepUp(o); spoilChoice.Add(o); } }
-                    if (p.endKind == "boss" && relic.Length > 0) Take(Gear.NewPiece(relic, Gear.BossRarity(Gear.LootTier), src));
-                    break;
-                case "champion":
+                if (!AutoPilot.I) RuneBook.GrantFromLord(p.id, Gear.LootTier);
+                if (HeroKit.Current == HeroKit.Knight && campaign.RecordLordWin())
                 {
-                    // round 26: an Arena's wagers: one rarity better per "rarity" curse, one more piece per "piece" curse (Ancient
-                    // at most); dying in the Arena never gets here, so the wagered loot is lost with the battle
-                    int up = Battle.LastWagerRarity, more = Battle.LastWagerPieces; Battle.LastWagerRarity = Battle.LastWagerPieces = 0;
-                    var champ = relic.Length > 0 ? Gear.NewPiece(relic, Gear.RollRarity(new System.Random(campaign.mapSeed ^ p.id.Length), true), src) : Gear.FromKey(p.endKeys.FirstOrDefault() ?? "", src);
-                    if (champ != null && up > 0) champ.rarity = Mathf.Min(3, champ.rarity + up);
-                    Take(champ);
-                    var wr = new System.Random(campaign.mapSeed ^ p.id.Length ^ 0x3a6e);
-                    for (int i = 0; i < more; i++)
-                    {
-                        var extra = Gear.FromKey(Gear.Key(Gear.Roll(wr, null, Mathf.Min(3, Gear.RollRarity(wr, true) + up))), src);
-                        Take(extra);
-                    }
-                    Gear.AddGraveIron(3);
-                    battle.championIron = 3;
-                    break;
-                }
-                case "lord":
-                    Take(relic.Length > 0 ? Gear.NewPiece(relic, 0, src) : Gear.FromKey(p.endKeys.FirstOrDefault() ?? "", src));
-                    break;
-            }
-            r.gearFound.AddRange(found);
-            Debug.Log($"[GM] ending paid for {p.name} ({p.kind}, {p.endKind}): {string.Join(", ", found.Select(g => g.title + " r" + g.rarity))}");   // round 26
-            GameState.SpoilsChoice = spoilChoice.Select(Gear.View).ToList();
-            var shown = found.Concat(GameState.SpoilsChoice).ToList();
-            if (shown.Count > 0 && !FirstRegentVictory(r)) GameEvents.SpoilsOffered?.Invoke(shown, spoilChoice.Count > 0); // round 35 (Ending)
-            // the autopilot (and a test run with no UI) keeps the offer with the biggest budget
-            if (AutoPilot.I && spoilChoice.Count > 0 && !(battle && battle.firstVault)) TakeBestSpoil();
-        }
-
-        /// The autopilot wears whatever has more budget than the worn piece of its slot (a player would compare too).
-        public void AutoEquip()
-        {
-            foreach (var v in GameState.GearStash.Concat(GameState.GearWaiting).ToList()) if (v.better) Gear.Equip(v.uid);
-            AfterGear();
-        }
-
-        /// Round 19: puts the worn gear's look families on a body (helm, armour, gloves, boots, weapon; trinkets have no model).
-        /// A full outfit costs ~13 ms, so it runs at battle start, in the Armoury, and for the one slot a chest piece fills.
-        public static void DressBody(HeroBody b, GearSlot? only = null)
-        {
-            if (!b) return;
-            foreach (var (gs, look) in new[] { (GearSlot.Helm, HeroBody.Look.Helm), (GearSlot.Armour, HeroBody.Look.Armour), (GearSlot.Gloves, HeroBody.Look.Gloves), (GearSlot.Boots, HeroBody.Look.Boots) })
-            {
-                if (only.HasValue && only.Value != gs) continue;
-                var (fam, r, id) = Gear.WornLook(gs);
-                if (fam.Length == 0) { if (b.LookOf(look) != null) b.ClearGear(look); continue; }
-                var d = GearTable.Get(id);
-                b.ApplyGear(look, fam, r, d.noDomain ? (Domain?)null : d.domain);
-            }
-            if (!only.HasValue || only.Value == GearSlot.Weapon)
-            {
-                var (wf, wr, wid) = Gear.WornLook(GearSlot.Weapon);
-                if (wf.Length == 0) { if (b.WeaponOf != null) b.ResetWeapon(); }
-                else { var d = GearTable.Get(wid); b.ApplyWeapon(wf, wr, d.noDomain ? (Domain?)null : d.domain); }
-                // round 21 (owner, the Armoury hero: "animated in idle and reflecting whatever it has equipped"): the worn
-                // type's hold (the greatsword scaled to 1.6 m with both hands on the grip) and its combat idle. The battle
-                // hero sets its own stance (Hero.ApplyStance); this covers the Armoury's turntable body.
-                var wd = wid.Length > 0 ? GearTable.Get(wid) : null;
-                var wk = Weapons.Of(wd != null ? wd.weaponType : WeaponType.Sword);
-                b.SetHeld(wk.twoHand ? wk.heldLength : 0f, wk.twoHand);
-                if (b.anim != null && !(Hero.I && Hero.I.body == b))
-                {
-                    var idle = Library.AnimClip(wk.twoHand ? "l_idle" : "k_idle");
-                    if (idle) b.anim.SetStance(idle, null);
+                    if (hero) DressBody(hero.body);
+                    result.fieldLines.Insert(0, "Your arms are re-forged: " + KnightLooks.NameOf(campaign.KnightLookIndex));
                 }
             }
+            else if ((p.kind is "Treasure" or "Elite" or "Boss") && !AutoPilot.I)
+                RuneBook.GrantFromChest(Gear.LootTier);
         }
 
-        /// The Armoury's turntable hero (GameState.HeroPreviewRT): made on the map, dressed on every gear change, and rendered
-        /// only while the UI says the Armoury is open (GameState.ArmouryOpen).
-        string lastHover = "";
-        void ArmouryPreview()
+        public static void DressBody(HeroBody body)
         {
-            // round 22: also in the pause menu mid-battle (the Armoury works there now); the stage is 4 km off, lit on its own
-            if (GameState.Flow == FlowState.Battle && preview && preview.cam && preview.cam.enabled) preview.cam.enabled = false;   // never render it while fighting
-            if (campaign == null || !(GameState.Flow == FlowState.ConquestMap || (GameState.Flow == FlowState.Paused && battle))) return;
-            if (!preview) { preview = HeroPreview.Create(campaign.look); DressBody(preview.body); }
-            if (preview.cam) preview.cam.enabled = GameState.ArmouryOpen;
-            // the stats as if the hovered piece were worn (the map's Domain points, gear included)
-            if (GameState.GearHover != lastHover)
+            if (!body || HeroKit.Current != HeroKit.Knight) return;
+            int lookIndex = I?.campaign?.KnightLookIndex ?? 0;
+            if (!KnightLooks.Dress(body, lookIndex) && body.WeaponOf != "sword_G")
+                body.ApplyWeapon("sword_G", -1, null);
+            body.SetHeld(KnightLooks.HeldLength, true);
+            if (body.anim != null && !(Hero.I && Hero.I.body == body))
             {
-                lastHover = GameState.GearHover;
-                if (string.IsNullOrEmpty(lastHover)) GameState.HeroStatsIf = new List<StatRow>();
-                else
-                {
-                    var keep = Stats.Points;
-                    // r37 domains: a preview cannot unlock a conquest bonus.
-                    GameState.HeroStatsIf = Gear.StatsIf(lastHover, () => { Stats.Points = campaign.DomainPoints(observe: false); return Stats.HeroRows(null); });
-                    Stats.Points = keep;
-                }
+                var idle = Library.AnimClip("l_idle");
+                if (idle) body.anim.SetStance(idle, null);
             }
         }
 
-        /// Round 22 (final check in the player: the map's Armoury kept the stats from before an equip): YOUR STATS on the map
-        /// are the values a battle would start with, from the gear worn now and the map's Domain points. Runs before the UI's
-        /// own GearChanged refresh (GM subscribed first). In a battle the hero's live rows stand (GearInBattle).
         void MapHeroStats()
         {
             if (campaign == null || (battle && !battle.over)) return;
@@ -571,7 +431,6 @@ namespace Gravemarch.Core
         {
             MapHeroStats();
             if (campaign == null) return;
-            GameState.GearLocked = !GearOpen; Gear.Publish();
             GameState.DomainPoints = campaign.DomainPoints();
             // round 15: Domain points are your stats: say what they give, in plain words (UI shows it after the reset)
             GameState.DomainStats = new(); GameState.DomainStatEach = new();
@@ -595,7 +454,6 @@ namespace Gravemarch.Core
             GameState.HandPicks.Clear();
             GameState.HandSize = 0;
             Stats.PublishPassives();
-            GameState.Loot = campaign.loot.ToList();
             var sel = campaign.Find(GameState.SelectedProvinceId ?? "");
             if (sel != null) GameState.ProvinceDepth = campaign.Depth(sel);
         }
@@ -663,20 +521,11 @@ namespace Gravemarch.Core
             battle.lordName = attacking != null ? attacking.lordName : "";
             battle.UseFaction(attacking != null ? attacking.faction : "Pale Court");   // round 15: the Cinder Host's demons
             battle.duration = Battle.OldThreat ? 480f : 360f;   // round 17 (owner approved option A): 6:00 in three acts
-            // round 19: an offer left open on the map is settled before the next battle (the best budget kept, nothing dropped)
-            if (!QuickPlayActive && spoilChoice.Count > 0) TakeBestSpoil();
-            // On a fresh ledger the first piece is the vault choice.
-            battle.firstVault = attacking != null && !attacking.endClaimed && Gear.LedgerEmpty &&
-                ProgressionDebug.Held(campaign.provinces.Count(p => p.held && !p.start)) == 0 && attacking.kind == "Treasure";
-            if (battle.firstVault)
-            {
-                campaign.FixFirstLoot(attacking);
-                Debug.Log($"[Rules] first vault {attacking.id}: chest slot {attacking.chestSlot}, choices {string.Join(", ", attacking.endKeys)}");
-            }
+#if !GM_SANDBOX
+            KnightFx.Begin();
+#endif
             battle.chestReady = attacking != null && attacking.chestSlot >= 0 && !attacking.chestClaimed;
-            ChestLooks(attacking);   // round 21 (Core B): the chest piece's rarity / Domain / model and the vault's light
-            battleFound.Clear(); Hero.ResetSwingStats();
-            GameState.GearLocked = true;
+            Hero.ResetSwingStats();
             Stats.Points = campaign.DomainPoints();
             campaign.BeginBattleCarry();
             Build.AllowedDomains = AllowedDomains(Stats.Points, attacking);
@@ -808,7 +657,7 @@ namespace Gravemarch.Core
             hero = hgo.AddComponent<Hero>();
             hero.floorY = battle.heroStart.y;
             var body = HeroBody.Create(hgo.transform, campaign.look);
-            DressBody(body);   // round 19: the worn gear's looks (the survey agent's HeroBody API)
+            DressBody(body);
             hero.Init(body);
             hero.ResetForBattle(campaign.build.level);
             hero.autopilot = AutoPilot.I;
@@ -939,10 +788,7 @@ namespace Gravemarch.Core
                 Stats.PublishPassives();
             }
             LastResult = r;
-            r.gearFound.AddRange(battleFound);   // round 19: the Warden's chest piece is kept win or lose
-            GameState.GearLocked = false;
-            // round 19: a chest piece that dropped but was not walked over, or a Warden still standing at a win: the piece is paid
-            if (attacking != null && attacking.chestSlot >= 0 && !attacking.chestClaimed && (r.won || (battle && battle.PickupActive))) { int n0 = battleFound.Count; OnGearPickup(); for (int i = n0; i < battleFound.Count; i++) r.gearFound.Add(battleFound[i]); }
+            if (r.won || battle && battle.PickupActive) ClaimWardenChest();
             Battle.Build = campaign.build;
             if (!r.won)
             {
@@ -954,19 +800,14 @@ namespace Gravemarch.Core
             {
                 PayEnding(r);
                 campaign.TakeProvince(attacking);   // held, taken, skulls cleared, region (rules)
-                // A chest paid during settlement can save above. Until the province is held, it must save entry carry.
                 campaign.CommitBattleCarry();
-                // round 12: provinces pay Domain points (no more site cards); a Treasure province gives a placeholder spoil
                 pendingSite = null;
                 lastLoot = "";
-                // round 19: the round-13 placeholder loot is replaced by gear (PayEnding above)
-                lastLoot = string.Join(", ", r.gearFound.Select(g => g.title));
                 PublishMap();
                 r.ranks = campaign.build.RankTable();
             }
-            battle.PayRiskIron(r);
             GameState.Provinces = campaign.Views();
-            if (CanSaveCampaign) { campaign.Save(); GameState.HasSave = true; }
+            if (CanSaveCampaign) { campaign.Save(); GameState.HasSave = Campaign.HasSave; }
             if (leavingBattle) return;
             if (StartRegentEnding(r)) return; // round 35 (Ending): ownership and loot are durable before the shot
             ShowBattleResult(r);
@@ -976,7 +817,6 @@ namespace Gravemarch.Core
         {
             Time.timeScale = 1f;
             SetFlow(FlowState.Result);
-            AfterGear();
             GameEvents.RunEnded?.Invoke(r);
             LastResult = r;
         }
@@ -1009,8 +849,7 @@ namespace Gravemarch.Core
 
         // ------------------------------------------------------------------ round 28: the debug panel (owner's tool)
 
-        /// Quick play: one battle on the current save's hero, gear, Sigils and Domains (or a new hero), with nothing written:
-        /// no province taken, no loot banked, no save or gear file touched; afterwards the campaign is put back as it was.
+        /// Quick play runs one test battle and restores the active campaign afterwards.
         public static bool QuickPlayActive;
         public static readonly Dictionary<string, int> QuickArgs = new();   // "-startcorner", "-roadreverse" (read by AutoPilot.ArgInt)
         public static Action QuickPlayEnded;                                 // the panel reopens
@@ -1022,7 +861,7 @@ namespace Gravemarch.Core
         public void QuickPlay(string provinceId, string scene, string mode, string faction, int startCorner, int roadReverse, int seed, int startLevel)
         {
             if (!QuickReady) return;
-            QuickPlayActive = true; Gear.NoPersist = true;
+            QuickPlayActive = true;
             qpFrom = GameState.Flow; qpHadCampaign = campaign != null; qpSnapshot = campaign?.ToJson();
             QuickArgs.Clear();
             if (startCorner >= 0) QuickArgs["-startcorner"] = startCorner;
@@ -1080,19 +919,18 @@ namespace Gravemarch.Core
             QuickPlayActive = false; QuickArgs.Clear(); Time.timeScale = 1f; qpSkipSave = true;   // the map after quick play writes nothing either
             campaign = qpHadCampaign && qpSnapshot != null ? Campaign.FromJson(qpSnapshot) : null;
             Battle.Build = campaign?.build;
-            Gear.NoPersist = false; Gear.Unload(); Gear.EnsureLoaded();
             attacking = null;
             if (toTitle || qpFrom == FlowState.Title || campaign == null) { qpSkipSave = false; Title(); } else { GameState.Skills.Clear(); ToMap(); }
             QuickPlayEnded?.Invoke();
         }
 
-        /// "Unlock in the save": copy the save (and the gear file) to <file>.bak_<yyyyMMdd_HHmmss> first; returns the backup path.
+        /// Debug backup of the active conquest checkpoint.
         public string BackupSave()
         {
-            string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss"), first = "";
-            foreach (var f in new[] { Campaign.SavePath, Gear.SavePath })
-                if (System.IO.File.Exists(f)) { var bk = f + ".bak_" + stamp; System.IO.File.Copy(f, bk, true); if (first == "") first = bk; }
-            return first;
+            if (!Campaign.HasSave) return "";
+            string backup = Campaign.SavePath + ".bak_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            System.IO.File.Copy(Campaign.SavePath, backup, true);
+            return backup;
         }
         public string UnlockAllProvinces()
         {
@@ -1113,12 +951,12 @@ namespace Gravemarch.Core
         public string RestoreLastBackup()
         {
             string dir = System.IO.Path.GetDirectoryName(Campaign.SavePath);
-            var baks = System.IO.Directory.GetFiles(dir, System.IO.Path.GetFileName(Campaign.SavePath) + ".bak_*").OrderBy(f => f).ToList();
+            if (!System.IO.Directory.Exists(dir)) return "No backup found.";
+            var baks = System.IO.Directory.GetFiles(dir, System.IO.Path.GetFileName(Campaign.SavePath) + ".bak_*")
+                .Where(Campaign.IsCurrentCheckpoint).OrderBy(f => f).ToList();
             if (baks.Count == 0) return "No backup found.";
-            var last = baks[baks.Count - 1]; string stamp = last.Substring(last.LastIndexOf(".bak_") + 5);
+            var last = baks[baks.Count - 1];
             System.IO.File.Copy(last, Campaign.SavePath, true);
-            var gb = Gear.SavePath + ".bak_" + stamp; if (System.IO.File.Exists(gb)) System.IO.File.Copy(gb, Gear.SavePath, true);
-            Gear.Unload(); Gear.EnsureLoaded();
             if (campaign != null) { campaign = Campaign.Load(); if (GameState.Flow == FlowState.ConquestMap) { GameState.Skills.Clear(); ToMap(); } }
             return "Restored " + last;
         }
@@ -1190,9 +1028,6 @@ namespace Gravemarch.Core
             SetFlow(FlowState.LevelUp);
             GameEvents.LevelUpOffered?.Invoke(views);
         }
-        /// round 21 (Core C): the ending's reward is raised by the battle's rarity steps (the guard call, the altar's pact)
-        static void StepUp(Gear.Piece p) { int st = Mathf.Min(GameState.EndRarityStep, FieldPlaces.RarityCap); if (p != null && st > 0) p.rarity = Mathf.Min(3, p.rarity + st); }   // capped: +1 on tier 1, +2 from tier 2
-
         void ChooseCard(int i)
         {
             if (choicePick != null && GameState.Flow == FlowState.LevelUp && offers == null)   // round 21 (Core C): the altar / the guard
@@ -1215,13 +1050,6 @@ namespace Gravemarch.Core
                 case "Forge": GameEvents.Banner?.Invoke("THE FORGE", "Choose a rune."); OfferCards(CardKind.Rune, null); break;
                 case "Shrine": GameEvents.Banner?.Invoke("THE SHRINE", "Choose a keystone."); OfferCards(CardKind.Keystone, null); break;
                 case "Muster": GameEvents.Banner?.Invoke("THE MUSTER", "Train a skill."); OfferCards(CardKind.SkillLevel, null); break;
-                case "Armoury":
-                {
-                    var lib = Library.I;
-                    var next = lib.gear.FirstOrDefault(g => !campaign.armoury.Exists(a => a.slot == g.slot));
-                    if (next != null) { campaign.armoury.Add(next); GameEvents.Banner?.Invoke("THE ARMOURY", next.name + " is yours."); }
-                    break;
-                }
                 default: GameEvents.Banner?.Invoke(site.ToUpperInvariant(), "The province is held."); break;
             }
         }

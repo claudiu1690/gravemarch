@@ -38,7 +38,7 @@ namespace Gravemarch.Core
                 finally { time = startTime; }
             }
             places = FieldPlaces.Create(this);
-            reaping = ActsOn ? new Reaping(this) : null;
+            reaping = Gear.ItemsEnabled && ActsOn ? new Reaping(this) : null;
         }
 
         (float hp, float damage) PurgePlaceMultipliers(float progress) =>

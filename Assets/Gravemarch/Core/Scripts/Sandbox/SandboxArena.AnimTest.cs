@@ -94,7 +94,7 @@ namespace Gravemarch.Core
                 Time.captureFramerate = 120;
                 Directory.CreateDirectory(folder);
                 hero = Hero.I;
-                if (!hero || !CameraRig.I || !CameraRig.I.cam || Gear.Worn(GearSlot.Weapon)?.id != Weapons.KnightGreatswordItem)
+                if (!hero || !CameraRig.I || !CameraRig.I.cam || Weapons.Current != WeaponType.Greatsword || !Hero.I || Hero.I.body?.WeaponOf != "sword_G")
                     throw new InvalidOperationException("Animation test requires the arena camera and the sandbox greatsword.");
                 cameraCapture = new CameraCapture();
                 CameraRig.I.SetZoom(1f, instant: true);

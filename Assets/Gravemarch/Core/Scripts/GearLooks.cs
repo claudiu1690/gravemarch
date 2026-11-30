@@ -75,7 +75,6 @@ namespace Gravemarch.Core
             public Color metal, leather, cloth, trim;
         }
 
-#if GM_SANDBOX
         internal static Texture2D FixedFinish(Texture2D baseMap, Palette palette)
         {
             var pixels = baseMap.GetPixels();
@@ -99,7 +98,6 @@ namespace Gravemarch.Core
             finish.Apply(false);
             return finish;
         }
-#endif
 
         /// Sorts a colour-map cell by what it paints (Sidekick maps are a shared 32 x 32 grid of flat colours).
         static Mat Classify(Color c, out float shade)

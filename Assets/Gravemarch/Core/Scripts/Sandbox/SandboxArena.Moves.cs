@@ -71,7 +71,7 @@ namespace Gravemarch.Core
             int failures = 0;
             battle.ClearSandboxFoes();
 
-            if (Gear.Worn(GearSlot.Weapon)?.id != Weapons.KnightGreatswordItem)
+            if (Weapons.Current != WeaponType.Greatsword || !Hero.I || Hero.I.body?.WeaponOf != "sword_G")
                 throw new InvalidOperationException("Move test requires the sandbox greatsword.");
             const string weapon = "greatsword";
             for (int i = 0; i < skillCount; i++)

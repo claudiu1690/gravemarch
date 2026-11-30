@@ -103,7 +103,7 @@ public sealed partial class GMConquestUI
             {
                 var chest = w.Box(root, "Loot", width - 34, 28, 28, 23);
                 w.Icon(chest, GMMapArt.Current.Sprite(GMMapArt.Mark + "Treasure_01_Clean"), 2, 1, 22, ink);
-                Bind(chest, "loot/" + p.id, () => GMMapWords.GearTip(p), 1, province: p.id);
+                Bind(chest, "loot/" + p.id, () => GMMapWords.RuneRewardTip(p), 1, province: p.id);
             }
             if (p.attackable) DangerPips(root, p, (width - 55) / 2, height - 3, 11, 8, "tag-danger/");
         }

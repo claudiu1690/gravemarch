@@ -198,7 +198,7 @@ public static class GMUIStyle
             case "GIFT": return "lasts until this battle ends";
             case "PACT": return "costs something now and gives something now";
             case "CHOICE": return "how the last minute will go";
-            case "CURSE": return "lasts until the Arena ends; the Champion pays for it; dying loses the wagered gear";
+            case "CURSE": return "lasts until the Arena ends";
             case "REFUSE": return "fight on as you are";
             default: return "a rule that changes your whole build";
         }

@@ -26,7 +26,7 @@ namespace Gravemarch.Core
     public static class HeroKit
     {
         public static readonly HeroDef Knight = new("knight", "Knight-Marshal", "cleave", 320, false,
-            "Fights in the thick of the crowd with sword, axe, mace or greatsword.",
+            "Fights in the thick of the crowd with a two-handed greatsword.",
             "harvest", "gravecircle", "rimesweep", "gravequake");
         public static readonly HeroDef Sorcerer = new("sorcerer", "Sorcerer", "bolt", 240, true,
             "Keeps his distance and kills with bolts and spells.", "spikes", "hoarfrost", "gravecircle", "redtide");

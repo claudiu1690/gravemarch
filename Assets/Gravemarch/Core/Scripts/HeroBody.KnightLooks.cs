@@ -1,4 +1,3 @@
-#if GM_SANDBOX
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,6 +14,7 @@ namespace Gravemarch.Core
 
         internal bool ApplyKnightLook(KnightLooks catalogue, KnightLooks.Set set)
         {
+            if (knightSword && knightLook == set) return true;
             if (!rightHand || !set.sword || !set.sword.GetComponentInChildren<MeshFilter>(true)) return false;
 
             var next = Instantiate(set.sword, rightHand, false);
@@ -47,7 +47,7 @@ namespace Gravemarch.Core
 
             sword = knightSword = next;
             knightLook = set;
-            // Keep Hero.ApplyStance's forced greatsword fallback satisfied by the custom visual.
+            // Both the approved look and the fallback use the greatsword stance.
             weaponId = "sword_G";
             FinishKnightSword(next, set);
 
@@ -184,4 +184,3 @@ namespace Gravemarch.Core
         void OnDestroy() => ClearKnightParts();
     }
 }
-#endif

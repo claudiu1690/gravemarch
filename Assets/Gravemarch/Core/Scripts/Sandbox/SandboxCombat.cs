@@ -34,10 +34,7 @@ namespace Gravemarch.Core
         {
             if (id != Weapons.KnightGreatswordItem)
                 throw new ArgumentException("The Knight sandbox equips the greatsword.", nameof(id));
-            if (Gear.Worn(GearSlot.Weapon)?.id == id) return;
-            var piece = Gear.Resolve(id, "equip") ?? Gear.NewPiece(id, 0, "Knight sandbox");
-            if (!Gear.Equip(piece.uid)) throw new InvalidOperationException("Could not equip the Knight's greatsword.");
-            if (battle && Hero.I) GearInBattle();
+            if (battle && Hero.I) DressBody(Hero.I.body);
         }
     }
 

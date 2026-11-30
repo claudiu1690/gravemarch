@@ -6,27 +6,8 @@ namespace Gravemarch.Core
     {
         public readonly ShrineGifts gifts = new();
         public int entryLevel = 1, entryXp, skulls;
-        public bool firstVault;
         bool giftPending, extraCaptain;
         int extraElites, forcedLossAt = -1;
-
-        internal int championIron;
-        bool riskIronSettled;
-
-        internal void PayRiskIron(RunResult result)
-        {
-            if (riskIronSettled) return;
-            riskIronSettled = true;
-            int earned = result.reapIron + championIron;
-            int extra = BattlePlan.Current.BonusIron(earned);
-            int before = Gear.GraveIron;
-            if (extra > 0)
-            {
-                Gear.AddGraveIron(extra);
-                result.fieldLines.Add($"Risks: +{extra} Grave-iron");
-            }
-            AutoPilot.I?.PlanIron(earned, before, Gear.GraveIron);
-        }
 
         int guardedGiftsPending;
 

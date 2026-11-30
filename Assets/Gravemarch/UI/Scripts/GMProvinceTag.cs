@@ -11,7 +11,7 @@ public class GMProvinceTag : MonoBehaviour
     public Image plate, kindIcon, selectedRing;
     public TMP_Text nameLabel;
     public GameObject chips, chipA, chipB;
-    public GameObject lootChip;                 // round 19: a chest mark when the province holds gear
+    public GameObject lootChip;                 // a chest mark for a province with a rune reward
     public Image chipAIcon, chipBIcon;
     public TMP_Text chipALabel, chipBLabel;
     string id;
@@ -54,7 +54,7 @@ public class GMProvinceTag : MonoBehaviour
             Chip(chipA, chipAIcon, chipALabel, p.pointsA, p.amountA, p.attackable);
             Chip(chipB, chipBIcon, chipBLabel, p.pointsB, p.amountB, p.attackable);
         }
-        if (lootChip) { bool loot = pays && GMGear.Loot(p).Count > 0; if (lootChip.activeSelf != loot) lootChip.SetActive(loot); }
+        if (lootChip) { bool loot = pays && (p.lootChest || !string.IsNullOrEmpty(p.lootEnd)); if (lootChip.activeSelf != loot) lootChip.SetActive(loot); }
         if (selectedRing) selectedRing.enabled = selected;
         transform.localScale = Vector3.one * (selected ? 1.12f : 1f);
         if (button)

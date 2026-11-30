@@ -58,6 +58,7 @@ namespace Gravemarch.Core
                 body.transform.localRotation = Quaternion.Euler(0, 15f, 0);
                 var idle = Library.AnimClip("h_idle_plain") ?? Library.AnimClip("h_idle");
                 body.anim.Init(idle, null, null, 1, 1, null);
+                GM.DressBody(body);
             }
             else body.Apply(look);
             body.SetLayer(8);

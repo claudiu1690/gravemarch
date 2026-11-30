@@ -70,6 +70,8 @@ namespace Gravemarch.Core
                     break;
                 case FlowState.Result:
                     if (result != null) GUILayout.Label($"{(result.won ? "VICTORY" : "DEFEAT")}  {result.provinceName}\nLevel {result.level}  Kills {result.kills}  Elites {result.elitesSlain}  Time {result.time:0}s");
+                    if (result?.fieldLines != null)
+                        foreach (string line in result.fieldLines) GUILayout.Label(line);
                     if (GUILayout.Button("Return to the map", GUILayout.Height(36))) GameRequests.ReturnToMap?.Invoke();
                     break;
             }

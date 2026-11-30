@@ -95,7 +95,6 @@ namespace Gravemarch.Core
             if (!body || spinT >= 0f) return;
             spinT = 0f; spinDur = dur; spinBase = body.transform.localRotation;
         }
-#if GM_SANDBOX
         internal const float KnightHarvestDuration = .52f;
         const float HarvestPoseTime = 1.467f; // The greatsword flourish's extended contact frame.
         bool harvesting;
@@ -108,12 +107,10 @@ namespace Gravemarch.Core
             anim.SetKnightPose(Library.AnimClip("w_gs_turn"), HarvestPoseTime, 1f, evaluate: true);
             GuideGreatsword();
         }
-#endif
         void TickBodySpin(float dt)
         {
             if (spinT >= 0f && body)
             {
-#if GM_SANDBOX
                 if (harvesting)
                 {
                     if (spinT < spinDur)
@@ -130,7 +127,6 @@ namespace Gravemarch.Core
                     }
                     return;
                 }
-#endif
                 spinT += dt; float k = Mathf.Clamp01(spinT / spinDur);
                 body.transform.localRotation = spinBase * Quaternion.Euler(0, 360f * k * k * (3f - 2f * k), 0);
                 if (k >= 1f) { body.transform.localRotation = spinBase; spinT = -1f; }
@@ -140,7 +136,7 @@ namespace Gravemarch.Core
         public void KillCredit(Enemy e)
         {
             if (Dead) return;
-            flaskFill += (e.kind.elite || e.kind.captain || e.kind.boss ? EliteFlask : 1f) * (1f + Gear.Pct("flaskfill"));   // round 19: gear
+            flaskFill += (e.kind.elite || e.kind.captain || e.kind.boss ? EliteFlask : 1f);
             while (flaskFill >= FlaskKills)
             {
                 if (Flasks >= FlasksMax) { flaskFill = FlaskKills; break; }
@@ -154,31 +150,6 @@ namespace Gravemarch.Core
         // round 19: relic state (Oathbreaker's swings left, Ironoath Bulwark's charged swing) and the autotest's swing tally
         public int oathSwings; public bool ironoathReady;
         public static int SwingsN, SwingFoes, SwingCount3; public static float FirstTriple = -1f;
-        float gearLife; int gearFlasks, gearRolls;
-        /// A piece put on mid-battle (the Warden's chest): its life, flasks and roll charges count at once.
-        public void ResetGearLive()
-        {
-            float l = Gear.Sum("life");
-            float add = (l - gearLife) * Mathf.Pow(1.12f, Stats.Pass("vigour"));
-            HpMax += add; Hp += Mathf.Max(0f, add); gearLife = l;
-            int f = Gear.SumI("flask"); FlasksMax += f - gearFlasks; if (f > gearFlasks) RefillFlask(f - gearFlasks); gearFlasks = f;
-            int r = Gear.SumI("roll"); DodgesMax += r - gearRolls; Dodges += Mathf.Max(0, r - gearRolls); gearRolls = r;
-        }
-        /// Round 22 (Core B; owner: gear changes in the pause Armoury mid-battle): life / flasks / rolls follow the new gear
-        /// (never above the new maximum), and the next swing starts the new weapon's combo from its first move.
-        public void GearSwapped()
-        {
-            ResetGearLive();
-            Hp = Mathf.Min(Hp, HpMax); Flasks = Mathf.Min(Flasks, FlasksMax); Dodges = Mathf.Min(Dodges, DodgesMax);
-            combo = 0; buffered = false; bufferedKind = null;
-            if (state == State.Attack || state == State.Heavy)
-            {
-                if (!fired) SandboxCastTrace.Skip("weapon", "Weapon changed");
-                ToFree(0.1f);
-            }
-            stanceOf = null;   // ApplyStance re-seats the stance, the two-hand grip and the held length next frame
-            Publish();         // round 22 (UI): the pause shows the new life at once (Update does not run while paused)
-        }
         public static void ResetSwingStats() { SwingsN = SwingFoes = SwingCount3 = 0; FirstTriple = -1f; }
         bool swingWhooshPlayed;
         bool HeavySwingSound => state == State.Heavy || (curMove != null ? curMove.name == "finisher" : combo == 3);
@@ -255,12 +226,7 @@ namespace Gravemarch.Core
         Library.ClipEntry curClip; float curHitAt, preSpeed, postSpeed;
         // round 20 (weapon types): the move being swung, and the stance / held weapon applied for the current type
         WeaponMove curMove, even; float firedAt; WeaponType? stanceOf; GameObject stanceHeld;
-        public static bool UseTypes =>
-#if GM_SANDBOX
-            true;
-#else
-            !LegacyAnim && !Weapons.Old;
-#endif
+        public static bool UseTypes => !HeroKit.Current.ranged || !LegacyAnim && !Weapons.Old;
         public static readonly Dictionary<WeaponType, float> TypeDamage = new();   // autotest: hero swing damage per type this battle
         public static float WardenSwingDmg; public static int TypeSwings, TypeFoes, TypeKills;
         public static string TypeName => UseTypes ? Weapons.Kind.name : "Sword (round 19)";
@@ -309,12 +275,9 @@ namespace Gravemarch.Core
                 Library.ClipEntry Run(string d) => (sprint && (d == "F" || d == "FR" || d == "FL") ? Library.Clip("k_sprint_" + d) : null) ?? Library.Clip("k_run_" + d);
                 anim.InitDirectional(Library.AnimClip("k_idle"), walk?.clip, walk != null ? walk.naturalSpeed : 1.9f,
                     dirs.Select(d => Run(d)?.clip).ToArray(), dirs.Select(d => Run(d)?.naturalSpeed ?? 3.8f).ToArray(), actions);
-#if GM_SANDBOX
                 // Keep the sprint legs and use the full two-hand guard above them.
-                anim.SetUpperLayer(Library.AnimClip("l_idle"), UpperMask(), 1f);
-#else
-                if (RunVariant != "r5") anim.SetUpperLayer(Library.AnimClip("k_idle"), UpperMask(), 0.7f);
-#endif
+                if (HeroKit.Current == HeroKit.Knight) anim.SetUpperLayer(Library.AnimClip("l_idle"), UpperMask(), 1f);
+                else if (RunVariant != "r5") anim.SetUpperLayer(Library.AnimClip("k_idle"), UpperMask(), .7f);
                 var lm = new AvatarMask();
                 for (int i = 0; i < (int)AvatarMaskBodyPart.LastBodyPart; i++) lm.SetHumanoidBodyPartActive((AvatarMaskBodyPart)i, false);
                 lm.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftArm, true); lm.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftFingers, true);
@@ -326,6 +289,7 @@ namespace Gravemarch.Core
                     am.SetHumanoidBodyPartActive(bp, true);
                 anim.SetActionUpperLayer(am);
             }
+            if (HeroKit.Current == HeroKit.Knight) ApplyStance();
             Hp = HpMax; state = State.Free;
         }
 
@@ -372,9 +336,8 @@ namespace Gravemarch.Core
             Techniques.BattleStart();
             AutoPilotStep8Knight.BattleStart(this);
             DamageBy.Clear(); LastHits.Clear(); DeathLog = "";
-            HpMax = Stats.StartingLife(level);                 // round 19: gear life
-            FlasksMax = Stats.StartingFlasks; DodgesMax = 2 + Gear.SumI("roll"); // round 19: gear flasks and roll charges (passives add in battle)
-            gearLife = Gear.Sum("life"); gearFlasks = Gear.SumI("flask"); gearRolls = Gear.SumI("roll");
+            HpMax = Stats.StartingLife(level);
+            FlasksMax = Stats.StartingFlasks; DodgesMax = 2;
             oathSwings = 0; ironoathReady = false;
             TypeSwings = TypeFoes = TypeKills = 0; WardenSwingDmg = 0f; stanceOf = null;   // round 20
             ResetMotion();   // round 21
@@ -409,14 +372,10 @@ namespace Gravemarch.Core
 #else
             const bool allowAutomatic = true;
 #endif
-#if GM_SANDBOX
             bool pressedAttack = intent.attack, pressedHeavy = intent.heavy;
-#endif
             if (allowAutomatic && !Manual && !LegacyAnim) { AutoFire(); faceAim = !AutoAimOn; }
-#if GM_SANDBOX
             intent.attack |= pressedAttack;
             intent.heavy |= pressedHeavy;
-#endif
             GameState.AutoAim = AutoAimOn;
             if (sigilCd > 0) sigilCd -= dt;
             if (allowAutomatic && !LegacyAnim)
@@ -429,14 +388,13 @@ namespace Gravemarch.Core
                 finally { AutomaticSkillTick = false; hasAimPoint = restoreAim; }
             }
             TickBodySpin(dt);
-            // casting with the off hand: the left hand opens while a spell is cast, then closes again
+            // Keep the Knight’s left fist closed on the greatsword.
             if (InStrike) StrikeTime += dt; else if (state == State.Cast) SpellTime += dt;
             if (!grip && body && body.animator) grip = body.animator.GetComponent<HandGrip>();
-#if GM_SANDBOX
-            if (grip) grip.left = Mathf.MoveTowards(grip.left, 1f, dt * 8f);
-#else
-            if (grip) grip.left = Mathf.MoveTowards(grip.left, state == State.Cast && castOpenHand ? 0f : 0.35f, dt * 5f);
-#endif
+            if (grip)
+                grip.left = HeroKit.Current == HeroKit.Knight
+                    ? Mathf.MoveTowards(grip.left, 1f, dt * 8f)
+                    : Mathf.MoveTowards(grip.left, state == State.Cast && castOpenHand ? 0f : .35f, dt * 5f);
             if (UseTypes) ApplyStance();
             var b = Battle.Build;
 
@@ -889,10 +847,8 @@ namespace Gravemarch.Core
             bool wasActing = anim.InAction;
             atkStart = Time.time; atkChained = wasActing && (st == State.Attack || st == State.Heavy);
             float fadeIn = even != null && wasActing ? even.chainFade : st == State.Attack && combo > 1 ? ChainFade : 0.1f;
-#if GM_SANDBOX
             if (contact >= 0f && techniqueTake?.more.Length > 0) postSpeed = preSpeed;
             if (st == State.Cast && techniqueTake != null) fadeIn = .12f;
-#endif
             anim.Play(c.clip, fadeIn, preSpeed, start);
 #if GM_SANDBOX
             if (st == State.Attack || st == State.Heavy)
@@ -965,11 +921,7 @@ namespace Gravemarch.Core
             bool leaping = TechniqueCast && castSkill.def.id == "headsmansleap" && !fired;
             if (leaping && !AdvanceLeap(past)) return;
             if (TechniqueCast) aim = castAim;
-            if (!fired && past
-#if GM_SANDBOX
-                && !FlurryCast
-#endif
-                )
+            if (!fired && past && !FlurryCast)
                 ResolveActionContact(t);
             // round 15 (owner: "if i try to move while attacking i'm blocked"): with auto-attack, move input always moves.
             // The legs run (directional locomotion) and the swing plays on the upper body; the blow still lands.
@@ -1006,8 +958,8 @@ namespace Gravemarch.Core
                 anim.SetSpeed(Mathf.Lerp(preSpeed, postSpeed, Mathf.Clamp01((Time.time - firedAt) / contactEase)));
             float cancelAt = curHitAt + (even != null && even.follow >= 0f ? even.follow : state == State.Heavy ? 0.16f : ChainCancel);
             FollowFlurry();
-#if GM_SANDBOX
             if (FlurryCast) cancelAt = Mathf.Max(cancelAt, techniqueTake.more[techniqueTake.more.Length - 1] + .095f);
+#if GM_SANDBOX
             if (queuedTechnique != null && (HoldTechniquePose || t < cancelAt)) TraceQueueWait();
 #endif
             if (HoldTechniquePose) return;
@@ -1027,9 +979,7 @@ namespace Gravemarch.Core
         {
             get
             {
-#if GM_SANDBOX
                 if (TechniqueCast && (!FlurryCast || nextFlurryTrace > techniqueTake.more.Length)) return .14f;
-#endif
                 return even?.ease ?? 0f;
             }
         }
@@ -1179,12 +1129,11 @@ namespace Gravemarch.Core
             WardenSwingDmg += Mathf.Max(0f, before - WardenHp());
 
             // the effect: the VFX lane draws the true shape; Core's round-19 arc is the fallback
-            var wp = Gear.Worn(GearSlot.Weapon); var wd = wp != null ? GearTable.Get(wp.id) : null;
             var call = new SwingCall
             {
                 type = k.type, move = m.name, origin = o, aim = aim, shape = shape, reach = reach * Stats.Area, arc = shape == HitShape.Line ? 0f : arc,
                 width = width, dir = dir, ringAt = ringAt, ring = ringR, roll = curClip != null ? curClip.slashRoll : 0f,
-                rarity = Weapons.Rarity, domain = wd == null || wd.noDomain ? (Domain?)null : wd.domain, hits = n, hero = transform,
+                rarity = Weapons.Rarity, domain = Weapons.Domain, hits = n, hero = transform,
             };
             // Cleave enlarges this swing's trail. Preserve the weapon's own victims for its delayed hit-stop.
             var maceVictims = k.type == WeaponType.Mace && n > 0 && m.hitStop > 0f ? new List<Enemy>(Skills.Struck) : null;
@@ -1314,21 +1263,11 @@ namespace Gravemarch.Core
             }
         }
 
-        /// The stance of the type held: the greatsword stands and runs in Kevin's two-hand guard with its blade scaled to
-        /// 1.6 m and the left hand on the grip; the one-hand types keep the 1H guard. -weapon without a matching item
-        /// puts a stand-in of that type in the hand (autotests and clips only).
+        /// The Knight stands and runs in the two-hand guard with the left hand on the grip.
         void ApplyStance()
         {
             if (!body) return;
             var t = Weapons.Current; var k = Weapons.Of(t);
-            if (Weapons.Forced.HasValue)
-            {
-                var wp = Gear.Worn(GearSlot.Weapon);
-                bool match = wp != null && GearTable.Get(wp.id)?.weaponType == t;
-                string stand = t switch { WeaponType.Axe => "axe_B", WeaponType.Mace => "mace_B", WeaponType.Greatsword => "sword_G", _ => null };
-                if (!match && stand != null && body.WeaponOf != stand) body.ApplyWeapon(stand, 0);
-                if (!match && stand == null && body.WeaponOf != null) body.ResetWeapon();
-            }
             if (stanceOf == t && stanceHeld == body.Held) return;
             stanceOf = t; stanceHeld = body.Held;
             var idle = Library.AnimClip(k.twoHand ? "l_idle" : "k_idle");
@@ -1363,11 +1302,7 @@ namespace Gravemarch.Core
             anim.SetSplit(0f, now: true);
             if (c != null && c.clip)
             {
-                float fade = .05f;
-#if GM_SANDBOX
-                fade = .08f;
-#endif
-                anim.Play(c.clip, fade, c.clip.length / dodgeDur);
+                anim.Play(c.clip, .08f, c.clip.length / dodgeDur);
             }
         }
 
@@ -1581,9 +1516,7 @@ namespace Gravemarch.Core
 
         void Die()
         {
-#if GM_SANDBOX
             RefundTechnique("death");
-#endif
             DeathLog = "hero died; the last hits:\n  " + string.Join("\n  ", LastHits);
             Debug.Log("[Hero] " + DeathLog);
             state = State.Dead; Hp = 0;

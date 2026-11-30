@@ -1,4 +1,3 @@
-#if GM_SANDBOX
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -177,4 +176,3 @@ namespace Gravemarch.Core
         }
     }
 }
-#endif

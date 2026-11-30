@@ -1,10 +1,11 @@
-#if GM_SANDBOX
 using System;
 using System.Collections;
 using System.Collections.Generic;
+#if GM_SANDBOX
 using System.IO;
-using System.Linq;
 using System.Text;
+#endif
+using System.Linq;
 using UnityEngine;
 
 namespace Gravemarch.Core
@@ -21,7 +22,7 @@ namespace Gravemarch.Core
 
         internal static float RandomRange(float min, float max) => Mathf.Lerp(min, max, (float)artRandom.NextDouble());
 
-        internal static bool Begin(bool writeReport)
+        internal static bool Begin(bool writeReport = false)
         {
             catalogue = UnityEngine.Object.FindAnyObjectByType<KnightFxSources>();
             sources.Clear();
@@ -34,12 +35,14 @@ namespace Gravemarch.Core
                         string.IsNullOrEmpty(source.key) || source.layers == null || !sources.TryAdd(source.key, source))
                         errors.Add("Invalid or repeated effect key " + source?.key);
 
+#if UNITY_EDITOR || GM_DEBUG || DEVELOPMENT_BUILD || GM_SANDBOX
             var duplicates = sources.Values.GroupBy(source => source.guid)
                 .Where(group => group.Count() > 1)
                 .Select(group => group.Key + " " + string.Join(", ", group.Select(source => source.key)))
                 .OrderBy(line => line, StringComparer.Ordinal).ToArray();
             if (duplicates.Length > 0) errors.Add("Duplicate prefab GUIDs: " + string.Join("; ", duplicates));
 
+#if GM_SANDBOX
             if (writeReport)
             {
                 var report = new StringBuilder("effect\tguid\tprefab\n");
@@ -56,6 +59,8 @@ namespace Gravemarch.Core
                     errors.Add("Could not write fxtest_unique.txt: " + error.Message);
                 }
             }
+#endif
+#endif
             foreach (string error in errors) Debug.LogError("[Knight FX] " + error);
             return errors.Count == 0;
         }
@@ -662,4 +667,3 @@ namespace Gravemarch.Core
             => pose.valid && Vector3.Dot(pose.head - origin, direction) >= .8f ? pose.head : origin + direction * 1.2f;
     }
 }
-#endif

@@ -137,7 +137,6 @@ namespace Gravemarch.Core
                 configure, blood, key);
         }
 
-#if GM_SANDBOX
         internal static GameObject PlayOwnedKnight(string key, Vector3 pos, Quaternion rot, Vector3 scale, float life,
             Action<GameObject> prepare, Action<GameObject> onSpawn = null)
         {
@@ -191,7 +190,6 @@ namespace Gravemarch.Core
             }
             public void Dispose() => muteKnightImpact = previous;
         }
-#endif
 
         internal static void KeepKnightLayers(ParticleSystem p, bool keep)
         {
@@ -240,10 +238,8 @@ namespace Gravemarch.Core
         internal static void PlayKnightArc(string profile, Vector3 at, Quaternion rotation, float radius, float angle,
             float direction, float life, Color core, Color mid, Color edge, Material material = null, string source = "swing_greatsword")
         {
-#if GM_SANDBOX
-            // The sandbox's authored Flurry callbacks supply both cut visuals.
+            // The authored Flurry callbacks supply both cut visuals.
             if (profile == "flurry-contact") return;
-#endif
             var go = PlayKnight(source, profile, at, rotation, Vector3.one * radius, life, p =>
             {
                 KnightParticle(p, life, 1f);
@@ -312,7 +308,6 @@ namespace Gravemarch.Core
             {
                 if (!material) continue;
                 var texture = material.HasProperty("_MainTex") ? material.GetTexture("_MainTex") : null;
-#if GM_SANDBOX
                 if (KnightFx.IsOwned(key))
                     foreach (string property in material.GetTexturePropertyNames())
                     {
@@ -327,7 +322,6 @@ namespace Gravemarch.Core
                             name.IndexOf("RitualCircle", StringComparison.OrdinalIgnoreCase) >= 0)
                             return true;
                     }
-#endif
                 if (texture && (texture.name is "T_Crack" or "T_RuneRing" or "PolygonParticles_RitualCircle_01" or "Runes_01"))
                     return true;
                 if (material.name.Contains("_Ground_") &&
@@ -357,13 +351,11 @@ namespace Gravemarch.Core
 
         internal static GameObject Play(string key, Vector3 pos, Quaternion rot, float scale, float life, Color tint, Transform follow, bool scaleSigil)
         {
-#if GM_SANDBOX
             if (muteKnightImpact && (key is "hit_puff" or "hit_spark" or "hit_spark_lordly" or "k_hit" or
                 "frost_hit" or "frozen_snap" or "frozen_crust" or "curse_mark" or "bleed_drip")) return null;
             // The weapon's own hit resolves immediately before OnSwing recognizes a Cleave proc.
             if ((key is "hit_puff" or "hit_spark" or "hit_spark_lordly" or "hit_gs_push" or "k_hit") &&
                 Skills.WeaponBlow && Abilities.SandboxCleaveNext) return null;
-#endif
             if (muteFrostImpact && (key is "frost_hit" or "frozen_snap" or "frozen_crust")) return null;
             if (!Hero.LegacyAnim && Remap.TryGetValue(key, out var nk) && Library.Fx(nk)) key = nk;
             if (Size.TryGetValue(key, out var sz)) scale *= sz;
@@ -423,8 +415,8 @@ namespace Gravemarch.Core
                 else { p.Clear(true); p.Play(true); }
             }
             live.Add(new Live { go = go, key = effectName ?? key, poolKey = key, until = Time.time + life, ps = ps });
-#if GM_SANDBOX
             if (go.TryGetComponent<KnightFxMotion>(out var motion)) motion.UpdateArt();
+#if GM_SANDBOX
             SandboxArena.Current?.RecordFxPrefab(effectName ?? key, key, prefab, go);
 #endif
             return go;

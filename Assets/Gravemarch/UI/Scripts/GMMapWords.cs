@@ -25,7 +25,7 @@ internal static class GMMapWords
         return GMMapUi.Option == MapUiOption.B && icons != null && (uint)d < icons.Length
             ? icons[(int)d] : GMUIStyle.DomainIcon(d);
     }
-    internal static int GearPoints(Domain d) => GameState.GearDomainPoints != null && GameState.GearDomainPoints.TryGetValue(d, out int n) ? n : 0;
+    internal static int RunePoints(Domain d) => RuneBook.DomainPoints(d);
     internal static int Taken => GM.I?.campaign?.taken ?? Math.Max(0, GameState.MapProvincesHeld - 1);
     internal static int Gain(ProvinceView p, Domain d) => p == null ? 0 :
         (p.pointsA == d ? p.amountA : 0) + (p.pointsB == d ? p.amountB : 0);
@@ -40,7 +40,7 @@ internal static class GMMapWords
     internal static string Now(Domain d) => Points(d) == 0 ?
         $"You have no {d} points. No {d} skills or cards are offered yet." :
         $"You have now: {Stats.Describe(d, Points(d))}.\nNew {d} skills and cards can be offered in battle.";
-    internal static string Split(Domain d) => $"provinces {Points(d) - GearPoints(d)}, worn gear {GearPoints(d)}";
+    internal static string Split(Domain d) => $"provinces {Points(d) - RunePoints(d)}, runes {RunePoints(d)}";
     internal static MapTip DomainTip(Domain d)
     {
         int pts = Points(d);
@@ -72,18 +72,9 @@ internal static class GMMapWords
         string source = "Not earned yet.";
         if (n <= Points(d))
         {
-            source = "From worn gear.";
+            source = "From socketed runes.";
             foreach (var p in Provinces.Where(p => p.held && p.kind != "Home").OrderBy(p => p.name))
                 if ((left -= Gain(p, d)) <= 0) { source = "From " + p.name + "."; break; }
-            if (left > 0)
-            {
-                foreach (var piece in Gear.WornPieces)
-                {
-                    var item = GearTable.Get(piece.id);
-                    if ((left -= Mathf.RoundToInt(item.Value("domain:" + d, piece.rarity))) <= 0)
-                    { source = "From " + item.name + "."; break; }
-                }
-            }
         }
         return DomainText(d, $"Point {n} of {d}", $"{source} It adds {Stats.Describe(d, 1)}." +
             (d == Domain.Bone && n % Stats.ProjectileInterval == 0 ? " It also adds one projectile." : ""));
@@ -107,62 +98,31 @@ internal static class GMMapWords
         return new(threshold.title, $"Win here and {b.name} turns on. {b.line}", threshold.ink, threshold.icon);
     }
 
-    // Read the same saved roll and claim flags as the payout. Warden loot is suppressed
-    // on a first vault because FixFirstLoot replaces that roll when battle starts.
-    internal static IEnumerable<(string label, MapTip tip)> GearRewards(ProvinceView view)
+    internal static IEnumerable<(string label, MapTip tip)> RuneRewards(ProvinceView view)
     {
-        var map = GM.I?.campaign;
-        var p = map?.Find(view.id);
-        if (view.held || p == null) yield break;
+        if (view.held) yield break;
         var chest = GMUIStyle.KindIcon("Treasure");
-        if (p.chestSlot >= 0 && !p.chestClaimed && !(map.taken == 0 && view.attackable && view.kind == "Treasure" && Gear.LedgerEmpty))
-        {
-            string item = (GearSlot)p.chestSlot switch
-            {
-                GearSlot.Armour => "a suit of armour", GearSlot.Gloves => "a pair of gloves", GearSlot.Boots => "a pair of boots",
-                var slot => "a " + slot.ToString().ToLowerInvariant()
-            };
-            yield return (char.ToUpperInvariant(item[0]) + item.Substring(1) + ", from the Warden's chest",
-                new("Warden's chest", $"Kill the Warden and his chest drops {item}.", icon: chest));
-        }
-        if (p.endClaimed || string.IsNullOrEmpty(p.endKind)) yield break;
-        string id = Campaign.RelicFor(p);
-        string name = string.IsNullOrEmpty(id) ? null : GearTable.Get(id).name;
-        const string choice = "Pick 1 of 3 pieces of gear";
-        switch (p.endKind)
+        if (view.lootChest)
+            yield return ("Rune from the Warden’s chest", new("Warden’s chest", "Claim a rune from the Warden’s chest.", icon: chest));
+        switch (view.lootEnd)
         {
             case "vault":
-                yield return (choice + ", from the vault", new("The vault", "Win and the vault opens. You see 3 pieces of gear and keep one.", icon: chest));
+                yield return ("Rune from the vault", new("The vault", "Win and claim the rune in the vault.", icon: chest));
                 break;
             case "champion":
-                string piece = $"{(p.domain == Domain.Ash ? Domain.Blood : p.domain)} piece";
-                string prize = name ?? "a " + piece;
-                yield return ((name ?? ("A " + piece + " and Grave-iron")) + ", from the Champion",
-                    new(name ?? "Champion's gear", $"Kill the Champion and take {prize}. You also get 3 Grave-iron.", icon: GMUIStyle.KindIcon("Elite")));
+                yield return ("Rune from the Champion’s chest", new("Champion’s chest", "Defeat the Champion and claim the rune in the chest.", icon: chest));
                 break;
             case "lord":
-                yield return ((name ?? "A piece of gear") + ", from the Lord",
-                    new(name ?? "Lord's gear", $"Win the duel and take {name ?? "a piece of gear"}.", icon: GMMapArt.Current?.Sprite(GMMapArt.Helm)));
+                yield return ("Rune from the Lord", new("Lord’s reward", "Win the duel to earn a rune.", icon: GMMapArt.Current?.Sprite(GMMapArt.Helm)));
                 break;
             case "boss":
-                yield return (choice + (name == null ? "" : ", and " + name) + ", from the Regent",
-                    new("The Regent's spoils", "Defeat the Regent. You see 3 pieces of gear and keep one." +
-                        (name == null ? "" : " You also take " + name + "."), icon: GMUIStyle.KindIcon("Boss")));
+                yield return ("Rune from the Regent’s chest", new("The Regent’s chest", "Defeat the Regent and claim the rune in his chest.", icon: chest));
                 break;
         }
     }
-    internal static MapTip GearTip(ProvinceView p) => new("Gear", string.Join("\n", GearRewards(p).Select(r => r.label)));
-    static string RiskPay => $"+{BattlePlan.IronPerRisk * 100:0}% Grave-iron";
-    internal static string RiskLabel(string name) => name + " · " + RiskPay;
-    internal static MapTip Risk(ProvinceView p, string name)
-    {
-        int index = p.risks.IndexOf(name);
-        string rule = index >= 0 && index < (p.riskLines?.Count ?? 0) ? p.riskLines[index] : BattlePlan.Description(name);
-        const string payout = " Pays ";
-        int suffix = rule.IndexOf(payout, StringComparison.Ordinal);
-        if (suffix >= 0) rule = rule.Substring(0, suffix);
-        return new(name, rule + " Each risk you take adds " + RiskPay + " from this battle.");
-    }
+    internal static MapTip RuneRewardTip(ProvinceView p) => new("Rune rewards", string.Join("\n", RuneRewards(p).Select(r => r.label)));
+    internal static string RiskLabel(string name) => name;
+    internal static MapTip Risk(ProvinceView p, string name) => new(name, BattlePlan.Description(name));
 
     internal static bool IsPurge(ProvinceView p) => !p.isStronghold && p.kind != "Boss" && p.kind != "Home" &&
         (p.battle == "Hold" || string.IsNullOrEmpty(p.battle));
@@ -243,19 +203,12 @@ internal static class GMMapWords
         return new($"Danger {p.danger}", $"At this threat, horde enemies have {hp}% more health than at Danger 1 and hit {dmg}% harder.\nDanger grows with distance from Home and with every province you take ({Taken} taken).", Ember);
     }
     internal static MapTip Lord(ProvinceView p) => new("Lord: " + p.lordName,
-        "Clear the field, then duel him. Win and you take a Lord’s Sigil, a piece of gear and " +
+        "Clear the field, then duel him. Win and you take a Lord’s Sigil, a rune and " +
         string.Join(", ", Pays(p).Select(d => $"+{Gain(p, d)} {d}")) + ".", Red, GMMapArt.Current.Sprite(GMMapArt.Helm));
     internal static string BattleLine(ProvinceView p) => p.battle == "March" ? "March: fight up the road to the site. XP comes only from what stands ahead." :
         p.battle == "Arena" ? "Arena: fight through the waves. Cards are dealt between waves." :
         p.kind == "Boss" ? "Defeat the three banner-bearers, then kill the Pale Regent." : BattleWord(p) + ": " + GMUIStyle.KindHint(p);
     internal static MapTip Level() => new("Level " + GameState.Level, $"You are level {GameState.Level}. Levels and cards carry through this conquest. A lost battle keeps none of its levels.");
-    internal static string GearPieces(Domain d) => string.Join(", ", Gear.WornPieces.Where(p => GearTable.Get(p.id).Value("domain:" + d, p.rarity) > 0)
-        .Select(p => GearTable.Get(p.id).name));
-    internal static MapTip Armoury()
-    {
-        string worn = string.Join(", ", BuildData.Domains.Where(d => GearPoints(d) > 0).Select(d => $"+{GearPoints(d)} {d}"));
-        return new("Inventory", $"Change your worn gear. Gear gives up to {Gear.DomainPointCap} Domain points. Yours gives: {(worn.Length == 0 ? "none" : worn)}.");
-    }
     internal static readonly string[] Keys = { "Yours", "Open to attack", "Locked", "Home", "Lord", "Treasure", "Champion", "Regent", "Loss skull", "Land" };
     internal static MapTip Key(string key) => new(key == "Loss skull" ? SkullTitle : key, key switch
     {
@@ -264,7 +217,7 @@ internal static class GMMapWords
         "Locked" => "Take a province that borders it first.",
         "Home" => "Where your conquest began.",
         "Lord" => "Clear the field, then duel the Lord.",
-        "Treasure" => "Open the vault and choose a piece of gear.",
+        "Treasure" => "Open the vault and claim its rune.",
         "Champion" => "A champion leads the horde here.",
         "Regent" => "Defeat the Pale Regent to take the kingdom.",
         "Loss skull" => "A loss can leave a skull on each bordering province of the same Domain.\n" +

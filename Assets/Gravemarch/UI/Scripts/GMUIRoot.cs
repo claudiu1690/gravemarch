@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Gravemarch.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -66,8 +67,11 @@ public class GMUIRoot : MonoBehaviour
         if (skillTip) { GMSkillTip.Instance = skillTip; skillTip.Hide(); }
         Instance = this;
         if (slotIcons != null && slotIcons.Length == 6) GMGear.SlotIcons = slotIcons;
-        GMGear.OnFound = (v, mid) => { if (pickupNotice) pickupNotice.ShowObject(v, mid); };
-        GMGear.OnSpoils = (v, one) => { if (spoils) spoils.ShowObjects(v, one); };
+        if (Gear.ItemsEnabled)
+        {
+            GMGear.OnFound = (v, mid) => { if (pickupNotice) pickupNotice.ShowObject(v, mid); };
+            GMGear.OnSpoils = (v, one) => { if (spoils) spoils.ShowObjects(v, one); };
+        }
         if (Application.isPlaying) GMRankMarkers.Ensure(canvas);
         if (Application.isPlaying) GMGrounds.Hook();   // round 32: The Rounds' lines, heard even while the battle HUD is off
         if (Application.isPlaying) GMUITestShots.Ensure(this);   // round 22: player-side UI screenshots, only with -uishots   // round 18 (Core, brief C): rank icons over special enemies
@@ -92,7 +96,11 @@ public class GMUIRoot : MonoBehaviour
         GameEvents.RunEnded += OnRunEnded;
         GameEvents.Banner += OnBanner;
         GameEvents.DamageNumber += OnDamage;
-        hookFound = GMGear.Hook("GearFound"); hookSpoils = GMGear.Hook("SpoilsOffered");   // round 19, by name until the contract lands
+        if (Gear.ItemsEnabled)
+        {
+            hookFound = GMGear.Hook("GearFound");
+            hookSpoils = GMGear.Hook("SpoilsOffered");
+        }
         Apply(GameState.Flow);
     }
 
@@ -103,7 +111,11 @@ public class GMUIRoot : MonoBehaviour
         GameEvents.RunEnded -= OnRunEnded;
         GameEvents.Banner -= OnBanner;
         GameEvents.DamageNumber -= OnDamage;
-        GMGear.Unhook("GearFound", hookFound); GMGear.Unhook("SpoilsOffered", hookSpoils);
+        if (Gear.ItemsEnabled)
+        {
+            GMGear.Unhook("GearFound", hookFound);
+            GMGear.Unhook("SpoilsOffered", hookSpoils);
+        }
     }
 
     void OnFlow(FlowState f) { Apply(f); }
@@ -135,9 +147,10 @@ public class GMUIRoot : MonoBehaviour
     public void OpenCredits() { creditsOpen = true; optionsOpen = false; Apply(shown); }
     public void CloseOverlays() { optionsOpen = creditsOpen = armouryOpen = false; Apply(shown); }
 
-    /// Round 19: the Armoury, from the map (gear can change) or from pause (read-only: gear changes only between battles).
+    /// Legacy capture tools still reference the serialized inventory overlay.
     public void OpenArmoury(bool readOnly)
     {
+        if (!Gear.ItemsEnabled) return;
         armouryOpen = true; optionsOpen = creditsOpen = false; Apply(shown);
         if (armoury) armoury.Open(readOnly);
     }
@@ -181,9 +194,9 @@ public class GMUIRoot : MonoBehaviour
         Set(result, f == FlowState.Result);
         Set(options, optionsOpen);
         Set(credits, creditsOpen);
-        Set(armoury, armouryOpen);
-        if (spoils && f != FlowState.Result) Set(spoils, false);
-        if (pickupNotice && f != FlowState.Battle) Set(pickupNotice, false);
+        Set(armoury, Gear.ItemsEnabled && armouryOpen);
+        if (spoils && (!Gear.ItemsEnabled || f != FlowState.Result)) Set(spoils, false);
+        if (pickupNotice && (!Gear.ItemsEnabled || f != FlowState.Battle)) Set(pickupNotice, false);
     }
 
     static void Set(Component c, bool on) { if (c) Set(c.gameObject, on); }

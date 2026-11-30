@@ -224,7 +224,7 @@ public sealed partial class GMConquestUI
                 Detail("Unlocks " + b.name, "unlock/" + b.name, () => tip, tip.ink, tip.icon, true);
             }
             int i = 0;
-            foreach (var reward in GMMapWords.GearRewards(p))
+            foreach (var reward in GMMapWords.RuneRewards(p))
                 Detail(reward.label, "card-loot/" + i++, () => reward.tip, Paper, reward.tip.icon, true);
         }
         Heading("The fight", "card-battle", () => new(GMMapWords.BattleWord(p), GMMapWords.BattleLine(p)));

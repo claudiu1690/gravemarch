@@ -98,7 +98,7 @@ public class GMResultScreen : MonoBehaviour
             TintBackdrop(ui.dim.transform,"Veil",.32f);
             TintBackdrop(ui.dim.transform,"SPR_Vignette",.13f);
         }
-        if (ui.spoils)
+        if (Gravemarch.Core.Gear.ItemsEnabled && ui.spoils)
         {
             TintBackdrop(ui.spoils.transform,"Veil",.17f);
             TintBackdrop(ui.spoils.transform,"SPR_Vignette",.09f);
@@ -196,8 +196,7 @@ public class GMResultScreen : MonoBehaviour
             if (r.won) verdictLabel.text = march ? (site != null ? "The road to " + site + " is ours." : "The road is ours. The banner is yours.") : "The field is held. The banner is yours.";
             else verdictLabel.text = march ? (site != null ? "The march broke on the road to " + site + "." : "The march broke on the road. The province stays with the enemy.") : "The field is lost. The province stays with the enemy.";
             if (!r.won && !Gravemarch.Core.GM.QuickPlayActive)
-                verdictLabel.text = $"The province stays with the enemy. You return at level {GameState.Level}." +
-                    (r.gearFound.Count > 0 ? " You keep the gear you found." : "");
+                verdictLabel.text = $"The province stays with the enemy. You return at level {GameState.Level}.";
             verdictLabel.color = r.won ? GMUIStyle.Gold : GMUIStyle.Parchment;
         }
         if (sombreVeil) sombreVeil.SetActive(!r.won);

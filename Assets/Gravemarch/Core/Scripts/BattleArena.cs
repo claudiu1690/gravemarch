@@ -448,7 +448,7 @@ namespace Gravemarch.Core
         void StartCards() { cardsPhase = true; if (pendingLevels > 0 && levelUpAt < 0) levelUpAt = Time.time + 0.3f; }
 
         readonly HashSet<int> wagerOffered = new();
-        bool WagerDue() => (wave == 5 || wave == 10 || wave == 15) && wagers.Count < 3 && !wagerOffered.Contains(wave);
+        bool WagerDue() => Gear.ItemsEnabled && (wave == 5 || wave == 10 || wave == 15) && wagers.Count < 3 && !wagerOffered.Contains(wave);
         void OfferWager(Action then)
         {
             wagerOffered.Add(wave);
@@ -492,11 +492,12 @@ namespace Gravemarch.Core
         }
 
         /// Clean up the Arena's statics when the battle ends (the curses last only "until the Arena ends").
-        public static int LastWagerRarity, LastWagerPieces;   // GM pays these with the Champion's piece (won battles only)
+        public static int LastWagerRarity, LastWagerPieces;   // Legacy Arena wager proof.
         void EndArena()
         {
             LastWagerRarity = WagerRarity; LastWagerPieces = WagerExtraPieces;
             Hero.HealMul = 1f; TwoCardPicks = 0; if (arena) Horde.SpeedMul = 1f; GameState.ArenaBreak = false;
+            if (!Gear.ItemsEnabled) { ArenaLog.Add($"Arena ended at wave {wave}"); return; }
             ArenaLog.Add($"Arena ended at wave {wave}: wagers {(wagers.Count == 0 ? "none" : string.Join(", ", wagers.Select(i => CurseName[i])))}; owed {WagerExtraPieces} extra piece(s), +{WagerRarity} rarity");
         }
     }

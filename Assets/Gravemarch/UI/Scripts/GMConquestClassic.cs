@@ -90,7 +90,7 @@ public sealed partial class GMConquestUI
             Chip(tag.chipA, tag.chipAIcon, p.pointsA, p.amountA);
             Chip(tag.chipB, tag.chipBIcon, p.pointsB, p.amountB);
             if (tag.lootChip.activeSelf) Bind((RectTransform)tag.lootChip.transform, "loot/" + p.id,
-                () => GMMapWords.GearTip(p), 1, province: p.id);
+                () => GMMapWords.RuneRewardTip(p), 1, province: p.id);
         }
         LayoutRebuilder.ForceRebuildLayoutImmediate(native);
         root.sizeDelta = native.rect.size * .5f;
@@ -219,7 +219,7 @@ public sealed partial class GMConquestUI
     void CacheClassicPanels()
     {
         openPanelRects.Clear();
-        tagTipLeft = MapRect((RectTransform)hits["armoury"].transform).xMax;
+        tagTipLeft = MapRect((RectTransform)hits["key"].transform).xMax;
         tagTipRight = surface.rect.width;
         foreach (string name in ClassicPanelNames)
         {

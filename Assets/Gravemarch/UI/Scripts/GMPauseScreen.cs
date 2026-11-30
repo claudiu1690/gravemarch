@@ -21,20 +21,11 @@ public class GMPauseScreen : MonoBehaviour
         if (resume) resume.onClick.AddListener(() => GameRequests.Resume?.Invoke());
         if (options) options.onClick.AddListener(() => root.OpenOptions());
         if (quitToTitle) quitToTitle.onClick.AddListener(() => GameRequests.QuitToTitle?.Invoke());
-        if (armoury) armoury.onClick.AddListener(() => root.OpenArmoury(GameState.GearLocked));   // round 22: usable whenever Core allows it
+        // Reserved menu position for the rune lane's tab.
+        if (armoury) armoury.gameObject.SetActive(false);
     }
 
-    // round 22: gear can change in the battle pause; the Build Sheet follows at once (the event, and a check on the worn list)
-    void OnEnable() { Wire(); GameEvents.GearChanged += Refresh; Refresh(); }
-    void OnDisable() { GameEvents.GearChanged -= Refresh; }
-    string wornSig = "";
-    void Update()
-    {
-        var sig = "";
-        if (GameState.GearWorn != null) foreach (var v in GameState.GearWorn) sig += (v != null ? v.uid + v.rarity : "-") + ",";
-        if (GameState.HeroStats != null) sig += GameState.HeroStats.Count > 1 ? GameState.HeroStats[1].now : "";
-        if (sig != wornSig) { wornSig = sig; if (GMSkillTip.Instance) GMSkillTip.Instance.Hide(); Refresh(); }   // an open hover shows old numbers
-    }
+    void OnEnable() { Wire(); Refresh(); }
 
     public void Refresh()
     {

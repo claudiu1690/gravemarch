@@ -3,8 +3,7 @@ using UnityEngine;
 
 namespace Gravemarch.Core
 {
-    // Serialized into the build copy of Cold Harrow. The player resolves the same
-    // references that the sandbox build loaded from the owned prefab assets.
+    // Serialized into the build copy of Boot or the sandbox arena.
     public sealed class KnightFxSources : MonoBehaviour
     {
         [Serializable]

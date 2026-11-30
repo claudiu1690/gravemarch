@@ -85,16 +85,16 @@ namespace Gravemarch.Core
             "witchmark" => 3f * (1f - 0.1f * U(s, Speed)) * QH,
             "spikes" => 5f * (1f - 0.1f * U(s, Speed)) * QH,
             "shards" => 1f * (1f - 0.1f * U(s, Speed)) * QH,
-            "bulwark" => 8f * (1f - 0.12f * U(s, Speed)) * QH * (1f - Gear.Pct("skill:bulwark")),
+            "bulwark" => 8f * (1f - 0.12f * U(s, Speed)) * QH,
             "gravecircle" => Mathf.Max(3f, 5f - U(s, Speed)) * QH,
             _ => Techniques.Every(s) ?? Spells.Every(s) ?? 0f,
         };
         public static float Radius(OwnedSkill s) => s.def.id switch
         {
-            "cleave" => (Stats.OldStart ? 3.6f : 3.2f) + (HeroKit.OldKnight ? 0.4f : Stats.CleaveReachPerCard) * U(s, Area) + Gear.Sum("skill:cleave"),   // round 19: 3.2 m (the start cut), gear
+            "cleave" => (Stats.OldStart ? 3.6f : 3.2f) + (HeroKit.OldKnight ? 0.4f : Stats.CleaveReachPerCard) * U(s, Area),   // round 19: 3.2 m (the start cut)
             "bulwark" => 3.5f + 0.35f * U(s, Area),
             "hoarfrost" => 4f + 0.4f * U(s, Area),
-            "gravecircle" => 3f + 0.36f * U(s, Area) + Gear.Sum("skill:gravecircle"),
+            "gravecircle" => 3f + 0.36f * U(s, Area),
             "harvest" => 3.5f + 0.35f * U(s, Area),
             "aegis" => 4f + 0.4f * U(s, Area),
             "spikes" => 1.7f + 0.15f * U(s, Area),
@@ -119,15 +119,15 @@ namespace Gravemarch.Core
         public static float ThrowMetres(float knock) { float v = knock / 0.18f; return v * v / 80f; }
         public static int CleaveEvery(OwnedSkill s) => s.capstone ? 2 : 3;
         public static int LanceCount(OwnedSkill s) => (s.mastery ? 2 : 1) + Stats.ExtraProjectiles;
-        public static int LancePierce(OwnedSkill s) => 3 + U(s, Count) + Gear.SumI("skill:lance");
-        public static float FrostLasts(OwnedSkill s) => 4f + 0.5f * U(s, Count) + Gear.Sum("skill:hoarfrost");
+        public static int LancePierce(OwnedSkill s) => 3 + U(s, Count);
+        public static float FrostLasts(OwnedSkill s) => 4f + 0.5f * U(s, Count);
         public static int FrostChill(OwnedSkill s) => s.mastery ? 2 : 1;
-        public static int CurseJumps(OwnedSkill s) => 1 + U(s, Count) + Gear.SumI("skill:witchmark");
+        public static int CurseJumps(OwnedSkill s) => 1 + U(s, Count);
         public static int HarvestNeed(OwnedSkill s) => 12 - 2 * U(s, Speed);
-        public static float HarvestHeal(OwnedSkill s) => (0.012f + 0.003f * U(s, Count)) * (1f + Gear.Pct("skill:harvest"));
-        public static float AegisShare(OwnedSkill s) => (0.2f + 0.05f * U(s, Count)) * (1f + Gear.Pct("skill:aegis"));
-        public static int Spikes(OwnedSkill s) => 4 + U(s, Count) + Gear.SumI("skill:spikes");   // round 19: gear skill lines
-        public static int ShardCount(OwnedSkill s) => 1 + U(s, Count) + Stats.ExtraProjectiles + Gear.SumI("skill:shards");
+        public static float HarvestHeal(OwnedSkill s) => (0.012f + 0.003f * U(s, Count));
+        public static float AegisShare(OwnedSkill s) => (0.2f + 0.05f * U(s, Count));
+        public static int Spikes(OwnedSkill s) => 4 + U(s, Count);
+        public static int ShardCount(OwnedSkill s) => 1 + U(s, Count) + Stats.ExtraProjectiles;
         public static int BulwarkCharges(OwnedSkill s) => s.mastery ? 2 : 1;
 
         // ------------------------------------------------------------------ stat rows (cards, the pause list, socket hover)

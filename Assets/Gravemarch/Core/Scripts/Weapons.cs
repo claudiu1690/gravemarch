@@ -127,21 +127,10 @@ namespace Gravemarch.Core
             moveWhileSwinging = 0.8f, twoHand = true, heldLength = 1.6f, shakeOnThree = 0.6f,
         };
 
-        // round 24: the greatsword's even timing (start, pre, post, ease, follow, chain fade, damage factor), from the motion log
-        // (docs/core_state_r24.md). -gsold plays round 23's timing (A/B).
-        // (an inline array per move: a static field declared below the kinds would still be null when they are built)
-        static bool GsOld =>
-#if GM_SANDBOX
-            false;
-#else
-            System.Environment.GetCommandLineArgs().Contains("-gsold");
-#endif
+        // The approved Knight timing supplies authored contact overrides in source seconds.
         static WeaponMove Even(WeaponMove m, float[] v, float sandboxHit = 0f)
         {
-#if GM_SANDBOX
             m.hitAt = sandboxHit;
-#endif
-            if (GsOld) return m;
             m.start = v[0]; m.pre = v[1]; m.post = v[2]; m.ease = v[3]; m.follow = v[4]; m.chainFade = v[5];
             m.dmg *= v[6];   // the even combo cycles about 1.3x slower (motion log): damage x1.3 keeps its damage per second
             return m;
@@ -187,34 +176,15 @@ namespace Gravemarch.Core
         /// The type of an item (null if not a weapon).
         public static WeaponType? TypeOf(string itemId) { var d = GearTable.Get(itemId); return d != null && d.slot == GearSlot.Weapon ? d.weaponType : null; }
 
-        /// The hero's weapon type now: forced, else the worn weapon's, else the sword.
-        public static WeaponType Current
-        {
-            get
-            {
-#if GM_SANDBOX
-                return WeaponType.Greatsword;
-#else
-                if (HeroKit.Current.ranged) return WeaponType.Staff;
-                if (Forced.HasValue && Forced != WeaponType.Staff) return Forced.Value;
-                var p = Gear.Worn(GearSlot.Weapon);
-                return p != null && GearTable.Get(p.id) is { } d ? d.weaponType : WeaponType.Sword;
-#endif
-            }
-        }
+        public static WeaponType Current => HeroKit.Current.ranged ? WeaponType.Staff : WeaponType.Greatsword;
         public static WeaponKind Kind => Of(Current);
-        /// The worn weapon's rarity (0 Worn .. 3 Ancient; -1 = the plain start sword), for the VFX colour.
-        /// Round 22 (owner: "what happened to the slash VFX??"): round 21 made the start sword a real item (Core B's Soldier's
-        /// Sword) at rarity Worn, so its slash drew in VFX's Worn finish (dull grey at 65%), which nearly vanishes on dark
-        /// ground. The Soldier's Sword draws as the plain start sword did (-1, clean steel).
-        public static int Rarity { get { var p = Gear.Worn(GearSlot.Weapon); return p != null && !Gear.IsStarter(p) ? p.rarity : -1; } }
-
-        /// The worn weapon's Domain (null for the start sword or a weapon without one).
-        public static Domain? Domain { get { var p = Gear.Worn(GearSlot.Weapon); var d = p != null ? GearTable.Get(p.id) : null; return d == null || d.noDomain ? (Domain?)null : d.domain; } }
-        /// Foes a move strikes, with gear and the start-cut flag (-oldstart: no limit).
-        public static int Foes(WeaponMove m) => Stats.OldStart || m.foes <= 0 ? 0 : m.foes + Gear.SumI("foes") + Stats.ExtraSwingFoes;
-        public static float Reach(WeaponMove m) => m.reach + Gear.Sum("reach") + Stats.ExtraSwingReach;
-        public static float ArcOf(WeaponMove m) => Mathf.Min(360f, m.arc + 12f * Mathf.Max(0, Gear.SumI("foes")) + Stats.ExtraSwingArc);
+        // Compatibility values for the existing weapon FX hooks.
+        public static int Rarity => -1;
+        public static Domain? Domain => null;
+        /// Foes a move strikes, with card upgrades and the start-cut flag (-oldstart: no limit).
+        public static int Foes(WeaponMove m) => Stats.OldStart || m.foes <= 0 ? 0 : m.foes + Stats.ExtraSwingFoes;
+        public static float Reach(WeaponMove m) => m.reach + Stats.ExtraSwingReach;
+        public static float ArcOf(WeaponMove m) => Mathf.Min(360f, m.arc + Stats.ExtraSwingArc);
     }
 
     /// Round 20: the call the VFX lane draws a swing from (docs/core_state_r20.md, "Effects"). Core fills it with the

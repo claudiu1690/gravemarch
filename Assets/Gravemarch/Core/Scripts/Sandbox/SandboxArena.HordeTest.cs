@@ -58,7 +58,7 @@ namespace Gravemarch.Core
             {
                 string id = weapons[weaponIndex];
                 GM.I.EquipSandboxWeapon(id);
-                if (Gear.Worn(GearSlot.Weapon)?.id != id)
+                if (Weapons.Current != WeaponType.Greatsword || !Hero.I || Hero.I.body?.WeaponOf != "sword_G")
                     throw new InvalidOperationException("Could not equip " + id);
                 weapon = GearTable.Get(id).weaponType.ToString().ToLowerInvariant();
                 captainAt = Duration >= Battle.SandboxCaptainSecond ? Battle.SandboxCaptainSecond :

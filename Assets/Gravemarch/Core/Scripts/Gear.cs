@@ -20,6 +20,8 @@ namespace Gravemarch.Core
             public List<string> stash = new(), waiting = new(), ledger = new(), relicsTaken = new();
         }
 
+        // Legacy item code is kept for serialized references and old proof tools.
+        public static readonly bool ItemsEnabled = false;
         public const int StashMax = 12;
         static readonly Dictionary<string, Piece> owned = new();
         static readonly string[] worn = new string[6];
@@ -41,7 +43,7 @@ namespace Gravemarch.Core
         static string Arg(string name) { var a = Environment.GetCommandLineArgs(); for (int i = 0; i < a.Length - 1; i++) if (a[i] == name) return a[i + 1]; return null; }
         static bool Flag(string f) => Environment.GetCommandLineArgs().Any(a => a == f);
         /// Test runs (autotest, clips) keep gear in memory only.
-        public static bool Persist => !NoPersist && (ForcePersist || (!AutoPilot.Requested() && !ClipCapture.Requested() && Application.isPlaying));
+        public static bool Persist => ItemsEnabled && !NoPersist && (ForcePersist || (!AutoPilot.Requested() && !ClipCapture.Requested() && Application.isPlaying));
         public static bool NoPersist;   // round 28: quick play from the debug panel never writes the gear file
         /// The difficulty tier (roadmap step 5 not built yet): -geartier N, else 1.
         public static int Tier => int.TryParse(Arg("-geartier") ?? "", out var t) ? Mathf.Clamp(t, 1, 4) : 1;
@@ -55,7 +57,7 @@ namespace Gravemarch.Core
 
         public static void EnsureLoaded()
         {
-            if (loaded) return; loaded = true;
+            if (!ItemsEnabled || loaded) return; loaded = true;
             SaveData data = null;
             if (Persist && System.IO.File.Exists(SavePath))
             {
@@ -91,6 +93,7 @@ namespace Gravemarch.Core
         internal static string Snapshot() { EnsureLoaded(); return JsonUtility.ToJson(State()); }
         internal static void RestoreSnapshot(string snapshot)
         {
+            if (!ItemsEnabled) return;
             ReadState(JsonUtility.FromJson<SaveData>(snapshot));
             Recompute(); Publish();
         }
@@ -130,6 +133,7 @@ namespace Gravemarch.Core
         /// piece per old entry, up to six, once, when no gear file exists yet.
         public static void Migrate(int oldEntries)
         {
+            if (!ItemsEnabled) return;
             EnsureLoaded();
             if (oldEntries <= 0 || LootCount > 0 || !Persist || System.IO.File.Exists(SavePath)) return;
             var rng = new System.Random(4242);
@@ -145,7 +149,8 @@ namespace Gravemarch.Core
             EnsureLoaded();
             var p = new Piece { uid = "g" + (uidNext++), id = id, rarity = Mathf.Clamp(rarity, 0, 3), source = source ?? "" };
             p.isNew = !ledger.Any(l => l.StartsWith(id + ":"));
-            owned[p.uid] = p; return p;
+            if (ItemsEnabled) owned[p.uid] = p;
+            return p;
         }
         /// A piece on offer (a vault's three, the boss's three): it has a uid but is not owned until taken with Add.
         public static Piece Offer(string key, string source)
@@ -213,6 +218,7 @@ namespace Gravemarch.Core
         /// Returns "worn", "stash" or "waiting".
         public static string Add(Piece p, bool wearIfEmpty, string source = null)
         {
+            if (!ItemsEnabled) return "";
             EnsureLoaded();
             if (p == null) return "";
             if (source != null) p.source = source;
@@ -230,6 +236,7 @@ namespace Gravemarch.Core
 
         public static bool Equip(string uid)
         {
+            if (!ItemsEnabled) return false;
             EnsureLoaded();
             var p = Resolve(uid, "equip"); if (p == null) return false;
             uid = p.uid;
@@ -246,6 +253,7 @@ namespace Gravemarch.Core
         /// leaves the Soldier's Sword in the hand; the Soldier's Sword itself does not come off.
         public static bool TakeOff(GearSlot slot)
         {
+            if (!ItemsEnabled) return false;
             EnsureLoaded();
             var u = worn[(int)slot]; if (u == null || IsStarterUid(u) || StashFull) return false;
             worn[(int)slot] = null; stash.Add(u);
@@ -261,6 +269,7 @@ namespace Gravemarch.Core
         /// cannot be salvaged, and a salvaged worn weapon leaves the Soldier's Sword in the hand.
         public static bool Salvage(string uid)
         {
+            if (!ItemsEnabled) return false;
             EnsureLoaded();
             var p = Resolve(uid, "salvage"); if (p == null || IsStarter(p)) return false;
             uid = p.uid;
@@ -274,6 +283,7 @@ namespace Gravemarch.Core
 
         public static bool Temper(string uid)
         {
+            if (!ItemsEnabled) return false;
             EnsureLoaded();
             var p = Resolve(uid, "temper"); if (p == null || IsStarter(p)) return false;
             int cost = TemperCost(p.rarity);
@@ -282,7 +292,7 @@ namespace Gravemarch.Core
             Recompute(); Save(); Publish(); return true;
         }
 
-        public static void AddGraveIron(int n) { EnsureLoaded(); GraveIron += Mathf.Max(0, n); Save(); Publish(); }
+        public static void AddGraveIron(int n) { if (!ItemsEnabled) return; EnsureLoaded(); GraveIron += Mathf.Max(0, n); Save(); Publish(); }
         public static bool RelicTaken(string id) => relicsTaken.Contains(Tier + ":" + id);
         public static bool OwnsItem(string id) => owned.Values.Any(p => p.id == id);
 
@@ -290,13 +300,13 @@ namespace Gravemarch.Core
 
         static readonly Dictionary<string, float> sums = new();
         static readonly Dictionary<Domain, int> domainPts = new();
-        public static float Sum(string stat) { EnsureLoaded(); return sums.TryGetValue(stat, out var v) ? v : 0f; }
+        public static float Sum(string stat) { if (!ItemsEnabled) return 0f; EnsureLoaded(); return sums.TryGetValue(stat, out var v) ? v : 0f; }
         public static int SumI(string stat) => Mathf.RoundToInt(Sum(stat));
         public static float Pct(string stat) => Sum(stat) * 0.01f;
         public const int DomainPointCap = 8;
-        public static Dictionary<Domain, int> DomainPoints() { EnsureLoaded(); return new Dictionary<Domain, int>(domainPts); }
+        public static Dictionary<Domain, int> DomainPoints() { if (!ItemsEnabled) return new(); EnsureLoaded(); return new Dictionary<Domain, int>(domainPts); }
         /// A worn relic's rarity (-1 when not worn) and its signature value at that rarity.
-        public static int Relic(string id) { EnsureLoaded(); foreach (var p in WornPieces) if (p.id == id) return p.rarity; return -1; }
+        public static int Relic(string id) { if (!ItemsEnabled) return -1; EnsureLoaded(); foreach (var p in WornPieces) if (p.id == id) return p.rarity; return -1; }
         public static float Sig(string id) { int r = Relic(id); return r < 0 ? 0f : GearTable.Get(id).sig[r]; }
 
         public static void Recompute()
@@ -378,6 +388,7 @@ namespace Gravemarch.Core
         /// The Spoils "To the stash" button: a piece that went straight onto the hero comes off again (a stash piece stays).
         public static bool ToStash(string uid)
         {
+            if (!ItemsEnabled) return false;
             EnsureLoaded();
             var p = Resolve(uid, "tostash"); if (p == null) return false;
             if (IsStarter(p)) return true;
@@ -476,6 +487,7 @@ namespace Gravemarch.Core
         /// Every list the UI reads, refreshed after any change.
         public static void Publish()
         {
+            if (!ItemsEnabled) return;
             EnsureLoaded();
             GameState.GearWorn = Enumerable.Range(0, 6).Select(i => Find(worn[i]) is Piece p ? View(p) : new GearView { slot = (GearSlot)i }).ToList();
             GameState.GearStash = stash.Select(Find).Where(p => p != null).Select(View).ToList();

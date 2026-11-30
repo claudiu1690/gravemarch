@@ -613,7 +613,7 @@ public class GMBattleHud : MonoBehaviour
         // under the shrine line when a shrine is open at the same time
         var rt = (RectTransform)reapingPlate.transform;
         rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, GameState.ShrineActive && !Gravemarch.Core.BattleSky.IsHold ? -675f : -575f);
-        if (reapingLabel) reapingLabel.text = "Reaping: " + GameState.ReapingKills.ToString("N0") + " kills, " + GameState.ReapingIron + " Grave-iron";
+        if (reapingLabel) reapingLabel.text = "Reaping: " + GameState.ReapingKills.ToString("N0") + " kills";
         if (reapingTimeLabel) reapingTimeLabel.text = GMUIStyle.Clock(GameState.ReapingTimeLeft) + " left";
     }
 

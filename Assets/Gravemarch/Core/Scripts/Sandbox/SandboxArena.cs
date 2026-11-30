@@ -155,7 +155,7 @@ namespace Gravemarch.Core
             try
             {
                 log.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0:F3}\t{1}\t{2}\t{3}\t{4}",
-                    Time.time, knightLooks ? "greatsword" : Gear.Worn(GearSlot.Weapon)?.id, id, eventName, reason));
+                    Time.time, "greatsword", id, eventName, reason));
             }
             catch (IOException e) { LogFailed(e); }
         }

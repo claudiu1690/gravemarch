@@ -118,9 +118,9 @@ public sealed partial class GMConquestUI : MonoBehaviour
     GMMapHit Button(Transform p, string id, string caption, float x, float y, float width, float height, Func<MapTip> tip, Action action, int group = 3)
     {
         var box = w.Box(p, caption, x, y, width, height);
-        bool padded = w.Classic && (id == "armoury" || id == "key" || id == "drawer-close" || id.StartsWith("sources/"));
+        bool padded = w.Classic && (id == "key" || id == "drawer-close" || id.StartsWith("sources/"));
         w.ButtonPlate(box, padded);
-        float size = w.Classic && (id == "armoury" || id == "key") ? 26.25f : 22;
+        float size = w.Classic && (id == "key") ? 26.25f : 22;
         float inset = padded ? 16 : 7;
         var label = w.Text(box, caption, inset, 2, width - 2 * inset, height - 4, size, Paper, true, TextAlignmentOptions.Center);
         if (w.Classic) label.fontSharedMaterial = screen.armouryButton.GetComponentInChildren<TMP_Text>(true).fontSharedMaterial;

@@ -113,7 +113,7 @@ namespace Gravemarch.Core
                 if (phase == 0) Directory.CreateDirectory(shotFolder);
                 string id = weapons[phase];
                 GM.I.EquipSandboxWeapon(id);
-                if (Gear.Worn(GearSlot.Weapon)?.id != id)
+                if (Weapons.Current != WeaponType.Greatsword || !Hero.I || Hero.I.body?.WeaponOf != "sword_G")
                     throw new InvalidOperationException("Self-test could not equip " + id);
                 weapon = GearTable.Get(id).weaponType.ToString().ToLowerInvariant();
                 foreach (var row in arena.rows)

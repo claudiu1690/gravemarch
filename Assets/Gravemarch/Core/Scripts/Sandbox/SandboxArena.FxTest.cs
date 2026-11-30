@@ -215,7 +215,7 @@ namespace Gravemarch.Core
             void BeginPhase(Hero hero)
             {
                 if (phase == 0) Directory.CreateDirectory(folder);
-                if (Gear.Worn(GearSlot.Weapon)?.id != Weapons.KnightGreatswordItem)
+                if (Weapons.Current != WeaponType.Greatsword || !Hero.I || Hero.I.body?.WeaponOf != "sword_G")
                     throw new InvalidOperationException("FX test requires the sandbox greatsword.");
                 if (phase == 0)
                 {

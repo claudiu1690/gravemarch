@@ -46,9 +46,7 @@ namespace Gravemarch.Core
         {
             if (!FirstRegentVictory(result)) return false;
 
-            // Reserve the offer UIDs in gear.json even if the relic was previously collected.
-            Gear.Save();
-            endingReceipt = RegentEndingReceipt.Create(result, spoilChoice);
+            endingReceipt = RegentEndingReceipt.Create(result);
             endingReceipt.Write();
             RegentEnding.Play(this, battle.FallenRegent, battle.endingSound, battle.EndingHadPicks, ToMap, FinishEnding);
             return true;
@@ -69,18 +67,7 @@ namespace Gravemarch.Core
             if (!map || (!campaign.regionTaken && endingReceipt == null)) return false;
             RegentEndingWeather.LeaveBand(map);
             if (endingReceipt == null || !endingReceipt.pending || !campaign.regionTaken) return false;
-            // Gear.Add saves before the receipt acknowledgment. A quit in that gap must never pay twice.
-            if (endingReceipt.offers.Any(p => Gear.Find(p.uid) != null))
-            {
-                EndingAcknowledge();
-                return false;
-            }
-            spoilChoice.Clear();
-            spoilChoice.AddRange(endingReceipt.offers);
-            spoilSource = spoilChoice.FirstOrDefault()?.source ?? "";
-            GameState.SpoilsChoice = spoilChoice.Select(Gear.View).ToList();
             LastResult = endingReceipt.Restore(campaign);
-            lastLoot = string.Join(", ", LastResult.gearFound.Select(v => v.title));
             FinishEnding();
             return true;
         }
@@ -89,31 +76,18 @@ namespace Gravemarch.Core
         {
             endingResultOnMap = true;
             ShowBattleResult(LastResult);
-            // The relic is already in gearFound. Only the three actual choices may be indexed by ChooseSpoil.
-            if (spoilChoice.Count > 0) GameEvents.SpoilsOffered?.Invoke(spoilChoice.Select(Gear.View).ToList(), true);
             if (!RegentEnding.Active) GMAudio.ResumeRegentMapMix(); // Continue can load a pending reward directly
         }
 
         void EndingAcknowledge()
         {
             endingReceipt.pending = false;
-            endingReceipt.offers.Clear();
             endingReceipt.Write();
-        }
-
-        void EndingSpoilChosen()
-        {
-            if (endingResultOnMap && endingReceipt != null && endingReceipt.pending) EndingAcknowledge();
         }
 
         bool ReturnFromEndingResult()
         {
             if (!endingResultOnMap || GameState.Flow != FlowState.Result) return false;
-            if (spoilChoice.Count > 0)
-            {
-                GameEvents.SpoilsOffered?.Invoke(spoilChoice.Select(Gear.View).ToList(), true);
-                return true;
-            }
             if (endingReceipt != null && endingReceipt.pending) EndingAcknowledge();
             endingResultOnMap = false;
             SetFlow(FlowState.ConquestMap);
@@ -124,14 +98,17 @@ namespace Gravemarch.Core
     [Serializable]
     internal sealed class RegentEndingReceipt
     {
+        public int version = Campaign.SaveVersion;
         public bool pending = true;
         public RunResult result;
-        public List<Gear.Piece> offers;
-        public List<string> paid, skill;
+        // Legacy proof tools still refer to these fields.
+        [NonSerialized] public List<Gear.Piece> offers = new();
+        [NonSerialized] public List<string> paid = new();
+        public List<string> skill;
         public List<float> share;
         internal static string FilePath => Path.ChangeExtension(Path.GetFullPath(Campaign.SavePath), "regent-ending.json");
 
-        internal static RegentEndingReceipt Create(RunResult r, List<Gear.Piece> choices)
+        internal static RegentEndingReceipt Create(RunResult r)
         {
             return new RegentEndingReceipt
             {
@@ -139,7 +116,6 @@ namespace Gravemarch.Core
                     siteName = r.siteName, time = r.time, level = r.level, kills = r.kills, elitesSlain = r.elitesSlain,
                     damageTaken = r.damageTaken, flasksUsed = r.flasksUsed, urnsBroken = r.urnsBroken, urnsTotal = r.urnsTotal,
                     reapKills = r.reapKills, reapIron = r.reapIron, xpFromPlaces = r.xpFromPlaces, fieldLines = r.fieldLines },
-                offers = new List<Gear.Piece>(choices), paid = r.gearFound.Select(v => v.uid).ToList(),
                 skill = r.damageShare.Select(x => x.skill).ToList(), share = r.damageShare.Select(x => x.share).ToList()
             };
         }
@@ -148,21 +124,14 @@ namespace Gravemarch.Core
         {
             result.ranks = campaign.build.RankTable();
             result.damageShare = skill.Zip(share, (s, v) => (s, v)).ToList();
-            result.gearFound = paid.Select(Gear.Find).Where(p => p != null).Select(Gear.View).ToList();
             return result;
         }
 
-        internal static RegentEndingReceipt Read() => File.Exists(FilePath)
+        internal static RegentEndingReceipt Read() => Campaign.IsCurrentCheckpoint(FilePath)
             ? JsonUtility.FromJson<RegentEndingReceipt>(File.ReadAllText(FilePath)) : null;
 
-        internal void Write()
-        {
-            string path = FilePath, staging = path + ".tmp";
-            File.WriteAllText(staging, JsonUtility.ToJson(this, true));
-            if (File.Exists(path)) File.Replace(staging, path, null);
-            else File.Move(staging, path);
-        }
+        internal void Write() => Campaign.WriteCheckpoint(FilePath, JsonUtility.ToJson(this, true));
 
-        internal static void Clear() { if (File.Exists(FilePath)) File.Delete(FilePath); }
+        internal static void Clear() { if (Campaign.IsCurrentCheckpoint(FilePath)) File.Delete(FilePath); }
     }
 }

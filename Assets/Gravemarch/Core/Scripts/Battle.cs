@@ -234,7 +234,6 @@ namespace Gravemarch.Core
             if (arena) ArenaDirector(dt); else if (regent) RegentDirector(dt); else if (march) MarchDirector(dt); else if (purge) PurgeTick(dt); else Director(dt);
             if (over) { Publish(); return; }   // the Regent can open the final banked picker on this frame
             SampleNav();
-            PickupTick();
             if (GameState.Flow == FlowState.Battle && !OpenPendingGift()) LevelUpGate();
             if (GameState.Flow == FlowState.Battle) PlacesTick(dt);   // round 21 (Core C): urns, shrine spots, the Reliquary, the altar, the Reaping
             Publish();
@@ -341,10 +340,10 @@ namespace Gravemarch.Core
                 {
                     Vector3 c = warden.Pos; warden = null;
                     GameState.Boss01 = -1f; GameState.BossName = null;
-                    bool piece = chestReady;
+                    bool rune = chestReady;
                     WardenChest(c, Flat((Hero.I ? Hero.I.transform.position : centre) - c));
                     if (Hero.I) Hero.I.RefillFlask(Hero.I.FlasksMax);
-                    GameEvents.Banner?.Invoke("THE WARDEN FALLS", piece ? "Gear and a full flask" : "A full flask");
+                    GameEvents.Banner?.Invoke("THE WARDEN FALLS", rune ? "A rune and a full flask" : "A full flask");
                 }
             }
             if (GameState.SurgeActive && time >= surgeUntil) GameState.SurgeActive = false;
@@ -618,90 +617,51 @@ namespace Gravemarch.Core
             }
         }
 
-        // ------------------------------------------------------------------ round 19: the Warden's chest piece (brief r19_gear, section 2)
-
-        public bool chestReady;                       // GM: this province's Warden carries a piece (not yet taken)
-        public static System.Action GearPickup;       // GM: keep it (equip if the slot is empty)
-        /// PickupActive: the piece is out of the chest and not yet taken (GM pays it at the battle's end, win or lose, if so).
-        public bool PickupActive; public Vector3 PickupPos;
-        GameObject pickupFx;
-        // round 21 (GM sets these with chestReady): the Warden's piece, for VFX's colour and the model that drops; the
-        // vault's best offer, for the colour of the light in its chest
-        public string chestItem = ""; public int chestRarity, vaultRarity; public Domain? chestDomain;
+        // The Warden’s chest opens before its rune is granted. Settlement can
+        // claim an already opened chest if battle ends during the animation.
+        public bool chestReady;
+        public static Action ChestReward;
+        float cardHoldUntil = -1f;
+        public bool PickupActive;
+        public Vector3 PickupPos;
+        public const float ChestDelay = 1f;
         /// Round 21 test: -wardenat S brings the Warden (and his chest) at S seconds instead of 3:00.
         static readonly float WardenArg = float.TryParse(ArgOf("-wardenat") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var wa) ? wa : -1f;   // round 39 seam: the plan holds the time; -wardenat overrides it
         static string ArgOf(string n) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i < a.Length - 1 ? a[i + 1] : null; }
 
-        /// Round 21 (owner: "the chest needs to open with an effect, the item drops down and it will automatically be picked
-        /// up by the player, so the player knows he looted something. after that, the chest needs to fade out"). VFX's
-        /// GMFxLoot runs the chest (docs/vfx_state_r21.md): the lid bursts open at 0.12 s, the piece rises out and lands
-        /// 1.6 m toward the hero at 1.1 s in its rarity beam, flies to him at 1.75 s and is taken at 2.03 s (the pickup
-        /// notice, the hero's look if the slot was empty), the chest dissolves from 2.3 s to 3.75 s. No walking needed.
-        /// With no piece the chest still opens and fades.
-        /// Round 21 (lead, after the clips): the chest comes 1.0 s after the Warden falls, so his death burst does not cover the
-        /// lid; level-up cards that would pop meanwhile wait (queued, not dropped) until the piece is taken.
-        public const float ChestDelay = 1.0f;
-        float cardHoldUntil = -1f;
-        void WardenChest(Vector3 c, Vector3 toHero)
+        static float ChestScale => CameraRig.I && CameraRig.I.Zoom01 > .6f ? 1.35f : 1f;
+
+        void WardenChest(Vector3 at, Vector3 toHero)
         {
-            Vector3 face = toHero.sqrMagnitude > 0.01f ? toHero.normalized : Vector3.forward;
-            var rot = Quaternion.LookRotation(face);
-            bool vfx = Library.Fx("chest_open");
-            if (!chestReady)
-            {
-                cardHoldUntil = Time.time + ChestDelay + 0.8f;   // the lid opens, then the pick
-                After(ChestDelay, () =>
-                {
-                    c = ClearSpot(c);
-                    GMAudio.Play("chest", c);
-                    if (vfx) { var ch = Gravemarch.FX.GMFxLoot.Open(c, rot, 0, null, ChestScale); After(Gravemarch.FX.GMFxLoot.FadeAt, () => Gravemarch.FX.GMFxLoot.Fade(ch, 0, null)); }
-                    else FxPool.Play("chest", c, rot, 1.4f, 4f);
-                    FxPool.Play("lord_sigil_take", c + Vector3.up * 0.6f, Quaternion.identity, 1f, 2f);
-                });
-                return;
-            }
+            bool paysRune = chestReady;
             chestReady = false;
-            PickupActive = true;   // from now on the piece is owed (GM pays it at the end if the battle ends first)
-            PickupPos = c + face * 1.6f;
-            // held until the piece is taken (TakeChestPiece); the cap only matters if something goes wrong
-            cardHoldUntil = Time.time + ChestDelay + Gravemarch.FX.GMFxLoot.PickupAt + Gravemarch.FX.GMFxLoot.StreakTime + 1.2f;
-            After(ChestDelay, () => { if (!over && PickupActive) PickupPos = LootChest(c, face, chestRarity, chestDomain, chestItem, TakeChestPiece); });
+            PickupActive = paysRune;
+            PickupPos = at;
+            cardHoldUntil = Time.time + ChestDelay + .8f;
+            After(ChestDelay, () =>
+            {
+                OpenRuneChest(at, toHero);
+                if (paysRune && PickupActive)
+                {
+                    PickupActive = false;
+                    ChestReward?.Invoke();
+                }
+            });
         }
 
-        /// Round 21 (Core B): ANY chest in battle with a piece in it (the Warden's; Core C's Reliquary): opens with VFX's
-        /// effect, drops the piece 1.6 m toward the hero in its rarity colour, flies it to him on its own and calls `taken`
-        /// (about 2.0 s after this call; grant the piece there), then the chest fades (gone by about 3.75 s). Returns where the
-        /// piece lands. `taken` runs exactly once, also if the effect cannot call back (no model): a guard 0.8 s later.
-        /// Before VFX's prefabs are in the library: the old prop and the Sigil orb, taken after the same beat.
-        public Vector3 LootChest(Vector3 c, Vector3 toHero, int rarity, Domain? domain, string itemId, Action taken)
+        internal void OpenRuneChest(Vector3 at, Vector3 toHero)
         {
-            Vector3 c0 = c; c = ClearSpot(c);   // round 21 (lead): never behind a prop
-            GMAudio.Play("chest", c);
-            toHero += c0 - c;   // still faces the hero from where it now stands
-            toHero.y = 0; Vector3 face = toHero.sqrMagnitude > 0.01f ? toHero.normalized : Vector3.forward;
-            var rot = Quaternion.LookRotation(face);
-            Vector3 land = c + face * 1.6f;
-            if (nav != null && nav.Snap(land, 2f, out var sp)) land = sp;
-            land.y = Horde.GroundY(land, c.y);
-            bool done = false;
-            void Take() { if (done) return; done = true; try { taken?.Invoke(); } catch (Exception e) { Debug.LogException(e); } }
-            float at = Gravemarch.FX.GMFxLoot.PickupAt + Gravemarch.FX.GMFxLoot.StreakTime;
+            var spot = ClearSpot(at);
+            var face = toHero.sqrMagnitude > .01f ? toHero : Vector3.forward;
+            var rotation = Quaternion.LookRotation(face);
+            GMAudio.Play("chest", spot);
             if (Library.Fx("chest_open"))
             {
-                Gravemarch.FX.GMFxLoot.Loot(c, rot, Hero.I ? Hero.I.transform : null, rarity, domain, ItemModel(itemId), land, Take, ChestScale);
-                After(at + 0.8f, Take);
+                var chest = Gravemarch.FX.GMFxLoot.Open(spot, rotation, 0, null, ChestScale);
+                After(Gravemarch.FX.GMFxLoot.FadeAt, () => Gravemarch.FX.GMFxLoot.Fade(chest, 0, null));
             }
-            else
-            {
-                FxPool.Play("chest", c, rot, 1.4f, 4f);
-                var orb = FxPool.Play("lord_sigil_orb", land + Vector3.up * 0.9f, Quaternion.identity, 1f, 4f);
-                After(at, () => { if (orb) FxPool.Stop(orb, 0.2f); FxPool.Play("lord_sigil_take", (Hero.I ? Hero.I.transform.position : land) + Vector3.up * 1.2f, Quaternion.identity, 1f, 2f); Take(); });
-            }
-            return land;
+            else FxPool.Play("chest", spot, rotation, 1.4f, 4f);
         }
-
-        /// Round 21 (lead): the chest's size, 1.35 from the war-table zoom (above 0.6) so it reads in a crowd, else 1.
-        static float ChestScale => CameraRig.I && CameraRig.I.Zoom01 > 0.6f ? 1.35f : 1f;
 
         /// Round 21 (lead: "a prop blocks the chest in this clip"): the nearest spot to `c`, up to 4 m away, that is walkable
         /// on the walk grid, has no collider and no prop (renderer over 0.6 m tall) within 1.2 m, and that the camera sees
@@ -748,26 +708,6 @@ namespace Gravemarch.Core
             Debug.Log($"[Battle] chest spot: no clear spot within 4 m, best at {(best - c).magnitude:0.0} m");
             return best;
         }
-
-        /// The Warden's piece reaches the hero: kept (GM: equipped if the slot is empty, the pickup notice).
-        void TakeChestPiece()
-        {
-            if (!PickupActive) return;
-            PickupActive = false; cardHoldUntil = -1f;
-            GearPickup?.Invoke();
-        }
-
-        /// The model that drops out of the chest: the weapon's own look, a gear family's first part, nothing for a trinket
-        /// (VFX shows a cloth bundle then).
-        static GameObject ItemModel(string id)
-        {
-            var d = GearTable.Get(id); var gl = GearLooks.I;
-            if (d == null || gl == null || string.IsNullOrEmpty(d.look) || d.slot == GearSlot.Trinket) return null;
-            if (d.slot == GearSlot.Weapon) return gl.Weapon(d.look)?.prefab;
-            var f = gl.Find(d.look); return f != null && f.parts.Count > 0 ? f.parts[0] : null;
-        }
-
-        void PickupTick() { }   // round 21: no walk-over any more (LootChest takes the piece on its own)
 
         public void ShrineKill(Enemy e)
         {
@@ -1219,7 +1159,7 @@ namespace Gravemarch.Core
             if (levelUpAt < 0 || Time.time < levelUpAt || pendingLevels <= 0) return;
             if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
             if (Hero.I && Hero.I.Dead) return;
-            if (Time.time < cardHoldUntil) return;   // round 21 (Core B): the Warden's chest is giving its piece; the card waits
+            if (Time.time < cardHoldUntil) return;   // Let the Warden’s chest open before blocking the field with cards.
             if (arena && !cardsPhase) return;        // round 26: no card during a wave; banked levels are paid in the break
             levelUpAt = -1f;
             pendingLevels--;
@@ -1365,7 +1305,7 @@ namespace Gravemarch.Core
             After(1.6f, () => sweeping = false);
         }
 
-        /// Treasure: at 8:00 the horde crumbles and a vault chest opens at the open centre (placeholder loot; gear is step 4).
+        /// Treasure: the horde crumbles and the rune vault opens in the centre.
         void TreasureDirector()
         {
             if (endPhase == 0)
@@ -1381,9 +1321,9 @@ namespace Gravemarch.Core
             {
                 endPhase = 2;
                 foreach (var e in Enemy.All.ToArray()) if (e.Alive && horde) horde.Despawn(e);
-                // round 21: VFX's chest, front to the hero, lit in the colour of the vault's best offer; fades when claimed
+                // round 21: VFX's chest, front to the hero, fades when claimed
                 GMAudio.Play("chest", duelCentre);
-                if (Library.Fx("chest_open")) { var vp = ClearSpot(duelCentre); vaultChest = Gravemarch.FX.GMFxLoot.Open(vp, Quaternion.LookRotation(FlatV((Hero.I ? Hero.I.transform.position : centre) - vp)), vaultRarity, null, ChestScale); }
+                if (Library.Fx("chest_open")) { var vp = ClearSpot(duelCentre); vaultChest = Gravemarch.FX.GMFxLoot.Open(vp, Quaternion.LookRotation(FlatV((Hero.I ? Hero.I.transform.position : centre) - vp)), 0, null, ChestScale); }
                 else chestFx = FxPool.Play("chest", duelCentre, Quaternion.LookRotation(FlatV(duelCentre - (Hero.I ? Hero.I.transform.position : centre))), 1.6f, 30f);
                 FxPool.Play("lord_sigil_drop", duelCentre, Quaternion.identity, 1f, 1.6f);
                 if (Hero.I) Hero.I.SigilStep(duelCentre - FlatV(duelCentre - Hero.I.transform.position).normalized * 2f, 1.0f);
@@ -1393,8 +1333,8 @@ namespace Gravemarch.Core
             {
                 endPhase = 3;
                 FxPool.Play("lord_sigil_take", duelCentre + Vector3.up * 0.8f, Quaternion.identity, 1f, 2f);
-                GameEvents.Banner?.Invoke("THE VAULT IS YOURS", "Its spoils go to your stores.");
-                if (vaultChest) { var vc = vaultChest; vaultChest = null; After2(0.4f, () => Gravemarch.FX.GMFxLoot.Fade(vc, vaultRarity, null)); }   // gone at about 1.85 s, before the win at 2.4 s
+                GameEvents.Banner?.Invoke("THE VAULT IS YOURS", "You claim the vault’s rune.");
+                if (vaultChest) { var vc = vaultChest; vaultChest = null; After2(0.4f, () => Gravemarch.FX.GMFxLoot.Fade(vc, 0, null)); }   // gone at about 1.85 s, before the win at 2.4 s
                 After2(2.4f, () => { if (chestFx) FxPool.Stop(chestFx, 0f); Win(); });
             }
         }
@@ -1539,8 +1479,7 @@ namespace Gravemarch.Core
             CameraRig.BossArena = false; CameraRig.Duel = false; Hero.RingActive = false;
             if (ringFx) { FxPool.Stop(ringFx, 0f); ringFx = null; }
             if (orbFx) { FxPool.Stop(orbFx, 0f); orbFx = null; }
-            if (arena) { EndArena(); if (!won) { ArenaLog.Add($"the hero fell: the wagered loot is lost ({LastWagerPieces} piece(s), +{LastWagerRarity} rarity)"); LastWagerRarity = LastWagerPieces = 0; } }   // dying loses the wagered loot
-            else LastWagerRarity = LastWagerPieces = 0;
+            if (arena) EndArena();
             var r = new RunResult
             {
                 won = won, provinceName = provinceName, domain = domain, battle = arena ? "Arena" : regent ? "Boss" : march ? "March" : "Hold", siteName = siteName, time = time, level = Build?.level ?? 1, kills = kills, elitesSlain = elitesSlain,
