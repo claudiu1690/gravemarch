@@ -43,13 +43,7 @@ namespace Gravemarch.Core
             var rune = Stones[domainIndex * PointsByGrade.Length + (int)grade];
             campaign.Runes.Grant(rune);
             Changed?.Invoke();
-            if (lord.HasValue)
-            {
-#if !GM_SANDBOX
-                if (GM.I.CanSaveRuneAwards) campaign.SaveRuneSockets();
-#endif
-                Found?.Invoke(rune, lord.Value, at);
-            }
+            if (lord.HasValue) Found?.Invoke(rune, lord.Value, at);
             return rune;
         }
 

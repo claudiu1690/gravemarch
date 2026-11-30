@@ -371,18 +371,18 @@ namespace Gravemarch.Core
         internal void TakeBestSpoil() { }
         public void AutoEquip() { }
 
-        void ClaimWardenChest() => ClaimRuneChest(reliquary: false);
-        internal void ClaimReliquary() => ClaimRuneChest(reliquary: true);
+        void ClaimWardenChest() => ClaimRuneChest(reliquary: false, battle ? battle.PickupPos : default);
+        internal void ClaimReliquary(Vector3 at) => ClaimRuneChest(reliquary: true, at);
 
-        void ClaimRuneChest(bool reliquary)
+        void ClaimRuneChest(bool reliquary, Vector3 at)
         {
             var p = attacking;
             if (p == null || QuickPlayActive || ClipCapture.Active || AutoPilot.I) return;
             if (reliquary ? p.reliquaryClaimed : p.chestClaimed || p.chestSlot < 0) return;
 
-            RuneBook.GrantFromChest(Gear.LootTier);
             if (reliquary) p.reliquaryClaimed = true;
             else p.chestClaimed = true;
+            RuneBook.GrantFromChest(RuneRewardTier, at);
             if (CanSaveCampaign) campaign.Save();
         }
 
@@ -393,7 +393,7 @@ namespace Gravemarch.Core
             p.endClaimed = true;
             if (p.kind == "Lord")
             {
-                if (!AutoPilot.I) RuneBook.GrantFromLord(p.id, Gear.LootTier);
+                if (!AutoPilot.I) RuneBook.GrantFromLord(p.id, RuneRewardTier);
                 if (HeroKit.Current == HeroKit.Knight && campaign.RecordLordWin())
                 {
                     if (hero) DressBody(hero.body);
@@ -401,7 +401,7 @@ namespace Gravemarch.Core
                 }
             }
             else if ((p.kind is "Treasure" or "Elite" or "Boss") && !AutoPilot.I)
-                RuneBook.GrantFromChest(Gear.LootTier);
+                RuneBook.GrantFromChest(RuneRewardTier);
         }
 
         public static void DressBody(HeroBody body)

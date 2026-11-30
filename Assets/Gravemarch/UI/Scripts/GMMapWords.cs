@@ -38,13 +38,13 @@ internal static class GMMapWords
     internal static string Change(Domain d, int gain) => $"{d} {Points(d)} -> {Points(d) + gain}";
     internal static DominionDef Next(Domain d, int after) => Bonuses(d).FirstOrDefault(b => !GMDomainLedger.On(d, b.rank) && b.rank > after);
     internal static string Now(Domain d) => Points(d) == 0 ?
-        $"You have no {d} points. No {d} skills or cards are offered yet." :
+        $"Socket a {d} rune to gain points." :
         $"You have now: {Stats.Describe(d, Points(d))}.\nNew {d} skills and cards can be offered in battle.";
-    internal static string Split(Domain d) => $"provinces {Points(d) - RunePoints(d)}, runes {RunePoints(d)}";
+    internal static string RuneSource(Domain d) => $"Socketed runes: {RunePoints(d)}";
     internal static MapTip DomainTip(Domain d)
     {
         int pts = Points(d);
-        var lines = new List<string> { $"({Split(d)})\nEach point: {Stats.Each(d)}.\n{Now(d)}" };
+        var lines = new List<string> { $"({RuneSource(d)})\nEach point: {Stats.Each(d)}.\n{Now(d)}" };
         foreach (var b in Bonuses(d))
         {
             bool on = GMDomainLedger.On(d, b.rank);
@@ -52,8 +52,6 @@ internal static class GMMapWords
             string more = on ? "" : $", {b.rank - pts} more";
             lines.Add($"<b>{state}{b.name}</b> ({b.rank} points{more})\n{b.line}");
         }
-        string sources = string.Join(", ", Sources(d).Select(p => $"{p.name} +{Gain(p, d)}"));
-        lines.Add($"Points past 9 still add the per-point bonus.\n{d} from here: {(sources.Length > 0 ? sources : "none")}");
         return DomainText(d, $"{d} · {pts} point{(pts == 1 ? "" : "s")}", string.Join("\n\n", lines));
     }
     internal static MapTip DomainText(Domain d, string title, string body) => new(title, body, GMUIStyle.DomainColor(d), DomainIcon(d));
@@ -68,14 +66,7 @@ internal static class GMMapWords
     }
     internal static MapTip Pip(Domain d, int n)
     {
-        int left = n;
-        string source = "Not earned yet.";
-        if (n <= Points(d))
-        {
-            source = "From socketed runes.";
-            foreach (var p in Provinces.Where(p => p.held && p.kind != "Home").OrderBy(p => p.name))
-                if ((left -= Gain(p, d)) <= 0) { source = "From " + p.name + "."; break; }
-        }
+        string source = n <= Points(d) ? "From socketed runes." : "Not earned yet.";
         return DomainText(d, $"Point {n} of {d}", $"{source} It adds {Stats.Describe(d, 1)}." +
             (d == Domain.Bone && n % Stats.ProjectileInterval == 0 ? " It also adds one projectile." : ""));
     }
@@ -152,11 +143,10 @@ internal static class GMMapWords
     internal static MapTip Tag(ProvinceView p)
     {
         string state = GMProvinceTag.StateWords(p).ToLowerInvariant();
-        string reward = p.held ? "Yours. Its points are counted." : "Win: " +
-            string.Join(", ", Pays(p).Select(d => $"+{Gain(p, d)} {d} ({Change(d, Gain(p, d))})")) + "." +
-            string.Concat(Pays(p).SelectMany(d => Unlocks(d, Gain(p, d))).Select(b => " Unlocks " + b.name + "."));
+        string rewards = string.Join("\n", RuneRewards(p).Select(r => r.label));
+        if (rewards.Length > 0) rewards += "\n";
         string loss = Skulls(p) > 0 ? "\n" + SkullDescription(p) : "";
-        return new(p.name, $"{BattleWord(p)} · {Kind(p)} · {state}\n{reward}\nDanger {p.danger}{loss}\nClick to see the battle");
+        return new(p.name, $"{BattleWord(p)} · {Kind(p)} · {state}\n{rewards}Danger {p.danger}{loss}\nClick to see the battle");
     }
     internal static string SkullEffect(ProvinceView p) => Reinforcements(p, Skulls(p) > 1);
     static string Reinforcements(ProvinceView p, bool twoSkulls)
@@ -203,8 +193,7 @@ internal static class GMMapWords
         return new($"Danger {p.danger}", $"At this threat, horde enemies have {hp}% more health than at Danger 1 and hit {dmg}% harder.\nDanger grows with distance from Home and with every province you take ({Taken} taken).", Ember);
     }
     internal static MapTip Lord(ProvinceView p) => new("Lord: " + p.lordName,
-        "Clear the field, then duel him. Win and you take a Lord’s Sigil, a rune and " +
-        string.Join(", ", Pays(p).Select(d => $"+{Gain(p, d)} {d}")) + ".", Red, GMMapArt.Current.Sprite(GMMapArt.Helm));
+        "Clear the field, then duel him. Win and you take a Lord’s Sigil and a rune.", Red, GMMapArt.Current.Sprite(GMMapArt.Helm));
     internal static string BattleLine(ProvinceView p) => p.battle == "March" ? "March: fight up the road to the site. XP comes only from what stands ahead." :
         p.battle == "Arena" ? "Arena: fight through the waves. Cards are dealt between waves." :
         p.kind == "Boss" ? "Defeat the three banner-bearers, then kill the Pale Regent." : BattleWord(p) + ": " + GMUIStyle.KindHint(p);

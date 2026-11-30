@@ -271,7 +271,6 @@ public sealed partial class GMRunesScreen
             if (lord)
             {
                 lords.Enqueue(rune);
-                if (!resultCard || !resultCard.gameObject.activeSelf) NextReward();
                 return;
             }
             chests.Add(rune);
@@ -314,7 +313,9 @@ public sealed partial class GMRunesScreen
 
         void ShowResult(RunResult _)
         {
-            if (!current || chests.Count == 0 || GameState.Flow != FlowState.Result) return;
+            if (!current || GameState.Flow != FlowState.Result) return;
+            NextReward();
+            if (chests.Count == 0) return;
             EnsureResultLayer();
             if (foundSummary) Destroy(foundSummary.gameObject);
             float h = 39 + 34 * chests.Count;

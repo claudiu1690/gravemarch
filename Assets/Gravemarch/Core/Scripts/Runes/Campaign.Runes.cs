@@ -33,11 +33,9 @@ namespace Gravemarch.Core
             try
             {
                 var checkpoint = ReadCheckpoint(File.ReadAllText(SavePath));
-                int previousVersion = checkpoint.version;
-                Upgrade(checkpoint);
                 WriteRunes(checkpoint);
                 checkpoint.earnedDomains = build.earned;
-                WriteCheckpoint(SavePath, JsonUtility.ToJson(checkpoint, true), previousVersion);
+                WriteCheckpoint(SavePath, JsonUtility.ToJson(checkpoint, true));
                 build.bonusesChanged = false;
             }
             catch (Exception error)

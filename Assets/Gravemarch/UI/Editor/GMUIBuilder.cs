@@ -81,7 +81,6 @@ public static partial class GMUIBuilder
         BuildResult(root, t);
         BuildSpoils(root, t);
         BuildOptions(root, t);
-        BuildArmoury(root, t);
         BuildCredits(root, t);
         BuildSigilChoice(root, t);   // round 31: last, so it sits over the HUD, pause and level-up
 

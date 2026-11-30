@@ -595,7 +595,7 @@ namespace Gravemarch.Core
             b.OpenRuneChest(at, toHero);
             int xp = OldXp ? 0 : b.GiveXp(ReliquaryXp);
             xpReliquary += xp;
-            GM.I?.ClaimReliquary();
+            GM.I?.ClaimReliquary(at);
             GameEvents.Banner?.Invoke("THE RELIQUARY OPENS", xp > 0 ? $"+{xp} XP" : "");
             GameEvents.PlaceEvent?.Invoke("reliquary", at, xp > 0 ? $"+{xp} XP" : "");
         }

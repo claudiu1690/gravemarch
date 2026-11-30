@@ -193,13 +193,12 @@ public sealed partial class GMConquestUI
         if (!string.IsNullOrEmpty(p.lordName))
             Detail(p.lordName, "card-lord", () => p.kind == "Lord" ? GMMapWords.Lord(p) : GMMapWords.Key("Regent"), GMMapWords.Red);
         if (p.held || !p.attackable)
-            Detail(p.held ? "Yours. " + (p.kind == "Home" ? "This is your home province." : "Its points are counted: " +
-                string.Join(", ", GMMapWords.Pays(p).Select(d => $"+{GMMapWords.Gain(p, d)} {d}")) + ".") :
+            Detail(p.held ? (p.kind == "Home" ? "This is your home province." : "You hold this province.") :
                 "Locked. Take a province that borders it first.", "card-state", () => GMMapWords.Tag(p), Paper);
 
         if (!p.held)
         {
-            Heading("Rewards", "card-win", () => new("Rewards", "What you take when you win this battle. Domain points are rolled per province, so some pay more."));
+            Heading("Rewards", "card-win", () => new("Rewards", "Runes you can earn in this battle."));
             foreach (var d in GMMapWords.Pays(p))
             {
                 int gain = GMMapWords.Gain(p, d), after = GMMapWords.Points(d) + gain;
