@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Gravemarch.Core;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -11,6 +12,7 @@ namespace Gravemarch.CoreEditor
     {
         public static void Rebuild()
         {
+            RequireInventory();
             GMUIBuilder.Build();
             var root = AssetDatabase.LoadAssetAtPath<GameObject>(GMUIBuilder.PrefabPath).GetComponent<GMUIRoot>();
             var a = root.armoury;
@@ -25,6 +27,7 @@ namespace Gravemarch.CoreEditor
 
         public static void Player()
         {
+            RequireInventory();
             const string core = "Assets/Gravemarch/Core/Scenes/";
             // Keep the authored night map available to the isolated lighting check.
             // Build settings and the normal release's scene list belong to Core.
@@ -39,6 +42,12 @@ namespace Gravemarch.CoreEditor
             if (report.summary.result != BuildResult.Succeeded || report.summary.totalErrors != 0)
                 throw new InvalidOperationException("Inventory player build " + report.summary.result);
             Debug.Log("[InventoryBuild] PASS player=" + path + " errors=0");
+        }
+
+        static void RequireInventory()
+        {
+            if (!Gear.ItemsEnabled)
+                throw new InvalidOperationException("The Inventory proof requires a revision with Inventory enabled.");
         }
     }
 }

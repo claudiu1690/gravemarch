@@ -72,8 +72,6 @@ public static partial class GMUIBuilder
             oak = MenSpr("Box_01"),
             bronze = rimSpr,
             frame = MenSpr("Frame_Box_Medium_02"),
-            sword = Resources.Load<Sprite>("GearRenders/executioners_greatsword_0") ??
-                Spr("ICON_DarkFantasy_Inventory_Swords_01_Clean"),
             display = FDisplay,
             body = FBody
         };

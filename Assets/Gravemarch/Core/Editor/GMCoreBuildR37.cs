@@ -38,12 +38,11 @@ namespace Gravemarch.CoreEditor
             GMCoreBuild.BuildExe(false, "Builds/Player_r37_step6/Gravemarch.exe");
         }
 
-        /// Round 37 step 6 final (ONLY after the lead's go): the preparation, item renders and checks, then Build/. BuildExe's
+        /// Round 37 step 6 final (ONLY after the lead's go): the preparation and checks, then Build/. BuildExe's
         /// KeepPrevious mirrors Build/ into Build_previous/ first and refuses while Gravemarch.exe runs from either folder.
         public static void PlayerR37Step6Final()
         {
             GMCoreBuildR36.Prepare();
-            GMItemRenders.All();
             Gravemarch.Core.Editor.GMAudioR37Quick.CheckMenu();
             GMUIPrefabCheck.Run();
             RulesR37Build.SaveChecks();

@@ -534,7 +534,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         tile.sheen.enabled = show && (rune.Grade == RuneGrade.Grand || !socket && RuneBook.IsUnseen(rune));
         if (!show) return;
         int index = Array.IndexOf(Domains, rune.Domain);
-        tile.stone.sprite = sprites.stones[index];
+        tile.stone.sprite = sprites.Stone(index);
         tile.stone.color = StoneTint(rune);
         tile.mark.sprite = GMUIStyle.DomainIcon(rune.Domain);
         tile.mark.color = new Color(.13f, .08f, .07f, .79f);
@@ -568,7 +568,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
             {
                 effectAt = seatAt;
                 Play(sprites.seat, .7f);
-                Play(sprites.domains[Array.IndexOf(Domains, feedbackRune.Domain)], .48f);
+                Play(sprites.DomainSound(Array.IndexOf(Domains, feedbackRune.Domain)), .48f);
             }
             if (since >= .49f) feedbackRune = null;
         }

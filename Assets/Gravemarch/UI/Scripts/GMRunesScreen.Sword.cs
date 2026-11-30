@@ -65,7 +65,10 @@ public sealed partial class GMRunesScreen
         }
 
         internal void Attach(RawImage image) => image.texture = target;
-        internal void Visible(bool on) => stage.SetActive(on);
+        internal void Visible(bool on)
+        {
+            if (stage) stage.SetActive(on);
+        }
         internal void Show(GameObject held, Vector3 grip)
         {
             if (!held || source == held) return;
@@ -119,11 +122,15 @@ public sealed partial class GMRunesScreen
 
         public void Dispose()
         {
-            camera.targetTexture = null;
-            stage.SetActive(false);
+            // Unity can destroy the persistent preview stage before the UI during shutdown.
+            if (camera) camera.targetTexture = null;
+            Visible(false);
             Destroy(stage);
-            target.Release();
-            Destroy(target);
+            if (target)
+            {
+                target.Release();
+                Destroy(target);
+            }
         }
     }
 }

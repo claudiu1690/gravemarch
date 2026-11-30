@@ -87,7 +87,7 @@ namespace Gravemarch.CoreEditor
         public static void PlayerR35Final()
         {
             Gravemarch.Core.Editor.GMAudioAudit.Check(); CheckScenes();
-            GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); GMCoreBuild.Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run();
+            GMR21C.Prepare(); GMGearLooksBuild.Generate(); GMCoreBuild.Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run();
             GMCoreBuild.BuildExe(false, "Build/Gravemarch.exe");
         }
     }

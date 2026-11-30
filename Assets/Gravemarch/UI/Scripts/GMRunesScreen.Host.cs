@@ -352,7 +352,7 @@ public sealed partial class GMRunesScreen
             opened = Time.frameCount;
             revealAt = Time.unscaledTime;
             sound.pitch = .80f;
-            var clip = art.domains[System.Array.IndexOf(Domains, rune.Domain)];
+            var clip = art.DomainSound(System.Array.IndexOf(Domains, rune.Domain));
             if (clip) sound.PlayOneShot(clip, .57f);
         }
 
@@ -386,7 +386,7 @@ public sealed partial class GMRunesScreen
         RectTransform Stone(Transform parent, DomainRune rune, float x, float y, float size)
         {
             var icon = Node(parent, rune.Name, x, y, size, size);
-            Picture(icon, art.stones[System.Array.IndexOf(Domains, rune.Domain)], 0, 0, size, size, StoneTint(rune))
+            Picture(icon, art.Stone(System.Array.IndexOf(Domains, rune.Domain)), 0, 0, size, size, StoneTint(rune))
                 .material = art.StoneMaterial;
             Picture(icon, GMUIStyle.DomainIcon(rune.Domain), size * .28f, size * .28f, size * .44f, size * .44f,
                 new Color(.13f, .08f, .07f, .79f));

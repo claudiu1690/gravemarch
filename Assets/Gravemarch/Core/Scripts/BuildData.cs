@@ -142,7 +142,7 @@ namespace Gravemarch.Core
             line = "The cleave becomes three shockwaves rolling 10 m ahead, each one staggering." };
         public static EvolutionDef Evolution(string id) => id == "verdict" && HeroKit.OldKnight ? oldVerdict : Evolutions.Find(s => s.id == id);
         public static KeystoneDef Keystone(string id) => Keystones.Find(s => s.id == id);
-        public static DominionDef Dominion(Domain d, int rank) => Dominions.Find(x => x.domain == d && x.rank == rank);
+        public static DominionDef Dominion(Domain d, int rank) => Dominions?.Find(x => x != null && x.domain == d && x.rank == rank);
 
         public static Color DomainColour(Domain d) => d switch
         {

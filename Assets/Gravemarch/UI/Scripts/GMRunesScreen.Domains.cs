@@ -9,9 +9,8 @@ using UnityEngine.UI;
 public sealed partial class GMRunesScreen
 {
     // Domain bonuses remain earned after points fall. Shares and deltas use the live, uncapped totals.
-    static readonly int LastThreshold = BuildData.Dominions.Max(bonus => bonus.rank);
-    static readonly DominionDef[][] DomainBonuses = Domains.Select(domain =>
-        BuildData.Dominions.Where(bonus => bonus.domain == domain).OrderBy(bonus => bonus.rank).ToArray()).ToArray();
+    int lastThreshold;
+    DominionDef[][] domainBonuses;
     readonly TMP_Text[] rowTitles = new TMP_Text[4];
     readonly GMDomainCounter[] counters = new GMDomainCounter[4];
     readonly RectTransform[] fills = new RectTransform[4], changes = new RectTransform[4];
@@ -21,6 +20,13 @@ public sealed partial class GMRunesScreen
 
     void BuildDomains(RectTransform panel)
     {
+        // Build the display data after all static fields in the partial class are initialized.
+        var bonuses = BuildData.Dominions?.Where(bonus => bonus != null && bonus.rank > 0).ToArray()
+            ?? Array.Empty<DominionDef>();
+        lastThreshold = bonuses.Select(bonus => bonus.rank).DefaultIfEmpty(1).Max();
+        domainBonuses = Domains.Select(domain => bonuses.Where(bonus => bonus.domain == domain)
+            .OrderBy(bonus => bonus.rank).ToArray()).ToArray();
+
         Label(panel, "DOMAIN POINTS", 25, 13, 608, 40, 33, heading: true);
         float rowHeight = small ? 45 : 44;
         for (int i = 0; i < Domains.Length; i++)
@@ -40,7 +46,7 @@ public sealed partial class GMRunesScreen
             changes[i] = GMDomainLedger.Rect(rail, "Preview change");
             changePaint[i] = GMDomainLedger.Paint(changes[i], GMDomainLedger.Accent(domain));
 
-            foreach (var bonus in DomainBonuses[i])
+            foreach (var bonus in domainBonuses[i])
             {
                 float x = 333 + 259 * Fraction(bonus.rank);
                 var label = row.Find("Threshold " + bonus.rank);
@@ -111,7 +117,8 @@ public sealed partial class GMRunesScreen
             detailIsPreview = pointPreview;
             detailScroll.verticalNormalizedPosition = 1;
         }
-        string nextDetail = domain.HasValue ? DomainDetails(Array.IndexOf(Domains, domain.Value)) : "Point at a rune to see what it gives.";
+        int index = domain.HasValue ? Array.IndexOf(Domains, domain.Value) : -1;
+        string nextDetail = index >= 0 ? DomainDetails(index) : "Point at a rune to see what it gives.";
         if (previousDetail != nextDetail)
         {
             float scroll = detailScroll.verticalNormalizedPosition;
@@ -129,7 +136,8 @@ public sealed partial class GMRunesScreen
         string d = Domains[index].ToString();
         int points = projected[index];
         var text = new StringBuilder($"<color=#D5AE78>{d.ToUpperInvariant()}</color>   {points} {(points == 1 ? "point" : "points")}");
-        var bonuses = DomainBonuses[index];
+        var bonuses = domainBonuses[index];
+        if (bonuses.Length == 0) return text.Append("\nNo bonus information available.").ToString();
         if (pointPreview)
         {
             var gains = bonuses.Where(bonus => bonus.rank > earned[index] && bonus.rank <= points).ToArray();
@@ -212,5 +220,5 @@ public sealed partial class GMRunesScreen
         }
     }
 
-    static float Fraction(float value) => Mathf.Clamp01(value / LastThreshold);
+    float Fraction(float value) => Mathf.Clamp01(value / lastThreshold);
 }

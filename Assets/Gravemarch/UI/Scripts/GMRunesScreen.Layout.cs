@@ -172,7 +172,7 @@ public sealed partial class GMRunesScreen
         {
             float gradeSize = size * (StoneAt(id).Grade == RuneGrade.Lesser ? .51f : StoneAt(id).Grade == RuneGrade.Greater ? .63f : .76f);
             float inset = (size - gradeSize) / 2;
-            var outline = sprites.stones[Array.IndexOf(Domains, StoneAt(id).Domain)];
+            var outline = sprites.Stone(Array.IndexOf(Domains, StoneAt(id).Domain));
             Picture(tile.rect, outline, inset, inset + 1, gradeSize, gradeSize, new Color32(119, 79, 44, 210))
                 .material = sprites.StoneMaterial;
             tile.imprint = Picture(tile.rect, outline, inset + 1, inset, gradeSize - 2, gradeSize - 2, new Color32(22, 13, 8, 255));

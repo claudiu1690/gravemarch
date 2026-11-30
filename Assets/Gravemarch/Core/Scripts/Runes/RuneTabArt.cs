@@ -12,10 +12,24 @@ namespace Gravemarch.Core
         public AudioClip seat, scrape, slide, bell;
         public AudioClip[] domains;
 
+        static RuneTabArt fallback;
         Material stoneMaterial;
-        internal Material StoneMaterial => stoneMaterial ? stoneMaterial :
-            stoneMaterial = new Material(stoneShader) { hideFlags = HideFlags.HideAndDontSave };
+        internal Material StoneMaterial => stoneMaterial ? stoneMaterial : stoneShader ?
+            stoneMaterial = new Material(stoneShader) { hideFlags = HideFlags.HideAndDontSave } : null;
 
-        internal static RuneTabArt Load() => Resources.Load<RuneTabArt>("RuneTabArt");
+        internal Sprite Stone(int index) => stones != null && index >= 0 && index < stones.Length ? stones[index] : null;
+        internal AudioClip DomainSound(int index) => domains != null && index >= 0 && index < domains.Length ? domains[index] : null;
+
+        internal static RuneTabArt Load()
+        {
+            var art = Resources.Load<RuneTabArt>("RuneTabArt");
+            if (art) return art;
+            if (!fallback)
+            {
+                fallback = CreateInstance<RuneTabArt>();
+                fallback.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return fallback;
+        }
     }
 }

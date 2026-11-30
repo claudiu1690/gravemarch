@@ -105,7 +105,7 @@ internal sealed class GMDomainCounter
             bonuses.fontSizeMin = bonuses.fontSizeMax = 42;
             bonuses.characterWidthAdjustment = 14;
         }
-        bonuses.fontSharedMaterial = bonuses.font.material;
+        if (bonuses.font) bonuses.fontSharedMaterial = bonuses.font.material;
         bonuses.color = GMUIStyle.Parchment;
         bonuses.alignment = sheet ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.TopLeft;
         bonuses.textWrappingMode = sheet ? TextWrappingModes.NoWrap : TextWrappingModes.Normal;
@@ -149,7 +149,8 @@ internal sealed class GMDomainCounter
             int rank = (i + 1) * 3;
             bool on = earned >= rank;
             notches[i].color = on ? litMark : new Color32(42, 26, 16, 255);
-            string name = BuildData.Dominion(domain, rank).name;
+            string name = BuildData.Dominion(domain, rank)?.name;
+            if (string.IsNullOrEmpty(name)) continue;
             if (!sheet)
             {
                 if (on) names.Add($"<nobr>{name}</nobr>");

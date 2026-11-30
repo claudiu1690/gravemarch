@@ -400,7 +400,9 @@ namespace Gravemarch.Core
                 var s = skills[i]; var v = list[i];
                 bool changed = v.id != s.def.id;
                 if (changed || !v.icon) v.icon = Library.Icon(s.def.icon);
-                v.id = s.def.id; v.name = Name(s); v.key = GameInput.UsingGamepad ? GameInput.Glyph(Act.Skill1 + i) : Keys[i];
+                v.id = s.def.id; v.name = Name(s);
+                // Skills beyond the belt still have a view but have no belt binding.
+                v.key = i < Keys.Length ? (GameInput.UsingGamepad ? GameInput.Glyph(Act.Skill1 + i) : Keys[i]) : "";
                 v.domain = s.def.domain; v.form = s.def.form; v.level = s.level; v.evolved = s.evolved;
                 if (Abilities.On && (changed || refreshStats)) v.stats = SkillTracks.Rows(s, Hero.I);
                 var td = SkillTracks.Get(s);

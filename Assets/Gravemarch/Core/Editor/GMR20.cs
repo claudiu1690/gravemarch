@@ -41,12 +41,15 @@ namespace Gravemarch.CoreEditor
                     Check(ok, $"{k.name} {m.name}: clip {m.clip}{(ok ? $" {(c.stab ? "STAB (drawn as a thrust)" : $"cut {(c.sideways < 0 ? "to the left" : "to the right")} {Mathf.Abs(c.sideways):0.00} m")}, {c.clip.length:0.00} s, hit frame {c.hit:0.00} s, plays from {start:0.00} s at x{Mathf.Min(sp, 1.8f):0.00}; hit {m.hitAfter:0.000} s after the press; {m.dmg:0.0}x, {m.reach:0.0} m, {(m.shape == HitShape.Line ? $"line {m.width:0.0} m wide" : $"{m.arc:0} degrees")}, {m.foes} foes{(m.ring > 0 ? $", ring {m.ring:0.0} m at {m.ringDmg:P0}" : "")}" : " MISSING")}");
                 }
             }
-            var weapons = GearTable.Items.Where(i => i.slot == GearSlot.Weapon).ToList();
-            Check(GearTable.Items.Count == 42 && GearTable.Items.Count(i => i.relic) == 10, $"42 items, 10 relics (have {GearTable.Items.Count}, {GearTable.Items.Count(i => i.relic)})");
-            foreach (var w in weapons) lines.Add($"  {w.name}: {w.weaponType}, look {w.look}, icon {w.icon}");
-            Check(weapons.Count(w => w.weaponType == WeaponType.Mace) == 2 && weapons.Count(w => w.weaponType == WeaponType.Greatsword) == 2, "two maces and two greatswords");
-            Check(GearTable.Get("oathbreaker").weaponType == WeaponType.Sword, "Oathbreaker stays one-handed (a sword)");
-            Check(GearTable.Get("champions_greatblade").icon.EndsWith("sword"), "Champion's Greatblade's icon is the sword");
+            if (Gear.ItemsEnabled)
+            {
+                var weapons = GearTable.Items.Where(i => i.slot == GearSlot.Weapon).ToList();
+                Check(GearTable.Items.Count == 42 && GearTable.Items.Count(i => i.relic) == 10, $"42 items, 10 relics (have {GearTable.Items.Count}, {GearTable.Items.Count(i => i.relic)})");
+                foreach (var w in weapons) lines.Add($"  {w.name}: {w.weaponType}, look {w.look}, icon {w.icon}");
+                Check(weapons.Count(w => w.weaponType == WeaponType.Mace) == 2 && weapons.Count(w => w.weaponType == WeaponType.Greatsword) == 2, "two maces and two greatswords");
+                Check(GearTable.Get("oathbreaker").weaponType == WeaponType.Sword, "Oathbreaker stays one-handed (a sword)");
+                Check(GearTable.Get("champions_greatblade").icon.EndsWith("sword"), "Champion's Greatblade's icon is the sword");
+            }
             var looks = GearLooks.I;
             foreach (var lk in new[] { "sword_G", "mace_D", "axe_B", "mace_B" }) Check(looks && looks.Weapon(lk) != null && looks.Weapon(lk).prefab, $"look {lk} seated ({(looks && looks.Weapon(lk) != null ? looks.Weapon(lk).length.ToString("0.00") + " m" : "-")})");
             foreach (var k in new[] { "e_attack", "e_heavy", "e_slam", "e_stagger", "h_a2", "h_heavy" })

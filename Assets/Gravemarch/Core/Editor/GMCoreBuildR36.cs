@@ -31,13 +31,12 @@ namespace Gravemarch.CoreEditor
         /// Scripts-only rebuild of the proof player.
         public static void PlayerR36Quick() { GMCoreBuild.BuildExe(false, "Builds/Player_r36_test/Gravemarch.exe"); }
 
-        /// Round 36 final (ONLY after the lead's go): the preparation, item renders and the UI prefab check, then the player into
+        /// Round 36 final (ONLY after the lead's go): the preparation and the UI prefab check, then the player into
         /// Build/. BuildExe's KeepPrevious mirrors Build/ into Build_previous/ (robocopy /MIR) just before writing, and refuses
         /// (writing nothing) while Gravemarch.exe runs from either folder.
         public static void PlayerR36Final()
         {
             Prepare();
-            GMItemRenders.All();
             GMUIPrefabCheck.Run();
             GMCoreBuild.BuildExe(false, "Build/Gravemarch.exe");
         }

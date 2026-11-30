@@ -22,12 +22,11 @@ namespace Gravemarch.CoreEditor
         /// Round 39 proof player (GM_DEBUG as round 38's), never Build/.
         public static void PlayerR39() { Prepare(); GMCoreBuild.BuildExe(false, "Builds/Player_r39/Gravemarch.exe"); }
 
-        /// Round 39 fast build (ONLY after the lead's go): the preparation and item renders, then Build/. BuildExe's KeepPrevious
+        /// Round 39 fast build (ONLY after the lead's go): the preparation, then Build/. BuildExe's KeepPrevious
         /// mirrors Build/ into Build_previous/ first and refuses while Gravemarch.exe runs from either folder.
         public static void PlayerR39Final()
         {
             Prepare();
-            GMItemRenders.All();
             GMCoreBuild.BuildExe(false, "Build/Gravemarch.exe");
         }
     }

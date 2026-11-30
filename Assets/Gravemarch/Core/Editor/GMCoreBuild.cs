@@ -118,28 +118,28 @@ namespace Gravemarch.CoreEditor
         /// Round 23 final (lead's GO): every library regenerated (VFX's pursuit prefabs reach the core library), the checks,
         /// then Build/ (BuildExe mirrors Build/ into Build_previous/ first and refuses while Gravemarch.exe runs from either).
         public static void PlayerR23Final() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
-        /// Round 24 final (lead's GO): Core C's prepare, Core B's item renders, the gear looks, every library (VFX's new
+        /// Round 24 final (lead's GO): Core C's prepare, the gear looks, every library (VFX's new
         /// FX_Sigil_* prefabs), the checks, then Build/ (mirrored into Build_previous/ first; refused while the game runs).
-        public static void PlayerR24Final() { GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
+        public static void PlayerR24Final() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
         /// Round 25 final (lead's GO): as round 24's final, into Build/ (round 24 is mirrored into Build_previous/ first).
-        public static void PlayerR25Final() { GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
+        public static void PlayerR25Final() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
         /// Round 26 final (lead's GO): as round 25's final, into Build/ (round 25 is mirrored into Build_previous/ first).
-        public static void PlayerR26Final() { GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
+        public static void PlayerR26Final() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
         /// Round 27 final (lead's GO): as round 26's final, into Build/ (round 26 is mirrored into Build_previous/ first).
-        public static void PlayerR27Final() { GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
+        public static void PlayerR27Final() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
         /// Round 28 final (lead's GO): as round 27's final with GM_DEBUG on (the debug panel), into Build/ (r27 mirrored into Build_previous/ first).
-        public static void PlayerR28Final() { GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
+        public static void PlayerR28Final() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
         /// Round 29 final (lead's GO): as round 28's final (GM_DEBUG on, VFX's portal in), into Build/ (r28 mirrored into Build_previous/ first).
-        public static void PlayerR29Final() { GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
+        public static void PlayerR29Final() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
         /// Round 30 final (lead's GO): as round 29's final (GM_DEBUG on), with all lanes' round 30 code, into Build/ (r29 mirrored into Build_previous/ first).
-        public static void PlayerR30Final() { GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
+        public static void PlayerR30Final() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
         public static void PlayerR28Debug() { BuildExe(false, "Builds/Player_r28_debug/Gravemarch.exe"); }   // round 28: the debug panel's test player, never Build/
         /// Round 31 final (lead's GO): as round 30's final (GM_DEBUG on), with all lanes' round 31 work, into Build/ (r30 mirrored into Build_previous/ first).
-        public static void PlayerR31Final() { GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
+        public static void PlayerR31Final() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
         /// Round 32 final (lead's GO): as round 31's final (GM_DEBUG on), with all lanes' round 32 work, into Build/ (r31 mirrored into Build_previous/ first).
-        public static void PlayerR33Final() { GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }   // round 33: only after the lead's go
+        public static void PlayerR33Final() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }   // round 33: only after the lead's go
         /// Round 34 final (lead's GO): as round 33's final (GM_DEBUG on) with the GMAudio audit first, into Build/ (KeepPrevious mirrors r33's Build/ into Build_previous/ first).
-        public static void PlayerR34Final() { Gravemarch.Core.Editor.GMAudioAudit.Check(); GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }   // round 34: only after the lead's go
+        public static void PlayerR34Final() { Gravemarch.Core.Editor.GMAudioAudit.Check(); GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }   // round 34: only after the lead's go
         public static void PlayerR37CarryTest()
         {
             GMCoreBuildR36.Prepare();
@@ -172,7 +172,7 @@ namespace Gravemarch.CoreEditor
         public static void PlayerR34Quick() { BuildExe(false, "Builds/Player_r34_test/Gravemarch.exe"); }
         public static void PlayerR33Test() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); BuildExe(false, "Builds/Player_r33_corea/Gravemarch.exe"); }   // round 33: never Build/
         public static void PlayerR33Quick() { BuildExe(false, "Builds/Player_r33_corea/Gravemarch.exe"); }
-        public static void PlayerR32Final() { GMR21C.Prepare(); GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
+        public static void PlayerR32Final() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); GMUIPrefabCheck.Run(); BuildExe(false, "Build/Gravemarch.exe"); }
         public static void PlayerR32Test() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); BuildExe(false, "Builds/Player_r32_corea/Gravemarch.exe"); }   // round 32: never Build/
         public static void PlayerR32Quick() { BuildExe(false, "Builds/Player_r32_corea/Gravemarch.exe"); }
         public static void PlayerR31Test() { GMR21C.Prepare(); GMGearLooksBuild.Generate(); Generate(); GMR20.TypeCheck(); BuildExe(false, "Builds/Player_r31_corea/Gravemarch.exe"); }   // round 31: never Build/
@@ -206,7 +206,7 @@ namespace Gravemarch.CoreEditor
         public static void PlayerR21bTest() { GMGearLooksBuild.Generate(); Generate(); BuildExe(false, "Builds/Player_r21b/Gravemarch.exe"); }   // round 21, Core B's tests: never Build/
         public static void PlayerR31CoreBTest() { GMR31CoreB.FadeMaterial(); GMGearLooksBuild.Generate(); Generate(); BuildExe(false, "Builds/Player_r31_coreb/Gravemarch.exe"); }   // round 31, Core B: the camera (notes 9, 14), never Build/
         public static void PlayerR31CoreBQuick() { BuildExe(false, "Builds/Player_r31_coreb/Gravemarch.exe"); }
-        public static void PlayerR24CoreBTest() { GMItemRenders.All(); GMGearLooksBuild.Generate(); Generate(); BuildExe(false, "Builds/Player_r24_coreb/Gravemarch.exe"); }   // round 24, Core B: item renders, never Build/
+        public static void PlayerR24CoreBTest() { GMGearLooksBuild.Generate(); Generate(); BuildExe(false, "Builds/Player_r24_coreb/Gravemarch.exe"); }   // round 24, Core B: never Build/
         public static void PlayerR24CoreBQuick() { BuildExe(false, "Builds/Player_r24_coreb/Gravemarch.exe"); }
         public static void PlayerR25CoreBTest() { GMGearLooksBuild.Generate(); Generate(); BuildExe(false, "Builds/Player_r25_coreb/Gravemarch.exe"); }   // round 25, Core B: never Build/
         public static void PlayerR25CoreBQuick() { BuildExe(false, "Builds/Player_r25_coreb/Gravemarch.exe"); }
