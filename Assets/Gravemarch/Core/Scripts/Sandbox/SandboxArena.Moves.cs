@@ -4,19 +4,12 @@ using System.Collections;
 using System.IO;
 using System.Text;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Gravemarch.Core
 {
     public sealed partial class SandboxArena
     {
-        const string AxeItem = "headsmans_axe";
         bool moveTest;
-
-        void HandleMoveKeys(Keyboard keyboard)
-        {
-            if (keyboard.digit4Key.wasPressedThisFrame) GM.I.EquipSandboxWeapon(AxeItem);
-        }
 
         void StartMoveTest()
         {
@@ -68,7 +61,6 @@ namespace Gravemarch.Core
         IEnumerator MoveTestFrames(StringBuilder report)
         {
             const int skillCount = 7;
-            var items = new[] { weapons[0], AxeItem, weapons[2], weapons[1] };
             string folder = Path.Combine(SaveFolder, "movetest");
             Directory.CreateDirectory(folder);
             var hero = Hero.I;
@@ -79,88 +71,83 @@ namespace Gravemarch.Core
             int failures = 0;
             battle.ClearSandboxFoes();
 
-            foreach (string item in items)
+            if (Gear.Worn(GearSlot.Weapon)?.id != Weapons.KnightGreatswordItem)
+                throw new InvalidOperationException("Move test requires the sandbox greatsword.");
+            const string weapon = "greatsword";
+            for (int i = 0; i < skillCount; i++)
             {
-                GM.I.EquipSandboxWeapon(item);
-                var type = GearTable.Get(item).weaponType;
-                if (Gear.Worn(GearSlot.Weapon)?.id != item || Weapons.Current != type)
-                    throw new InvalidOperationException("Move test could not equip " + item);
-                string weapon = type.ToString().ToLowerInvariant();
-                for (int i = 0; i < skillCount; i++)
+                var row = rows[i];
+                string name = weapon + "_" + row.id;
+                status = "Move test · " + row.name;
+                row.lastSkip = "—";
+                var deadline = Time.time + 8f;
+                while (hero.state != Hero.State.Free || Enemy.All.Count > 0)
                 {
-                    var row = rows[i];
-                    string name = weapon + "_" + row.id;
-                    status = "Move test · " + row.name;
-                    row.lastSkip = "—";
-                    var deadline = Time.time + 8f;
-                    while (hero.state != Hero.State.Free || Enemy.All.Count > 0)
-                    {
-                        if (Time.time >= deadline) throw new InvalidOperationException(name + ": arena did not clear");
-                        yield return null;
-                    }
-                    character.enabled = false;
-                    hero.transform.SetPositionAndRotation(start, facing);
-                    character.enabled = true;
-                    yield return new WaitForSeconds(.25f); // Refresh the nav flow after returning from Leap.
-                    if (!battle.SpawnMoveTestFoes(hero.transform, row.id == "headsmansleap"))
-                        throw new InvalidOperationException(name + ": could not place six foes in front of the Knight");
-                    yield return null; // Let the horde add the new foes to its query grid.
-                    hero.SandboxFire(row.skill);
+                    if (Time.time >= deadline) throw new InvalidOperationException(name + ": arena did not clear");
+                    yield return null;
+                }
+                character.enabled = false;
+                hero.transform.SetPositionAndRotation(start, facing);
+                character.enabled = true;
+                yield return new WaitForSeconds(.25f); // Refresh the nav flow after returning from Leap.
+                if (!battle.SpawnMoveTestFoes(hero.transform, row.id == "headsmansleap"))
+                    throw new InvalidOperationException(name + ": could not place six foes in front of the Knight");
+                yield return null; // Let the horde add the new foes to its query grid.
+                hero.SandboxFire(row.skill);
+                yield return endOfFrame;
+
+                // A manual request starts on Hero.Update. At end of frame its animated pose is ready.
+                deadline = Time.time + 5f;
+                while (!hero.MoveTestCasting(row.skill) && hero.queuedTechnique == row.skill && Time.time < deadline)
                     yield return endOfFrame;
-
-                    // A manual request starts on Hero.Update. At end of frame its animated pose is ready.
+                if (hero.queuedTechnique == row.skill)
+                    throw new InvalidOperationException(name + ": cast request timed out");
+                if (hero.MoveTestCasting(row.skill))
+                {
+                    string clip = hero.TechniqueClipKey;
+                    float castStart = hero.MoveTestCastStart, contact = hero.MoveTestClipContact;
+                    float windUpAt = Mathf.Lerp(hero.TechniqueClipTime, contact, .5f);
+                    var take = hero.CurrentTake;
+                    float lastContact = take.more.Length > 0 ? take.more[take.more.Length - 1] : contact;
+                    float followAt = Mathf.Min(Library.AnimClip(clip).length - .06f, lastContact + .15f);
+                    int frame = 1;
                     deadline = Time.time + 5f;
-                    while (!hero.MoveTestCasting(row.skill) && hero.queuedTechnique == row.skill && Time.time < deadline)
-                        yield return endOfFrame;
-                    if (hero.queuedTechnique == row.skill)
-                        throw new InvalidOperationException(name + ": cast request timed out");
-                    if (hero.MoveTestCasting(row.skill))
+                    while (hero.MoveTestCasting(row.skill) && Time.time < deadline && frame <= 3)
                     {
-                        string clip = hero.TechniqueClipKey;
-                        float castStart = hero.MoveTestCastStart, contact = hero.MoveTestClipContact;
-                        float windUpAt = Mathf.Lerp(hero.TechniqueClipTime, contact, .5f);
-                        var take = hero.CurrentTake;
-                        float lastContact = take.more.Length > 0 ? take.more[take.more.Length - 1] : contact;
-                        float followAt = Mathf.Min(Library.AnimClip(clip).length - .06f, lastContact + .15f);
-                        int frame = 1;
-                        deadline = Time.time + 5f;
-                        while (hero.MoveTestCasting(row.skill) && Time.time < deadline && frame <= 3)
+                        float pose = hero.TechniqueClipTime;
+                        bool landed = hero.PreviousTechniqueHit >= castStart;
+                        bool ready = frame switch
                         {
-                            float pose = hero.TechniqueClipTime;
-                            bool landed = hero.PreviousTechniqueHit >= castStart;
-                            bool ready = frame switch
-                            {
-                                1 => !landed && pose >= windUpAt,
-                                2 => landed,
-                                _ => pose >= followAt
-                            };
-                            if (ready) CaptureMoveFrame(Path.Combine(folder, $"{name}_{frame++}.png"));
-                            yield return endOfFrame;
-                        }
-
-                        string landedAt = hero.PreviousTechniqueHit >= castStart ?
-                            FormattableString.Invariant($"{hero.PreviousTechniqueHit:F4}") : "n/a";
-                        report.AppendLine(FormattableString.Invariant(
-                            $"{weapon}\t{row.id}\t{clip}\t{castStart:F4}\t{landedAt}\t{contact:F4}"));
-                        if (frame != 4)
-                        {
-                            failures++;
-                            report.AppendLine($"# {name}: captured {frame - 1}/3 frames, last skip {row.lastSkip}");
-                        }
+                            1 => !landed && pose >= windUpAt,
+                            2 => landed,
+                            _ => pose >= followAt
+                        };
+                        if (ready) CaptureMoveFrame(Path.Combine(folder, $"{name}_{frame++}.png"));
+                        yield return endOfFrame;
                     }
-                    else
+
+                    string landedAt = hero.PreviousTechniqueHit >= castStart ?
+                        FormattableString.Invariant($"{hero.PreviousTechniqueHit:F4}") : "n/a";
+                    report.AppendLine(FormattableString.Invariant(
+                        $"{weapon}\t{row.id}\t{clip}\t{castStart:F4}\t{landedAt}\t{contact:F4}"));
+                    if (frame != 4)
                     {
                         failures++;
-                        report.AppendLine($"{weapon}\t{row.id}\tn/a\tn/a\tn/a\tn/a");
-                        report.AppendLine($"# {name}: cast did not start, last skip {row.lastSkip}");
+                        report.AppendLine($"# {name}: captured {frame - 1}/3 frames, last skip {row.lastSkip}");
                     }
-
-                    yield return new WaitForSeconds(1.2f); // Finish any delayed cuts before clearing the targets.
-                    foreach (var foe in Enemy.All.ToArray()) Horde.I.Despawn(foe);
                 }
+                else
+                {
+                    failures++;
+                    report.AppendLine($"{weapon}\t{row.id}\tn/a\tn/a\tn/a\tn/a");
+                    report.AppendLine($"# {name}: cast did not start, last skip {row.lastSkip}");
+                }
+
+                yield return new WaitForSeconds(1.2f); // Finish any delayed cuts before clearing the targets.
+                foreach (var foe in Enemy.All.ToArray()) Horde.I.Despawn(foe);
             }
             if (failures > 0)
-                throw new InvalidOperationException($"Move test failed {failures} of {items.Length * skillCount} trials");
+                throw new InvalidOperationException($"Move test failed {failures} of {skillCount} trials");
         }
 
         static void CaptureMoveFrame(string path)

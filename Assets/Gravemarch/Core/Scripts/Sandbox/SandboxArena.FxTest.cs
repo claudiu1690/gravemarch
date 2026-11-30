@@ -12,27 +12,40 @@ namespace Gravemarch.Core
     public sealed partial class SandboxArena
     {
         internal void RecordFxTiming(string id, string stage, string clip, float clipTime, float clipContact, float speed)
-            => fxTest?.Timing(id, stage, clip, clipTime, clipContact, speed);
+        {
+            fxTest?.Timing(id, stage, clip, clipTime, clipContact, speed);
+            animTest?.Timing(id, stage, clip, clipTime, clipContact);
+            LogEvent(id, stage, FormattableString.Invariant(
+                $"frame={Time.frameCount} clip={clip} observed={clipTime:F4} contact={clipContact:F4} speed={speed:F3}"));
+        }
 
         internal bool TakeFxTestSwing() => fxTest?.TakeSwing() == true;
         internal void RecordCleaveWindup(string clip, float start, float contact, float speed)
             => fxTest?.Timing("cleave", "cast_start", clip, start, contact, speed);
         internal void RecordAbilityFx(string id, Hero hero)
-            => fxTest?.AbilityFx(id, hero);
+        {
+            fxTest?.AbilityFx(id, hero);
+            animTest?.AbilityFx(id, hero);
+        }
 
         internal void RecordFxPrefab(string key, string profile, GameObject prefab, GameObject instance)
-            => fxTest?.Prefab(key, profile, prefab, instance);
+        {
+            fxTest?.Prefab(key, profile, prefab, instance);
+            animTest?.Effect(key, profile);
+        }
 
         internal void RecordFxTrace(string key, GameObject source, Material material)
-            => fxTest?.Trace(key, source, material);
+        {
+            fxTest?.Trace(key, source, material);
+            animTest?.Effect(key, "weapon path");
+        }
 
         sealed class FxTest
         {
             const int CaptureRate = 60, IntervalMs = 50, LastMs = 800, FramesPerShot = CaptureRate * IntervalMs / 1000;
-            static readonly string[] TestWeapons = { GearTable.StarterId, AxeItem, "ossuary_mace", "executioners_greatsword" };
             static readonly (string skill, string variant)[] Cases = {
                 ("rimesweep", ""), ("shatterblow", ""), ("markingthrust", ""), ("headsmansleap", ""),
-                ("rendingflurry", ""), ("bonebreaker", ""), ("gravequake", "ring"), ("gravequake", "crack"),
+                ("rendingflurry", ""), ("bonebreaker", ""), ("gravequake", "crack"),
                 ("harvest", ""), ("cleave", "")
             };
             readonly (string skill, string variant)[] heldCases;
@@ -44,17 +57,16 @@ namespace Gravemarch.Core
             readonly HashSet<string> phaseFxLayers = new(StringComparer.Ordinal);
             readonly Queue<string> captures = new();
             readonly float previousCaptureDelta = Time.captureDeltaTime;
-            readonly int shieldCheckFrame;
             CameraCapture cameraCapture;
             readonly Quaternion facing;
             readonly Vector3 home;
             string weapon, skill, variant, failure;
             int phase = -1, requestFrame, startFrame = -1, shot;
-            int contactFrame, trailCount;
+            int contactFrame, flurryContacts, flurryEffects, flurryVisuals;
+            float latestContact;
             double started, startedWall, deadline;
             float sourceContact;
             bool crowd, swing, spawned, resolved, done;
-            bool shieldChecked;
             Enemy captain, archer;
 
             internal FxTest(SandboxArena arena)
@@ -64,7 +76,6 @@ namespace Gravemarch.Core
                 home = Hero.I.transform.position;
                 Application.runInBackground = true;
                 Time.captureFramerate = CaptureRate;
-                shieldCheckFrame = Time.frameCount + CaptureRate / 3;
                 report.AppendLine("weapon\tskill\tsetup\tvariant\tevent\tframe\tgame_s\twall_s\tcast_ms\twall_cast_ms\tclip\tclip_s\tcontact_clip_s\tnominal_speed");
                 heldCases = Cases.Where(test => arena.byId.ContainsKey(test.skill)).ToArray();
                 foreach (string id in Cases.Select(test => test.skill).Distinct())
@@ -105,17 +116,7 @@ namespace Gravemarch.Core
                 try
                 {
                     if (failure != null) throw new InvalidOperationException(failure);
-                    if (!shieldChecked)
-                    {
-                        if (Time.frameCount < shieldCheckFrame) return;
-                        if (Weapons.Current != WeaponType.Sword || !arena.ShieldVisible || hero.state != Hero.State.Free)
-                            throw new InvalidOperationException("FX test needs an idle Knight with the sword and shield equipped.");
-                        Directory.CreateDirectory(folder);
-                        captures.Enqueue(Path.Combine(folder, "shield_check.png"));
-                        shieldChecked = true;
-                        return;
-                    }
-                    int phaseCount = TestWeapons.Length * VariantsPerWeapon;
+                    int phaseCount = VariantsPerWeapon;
                     if (phase < phaseCount)
                     {
                         if (phase >= 0 && startFrame < 0)
@@ -140,7 +141,6 @@ namespace Gravemarch.Core
                     }
                     if (captures.Count > 0 && Time.realtimeSinceStartupAsDouble < deadline) return;
                     foreach (var path in captures) report.AppendLine("# Missing screenshot " + Path.GetFileName(path));
-                    if (captures.Count == 0) VerifyQuakePictures();
                     Finish(captures.Count == 0 ? 0 : 1);
                 }
                 catch (Exception error)
@@ -154,19 +154,16 @@ namespace Gravemarch.Core
             void BeginPhase(Hero hero)
             {
                 if (phase == 0) Directory.CreateDirectory(folder);
-                string item = TestWeapons[phase / VariantsPerWeapon];
-                GM.I.EquipSandboxWeapon(item);
-                var type = GearTable.Get(item).weaponType;
-                if (Gear.Worn(GearSlot.Weapon)?.id != item || Weapons.Current != type)
-                    throw new InvalidOperationException("FX test could not equip " + item);
-                weapon = type.ToString().ToLowerInvariant();
+                if (Gear.Worn(GearSlot.Weapon)?.id != Weapons.KnightGreatswordItem)
+                    throw new InvalidOperationException("FX test requires the sandbox greatsword.");
+                weapon = "greatsword";
                 int test = phase % VariantsPerWeapon;
                 crowd = test >= heldCases.Length;
                 (skill, variant) = heldCases[test % heldCases.Length];
-                QuakeCrack = variant == "crack";
                 startFrame = -1;
                 contactFrame = -1;
-                shot = trailCount = 0;
+                latestContact = float.NaN;
+                shot = flurryContacts = flurryEffects = flurryVisuals = 0;
                 phaseFxLayers.Clear();
                 swing = spawned = resolved = false;
                 hero.ResetFxTestPosition(home, facing);
@@ -235,10 +232,27 @@ namespace Gravemarch.Core
                     deadline = wall + 30;
                 }
                 if (startFrame < 0) return;
-                if (stage == "contact") contactFrame = Time.frameCount;
+                if (stage == "contact")
+                {
+                    contactFrame = Time.frameCount;
+                    latestContact = clipContact;
+                }
                 spawned |= stage == "effect_spawn";
                 resolved |= stage == "gameplay_contact";
-                if (stage == "swing_trace") trailCount++;
+                if (id == "rendingflurry")
+                {
+                    if (stage == "contact")
+                    {
+                        flurryContacts++;
+                        if (clipTime < clipContact || clipTime - clipContact > 1.1f / CaptureRate)
+                            failure = $"{ShotStem}: cut was outside the contact frame at {clipTime:F4} s (marker {clipContact:F4} s).";
+                    }
+                    if (stage == "effect_spawn")
+                    {
+                        if (++flurryEffects != flurryContacts)
+                            failure = $"{ShotStem}: effect before its contact or duplicate effect at {clipTime:F3} s.";
+                    }
+                }
                 report.AppendLine(FormattableString.Invariant(
                     $"{weapon}\t{skill}\t{(crowd ? "crowd" : "base")}\t{variant}\t{stage}\t{Time.frameCount}\t{now:F6}\t{wall:F6}\t{(now - started) * 1000:F2}\t{(wall - startedWall) * 1000:F2}\t{clip}\t{clipTime:F4}\t{clipContact:F4}\t{speed:F4}"));
                 if (!crowd && stage == "cast_start") CaptureDue();
@@ -269,6 +283,9 @@ namespace Gravemarch.Core
             internal void Prefab(string key, string profile, GameObject prefab, GameObject instance)
             {
                 if (done || startFrame < 0) return;
+                ActualSpawn(key, profile);
+                if (skill == "rendingflurry" && profile.EndsWith(":flurry-contact", StringComparison.Ordinal))
+                    CheckFlurryVisual();
                 var layers = new List<string>();
                 var ground = new List<string>();
                 foreach (var layer in instance.GetComponentsInChildren<Renderer>())
@@ -296,7 +313,24 @@ namespace Gravemarch.Core
             internal void Trace(string key, GameObject source, Material material)
             {
                 if (done || startFrame < 0) return;
+                ActualSpawn(key, "weapon path");
+                if (skill == "rendingflurry" && key == "swing_sword") CheckFlurryVisual();
                 Mark("sampled mesh", key, "weapon path", source.name, MaterialLabel(material), null);
+            }
+
+            void ActualSpawn(string key, string profile)
+            {
+                var now = Time.timeAsDouble;
+                var wall = Time.realtimeSinceStartupAsDouble;
+                var h = Hero.I;
+                report.AppendLine(FormattableString.Invariant(
+                    $"{weapon}\t{skill}\t{(crowd ? "crowd" : "base")}\t{variant}\tfx: {key} ({profile})\t{Time.frameCount}\t{now:F6}\t{wall:F6}\t{(now - started) * 1000:F2}\t{(wall - startedWall) * 1000:F2}\t{(skill == "harvest" ? "BodySpin" : h.TechniqueClipKey)}\t{(skill == "harvest" ? h.AnimTestSpinTime : h.TechniqueClipTime):F4}\t{latestContact:F4}\t"));
+            }
+
+            void CheckFlurryVisual()
+            {
+                if (++flurryVisuals != flurryContacts || Time.frameCount != contactFrame)
+                    failure = $"{ShotStem}: off-frame or duplicate cut visual on frame {Time.frameCount}.";
             }
 
             static string MaterialLabel(Material material)
@@ -318,11 +352,14 @@ namespace Gravemarch.Core
                 if (skill == "rimesweep" && (!phaseFxLayers.Contains("knight:swing_greatsword:rime-sweep/fin_arc") ||
                     !phaseFxLayers.Contains($"knight:swing_greatsword:{FxPool.RimeWake}/fin_arc")))
                     throw new InvalidOperationException($"{ShotStem}: the frost sweep or ground streak did not spawn.");
+                if (skill == "shatterblow" && !marks.Keys.Any(mark =>
+                    mark.StartsWith($"{weapon}\t{skill}\t{(crowd ? "crowd" : "base")}\t{variant}\tsampled mesh\t", StringComparison.Ordinal)))
+                    throw new InvalidOperationException($"{ShotStem}: no full-size blade trace spawned.");
                 if (skill == "rendingflurry")
                 {
                     int expected = 1 + Techniques.ById[skill].Selected(Weapons.Current).more.Length;
-                    if (trailCount != expected)
-                        throw new InvalidOperationException($"{ShotStem}: observed {trailCount} sampled traces for {expected} clip contacts.");
+                    if (flurryContacts != expected || flurryEffects != expected || flurryVisuals != expected)
+                        throw new InvalidOperationException($"{ShotStem}: {flurryContacts} contacts, {flurryEffects} effect marks and {flurryVisuals} visuals. Expected {expected} of each.");
                 }
                 if (skill != "gravequake") return;
                 bool ring = phaseFxLayers.Contains("knight:mace_shock:expanding-ring/fin_ring");
@@ -330,25 +367,12 @@ namespace Gravemarch.Core
                 bool blast = HasCrackLayer("FX_GroundCrack_Blast_01");
                 bool dust = HasCrackLayer("FX_GroundCrack_Dust_01");
                 bool bone = phaseFxLayers.Contains("knight:bone_burst:quake-edge/main");
-                if (ring == crack || blast != crack || dust != crack || crack != (variant == "crack") || !bone)
-                    throw new InvalidOperationException($"{ShotStem}: expected the {variant} profile and bones, observed ring={ring}, crack={crack}, blast={blast}, dust={dust}, bones={bone}.");
+                if (ring || !crack || !blast || !dust || !bone)
+                    throw new InvalidOperationException($"{ShotStem}: expected cracks, blast, dust and bones. Observed ring={ring}, crack={crack}, blast={blast}, dust={dust}, bones={bone}.");
 
                 bool HasCrackLayer(string layer) =>
                     phaseFxLayers.Contains("knight:t_quake_ring_primary:ground-crack-blast/" + layer) ||
                     phaseFxLayers.Contains("knight:t_quake_ring:ground-crack-blast/" + layer);
-            }
-
-            void VerifyQuakePictures()
-            {
-                if (!arena.byId.ContainsKey("gravequake")) return;
-                foreach (string item in TestWeapons)
-                {
-                    string type = GearTable.Get(item).weaponType.ToString().ToLowerInvariant();
-                    string stem = Path.Combine(folder, $"crowd_{type}_gravequake_");
-                    if (File.ReadAllBytes(stem + "ring.png").SequenceEqual(File.ReadAllBytes(stem + "crack.png")))
-                        throw new InvalidOperationException($"Grave Quake crowd PNGs are identical for {type}.");
-                    report.AppendLine($"# {type} Grave Quake crowd PNGs differ.");
-                }
             }
 
             void Finish(int code)

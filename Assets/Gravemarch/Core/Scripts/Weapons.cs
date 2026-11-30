@@ -110,6 +110,7 @@ namespace Gravemarch.Core
             moveWhileSwinging = 0.9f, stagger = 0.4f, staggerTaken = 0.15f, foeFreeze = true,
         };
 
+        public const string KnightGreatswordItem = "executioners_greatsword";
         public static readonly WeaponKind Greatsword = new()
         {
             type = WeaponType.Greatsword, name = "Greatsword", line = "Greatsword. Two hands. Slow, wide swings. Strikes 5 foes and throws them back.",
@@ -117,19 +118,29 @@ namespace Gravemarch.Core
             combo = new[]
             {
                 Even(M("light1", "w_gs_a", 1.5f, L, 1.7f, 3.1f, 200f, 5, 1.8f, 0.05f), new[] { 0.62f, 1.25f, 1.0f, 0.18f, 0.22f, 0.16f, 1.3f }),
-                Even(M("light2", "w_gs_b", 1.5f, L, 1.7f, 3.1f, 200f, 5, 1.8f, 0.05f), new[] { 0.0f, 0.62f, 0.62f, 0f, 0.16f, 0.16f, 1.3f }),
+                Even(M("light2", "w_gs_b", 1.5f, L, 1.7f, 3.1f, 200f, 5, 1.8f, 0.05f), new[] { 0.0f, 0.62f, 0.62f, 0f, 0.16f, 0.16f, 1.3f },
+                    sandboxHit: .333f),
                 Even(M("finisher", "w_gs_turn", 1.6f, F, 2.4f, 3.3f, 360f, 7, 1.8f, 0.07f), new[] { 0.9f, 1.3f, 1.0f, 0.18f, 0.22f, 0.16f, 1.3f }),
             },
-            heavy = Even(M("heavy", "w_gs_heavy", 1.8f, H, 3.6f, 3.6f, 220f, 8, 2.0f, 0.10f, 3), new[] { 0.0f, 0.75f, 0.9f, 0.18f, 0.20f, 0.16f, 1.0f }),
+            heavy = Even(M("heavy", "w_gs_heavy", 1.8f, H, 3.6f, 3.6f, 220f, 8, 2.0f, 0.10f, 3), new[] { 0.0f, 0.75f, 0.9f, 0.18f, 0.20f, 0.16f, 1.0f },
+                sandboxHit: .500f),
             moveWhileSwinging = 0.8f, twoHand = true, heldLength = 1.6f, shakeOnThree = 0.6f,
         };
 
         // round 24: the greatsword's even timing (start, pre, post, ease, follow, chain fade, damage factor), from the motion log
         // (docs/core_state_r24.md). -gsold plays round 23's timing (A/B).
         // (an inline array per move: a static field declared below the kinds would still be null when they are built)
-        static bool GsOld => System.Environment.GetCommandLineArgs().Contains("-gsold");
-        static WeaponMove Even(WeaponMove m, float[] v)
+        static bool GsOld =>
+#if GM_SANDBOX
+            false;
+#else
+            System.Environment.GetCommandLineArgs().Contains("-gsold");
+#endif
+        static WeaponMove Even(WeaponMove m, float[] v, float sandboxHit = 0f)
         {
+#if GM_SANDBOX
+            m.hitAt = sandboxHit;
+#endif
             if (GsOld) return m;
             m.start = v[0]; m.pre = v[1]; m.post = v[2]; m.ease = v[3]; m.follow = v[4]; m.chainFade = v[5];
             m.dmg *= v[6];   // the even combo cycles about 1.3x slower (motion log): damage x1.3 keeps its damage per second
@@ -181,10 +192,14 @@ namespace Gravemarch.Core
         {
             get
             {
+#if GM_SANDBOX
+                return WeaponType.Greatsword;
+#else
                 if (HeroKit.Current.ranged) return WeaponType.Staff;
                 if (Forced.HasValue && Forced != WeaponType.Staff) return Forced.Value;
                 var p = Gear.Worn(GearSlot.Weapon);
                 return p != null && GearTable.Get(p.id) is { } d ? d.weaponType : WeaponType.Sword;
+#endif
             }
         }
         public static WeaponKind Kind => Of(Current);

@@ -12,13 +12,15 @@ namespace Gravemarch.Core
             // The arena supplies its own HUD and never opens the campaign screens.
             if (GMUIRoot.Instance) GMUIRoot.Instance.gameObject.SetActive(false);
             HeroKit.Configure(Array.Empty<string>());
+            Hero.LegacyAnim = false;
+            Hero.RunVariant = "c";
             campaign = new Campaign();
             campaign.build.level = 15;
             campaign.build.attack.mastery = true; // Cleave is the weapon's mastery.
             campaign.build.attack.Relevel();
             foreach (var id in SandboxArena.Hotbar)
                 AutoPilotStep8Knight.HoldForTest(campaign.build, id);
-            Gear.Equip(Gear.StarterPiece.uid);
+            EquipSandboxWeapon(Weapons.KnightGreatswordItem);
             Battle.Quiet = true;
             Hero.ClipInvulnerable = true;
             StartCoroutine(Load("Battle_ColdHarrow", () =>
@@ -30,9 +32,12 @@ namespace Gravemarch.Core
 
         internal void EquipSandboxWeapon(string id)
         {
+            if (id != Weapons.KnightGreatswordItem)
+                throw new ArgumentException("The Knight sandbox equips the greatsword.", nameof(id));
             if (Gear.Worn(GearSlot.Weapon)?.id == id) return;
             var piece = Gear.Resolve(id, "equip") ?? Gear.NewPiece(id, 0, "Knight sandbox");
-            if (Gear.Equip(piece.uid)) GearInBattle();
+            if (!Gear.Equip(piece.uid)) throw new InvalidOperationException("Could not equip the Knight's greatsword.");
+            if (battle && Hero.I) GearInBattle();
         }
     }
 

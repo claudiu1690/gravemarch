@@ -223,7 +223,12 @@ namespace Gravemarch.Core
         Library.ClipEntry curClip; float curHitAt, preSpeed, postSpeed;
         // round 20 (weapon types): the move being swung, and the stance / held weapon applied for the current type
         WeaponMove curMove, even; float firedAt; WeaponType? stanceOf; GameObject stanceHeld;
-        public static bool UseTypes => !LegacyAnim && !Weapons.Old;
+        public static bool UseTypes =>
+#if GM_SANDBOX
+            true;
+#else
+            !LegacyAnim && !Weapons.Old;
+#endif
         public static readonly Dictionary<WeaponType, float> TypeDamage = new();   // autotest: hero swing damage per type this battle
         public static float WardenSwingDmg; public static int TypeSwings, TypeFoes, TypeKills;
         public static string TypeName => UseTypes ? Weapons.Kind.name : "Sword (round 19)";
@@ -272,7 +277,12 @@ namespace Gravemarch.Core
                 Library.ClipEntry Run(string d) => (sprint && (d == "F" || d == "FR" || d == "FL") ? Library.Clip("k_sprint_" + d) : null) ?? Library.Clip("k_run_" + d);
                 anim.InitDirectional(Library.AnimClip("k_idle"), walk?.clip, walk != null ? walk.naturalSpeed : 1.9f,
                     dirs.Select(d => Run(d)?.clip).ToArray(), dirs.Select(d => Run(d)?.naturalSpeed ?? 3.8f).ToArray(), actions);
+#if GM_SANDBOX
+                // Keep the sprint legs and use the full two-hand guard above them.
+                anim.SetUpperLayer(Library.AnimClip("l_idle"), UpperMask(), 1f);
+#else
                 if (RunVariant != "r5") anim.SetUpperLayer(Library.AnimClip("k_idle"), UpperMask(), 0.7f);
+#endif
                 var lm = new AvatarMask();
                 for (int i = 0; i < (int)AvatarMaskBodyPart.LastBodyPart; i++) lm.SetHumanoidBodyPartActive((AvatarMaskBodyPart)i, false);
                 lm.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftArm, true); lm.SetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftFingers, true);
@@ -390,7 +400,11 @@ namespace Gravemarch.Core
             // casting with the off hand: the left hand opens while a spell is cast, then closes again
             if (InStrike) StrikeTime += dt; else if (state == State.Cast) SpellTime += dt;
             if (!grip && body && body.animator) grip = body.animator.GetComponent<HandGrip>();
+#if GM_SANDBOX
+            if (grip) grip.left = Mathf.MoveTowards(grip.left, 1f, dt * 8f);
+#else
             if (grip) grip.left = Mathf.MoveTowards(grip.left, state == State.Cast && castOpenHand ? 0f : 0.35f, dt * 5f);
+#endif
             if (UseTypes) ApplyStance();
             var b = Battle.Build;
 
@@ -452,6 +466,7 @@ namespace Gravemarch.Core
         {
             intent.Clear();
 #if GM_SANDBOX
+            if (SandboxArena.Current?.DriveAnimTest(this) == true) return;
             if (SandboxArena.Current?.RunningFxTest == true)
             {
                 hasAimPoint = false;
@@ -842,7 +857,15 @@ namespace Gravemarch.Core
             bool wasActing = anim.InAction;
             atkStart = Time.time; atkChained = wasActing && (st == State.Attack || st == State.Heavy);
             float fadeIn = even != null && wasActing ? even.chainFade : st == State.Attack && combo > 1 ? ChainFade : 0.1f;
+#if GM_SANDBOX
+            if (contact >= 0f && techniqueTake?.more.Length > 0) postSpeed = preSpeed;
+            if (st == State.Cast && techniqueTake != null) fadeIn = .12f;
+#endif
             anim.Play(c.clip, fadeIn, preSpeed, start);
+#if GM_SANDBOX
+            if (st == State.Attack || st == State.Heavy)
+                SandboxCastTrace.FxTiming(MoveTraceId, "cast_start", c.key, start, hit, preSpeed);
+#endif
             bool plants = contact >= 0f && PlantingCast;   // step 8: Bonebreaker and Rime Stomp plant the feet
             bool mv = MoveWhileActing && intent.move.sqrMagnitude > 0.04f && !plants;
             anim.SetSplit(mv ? 1f : 0f, now: !wasActing || plants);   // from locomotion: no full-body frames that slide the feet
@@ -910,15 +933,12 @@ namespace Gravemarch.Core
             bool leaping = TechniqueCast && castSkill.def.id == "headsmansleap" && !fired;
             if (leaping && !AdvanceLeap(past)) return;
             if (TechniqueCast) aim = castAim;
-            if (!fired && past)
-            {
-                fired = true; firedAt = Time.time;
-                anim.SetSpeed(even != null && even.ease > 0f ? preSpeed : postSpeed);
-                bool countWeapon = AutoPilotStep8Knight.MeasureWeapon && !sigilPending && (state == State.Attack || state == State.Heavy);
-                float before = countWeapon ? AutoPilotStep8Knight.WeaponLedger : 0;
-                Resolve();
-                if (countWeapon) AutoPilotStep8Knight.WeaponHit(before);
-            }
+            if (!fired && past
+#if GM_SANDBOX
+                && !FlurryCast
+#endif
+                )
+                ResolveActionContact(t);
             // round 15 (owner: "if i try to move while attacking i'm blocked"): with auto-attack, move input always moves.
             // The legs run (directional locomotion) and the swing plays on the upper body; the blow still lands.
             if (MoveWhileActing && intent.move.sqrMagnitude > 0.04f && !TechniquePlanted)
@@ -949,10 +969,13 @@ namespace Gravemarch.Core
             // frame loses the blow and keeps its cooldown spent
             if (intent.dodge && Dodges > 0 && !(Battle.Build?.HasKeystone("unmoved") ?? false)) { StartDodge(); return; }
 
-            if (fired && even != null && even.ease > 0f) anim.SetSpeed(Mathf.Lerp(preSpeed, postSpeed, Mathf.Clamp01((Time.time - firedAt) / even.ease)));
+            float contactEase = ContactEase;
+            if (fired && contactEase > 0f)
+                anim.SetSpeed(Mathf.Lerp(preSpeed, postSpeed, Mathf.Clamp01((Time.time - firedAt) / contactEase)));
             float cancelAt = curHitAt + (even != null && even.follow >= 0f ? even.follow : state == State.Heavy ? 0.16f : ChainCancel);
             FollowFlurry();
 #if GM_SANDBOX
+            if (FlurryCast) cancelAt = Mathf.Max(cancelAt, techniqueTake.more[techniqueTake.more.Length - 1] + .095f);
             if (queuedTechnique != null && (HoldTechniquePose || t < cancelAt)) TraceQueueWait();
 #endif
             if (HoldTechniquePose) return;
@@ -968,9 +991,42 @@ namespace Gravemarch.Core
             if (!anim.InAction || t >= curClip.clip.length - 0.02f) ToFree(0.15f);
         }
 
+        float ContactEase
+        {
+            get
+            {
+#if GM_SANDBOX
+                if (TechniqueCast && (!FlurryCast || nextFlurryTrace > techniqueTake.more.Length)) return .14f;
+#endif
+                return even?.ease ?? 0f;
+            }
+        }
+
+        void ResolveActionContact(float sourceTime)
+        {
+            fired = true;
+            firedAt = Time.time;
+            anim.SetSpeed(ContactEase > 0f ? preSpeed : postSpeed);
+            bool weapon = !sigilPending && (state == State.Attack || state == State.Heavy);
+            bool countWeapon = AutoPilotStep8Knight.MeasureWeapon && weapon;
+            float before = countWeapon ? AutoPilotStep8Knight.WeaponLedger : 0;
+#if GM_SANDBOX
+            if (weapon)
+                SandboxCastTrace.FxTiming(MoveTraceId, "contact", curClip.key, sourceTime, curHitAt, anim.Speed);
+#endif
+            Resolve();
+            if (countWeapon) AutoPilotStep8Knight.WeaponHit(before);
+        }
+
         bool AnySkill() { for (int i = 0; i < 6; i++) if (intent.skill[i]) return true; return false; }
 
-        void ToFree(float fade) { state = State.Free; stateT = 0; combo = state == State.Attack ? combo : combo; anim.Stop(fade); }
+        void ToFree(float fade)
+        {
+#if GM_SANDBOX
+            SandboxArena.Current?.RecordAnimEnd(this);
+#endif
+            state = State.Free; stateT = 0; anim.Stop(fade);
+        }
 
         void Resolve()
         {
@@ -1103,6 +1159,10 @@ namespace Gravemarch.Core
             bool cleave = state == State.Attack && Abilities.OnSwing(this, o, aim);   // Cleave rides the combo
             bool drewSwing = cleave && Abilities.On || (WeaponFx.Swing?.Invoke(call) ?? false);
             if (!drewSwing) SwingFallback(call, heavy || finisher);
+#if GM_SANDBOX
+            if (!cleave)
+                SandboxCastTrace.FxTiming(MoveTraceId, "weapon_fx", curClip.key, anim.Time, curHitAt, anim.Speed);
+#endif
 #if GM_DEBUG
             if (AutoPilot.I) AutoPilot.I.ObserveSwingHit(call, drewSwing, cleave);
 #endif
@@ -1269,7 +1329,14 @@ namespace Gravemarch.Core
             // round 17 (owner: "the roll animation doesn't work anymore"): the round-15 upper-body split stayed at 1 after a
             // swing on the move, so the roll played on the chest and arms only while the legs kept running. Full body, now.
             anim.SetSplit(0f, now: true);
-            if (c != null && c.clip) anim.Play(c.clip, 0.05f, c.clip.length / dodgeDur);
+            if (c != null && c.clip)
+            {
+                float fade = .05f;
+#if GM_SANDBOX
+                fade = .08f;
+#endif
+                anim.Play(c.clip, fade, c.clip.length / dodgeDur);
+            }
         }
 
         void Dodging(float dt)

@@ -44,6 +44,13 @@ namespace Gravemarch.Core
                         new Take(take.key, take.Contact(twoHand), take.then, thenHit: take.thenHit, from: take.from, more: take.more);
                 }
             }
+            public ClipRow(string id, Take greatsword)
+            {
+                this.id = id;
+                great = greatsword;
+                Candidates = new[] { greatsword };
+            }
+
             // A chained fallback also gets a standalone take for its second contact.
             public IEnumerable<Take> Auditions => Candidates.Concat(Candidates.Where(t => t.then != null)
                 .Select(t => new Take(t.then, t.thenHit)));
@@ -68,6 +75,25 @@ namespace Gravemarch.Core
                 return take.then != null && !resolve(take.then) ? take.then : null;
             }
         }
+        // All sandbox contacts are in source seconds on the greatsword's selected take.
+        // This table is also available to the Editor, which checks it before defining GM_SANDBOX.
+        public static readonly ClipRow[] SandboxClips = {
+            new("rimesweep", new Take("w_gs_turn", 1.467f, from: .900f)),
+            new("shatterblow", new Take("k_st_cleave", .750f, from: .245f)),
+            new("markingthrust", new Take("k_atk2h", .567f, from: .340f)),
+            new("headsmansleap", new Take("w_gs_heavy", .500f)),
+            new("rendingflurry", new Take("t_flurry_gs", .400f, more: new[] { .849f })),
+            new("bonebreaker", new Take("t_kick", .400f)),
+            new("gravequake", new Take("w_axe_hew", .860f, from: .280f)),
+            new("harvest", new Take("BodySpin", .197f)),
+            new("rimestomp", new Take("t_stomp_hop", .599f)),
+            new("doomingblow", new Take("w_gs_heavy", .488f)),
+            new("warcry", new Take("t_cry_c", .450f))
+        };
+
+#if GM_SANDBOX
+        public static readonly ClipRow[] Clips = SandboxClips;
+#else
         // Column order: sword, axe, mace (including maul), greatsword.
         // New k_atk2/3/4 takes use GMCoreBuild.Attack's measured hand-speed peaks.
         // k_atk5, t_pommel, w_mace_slam and w_axe_hew use the reviewed technique contacts.
@@ -89,6 +115,7 @@ namespace Gravemarch.Core
             new("doomingblow", 0, 0, 0, 1, new Take("t_pommel", .46f, from: .30f), new Take("w_mace_slam", .488f), new Take("t_punch", .2225f)),
             new("warcry", 0, 0, 0, 0, new Take("t_cry_c", .45f), new Take("t_cry", .65f), new Take("t_cry_b", .65f))
         };
+#endif
         internal static readonly Dictionary<string, ClipRow> ById = Clips.ToDictionary(r => r.id);
         public static bool Owns(string id) => id != null && id != "harvest" && ById.ContainsKey(id);
         internal static bool IsEquipped(OwnedSkill s) => HeroKit.Current == HeroKit.Knight && !HeroKit.OldKnight &&
@@ -436,7 +463,8 @@ namespace Gravemarch.Core
 #if GM_SANDBOX
             float sourceContact = h.TechniqueContactTime, speed = h.TechniqueSpeedAfter;
             string clip = h.TechniqueClipKey;
-            h.AtWeaponContact(_ => SandboxCastTrace.FxTiming(s.def.id, "effect_spawn", clip, h.TechniqueClipTime, sourceContact, speed));
+            if (s.def.id != "rendingflurry")
+                h.AtWeaponContact(_ => SandboxCastTrace.FxTiming(s.def.id, "effect_spawn", clip, h.TechniqueClipTime, sourceContact, speed));
 #endif
             AutoPilotStep8Knight.AfterHit(h, s, b.foes?.Count ?? 0);
         }
@@ -598,6 +626,22 @@ namespace Gravemarch.Core
         {
             var s = b.skill; var rule = For(s);
             Sound(s.def.id, b.origin, "harvest");
+#if GM_SANDBOX
+            b.hero.ShowFlurryTrail(b.aim, b.reach, rule.angle, index =>
+            {
+                if (!b.Live) return;
+                b.hero.AutomaticTechnique(() => Cut(b, index, visualContact: false));
+                if (index != b.hero.CurrentTake.more.Length) return;
+                // Keep the existing damage/bleed count. Bonus hits have no authored cut or cast effect.
+                int cuts = Cuts(s);
+                for (int i = index + 1; i < cuts; i++)
+                {
+                    int bonus = i;
+                    b.Later((i - index) * rule.flurry.interval, () => Cut(b, bonus, visualContact: false));
+                }
+                b.hero.HoldTechnique((cuts - index - 1) * rule.flurry.interval);
+            });
+#else
             b.hero.ShowFlurryTrail(b.aim, b.reach, rule.angle);
             var take = b.hero.CurrentTake;
             Cut(b, 0, visualContact: true);
@@ -611,6 +655,7 @@ namespace Gravemarch.Core
                 b.Later(delay, () => Cut(b, cut, visualContact));
             }
             b.hero.HoldTechnique(delay);
+#endif
         }
         static void Cut(Blow b, int index, bool visualContact)
         {
@@ -1014,11 +1059,7 @@ namespace Gravemarch.Core
                 GroundDust(at, radius, Bone);
                 return;
             }
-            bool crack = false;
 #if GM_SANDBOX
-            crack = SandboxArena.QuakeCrack;
-#endif
-            if (crack)
             {
                 GroundCracks(at, radius, new Color(2.05f, 1.38f, .71f), quake: true);
                 string key = Library.Fx("t_quake_ring_primary") ? "t_quake_ring_primary" : "t_quake_ring";
@@ -1067,7 +1108,8 @@ namespace Gravemarch.Core
                         FxPool.KeepKnightLayers(p, keep);
                     });
             }
-            else FxPool.PlayKnight("mace_shock", "expanding-ring", Ground(at), Quaternion.identity,
+#else
+            FxPool.PlayKnight("mace_shock", "expanding-ring", Ground(at), Quaternion.identity,
                 new Vector3(radius, 1f, radius), .40f, p =>
                 {
                     bool keep = p.name == "fin_ring";
@@ -1087,6 +1129,7 @@ namespace Gravemarch.Core
                     FxPool.KnightInk(p.GetComponent<ParticleSystemRenderer>(), new Color(2.1f, 1.92f, 1.48f),
                         new Color(1.18f, 1.03f, .74f), new Color(.47f, .38f, .23f));
                 });
+#endif
 
             for (int i = 0; i < 8; i++)
             {
