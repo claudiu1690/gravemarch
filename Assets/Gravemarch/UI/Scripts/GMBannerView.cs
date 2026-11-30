@@ -3,14 +3,14 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// Gravemarch UI: the announcement banner ("AN ELITE RISES"). Banners queue; each shows for a few seconds.
+/// Battle announcements queue and remain visible briefly.
 public class GMBannerView : MonoBehaviour
 {
     public CanvasGroup group;
     public TMP_Text title, subtitle;
     public RectTransform body;
-    public Image background;            // tinted by tone: crimson for a threat, indigo and gold for good news
-    public Image shade;                 // a soft dark band behind the banner so it reads over snow and fire alike
+    public Image background;
+    public Image shade;
     public float hold = 2.6f, fade = 0.35f;
 
     readonly Queue<(string, string)> queue = new Queue<(string, string)>();
@@ -28,6 +28,42 @@ public class GMBannerView : MonoBehaviour
     public const float BannerY = -400f, LineY = -580f, BannerScale = 0.82f;
     void Awake() { if (body) body.anchoredPosition = new Vector2(body.anchoredPosition.x, BannerY); }
     bool small, subAutoSize; float subSize = -1f; Vector2 subMin, subMax;
+    bool iron;
+    float normalHeight;
+
+    void Skin()
+    {
+        var root = GetComponentInParent<GMUIRoot>();
+        if (iron || !Application.isPlaying || !root || !body) return;
+        var style = new GMMenuStyle(root);
+        foreach (Transform child in body)
+            if (child.name == "Background" || child.name.StartsWith("SPR_", System.StringComparison.Ordinal))
+                child.gameObject.SetActive(false);
+        var plate = GMMenuStyle.Node(body, "Iron banner", 0, 0, 0, 0);
+        GMMenuStyle.Stretch(plate);
+        style.Bar(plate, GMMenuStyle.IronTrim);
+        plate.SetAsFirstSibling();
+        style.Restyle(title, 62, GMMenuStyle.Parchment);
+        style.Restyle(subtitle, 60, GMMenuStyle.Parchment);
+        if (title) title.alignment = TextAlignmentOptions.Midline;
+        if (subtitle) subtitle.alignment = TextAlignmentOptions.Midline;
+        normalHeight = body.rect.height;
+        iron = true;
+    }
+
+    void IronTextLayout()
+    {
+        if (!iron || !subtitle) return;
+        var parent = (RectTransform)subtitle.transform.parent;
+        float width = parent.rect.width - 96;
+        float subtitleHeight = Mathf.Max(44, Mathf.Ceil(subtitle.GetPreferredValues(subtitle.text, width, 0).y));
+        float titleHeight = !small && title ? Mathf.Max(50, Mathf.Ceil(title.GetPreferredValues(title.text, width, 0).y)) : 0;
+        float height = Mathf.Max(normalHeight, 88 + titleHeight + (subtitle.gameObject.activeSelf ? subtitleHeight + 4 : 0));
+        body.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+        float y = (height - titleHeight - (subtitle.gameObject.activeSelf ? subtitleHeight + 4 : 0)) * .5f;
+        if (title) GMBuildSheet.TL(title.rectTransform, 48, y, width, titleHeight);
+        GMBuildSheet.TL(subtitle.rectTransform, 48, y + titleHeight + (small ? 0 : 4), width, subtitleHeight);
+    }
 
     // The plan can announce a captain together with a shrine or the late elites.
     // Each row keeps its own three seconds on the same strip.
@@ -129,7 +165,6 @@ public class GMBannerView : MonoBehaviour
             countdownValue = default;
             Begin("", line);
             t = fade;
-            if (background) background.color = new Color32(0x2A, 0x1E, 0x50, 0xF4);
             Paint();
         }
         SetHeraldText();
@@ -140,6 +175,7 @@ public class GMBannerView : MonoBehaviour
         if (!subtitle) return;
         subtitle.text = heralds.Count == 1 ? heralds[0].text :
             string.Join("\n", heralds.ConvertAll(h => h.text));
+        if (iron) { IronTextLayout(); return; }
         // Use the full quest strip. Fit long names and simultaneous warnings in the authored rect.
         subtitle.enableAutoSizing = false;
         float size = subSize * 2.05f;
@@ -226,6 +262,7 @@ public class GMBannerView : MonoBehaviour
 
     void Begin(string a, string b)
     {
+        Skin();
         // round 23: Core sends the 5:00 warning as an empty title with the line in the subtitle; that is the small banner.
         // The line is set in the readable body face, moved up to where the title sits; the blackletter title is for capitals.
         small = string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b);
@@ -240,7 +277,7 @@ public class GMBannerView : MonoBehaviour
                 subMin = r.anchorMin; subMax = r.anchorMax;
             }
             subtitle.enableAutoSizing = subAutoSize;
-            subtitle.fontSize = small ? subSize * 1.45f : subSize;
+            subtitle.fontSize = small && !iron ? subSize * 1.45f : subSize;
             r.anchorMin = small ? new Vector2(subMin.x, 0.04f) : subMin;     // alone, the line fills the band's full height, centred
             r.anchorMax = small ? new Vector2(subMax.x, 1f) : subMax;
         }
@@ -249,10 +286,10 @@ public class GMBannerView : MonoBehaviour
         bool good = up.Contains("OPEN") || up.Contains("TAKEN") || up.Contains("YOURS") || up.Contains("FALLS");
         bool threat = !good && (up.Contains("CAPTAIN") || up.Contains("WARDEN") || up.Contains("REGENT") ||
             up.Contains("ELITE") || up.Contains("LORD") || up.Contains("CHAMPION") || up.Contains("TYRANT"));
-        if (background) background.color = threat ? new Color32(0x5A, 0x08, 0x12, 0xF4) : new Color32(0x32, 0x25, 0x42, 0xED);
-        if (title) title.color = good ? GMUIStyle.Gold : GMUIStyle.Parchment;
-        if (subtitle) subtitle.color = good || small ? GMUIStyle.Parchment : GMUIStyle.Gold;
+        if (title) title.color = threat ? GMMapWords.Red : GMMenuStyle.Parchment;
+        if (subtitle) subtitle.color = GMMenuStyle.Parchment;
         if (subtitle) { subtitle.text = b ?? ""; subtitle.gameObject.SetActive(!string.IsNullOrEmpty(b)); }
+        IronTextLayout();
         t = 0f;
         Paint();
     }
@@ -289,7 +326,7 @@ public class GMBannerView : MonoBehaviour
     {
         float a = t < fade ? t / fade : t > fade + hold ? 1f - (t - fade - hold) / fade : 1f;
         if (group) group.alpha = Mathf.Clamp01(a);
-        if (body) body.localScale = Vector3.one * BannerScale * Mathf.Lerp(1.08f, 1f, Mathf.Clamp01(t / fade)) * (small && heralds.Count == 0 ? 0.8f : 1f);
+        if (body) body.localScale = Vector3.one * BannerScale * Mathf.Lerp(1.08f, 1f, Mathf.Clamp01(t / fade)) * (small && heralds.Count == 0 && !iron ? 0.8f : 1f);
     }
 
     /// For the screenshot harness: jump to the fully shown state.

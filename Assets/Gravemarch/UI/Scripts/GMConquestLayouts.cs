@@ -33,50 +33,33 @@ public sealed partial class GMConquestUI
     }
     void MapKey()
     {
-        bool strip = Option == MapUiOption.A;
-        int cols = strip ? 5 : 3;
-        float cellWidth = smallKey ? 186 : 150, rowHeight = smallKey ? 80 : 60;
-        float panelWidth = 24 + cols * cellWidth;
-        float firstRow = strip ? 8 : 46;
-        float height = firstRow + Mathf.CeilToInt((float)GMMapWords.Keys.Length / cols) * rowHeight + 8;
-        var r = w.Panel(layout, "Map key", strip ? 24 : Option == MapUiOption.C ? 1896 - panelWidth : 200,
-            strip ? 1056 - height : Option == MapUiOption.C ? 66 : 620, panelWidth, height);
-        var keys = GMMapWords.Keys;
-        if (!strip) w.Text(r, "Map key", 18, 9, 410, 32, 26, Bronze, true);
-        for (int i = 0; i < keys.Length; i++)
+        const int columns = 3;
+        const float cellWidth = 183, rowHeight = 80;
+        const float panelWidth = 597, panelHeight = 428;
+        float x = Option == MapUiOption.A ? 342 : Option == MapUiOption.C ? 1896 - panelWidth : 224;
+        float y = Option == MapUiOption.A ? 1056 - panelHeight : Option == MapUiOption.C ? 78 : 620;
+        var panel = w.Panel(layout, "Map key", x, y, panelWidth, panelHeight);
+        w.Style.Title(panel, "MAP KEY", 24, 16, 218, 60, 30);
+        for (int i = 0; i < GMMapWords.Keys.Length; i++)
         {
-            string key = keys[i];
-            var cell = w.Box(r, key, 12 + (i % cols) * cellWidth, firstRow + (i / cols) * rowHeight, cellWidth, rowHeight);
-            if (w.Classic && (key == "Yours" || key == "Locked" || key == "Open to attack"))
+            string key = GMMapWords.Keys[i];
+            var cell = w.Box(panel, key, 24 + i % columns * cellWidth, 88 + i / columns * rowHeight, cellWidth, rowHeight);
+            string icon = key switch
             {
-                var original = screen.transform.Find("Legend/Chip_" + key.Replace(" ", ""));
-                var chip = Instantiate((RectTransform)original, cell, false);
-                NativePosition(chip, 0, (rowHeight - 29) / 2, 29, 29);
-            }
-            else
-            {
-                string icon = key switch
-                {
-                    "Lord" => GMMapArt.Helm,
-                    "Champion" => GMMapArt.Swords,
-                    "Loss skull" => GMMapArt.Skull,
-                    "Locked" => GMMapArt.Mark + "Lock_01_Clean",
-                    "Home" => GMMapArt.Mark + "Home_01_Clean",
-                    "Treasure" => GMMapArt.Mark + "Treasure_01_Clean",
-                    "Open to attack" => GMMapArt.Swords,
-                    "Land" => GMMapArt.Pip,
-                    _ => GMMapArt.Mark + "Flag_01_Clean"
-                };
-                var sprite = key == "Regent" ? GMUIStyle.KindIcon("Boss") : GMMapArt.Current.Sprite(icon);
-                if (w.Classic && key == "Champion") sprite = GMUIStyle.KindIcon("Elite");
-                if (w.Classic && key == "Loss skull") sprite = Library.Icon("dead");
-                var tint = key == "Lord" || key == "Champion" || key == "Regent" || key == "Loss skull" ? GMMapWords.Red : key == "Open to attack" ? GMUIStyle.Gold : Bronze;
-                w.Icon(cell, sprite, 0, (rowHeight - 28) / 2, 28, tint);
-            }
-            var label = w.Text(cell, key == "Open to attack" ? "Open to\nattack" : key, 32, 0, cellWidth - 36, rowHeight,
-                smallKey ? 32 : 24, Paper, true);
-            label.enableAutoSizing = false;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
+                "Lord" => GMMapArt.Helm,
+                "Champion" => GMMapArt.Swords,
+                "Loss skull" => GMMapArt.Skull,
+                "Locked" => GMMapArt.Mark + "Lock_01_Clean",
+                "Home" => GMMapArt.Mark + "Home_01_Clean",
+                "Treasure" => GMMapArt.Mark + "Treasure_01_Clean",
+                "Open to attack" => GMMapArt.Swords,
+                "Land" => GMMapArt.Pip,
+                _ => GMMapArt.Mark + "Flag_01_Clean"
+            };
+            var sprite = key == "Regent" ? GMUIStyle.KindIcon("Boss") : GMMapArt.Current.Sprite(icon);
+            var tint = key is "Lord" or "Champion" or "Regent" ? GMMapWords.Red : Bronze;
+            w.Icon(cell, sprite, 15, 20, 28, tint);
+            w.Style.Label(cell, key, 52, 4, cellWidth - 68, 72, 24);
             Bind(cell, "key/" + key, () => key == "Loss skull" && Selected is ProvinceView site && GMMapWords.Skulls(site) > 0
                 ? GMMapWords.Skull(site) : GMMapWords.Key(key), 3);
         }
@@ -89,7 +72,7 @@ public sealed partial class GMConquestUI
         var column = w.Panel(layout, "Domain points", 24, 140, 300, 550);
         for (int i = 0; i < domains.Length; i++)
         {
-            var d = domains[i]; var c = GMUIStyle.DomainColor(d);
+            var d = domains[i]; var c = GMMenuStyle.DomainInk(d);
             var row = w.Box(column, d.ToString(), 10, 10 + 100 * i, 280, 96);
             w.Icon(row, GMUIStyle.DomainIcon(d), 9, 5, 44, c);
             w.Text(row, d.ToString(), 61, 2, 140, 48, 31, c, true);
@@ -134,50 +117,43 @@ public sealed partial class GMConquestUI
     void Rail()
     {
         ClassicHero();
-        const float nameSize = 25, lineHeight = 32;
-        float cellTop = 5;
-        var rail = w.Panel(layout, "Medallion rail", 24, 151, 154, 10);
+        float cellTop = 82;
+        var rail = w.Panel(layout, "Domain rail", 24, 156, 176, 760);
+        w.Style.Title(rail, "DOMAINS", 16, 13, 144, 64, 30);
         var province = Selected;
         for (int i = 0; i < domains.Length; i++)
         {
             var d = domains[i];
             int gain = province != null && !province.held ? GMMapWords.Gain(province, d) : 0;
-            float extra = gain > 0 ? 44 : 0;
-            float height = 170 + extra;
-            var med = w.Box(rail, d.ToString(), 5, cellTop, 144, height);
+            float height = gain > 0 ? 176 : 156;
+            var med = w.Box(rail, d.ToString(), 10, cellTop, 156, height);
             var hit = Bind(med, "domain/" + d, () => GMMapWords.DomainTip(d), action: () => DomainClick(d), domain: d);
-            Gauge(med, d, 14, 13, 116, gain, true);
-            var focusRim = w.Box(med, "Controller focus", 7, 6, 130, 130);
-            w.Arc(focusRim, 0, 360, 7, Oak);
-            var gold = GMDomainLedger.Rect(focusRim, "Gold rim");
-            gold.offsetMin = Vector2.one; gold.offsetMax = -Vector2.one;
-            w.Arc(gold, 0, 360, 4, GMUIStyle.Gold);
+            Gauge(med, d, 25, 0, 106, gain, true);
+            var focusRim = w.Box(med, "Focus ring", 20, -5, 116, 116);
+            w.Arc(focusRim, 0, 360, 3, GMMenuStyle.Gold);
             hit.focusRing = focusRim.gameObject;
             hit.focusRing.SetActive(false);
             if (gain > 0)
-            {
-                int points = GMMapWords.Points(d);
-                w.Text(med, $"{points} → {points + gain}", 2, 140, 140, lineHeight, nameSize, Paper, true, TextAlignmentOptions.Center);
-            }
-            w.Text(med, d.ToString(), 2, 132 + extra, 140, lineHeight, nameSize, GMUIStyle.DomainColor(d), true, TextAlignmentOptions.Center);
-            if (i < domains.Length - 1) ClassicRule(med, 12, height - 2, 120);
+                w.Style.Label(med, GMMapWords.Change(d, gain), 18, 123, 120, 47, 24, center: true);
+            w.Style.Label(med, d.ToString(), 22, 101, 112, gain > 0 ? 36 : 52, 24, GMMenuStyle.DomainInk(d), center: true);
+            if (i < domains.Length - 1) ClassicRule(med, 17, height - 4, 122);
             cellTop += height;
         }
-        rail.sizeDelta = new Vector2(rail.rect.width, cellTop + 5);
-        float buttonsTop = 151 + rail.rect.height + 6;
-        Runes(layout, 2, buttonsTop, 198, 64);
-        Button(layout, "key", "Map key (K)", 2, buttonsTop + 67, 198, 64, () => new("Map key", "Read the marks and land colours."), ToggleKey);
+        rail.sizeDelta = new Vector2(176, cellTop + 1);
+        float buttonsTop = 162 + rail.rect.height;
+        Runes(layout, 24, buttonsTop, 176, 58);
+        Button(layout, "key", "Map key (K)", 24, buttonsTop + 64, 176, 58, () => new("Map key", "Read the marks and land colours."), ToggleKey);
         if (drawer.HasValue) Drawer(drawer.Value);
     }
     void Gauge(Transform p, Domain d, float x, float y, float size, int gain, bool primary)
     {
         int points = GMMapWords.Points(d);
-        var color = GMUIStyle.DomainColor(d);
+        var color = GMMenuStyle.DomainInk(d);
         var ring = w.Box(p, "Gauge", x, y, size, size);
         bool classic = primary && w.Classic;
         if (!classic && GMMapWords.Unlocks(d, gain).Any()) w.Prefab(ring, GMMapArt.Greeble, -4, -4, size + 8, size + 8);
-        w.Art(ring, GMMapArt.Ring + "_Background", 0, 0, size, size, classic ? new Color32(83, 56, 35, 255) : Oak);
-        w.Art(ring, GMMapArt.Ring, 0, 0, size, size, classic ? new Color32(213, 175, 122, 255) : Hollow);
+        GMMenuStyle.Picture(ring, w.Style.Art.recess, 0, 0, size, size, GMMenuStyle.Recess);
+        GMMenuStyle.Picture(ring, w.Style.Art.socket, 0, 0, size, size, GMMenuStyle.IronTrim);
         for (int n = 1; n <= 9; n++)
         {
             int point = n;
@@ -204,18 +180,16 @@ public sealed partial class GMConquestUI
         var count = w.Text(ring, label, size * .17f, size * .46f, size * .66f, size * .26f,
             gain > 0 && !classic ? 21 : 25, Paper, true, TextAlignmentOptions.Center);
         if (classic)
-        {
-            float countWidth = Mathf.Ceil(count.GetPreferredValues(label).x) + 4;
-            GMBuildSheet.TL(count.rectTransform, (size - countWidth) / 2, size * .49f, countWidth, size * .27f);
-        }
-        else count.fontSizeMin = 14;
+            GMBuildSheet.TL(count.rectTransform, 23, 45, size - 46, 39);
         count.textWrappingMode = TextWrappingModes.NoWrap;
-        float sealSize = classic ? 30 : primary && smallKey ? 28 : 22;
+        float sealSize = classic ? 52 : primary && smallKey ? 28 : 22;
         for (int n = 3; n <= 9; n += 3)
         {
             float ang = n * 40 * Mathf.Deg2Rad;
             float sealTop = size * (.5f - .44f * Mathf.Cos(ang)) - sealSize / 2;
-            Point(ring, d, n, size * (.5f + .44f * Mathf.Sin(ang)) - sealSize / 2, classic ? Mathf.Max(2, sealTop) : sealTop,
+            float sealX = classic && n < 9 ? (n == 3 ? size : 0) - sealSize / 2 : size * (.5f + .44f * Mathf.Sin(ang)) - sealSize / 2;
+            if (classic) sealTop = n == 9 ? Mathf.Max(2, sealTop) : size * .72f - sealSize / 2;
+            Point(ring, d, n, sealX, sealTop,
                 sealSize, gain, primary ? "" : "ledger-");
         }
     }
@@ -225,12 +199,12 @@ public sealed partial class GMConquestUI
         var r = w.Box(p, (threshold ? "Seal " : "Point ") + n, x, y, size, size);
         bool lit = threshold ? GMDomainLedger.On(d, n) : points >= n;
         bool ghost = !lit && n <= points + gain;
-        var color = lit ? GMUIStyle.DomainColor(d) : ghost ? Paper : Hollow;
+        var color = lit ? GMMenuStyle.DomainInk(d) : ghost ? Paper : Hollow;
         if (threshold && w.Classic)
         {
             var frame = SealArt(r, lit ? color : ghost ? Paper : Bronze);
             if (ghost) ghosts.Add(frame);
-            w.Text(r, n.ToString(), 0, 0, size, size, 21, Paper, true, TextAlignmentOptions.Center);
+            w.Style.Label(r, n.ToString(), 0, 0, size, size, 24, center: true);
         }
         else if (threshold)
         {
@@ -248,21 +222,15 @@ public sealed partial class GMConquestUI
         }
         Bind(r, prefix + (threshold ? "seal/" : "pip/") + d + "/" + n, () => threshold ? GMMapWords.Threshold(d, n) : GMMapWords.Pip(d, n), domain: d);
     }
-    const float SourcePagerHeight = 52, SourcePagerGap = 6;
+    const float SourcePagerHeight = 58, SourcePagerGap = 6;
     void Drawer(Domain d)
     {
-        const float width = 480, maxHeight = 906, bodyTop = 92, bottom = 38;
-        var panel = w.Box(layout, "Domain drawer", 224, 151, width, maxHeight);
-        w.Image(panel, null, Oak).raycastTarget = true;
-        var sheet = GMUIRoot.Instance.pause.sheet;
-        var ground = Instantiate((RectTransform)sheet.ground.transform.parent, GMMapWidgets.NativeArt(panel), false);
-        ground.offsetMin = Vector2.one * 12; ground.offsetMax = Vector2.one * -12;
-        var header = w.Box(panel, "Ledger title", 60, 32, 236, 46);
-        w.ClassicPlate(header, screen.stateRibbon).color = GMUIStyle.Gold;
-        var title = w.Text(header, "Domain ledger", 16, 2, header.rect.width - 32, 42, 25, Oak, true, TextAlignmentOptions.Center);
-        title.fontSharedMaterial = title.font.material;
-        Button(panel, "drawer-close", "Close", width - 166, 28, 106, 54, () => new("Close", "Return to the map."), () => { drawer = null; dirty = true; });
-        var body = w.Box(panel, "Domain details", 20, bodyTop, width - 40, maxHeight - bodyTop - bottom);
+        const float width = 540, maxHeight = 896, bodyTop = 91, bottom = 22;
+        var panel = w.Panel(layout, "Domain drawer", 224, 156, width, maxHeight);
+        w.Style.Title(panel, "DOMAIN LEDGER", 24, 14, 304, 64, 30);
+        Button(panel, "drawer-close", "Close", width - 162, 16, 134, 58, () => new("Close", "Return to the map."),
+            () => { drawer = null; dirty = true; });
+        var body = w.Box(panel, "Domain details", 26, bodyTop, width - 52, maxHeight - bodyTop - bottom);
         float used = DomainDetails(body, d, 0, body.rect.width, true);
         body.sizeDelta = new Vector2(body.rect.width, used);
         panel.sizeDelta = new Vector2(width, bodyTop + used + bottom);
@@ -273,11 +241,11 @@ public sealed partial class GMConquestUI
     void CampaignBar()
     {
         var bar = w.Box(layout, "Campaign bar", 0, 0, 1920, 60);
-        w.Image(bar, null, Oak).raycastTarget = true; w.Skin(bar, GMMapArt.Bar, GMMapArt.Bar + "_Background");
+        w.Image(bar, null, Oak).raycastTarget = true; w.Skin(bar);
         HeroPlate(bar, 8, 0, 344, true);
         for (int i = 0; i < domains.Length; i++)
         {
-            var d = domains[i]; var c = GMUIStyle.DomainColor(d);
+            var d = domains[i]; var c = GMMenuStyle.DomainInk(d);
             var counter = w.Panel(bar, d.ToString(), 560 + 208 * i, 8, 200, 44, true);
             Bind(counter, "domain/" + d, () => GMMapWords.DomainTip(d), action: () => DomainClick(d), domain: d);
             w.Icon(counter, GMUIStyle.DomainIcon(d), 5, 7, 29, c);
@@ -335,13 +303,13 @@ public sealed partial class GMConquestUI
         foreach (var d in domains.Where(d => Planned(d) > 0))
         {
             int gain = Planned(d);
-            w.Icon(content, GMUIStyle.DomainIcon(d), 6, at + 2, 23, GMUIStyle.DomainColor(d));
+            w.Icon(content, GMUIStyle.DomainIcon(d), 6, at + 2, 23, GMMenuStyle.DomainInk(d));
             var change = w.Text(content, GMMapWords.Change(d, gain), 37, at, 160, 29, 22, Paper);
             Bind(change.rectTransform, "plan/" + d, () => GMMapWords.DomainTip(d), domain: d);
             float line = at;
             foreach (var bonus in GMMapWords.Unlocks(d, gain))
             {
-                var label = w.Text(content, "Unlocks " + bonus.name, 201, line, 443, 29, 21, GMUIStyle.DomainColor(d), true);
+                var label = w.Text(content, "Unlocks " + bonus.name, 201, line, 443, 29, 21, GMMenuStyle.DomainInk(d), true);
                 Bind(label.rectTransform, "plan-bonus/" + bonus.name, () => GMMapWords.Threshold(d, bonus.rank), domain: d);
                 line += 29;
             }
@@ -355,86 +323,85 @@ public sealed partial class GMConquestUI
 
     float DomainDetails(Transform parent, Domain d, float top, float width, bool single)
     {
-        float y = top; int points = GMMapWords.Points(d); var c = GMUIStyle.DomainColor(d);
-        float inset = single ? 5 : 118;
-        if (!single) Gauge(parent, d, 6, y + 3, 100, Planned(d), false);
-        else w.Icon(parent, GMMapWords.DomainIcon(d), 6, y + 7, 34, c);
-        var head = w.Text(parent, $"{d} · {points} points", single ? 47 : inset, y, width - inset - 47, 43, 30, c, true);
-        Bind(head.rectTransform, "detail/" + d, () => GMMapWords.DomainTip(d), domain: d); y += 41;
-        var runeSources = w.Text(parent, GMMapWords.RuneSource(d), inset, y, width - inset - 8, 31, 21, Dim);
-        Bind(runeSources.rectTransform, "runes/" + d, () => GMMapWords.DomainText(d, "Socketed runes", $"{GMMapWords.RunePoints(d)} {d} points from runes."));
-        y += single ? 35 : 67;
-        Body("Each point: " + Stats.Each(d) + ".\n" + GMMapWords.Now(d), 0, Paper);
+        float y = top;
+        int points = GMMapWords.Points(d);
+        Color ink = GMMenuStyle.DomainInk(d);
+        w.Icon(parent, GMMapWords.DomainIcon(d), 20, y + 22, 35, ink);
+        var head = w.Style.Label(parent, $"{d} \u00b7 {points} points", 69, y + 10, width - 94, 60, 30, ink);
+        Bind(head.rectTransform, "detail/" + d, () => GMMapWords.DomainTip(d), domain: d);
+        y += 67;
+        var runes = w.Style.Label(parent, GMMapWords.RuneSource(d), 20, y, width - 40, 45, 24, Dim);
+        Bind(runes.rectTransform, "runes/" + d, () => GMMapWords.DomainText(d, "Socketed runes", $"{GMMapWords.RunePoints(d)} {d} points from runes."));
+        y += 53;
+        var stats = Detail("Each point adds " + Stats.Each(d) + ".\n" + GMMapWords.Now(d), "details-stats/" + d,
+            () => GMMapWords.DomainTip(d));
+        y += stats + 10;
         foreach (var b in GMMapWords.Bonuses(d))
         {
-            float start = y;
-            var plaque = w.Panel(parent, b.name, 0, y, width, 100, true);
             bool on = GMDomainLedger.On(d, b.rank);
-            if (single) SealArt(w.Box(plaque, "Bonus seal", 8, 6, 26, 26), on ? c : Bronze);
-            else w.Art(plaque, GMMapArt.Seal, 9, 7, 24, 24, on ? c : Bronze);
-            w.Text(plaque, $"{b.name} · {GMMapWords.BonusState(b)}", 40, 4, width - 48, 32, 23, on ? c : Paper, true);
-            var effect = w.Text(plaque, b.line, 12, 38, width - 24, 60, 20, Dim);
-            float textHeight = Mathf.Ceil(effect.GetPreferredValues(b.line, width - 24, 0).y) + 4;
-            effect.rectTransform.sizeDelta = new Vector2(width - 24, textHeight);
-            float h = 43 + textHeight; plaque.sizeDelta = new Vector2(width, h);
-            Bind(plaque, "bonus/" + b.name, () => GMMapWords.Threshold(d, b.rank), domain: d); y = start + h + 4;
+            var plaque = w.Panel(parent, b.name, 0, y, width, 134, true);
+            w.Style.Socket(plaque, 24, 21, 33, GMMapWords.Threshold(d, b.rank).icon, on ? ink : GMMenuStyle.IronTrim);
+            w.Style.Label(plaque, b.name + (on ? " (active)" : " (locked)"), 69, 14, width - 95, 50, 24, on ? ink : Paper);
+            var effect = w.Style.Label(plaque, b.line, 27, 62, width - 54, 60, 24, Dim);
+            float h = 62 + GMMenuStyle.TextHeight(effect, width - 54, 40) + 22;
+            plaque.sizeDelta = new Vector2(width, h);
+            Bind(plaque, "bonus/" + b.name, () => GMMapWords.Threshold(d, b.rank), domain: d);
+            y += h + 8;
         }
         var sources = GMMapWords.Sources(d).ToArray();
-        if (sources.Length == 0) return y;
-        w.Text(parent, "Where " + d + " comes from", 5, y, width - 10, 34, 24, Bronze, true); y += 35;
-        float sourceTop = y;
+        if (sources.Length == 0) return y + 20;
+        w.Style.Label(parent, "PROVINCE SOURCES", 20, y, width - 40, 50, 24, Bronze);
+        y += 52;
+        const float sourceStep = 82;
         int pages = 1;
-        RectTransform sourceRows = null;
         if (single)
         {
             var body = (RectTransform)parent;
-            int capacity = Mathf.Max(1, Mathf.FloorToInt((body.rect.height - y) / 54));
+            int capacity = Mathf.Max(1, Mathf.FloorToInt((body.rect.height - y - 20) / sourceStep));
             if (sources.Length > capacity)
             {
-                capacity = Mathf.Max(1, Mathf.FloorToInt((body.rect.height - y - SourcePagerHeight - SourcePagerGap) / 54));
+                capacity = Mathf.Max(1, Mathf.FloorToInt((body.rect.height - y - SourcePagerHeight - SourcePagerGap - 20) / sourceStep));
                 pages = (sources.Length + capacity - 1) / capacity;
                 sourcePage = Mathf.Clamp(sourcePage, 0, pages - 1);
                 sources = sources.Skip(sourcePage * capacity).Take(capacity).ToArray();
             }
-            sourceRows = w.Box(body, "Province sources", 0, y, width, sources.Length * 54);
         }
         foreach (var p in sources)
         {
-            var row = w.Box(sourceRows ? sourceRows : parent, p.name, 0, single ? y - sourceTop : y, width, 52);
-            if (single)
-            {
-                w.ClassicPlate(row, screen.rewardChips[0].GetComponent<Image>());
-                pageRows.Add((sourceRows, row));
-            }
-            var kind = w.Icon(row, KindIcon(p), 4, 6, 24, GMMapWords.Ranked(p) ? GMMapWords.Red : Bronze);
-            if (p.kind == "Lord") Bind(kind.rectTransform, $"source-lord/{d}/{p.id}", () => GMMapWords.Lord(p), province: p.id);
+            var row = w.Panel(parent, p.name, 0, y, width, 76, small: true);
+            var kind = w.Box(row, "Province kind", 16, 15, 35, 43);
+            w.Icon(kind, KindIcon(p), 2, 8, 29, GMMapWords.Ranked(p) ? GMMapWords.Red : Bronze);
+            if (p.kind == "Lord") Bind(kind, $"source-lord/{d}/{p.id}", () => GMMapWords.Lord(p), province: p.id);
+            w.Style.Label(row, $"{p.name} +{GMMapWords.Gain(p, d)}", 62, 12, width - 146, 34, 24);
+            w.Style.Label(row, $"{(p.attackable ? "Open" : "Locked")} \u00b7 {GMMapWords.Kind(p)} \u00b7 Danger {p.danger}",
+                62, 38, width - 146, 32, 24, Dim);
             int skulls = GMMapWords.Skulls(p);
-            w.Text(row, $"{p.name} +{GMMapWords.Gain(p, d)}", 34, 0, width - 96, 27, 22, Paper, true);
-            w.Text(row, $"{(p.attackable ? "open" : "locked")} · {GMMapWords.Kind(p)} · Danger {p.danger}",
-                34, 25, width - 48, 25, 20, Dim);
             if (skulls > 0)
             {
-                var socket = w.Box(row, "Loss skulls", width - 55, 1, 48, 26);
-                w.Icon(socket, single ? Library.Icon("dead") : GMMapArt.Current.Sprite(GMMapArt.Skull), 0, 1, 23, GMMapWords.Red);
-                w.Text(socket, skulls.ToString(), 24, 0, 22, 26, 21, GMMapWords.Red, true);
+                var socket = w.Box(row, "Loss skulls", width - 81, 13, 70, 50);
+                w.Icon(socket, Library.Icon("dead"), 5, 12, 24, Bronze);
+                w.Style.Label(socket, skulls.ToString(), 34, 0, 25, 50, 24, Bronze);
                 Bind(socket, $"source-skull/{d}/{p.id}", () => GMMapWords.Skull(p), province: p.id);
             }
-            Bind(row, single ? "source/" + p.id : $"source/{d}/{p.id}", () => GMMapWords.Tag(p), 0, () => SelectProvince(p), province: p.id);
-            y += 54;
+            var hit = Bind(row, single ? "source/" + p.id : $"source/{d}/{p.id}", () => GMMapWords.Tag(p), 0,
+                () => SelectProvince(p), province: p.id);
+            hit.menuRim = w.Style.Edge(row, GMMenuStyle.IronTrim);
+            y += sourceStep;
         }
         if (pages > 1)
         {
-            PageButtons((RectTransform)parent, "sources", 40, y + SourcePagerGap, width - 80, sourcePage, pages,
+            PageButtons((RectTransform)parent, "sources", 16, y + SourcePagerGap, width - 32, sourcePage, pages,
                 n => { sourcePage = n; dirty = true; });
             y += SourcePagerGap + SourcePagerHeight;
         }
-        return y;
-        void Body(string value, float x, Color ink)
+        return y + 20;
+
+        float Detail(string value, string id, Func<MapTip> tip)
         {
-            var t = w.Text(parent, value, x + 5, y, width - x - 10, 50, 21, ink);
-            float h = Mathf.Ceil(t.GetPreferredValues(value, width - x - 10, 0).y) + 6;
-            t.rectTransform.sizeDelta = new Vector2(width - x - 10, h); y += h + 6;
-            Bind(t.rectTransform, "details-stats/" + d, () => GMMapWords.DomainTip(d), domain: d);
+            var label = w.Style.Label(parent, value, 20, y, width - 40, 60, 24);
+            float height = GMMenuStyle.TextHeight(label, width - 40, 54);
+            Bind(label.rectTransform, id, tip, domain: d);
+            return height;
         }
     }
 }

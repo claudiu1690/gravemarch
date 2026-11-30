@@ -39,7 +39,7 @@ public sealed partial class GMConquestUI
         {
             if (dim == value) return;
             dim = value;
-            var color = GMUIStyle.DomainColor(domain);
+            var color = GMMenuStyle.DomainInk(domain);
             shade.enabled = dim;
             float light = dim ? .94f : 1;
             icon.color = label.color = new Color(color.r * light, color.g * light, color.b * light, 1);
@@ -94,8 +94,8 @@ public sealed partial class GMConquestUI
                 view.chips[i] = new RewardChip
                 {
                     domain = d, shade = shade, ink = content.gameObject.AddComponent<CanvasGroup>(),
-                    icon = w.Icon(content, GMUIStyle.DomainIcon(d), 3, 2, 19, GMUIStyle.DomainColor(d)),
-                    label = w.Text(content, "+" + GMMapWords.Gain(p, d), 24, 0, 28, 24, 20, GMUIStyle.DomainColor(d), true)
+                    icon = w.Icon(content, GMUIStyle.DomainIcon(d), 3, 2, 19, GMMenuStyle.DomainInk(d)),
+                    label = w.Text(content, "+" + GMMapWords.Gain(p, d), 24, 0, 28, 24, 20, GMMenuStyle.DomainInk(d), true)
                 };
                 Bind(chip, $"chip/{p.id}/{d}", () => GMMapWords.Reward(p, d), 1, domain: d, province: p.id); x += 56;
             }
@@ -185,7 +185,7 @@ public sealed partial class GMConquestUI
         {
             var p = view.province; var r = view.root;
             var sp = cam.WorldToScreenPoint(p.mapPosition);
-            bool visible = sp.z > 0;
+            bool visible = sp.z > 0 && (!w.Classic || (sp.x >= 0 && sp.x <= Screen.width && sp.y >= 0 && sp.y <= Screen.height));
             view.projected = visible;
             if (!w.Classic && r.gameObject.activeSelf != visible) r.gameObject.SetActive(visible);
             if (view.markerRoot && view.markerRoot.gameObject.activeSelf != visible) view.markerRoot.gameObject.SetActive(visible);
@@ -201,7 +201,7 @@ public sealed partial class GMConquestUI
                 view.markerRoot.anchoredPosition = r.anchoredPosition;
                 view.markerRoot.localScale = r.localScale;
             }
-            var tint = GMProvinceTag.PlateColor(p);
+            var tint = w.Classic ? (p.held || p.attackable ? GMMenuStyle.Iron : GMMenuStyle.InsetIron) : GMProvinceTag.PlateColor(p);
             if (campaign != null)
             {
                 GMRuleMarkers.LossFrame(campaign, p.id, out float drop, out bool flash);
@@ -223,19 +223,20 @@ public sealed partial class GMConquestUI
             if (view.rowRing.gameObject.activeSelf != row) view.rowRing.gameObject.SetActive(row);
             if (highlight)
             {
-                var color = row || !pays ? Paper : GMUIStyle.DomainColor(paying.Value);
-                view.ring.GetComponent<Image>().color = w.Classic ? new Color(color.r, color.g, color.b, .38f) : color;
+                var color = row || !pays ? Paper : GMMenuStyle.DomainInk(paying.Value);
+                view.ring.GetComponent<Image>().color = w.Classic ? GMMenuStyle.Gold : color;
                 view.landRing.color = row ? GMUIStyle.Gold : color;
                 view.landRing.transform.localScale = Vector3.one * (row ? 1.22f : 1);
             }
             bool amount = pays && drawer.HasValue && Option == MapUiOption.B;
             if (view.amount.gameObject.activeSelf != amount) view.amount.gameObject.SetActive(amount);
-            if (amount) { view.value.SetText("+{0}", GMMapWords.Gain(p, paying.Value)); view.value.color = GMUIStyle.DomainColor(paying.Value); }
+            if (amount) { view.value.SetText("+{0}", GMMapWords.Gain(p, paying.Value)); view.value.color = GMMenuStyle.DomainInk(paying.Value); }
             if (!w.Classic)
                 foreach (var chip in view.chips) chip.SetDim(paying.HasValue && chip.domain != paying.Value);
         }
         if (w.Classic)
         {
+            PlaceClassicTags();
             if (drawer.HasValue) PlacePayingAmounts();
             UpdateClassicTagBounds();
             // An open tip chooses its position against this frame's bounds in LateUpdate.

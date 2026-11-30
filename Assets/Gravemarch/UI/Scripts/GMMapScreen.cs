@@ -143,7 +143,7 @@ public class GMMapScreen : MonoBehaviour
     {
         EndEndingSlide();
         if (defeatShade) Destroy(defeatShade.gameObject);
-        defeatShade = null;
+        defeatShade = defeatWindow = null;
         DefeatClose = null;
         DefeatTitle = DefeatMessage = null;
     }

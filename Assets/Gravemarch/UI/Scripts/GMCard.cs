@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// type is the emblem and the icon plate; the kind is the tag at the top; how powerful it is (Common / Rare /
 /// Legendary) is the frame metal, the glow, a sheen and embers. Numbers sit in a stat panel that is always drawn.
 /// Pop-up and effects run on UNSCALED time (the game is paused on the level-up screen).
-public class GMCard : MonoBehaviour
+public partial class GMCard : MonoBehaviour
 {
     /// Kept for old callers: option 1 is the only card look now (option 0 and 2 were removed after the owner's pick).
     public static int BackgroundOption = 1;
@@ -88,6 +88,7 @@ public class GMCard : MonoBehaviour
         index = i;
         gameObject.SetActive(c != null);
         if (c == null) return;
+        if (ironStyle != null) { SetIron(c); return; }
         string tag = CardTag(c);
         // a choice (the altar's pacts, the guard call) is not a Domain card: no Domain colour, icon or foot band
         choice = !string.IsNullOrEmpty(GameState.ChoiceKind);
@@ -368,6 +369,11 @@ public class GMCard : MonoBehaviour
         float k = Mathf.Clamp01(t / 0.38f);
         float e = 1f - (1f - k) * (1f - k) * (1f - k);
         if (group) { group.alpha = Mathf.Clamp01(t / 0.2f); group.interactable = k >= 1f; group.blocksRaycasts = k >= 1f; }
+        if (ironStyle != null)
+        {
+            rt.anchoredPosition = home + Vector2.up * ((ironHovered || ironFocused ? 8f : 0f) - 48f * (1f - e));
+            return;
+        }
         rt.anchoredPosition = home + new Vector2(0f, -240f * (1f - e));
         float scale = Mathf.Lerp(0.82f, 1f, e) + 0.05f * Mathf.Sin(k * Mathf.PI);
         float land = Mathf.Clamp01((t - 0.38f) / 0.35f);

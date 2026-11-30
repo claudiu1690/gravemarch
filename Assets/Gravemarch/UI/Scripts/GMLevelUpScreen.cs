@@ -25,16 +25,50 @@ public class GMLevelUpScreen : MonoBehaviour
     public float stagger = 0.11f;
     int count;
     float t;
+    RectTransform ironWindow;
+
+    void BuildIronPicker()
+    {
+        var root = GMUIRoot.Instance;
+        if (ironWindow || !root) return;
+        var style = new GMMenuStyle(root);
+        var templates = cards;
+        GMMenuStyle.HideChildren(transform);
+        var shade = GMMenuStyle.Node(transform, "Picker shade", 0, 0, 0, 0);
+        GMMenuStyle.Stretch(shade);
+        style.Shade(shade);
+        var space = GMMenuStyle.Reference(transform, "Picker reference");
+        // The six War Belt sockets stay at their battle positions and remain usable.
+        ironWindow = style.Window(space, "Card picker", new Vector2(1800, 856));
+        ironWindow.anchoredPosition = new Vector2(0, 98);
+        caption = style.Title(ironWindow, "LEVEL UP", 54, 28, 330, 76, 37).GetComponentInChildren<TMP_Text>();
+        choicePlate = null;
+        badge = null;
+        choiceTitle = caption;
+        heading = style.Label(ironWindow, "", 410, 28, 230, 76, 27);
+        choiceLine = style.Label(ironWindow, "", 416, 28, 1310, 76);
+        queuedLabel = style.Label(ironWindow, "", 670, 28, 220, 76, 24, GMMenuStyle.Muted);
+        queuedPlate = queuedLabel.gameObject;
+        style.Rule(ironWindow, 54, 113, 1692);
+        legend = null;
+        cards = new GMCard[templates.Length];
+        for (int i = 0; i < cards.Length; i++)
+        {
+            if (!templates[i]) continue;
+            cards[i] = GMCard.CreateIron(ironWindow, style, templates[i]);
+        }
+    }
 
     public void Show(List<CardView> offered)
     {
+        if (Application.isPlaying) BuildIronPicker();
         count = offered != null ? Mathf.Min(offered.Count, cards.Length) : 0;
         for (int i = 0; i < cards.Length; i++)
         {
             if (!cards[i]) continue;
             cards[i].Set(i < count ? offered[i] : null, i);
             // two cards (the guard call) or one sit centred; only x changes, the height is always the built one (round 22)
-            cards[i].PlaceX((i - (count - 1) * 0.5f) * 1130f);
+            cards[i].PlaceX((i - (count - 1) * 0.5f) * (ironWindow ? 564f : 1130f));
         }
         SetLevel(GameState.Level);
         Choice();
@@ -50,6 +84,25 @@ public class GMLevelUpScreen : MonoBehaviour
         string k = GameState.ChoiceKind ?? "";
         shownKind = k;
         bool on = k == "gift" || k == "altar" || k == "guard" || k == "wager";
+        if (ironWindow)
+        {
+            caption.text = k switch
+            {
+                "gift" => "SHRINE GIFT", "altar" => "ALTAR PACT", "wager" => "ARENA WAGER",
+                "guard" => "THE GUARD", _ => "LEVEL UP"
+            };
+            heading.gameObject.SetActive(!on);
+            choiceLine.gameObject.SetActive(on);
+            choiceLine.text = k switch
+            {
+                "gift" => "Choose one gift.",
+                "altar" => "Choose a pact or walk away.",
+                "wager" => "Take a curse for better Champion loot. If you die, you lose the wagered loot.",
+                "guard" => "Call the guard for a harder final minute, or let them sleep.",
+                _ => ""
+            };
+            return;
+        }
         if (choicePlate && choicePlate.activeSelf != on) choicePlate.SetActive(on);
         if (badge && badge.gameObject.activeSelf == on) badge.gameObject.SetActive(!on);
         if (caption && caption.gameObject.activeSelf == on) caption.gameObject.SetActive(!on);
@@ -74,6 +127,7 @@ public class GMLevelUpScreen : MonoBehaviour
     /// The level number in the diamond, centred by its glyphs (so 1, 9, 14 and 100 all sit in the middle).
     public void SetLevel(int level)
     {
+        if (ironWindow) { heading.text = "Level " + level; return; }
         if (heading) { heading.text = level.ToString(); GMUIStyle.CentreInk(heading, Vector2.zero); }
         if (caption) GMUIStyle.CentreInk(caption, captionHome);
     }
@@ -109,6 +163,8 @@ public class GMLevelUpScreen : MonoBehaviour
     void OnEnable() { t = 0f; Evaluate(0f); }
     void LateUpdate()
     {
+        var root = GMUIRoot.Instance;
+        if (ironWindow && root) ironWindow.parent.localScale = Vector3.one * GMMenuStyle.Scale(root.canvas);
         if ((GameState.ChoiceKind ?? "") != shownKind) Choice();
         int q = GMArena.IsArena && string.IsNullOrEmpty(GameState.ChoiceKind) ? GMArena.QueuedPicks : 0;
         if (q != shownQueued) Queued();

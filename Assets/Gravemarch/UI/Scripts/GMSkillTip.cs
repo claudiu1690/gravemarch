@@ -2,10 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// Gravemarch UI: the hover panel (round 17c restyle): the skill's Domain colour as its fill, the panel rim in its
-/// accent, 620 wide. For a skill: name, its one sentence, every number row, the Mastery sentence, runes.
-/// Over a War Belt socket it opens above the socket; over a Build Sheet tile, beside it; always kept on screen.
-/// ShowText gives the same panel with a title and plain lines (Domain banners, passives, stats).
+/// Skill effects, numbers, Mastery and rune modifiers in an iron tooltip.
 public class GMSkillTip : MonoBehaviour
 {
     public static GMSkillTip Instance;
@@ -18,12 +15,30 @@ public class GMSkillTip : MonoBehaviour
     void Awake() { Instance = this; }
     void OnEnable() { Instance = this; }
 
-    static Color A(Color c, float a) { return new Color(c.r, c.g, c.b, a); }
+    GMMenuStyle menu;
 
-    void Colour(Color accent, Color edge)
+    void Skin()
     {
-        if (fill) fill.color = A(edge, 1f);   // fully opaque: in linear colour even 4% shows the text behind
-        if (rim) rim.color = A(accent, 0.7f);
+        var root = GMUIRoot.Instance;
+        if (menu != null || !Application.isPlaying || !root) return;
+        menu = new GMMenuStyle(root);
+        width = 1184;
+        pad = 68;
+        rowHeight = 67;
+        if (fill) fill.enabled = false;
+        if (rim) rim.enabled = false;
+        var art = GMMenuStyle.Node(panel, "Iron tooltip surface", 0, 0, 0, 0);
+        GMMenuStyle.Stretch(art);
+        menu.Surface(art);
+        art.SetAsFirstSibling();
+        menu.Restyle(title, 54, GMMenuStyle.Parchment);
+        foreach (var text in new[] { effect, mastery, runes, body })
+        {
+            menu.Restyle(text, 48, GMMenuStyle.Parchment);
+            if (text) text.lineSpacing = 0;
+        }
+        foreach (var text in labels) menu.Restyle(text, 48, GMMenuStyle.Muted);
+        foreach (var text in values) menu.Restyle(text, 48, GMMenuStyle.Parchment);
     }
 
     static float Put(TMP_Text t, float y, float w, float pad, bool on, string text)
@@ -34,28 +49,27 @@ public class GMSkillTip : MonoBehaviour
         t.text = text;
         var r = t.rectTransform;
         r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
-        float h = t.GetPreferredValues(text, w - pad * 2f, 0f).y;
+        float h = Mathf.Ceil(t.GetPreferredValues(text, w - pad * 2f, 0f).y) + 10;
         r.sizeDelta = new Vector2(w - pad * 2f, h);
         r.anchoredPosition = new Vector2(pad, -y);
         return y + h + 10f;
     }
 
-    static void Row(TMP_Text t, float x, float y, float w)
+    static void Row(TMP_Text t, float x, float y, float w, float height)
     {
         var r = t.rectTransform;
         r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
-        r.anchoredPosition = new Vector2(x, -y); r.sizeDelta = new Vector2(w, 50f);
+        r.anchoredPosition = new Vector2(x, -y); r.sizeDelta = new Vector2(w, height);
     }
 
     float Fill(SkillView s)
     {
         var rows = GMSkillStats.For(s);
         bool neutral = Gravemarch.Core.BuildData.Skill(s.id)?.noDomain == true;
-        var dc = neutral ? GMUIStyle.NeutralAccent : GMUIStyle.DomainColor(s.domain);
-        Colour(dc, GMUIStyle.CardEdge(s.domain, neutral));
+        var dc = neutral ? GMMenuStyle.Parchment : GMMenuStyle.DomainInk(s.domain);
         float y = pad;
-        y = Put(title, y, width, pad, true, s.name);
-        if (title) title.color = Color.Lerp(dc, Color.white, 0.35f);
+        y = Put(title, y, width, pad, true, (s.name ?? "").ToUpperInvariant());
+        if (title) title.color = dc;
         string eff = GMUIStyle.NoRanks(GMUIStyle.Plain(s.effect));
         y = Put(effect, y, width, pad, eff.Length > 0, eff);
         if (body) body.gameObject.SetActive(false);
@@ -66,9 +80,14 @@ public class GMSkillTip : MonoBehaviour
             if (labels[k]) labels[k].gameObject.SetActive(on);
             if (k < values.Length && values[k]) values[k].gameObject.SetActive(on);
             if (!on) continue;
-            Row(labels[k], pad, y, width * 0.48f - pad); labels[k].text = rows[k].label;
-            Row(values[k], width * 0.42f, y, width * 0.58f - pad); values[k].text = GMSkillStats.Value(rows[k]);
-            y += rowHeight;
+            float valueX = width * .45f, labelWidth = valueX - pad - 36, valueWidth = width - valueX - pad;
+            labels[k].text = rows[k].label;
+            values[k].text = GMMenuStyle.StatValue(rows[k]);
+            float h = Mathf.Max(GMMenuStyle.TextHeight(labels[k], labelWidth, rowHeight),
+                GMMenuStyle.TextHeight(values[k], valueWidth, rowHeight));
+            Row(labels[k], pad, y, labelWidth, h);
+            Row(values[k], valueX, y, valueWidth, h);
+            y += h;
         }
         if (n > 0) y += 6f;
         string m = GMSkillStats.Mastery(s), me = GMSkillStats.MasteryEffect(s);
@@ -84,6 +103,7 @@ public class GMSkillTip : MonoBehaviour
     {
         Instance = this;
         if (s == null || socket == null) { Hide(); return; }
+        Skin();
         Place(socket, Fill(s), false);
     }
 
@@ -92,6 +112,7 @@ public class GMSkillTip : MonoBehaviour
     {
         Instance = this;
         if (s == null || tile == null) { Hide(); return; }
+        Skin();
         Place(tile, Fill(s), true);
     }
 
@@ -99,13 +120,13 @@ public class GMSkillTip : MonoBehaviour
     {
         Instance = this;
         if (target == null || panel == null || area == null) { Debug.LogWarning("[GMUI] tip: missing panel, area or target"); return; }
-        Colour(accent, new Color(0.055f, 0.03f, 0.016f, 1f));
+        Skin();
         foreach (var l in labels) if (l) l.gameObject.SetActive(false);
         foreach (var v in values) if (v) v.gameObject.SetActive(false);
         Put(effect, 0, width, pad, false, ""); Put(mastery, 0, width, pad, false, ""); Put(runes, 0, width, pad, false, "");
         float y = pad;
-        y = Put(title, y, width, pad, head.Length > 0, head);
-        if (title) title.color = Color.Lerp(accent, Color.white, 0.35f);
+        y = Put(title, y, width, pad, head.Length > 0, head.ToUpperInvariant());
+        if (title) title.color = accent;
         y = Put(body, y, width, pad, text.Length > 0, text);
         Place(target, y + pad - 10f, true);
     }
