@@ -1,0 +1,216 @@
+#if GM_DEBUG || DEBUG || GM_SANDBOX
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+/// Reports layout at the rendered resolution. Padding is measured in 1080p reference pixels.
+public static class UILayoutAudit
+{
+    const float TextPadding = 16;
+
+    public static IReadOnlyList<string> Run(Transform root, string state, int w, int h)
+    {
+        var report = new List<string>();
+        Run(root, state, w, h, report);
+        return report;
+    }
+
+    internal static int Run(Transform root, string state, int w, int h, ICollection<string> report,
+        Dictionary<RectTransform, float> rails = null, IEnumerable<RectTransform> extraControls = null,
+        RectTransform tooltip = null, RectTransform detail = null, Vector2? frameSize = null,
+        float referencePadding = TextPadding)
+    {
+        Canvas.ForceUpdateCanvases();
+        int violations = 0, textCount = 0;
+        var screen = new Rect(0, 0, w, h);
+        float scale = Mathf.Min(w / 1920f, h / 1080f);
+        float padding = referencePadding * scale;
+        var corners = new Vector3[4];
+        var lines = new List<(TMP_Text label, Rect bounds)>();
+        var controls = root.GetComponentsInChildren<Selectable>().Where(c => c.isActiveAndEnabled)
+            .Select(c => c.transform).Concat(root.GetComponentsInChildren<EventTrigger>()
+                .Where(c => c.isActiveAndEnabled && c.triggers.Any(t => t.eventID == EventTriggerType.PointerClick))
+                .Select(c => c.transform))
+            .Concat(extraControls ?? Enumerable.Empty<RectTransform>())
+            .OfType<RectTransform>().Where(r => r.gameObject.activeInHierarchy).Distinct()
+            .ToDictionary(r => r, Box);
+        var plates = (rails?.Keys.AsEnumerable() ?? Enumerable.Empty<RectTransform>())
+            .Where(r => r != root && !controls.ContainsKey(r)).ToDictionary(r => r, Box);
+        if (frameSize is Vector2 size && root is RectTransform frame)
+        {
+            var box = Box(frame);
+            if (!Contains(screen, box) || Mathf.Abs(box.width - size.x * scale) > 1 ||
+                Mathf.Abs(box.height - size.y * scale) > 1)
+                Fail(frame, $"frame {box} does not fit the target resolution");
+        }
+
+        foreach (var label in root.GetComponentsInChildren<TMP_Text>())
+        {
+            if (!label.isActiveAndEnabled || string.IsNullOrWhiteSpace(label.text) ||
+                label.color.a * label.canvasRenderer.GetInheritedAlpha() <= .001f ||
+                label.canvasRenderer.cull) continue;
+
+            var rect = label.rectTransform;
+            var camera = CameraFor(rect);
+            var owner = rect.parent as RectTransform;
+            // Scroll content is expected to extend beyond the viewport. Only visible glyphs
+            // count toward screen/parent clearance and collisions, but all must fit their label.
+            var clip = screen;
+            bool masked = false;
+            var input = label.GetComponentInParent<TMP_InputField>();
+            foreach (var mask in label.GetComponentsInParent<RectMask2D>().Where(m => m.isActiveAndEnabled))
+            {
+                clip = Intersect(clip, Box(mask.rectTransform));
+                masked = true;
+            }
+            foreach (var mask in label.GetComponentsInParent<Mask>().Where(m => m.isActiveAndEnabled))
+            {
+                clip = Intersect(clip, Box(mask.rectTransform));
+                masked = true;
+            }
+            var scroll = label.GetComponentInParent<ScrollRect>();
+            if (masked && detail && label.transform.IsChildOf(detail)) owner = detail;
+            else if (masked && scroll && scroll.viewport && owner && owner.IsChildOf(scroll.viewport)) owner = scroll.viewport;
+            if (input && input.textComponent != label && input.textComponent &&
+                !string.IsNullOrEmpty(input.textComponent.text)) continue;
+
+            textCount++;
+            label.ForceMeshUpdate();
+            if (label.isTextOverflowing || label.isTextTruncated)
+                Fail(label, "TMP reports overflow or truncation");
+            if (rails != null && label.fontSize < 16) Fail(label, $"font size {label.fontSize:0.##} is below 16");
+
+            var box = Box(rect);
+            var rendered = new Dictionary<int, Rect>();
+            bool outside = false;
+            var info = label.textInfo;
+            for (int i = 0; i < info.characterCount; i++)
+            {
+                var c = info.characterInfo[i];
+                if (!c.isVisible || c.color.a == 0) continue;
+                var glyph = Project(rect, c.bottomLeft, c.topRight, camera);
+                outside |= !Contains(box, glyph, 1);
+                if (masked)
+                {
+                    if (!glyph.Overlaps(clip)) continue;
+                    glyph = Intersect(glyph, clip);
+                }
+                rendered[c.lineNumber] = rendered.TryGetValue(c.lineNumber, out var line) ? Union(line, glyph) : glyph;
+            }
+            if (outside) Fail(label, $"rendered characters overflow the text box {box}");
+            if (!masked && rendered.Count == 0) Fail(label, "non-empty label renders no characters");
+            foreach (var entry in rendered)
+            {
+                var bounds = entry.Value;
+                if (!Contains(screen, bounds)) Fail(label, $"line {entry.Key + 1} extends outside the screen");
+                if (owner && !Contains(Padded(owner, Box(owner)), bounds))
+                    Fail(label, $"line {entry.Key + 1} {bounds} breaks the {padding:0.##} px inset of {PathOf(owner)}");
+                if (rails != null && root is RectTransform outer && owner != outer &&
+                    !Contains(Padded(outer, Box(outer)), bounds))
+                    Fail(label, $"line {entry.Key + 1} breaks the frame inset");
+                lines.Add((label, bounds));
+            }
+        }
+
+        if (textCount == 0 && rails != null) Fail(root, "no visible TMP labels were audited");
+        var overlaps = new HashSet<(TMP_Text, TMP_Text)>();
+        var covered = new HashSet<(TMP_Text, RectTransform)>();
+        for (int i = 0; i < lines.Count; i++)
+        {
+            var (label, bounds) = lines[i];
+            for (int j = i + 1; j < lines.Count; j++)
+            {
+                var other = lines[j];
+                if (label != other.label && bounds.Overlaps(other.bounds) &&
+                    !overlaps.Contains((other.label, label)) && overlaps.Add((label, other.label)))
+                    Fail(label, $"text overlaps {PathOf(other.label.transform)}");
+            }
+            foreach (var (rect, hit) in controls)
+                if (!label.transform.IsChildOf(rect) && bounds.Overlaps(hit) && covered.Add((label, rect)))
+                    Fail(label, $"text overlaps control {PathOf(rect)}");
+            foreach (var (rect, plate) in plates)
+            {
+                if (label.transform.IsChildOf(rect))
+                {
+                    if (label.transform.parent != rect && (detail != rect || !label.GetComponentInParent<ScrollRect>()) &&
+                        !Contains(Padded(rect, plate), bounds) && covered.Add((label, rect)))
+                        Fail(label, $"text breaks the inset of {PathOf(rect)}");
+                }
+                else if (bounds.Overlaps(plate) && covered.Add((label, rect)))
+                    Fail(label, $"text overlaps plate {PathOf(rect)}");
+            }
+        }
+
+        if (tooltip && tooltip.gameObject.activeInHierarchy)
+        {
+            var tip = Box(tooltip);
+            if (!Contains(screen, tip)) Fail(tooltip, "tooltip extends outside the screen");
+            if (detail && tip.Overlaps(Box(detail))) Fail(tooltip, "tooltip covers the detail panel");
+            foreach (var (rect, hit) in controls)
+                if (tip.Overlaps(hit)) Fail(tooltip, $"tooltip covers control {PathOf(rect)}");
+            foreach (var label in lines.Where(l => !l.label.transform.IsChildOf(tooltip) && tip.Overlaps(l.bounds))
+                         .Select(l => l.label).Distinct())
+                Fail(tooltip, $"tooltip covers {PathOf(label.transform)}");
+        }
+        report.Add($"[{w}x{h} {state}] {textCount} TMP labels, {violations} violations.");
+        return violations;
+
+        void Fail(Component component, string reason) =>
+            report.Add($"[{w}x{h} {state}] #{++violations} {PathOf(component.transform)}: {reason}");
+        string PathOf(Transform item) => item == root || !item.parent ? item.name : PathOf(item.parent) + "/" + item.name;
+        Camera CameraFor(RectTransform rect)
+        {
+            var canvas = rect.GetComponentInParent<Canvas>();
+            return canvas && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? canvas.rootCanvas.worldCamera : null;
+        }
+        Rect Box(RectTransform rect)
+        {
+            rect.GetWorldCorners(corners);
+            return ProjectCorners(CameraFor(rect));
+        }
+        Rect Project(RectTransform rect, Vector3 min, Vector3 max, Camera camera)
+        {
+            corners[0] = rect.TransformPoint(min);
+            corners[1] = rect.TransformPoint(new Vector3(min.x, max.y, min.z));
+            corners[2] = rect.TransformPoint(max);
+            corners[3] = rect.TransformPoint(new Vector3(max.x, min.y, max.z));
+            return ProjectCorners(camera);
+        }
+        Rect ProjectCorners(Camera camera)
+        {
+            var first = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+            var min = first;
+            var max = first;
+            for (int i = 1; i < corners.Length; i++)
+            {
+                var p = RectTransformUtility.WorldToScreenPoint(camera, corners[i]);
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
+            }
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+        Rect Padded(RectTransform rect, Rect box)
+        {
+            float pad = padding + (rails != null && rails.TryGetValue(rect, out float rail) ? rail * scale : 0);
+            return Rect.MinMaxRect(box.xMin + pad, box.yMin + pad, box.xMax - pad, box.yMax - pad);
+        }
+    }
+
+    static Rect Union(Rect a, Rect b) => Rect.MinMaxRect(Mathf.Min(a.xMin, b.xMin), Mathf.Min(a.yMin, b.yMin),
+        Mathf.Max(a.xMax, b.xMax), Mathf.Max(a.yMax, b.yMax));
+    static Rect Intersect(Rect a, Rect b)
+    {
+        var rect = Rect.MinMaxRect(Mathf.Max(a.xMin, b.xMin), Mathf.Max(a.yMin, b.yMin),
+            Mathf.Min(a.xMax, b.xMax), Mathf.Min(a.yMax, b.yMax));
+        return rect.width > 0 && rect.height > 0 ? rect : new Rect();
+    }
+    static bool Contains(Rect outer, Rect inner, float tolerance = .2f) =>
+        inner.xMin >= outer.xMin - tolerance && inner.yMin >= outer.yMin - tolerance &&
+        inner.xMax <= outer.xMax + tolerance && inner.yMax <= outer.yMax + tolerance;
+}
+#endif

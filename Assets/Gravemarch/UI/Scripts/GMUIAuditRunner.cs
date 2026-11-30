@@ -1,0 +1,996 @@
+#if (GM_DEBUG || DEBUG) && !UNITY_EDITOR && !GM_SANDBOX
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Gravemarch.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+/// Runs the existing player UI against a disposable campaign.
+internal sealed class GMUIAuditRunner : MonoBehaviour
+{
+    const string ReportFile = "layout_audit_before.txt";
+    static string save, output;
+    internal static Action<string> EndingCue;
+    GMUIRoot root;
+    int width, height, pictures;
+    readonly HashSet<string> states = new(StringComparer.Ordinal);
+    readonly Dictionary<string, string> unavailable = new(StringComparer.Ordinal);
+    readonly WaitForEndOfFrame endOfFrame = new();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void CheckArguments()
+    {
+        var args = Environment.GetCommandLineArgs();
+        if (!args.Contains("-uiaudit", StringComparer.OrdinalIgnoreCase)) return;
+#if !GM_DEBUG
+        if (!Debug.isDebugBuild) return;
+#endif
+        try
+        {
+            // Validate before Boot or another proof can read, archive or load a campaign.
+            if (args.Count(a => a.Equals("-savedir", StringComparison.OrdinalIgnoreCase)) != 1 ||
+                args.Any(a => a.Equals("-autotest", StringComparison.OrdinalIgnoreCase) ||
+                    a.StartsWith("-endingtest", StringComparison.OrdinalIgnoreCase) ||
+                    a.StartsWith("-endingcontinue", StringComparison.OrdinalIgnoreCase) ||
+                    a.StartsWith("-clip", StringComparison.OrdinalIgnoreCase) ||
+                    a.StartsWith("-inventoryshots", StringComparison.OrdinalIgnoreCase) ||
+                    a.StartsWith("-mapui", StringComparison.OrdinalIgnoreCase) ||
+                    a.StartsWith("-mapr", StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("Run -uiaudit by itself with one -savedir.");
+            string requested = GMMapUi.Argument("-savedir");
+            if (!GMMapShots.Isolated(requested))
+                throw new ArgumentException("-uiaudit requires an isolated -savedir inside the player project.");
+            string resolvedSave = Path.GetFullPath(requested);
+            if (File.Exists(resolvedSave) ||
+                Directory.Exists(resolvedSave) && Directory.EnumerateFileSystemEntries(resolvedSave).Any())
+                throw new ArgumentException("-savedir must be a new or empty directory.");
+            var project = new DirectoryInfo(Environment.CurrentDirectory);
+            if (!File.Exists(Path.Combine(project.FullName, "Assets", "Gravemarch", "UI", "GMUIRoot.prefab")) ||
+                !resolvedSave.StartsWith(project.FullName + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Launch -uiaudit from the Gravemarch project with a save directory inside it.");
+            output = Directory.CreateDirectory(Path.Combine(project.FullName, "docs", "ui_audit")).FullName;
+            if (resolvedSave.TrimEnd(Path.DirectorySeparatorChar).Equals(output, StringComparison.OrdinalIgnoreCase) ||
+                resolvedSave.StartsWith(output + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Keep -savedir outside docs/ui_audit.");
+            save = resolvedSave;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[UI audit] " + e.Message);
+            Environment.Exit(2);
+        }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Install()
+    {
+        if (save == null) return;
+        var host = new GameObject("UI audit runner");
+        DontDestroyOnLoad(host);
+        host.AddComponent<GMUIAuditRunner>();
+    }
+
+    IEnumerator Start()
+    {
+        bool failed = false;
+        yield return Drive(Run(), e =>
+        {
+            failed = true;
+            Debug.LogError("[UI audit] FAILED " + e);
+            File.AppendAllText(Path.Combine(output, ReportFile), "FAILED " + e.Message + Environment.NewLine);
+        });
+        Application.Quit(failed ? 2 : 0);
+    }
+
+    // Unity schedules nested enumerators separately. Drive them here so a failed screen can
+    // return control to the route that opened it and let that route close its UI.
+    static IEnumerator Drive(IEnumerator routine, Action<Exception> failed)
+    {
+        var stack = new Stack<IEnumerator>();
+        stack.Push(routine);
+        try
+        {
+            while (stack.Count > 0)
+            {
+                object instruction;
+                try
+                {
+                    var step = stack.Peek();
+                    if (!step.MoveNext()) { (stack.Pop() as IDisposable)?.Dispose(); continue; }
+                    instruction = step.Current;
+                    if (instruction is IEnumerator child) { stack.Push(child); continue; }
+                }
+                catch (Exception e)
+                {
+                    failed(e);
+                    yield break;
+                }
+                yield return instruction;
+            }
+        }
+        finally
+        {
+            while (stack.Count > 0) (stack.Pop() as IDisposable)?.Dispose();
+        }
+    }
+
+    IEnumerator Attempt(IEnumerator routine, params string[] screens) => Drive(routine, e =>
+    {
+        if (screens.Length == 0) Record(e.Message);
+        foreach (string screen in screens) Unavailable(screen, e.Message);
+    });
+
+    void Unavailable(string screen, string reason)
+    {
+        if (!states.Contains(screen)) unavailable.TryAdd(screen, reason);
+    }
+
+    IEnumerator Run()
+    {
+        Application.runInBackground = true;
+        File.WriteAllText(Path.Combine(output, ReportFile),
+            "Gravemarch UI layout baseline. Rendered TMP glyphs, 16 px reference padding, text and control overlaps." +
+            Environment.NewLine + "Measurements are in screen pixels. Review intentional layers against their PNGs." +
+            Environment.NewLine);
+        yield return Until(() => GMUIRoot.Instance && Is(FlowState.Title), "title and GMUIRoot");
+        Require(string.Equals(Path.GetFullPath(Campaign.SavePath), Path.Combine(save, "gravemarch_save.json"),
+                    StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(Path.GetFullPath(Gear.SavePath), Path.Combine(save, "gravemarch_gear.json"),
+                    StringComparison.OrdinalIgnoreCase), "Boot did not use the requested save override.");
+        root = GMUIRoot.Instance;
+        Require(EventSystem.current, "Missing EventSystem.");
+        foreach (var module in EventSystem.current.GetComponents<BaseInputModule>()) module.enabled = false;
+        root.handleEscape = false;
+        Hero.ClipInvulnerable = true;
+
+        foreach (var size in new[] { (1920, 1080), (1280, 720) })
+        {
+            (width, height) = size;
+            Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            yield return Until(() => Screen.width == width && Screen.height == height, "requested resolution");
+            yield return new WaitForSecondsRealtime(.35f);
+            states.Clear();
+            unavailable.Clear();
+            yield return CampaignPass();
+            foreach (var (screen, reason) in unavailable)
+                if (!states.Contains(screen)) Record($"UNAVAILABLE {screen} ({reason})");
+            // Card pagination and the available hover targets can change with the layout.
+            Record("Captured " + states.Count + " frames at this resolution.");
+        }
+        string done = $"COMPLETE: {pictures} PNGs across both resolutions.";
+        File.AppendAllText(Path.Combine(output, ReportFile), done + Environment.NewLine);
+        Debug.Log("[UI audit] " + done);
+    }
+
+    IEnumerator CampaignPass()
+    {
+        UnityEngine.Random.InitState(10);
+        GM.I.SeedOffers(10);
+        yield return Attempt(TitleShots(), "title", "options_title", "credits", "debug_panel");
+        Unavailable("hero_preview_loading", "the preview texture is created synchronously");
+        Unavailable("legacy_gear", "fixed gear has no gear pickup, Armoury, Spoils or gear confirmation");
+        Unavailable("guard_picker", "requires the retired gear system");
+        Unavailable("hero_select", "there is no player route for this placeholder");
+        Unavailable("standalone_confirmation", "the player actions open no separate confirmation");
+        Unavailable("alternative_map_layouts", "requires a review flag or the missing-UI fallback");
+        Unavailable("editor_mockups", "available only in the Unity Editor");
+
+        yield return Attempt(CreateCampaign(), "hero_creation");
+        yield return Attempt(PlayFixture());
+        yield return Attempt(StageFrontier());
+        yield return Attempt(ContinueFixture(), "title_continue");
+        yield return Attempt(Map(), MapScreens());
+
+        yield return Attempt(Hold(), new[]
+        {
+            "loading_battle_transition", "battle_opening_notice", "battle_hold", "battle_damage_numbers",
+            "battle_rune_notice", "level_up", "shrine_gift", "altar_pact", "result_defeat", "confirm_defeat_report",
+        }.Concat(PauseScreens).ToArray());
+        yield return Attempt(March(), "battle_march", "result_victory");
+        yield return Attempt(Arena(), "battle_arena", "arena_wager");
+        yield return Attempt(Lord(), "confirm_sigil", "result_lord_rune");
+        yield return Attempt(Regent(), "battle_regent_boss_bar", "regent_fall", "regent_courtyard",
+            "regent_loading_cloud", "regent_keep_fallen", "regent_keep_lightning", "regent_result", "regent_conquered_map");
+
+        yield return Attempt(ReturnToTitle());
+    }
+
+    IEnumerator TitleShots()
+    {
+        bool priorSave = GameState.HasSave;
+        GameState.HasSave = false;
+        yield return Shot("title");
+        GameState.HasSave = priorSave;
+        yield return Attempt(MenuOverlay(() => root.title.options, () => root.options.transform, "options_title"), "options_title");
+        yield return Attempt(MenuOverlay(() => root.title.credits, () => root.credits.transform, "credits"), "credits");
+#if GM_DEBUG
+        if (DebugPanel.I)
+        {
+            DebugPanel.I.open = true;
+            yield return Shot("debug_panel");
+            DebugPanel.I.open = false;
+        }
+        else Unavailable("debug_panel", "the GM_DEBUG panel was not installed");
+#else
+        Unavailable("debug_panel", "requires a GM_DEBUG player");
+#endif
+    }
+
+    IEnumerator MenuOverlay(Func<Button> open, Func<Transform> panel, string state)
+    {
+        try
+        {
+            Click(open());
+            yield return Shot(state, panel());
+        }
+        finally { root.CloseOverlays(); }
+    }
+
+    IEnumerator CreateCampaign()
+    {
+        GameRequests.StartNewGame();
+        yield return Until(() => Is(FlowState.CreateHero), "hero creation");
+        yield return Attempt(HeroCreationShot(), "hero_creation");
+        GameRequests.ConfirmHero(GameState.HeroDraft);
+        GM.I.campaign.mapSeed = 10; // Set before the asynchronous conquest load rolls its provinces.
+        yield return Until(() => Is(FlowState.ConquestMap), "new conquest");
+    }
+
+    IEnumerator HeroCreationShot()
+    {
+        yield return Until(() => GameState.HeroPreviewRT, "hero preview", 5);
+        root.createHero.nameField.text = "Aldren";
+        yield return Shot("hero_creation", root.createHero.transform);
+    }
+
+    IEnumerator PlayFixture()
+    {
+        yield return MapReady();
+        var campaign = GM.I.campaign;
+        var opening = campaign.Find("cold_harrow");
+        if (!campaign.Attackable(opening) || opening.battle != "Hold")
+            opening = campaign.provinces.FirstOrDefault(p => p.battle == "Hold" && campaign.Attackable(p));
+        Require(opening != null, "Fixture has no opening Hold for level-up picks.");
+
+        // Socket two Domains outside the opening province's main Domain to widen its card pool.
+        foreach (var rune in RuneBook.Catalog.Where(r => r.Grade != RuneGrade.Grand))
+            campaign.Runes.Grant(rune);
+        SocketDomains(BuildData.Domains.Where(d => d != opening.pointsA).Take(2).ToArray());
+
+        yield return Attack(opening.id, autoplay: false);
+        const int picks = 20;
+        Battle.I.GiveLevels(picks);
+        for (int i = 0; i < picks; i++)
+        {
+            yield return Until(() => GameState.Flow == FlowState.LevelUp && GM.I.CurrentCards?.Count > 0,
+                "fixture level-up pick " + (i + 1), 8);
+            var cards = GM.I.CurrentCards;
+            int pick = cards.FindIndex(c => c.kind == CardKind.NewSkill);
+            if (pick < 0 && campaign.build.passives.Count < 2) pick = cards.FindIndex(c => c.kind == CardKind.Passive);
+            GameRequests.ChooseCard(Math.Max(0, pick));
+        }
+
+        // Win through the regular result path so the chosen cards survive battle carry.
+        Battle.I.DebugFinish(true);
+        yield return ReturnToMap();
+    }
+
+    IEnumerator StageFrontier()
+    {
+        yield return MapReady();
+        var campaign = GM.I.campaign;
+        // The sixth battle unlocks risks. Keep a Hold, March, Arena and Lord on the map for capture.
+        while (campaign.taken < 5)
+        {
+            var next = campaign.provinces.Where(p => !p.start && !p.stronghold && campaign.Attackable(p) &&
+                    p.battle != "Arena" && p.kind != "Lord")
+                .Where(p => campaign.provinces.Count(q => !q.held && !q.stronghold && q.battle == p.battle && q.kind != "Lord") > 1)
+                .OrderBy(p => p.id == "mirewake").ThenBy(p => campaign.Depth(p))
+                .ThenBy(p => p.id, StringComparer.Ordinal).FirstOrDefault();
+            if (next == null) break;
+            TakeProvince(campaign, next);
+        }
+
+        // A province with two reward Domains can supply the other half of the four-Domain toggle pool.
+        var dual = campaign.provinces.Where(p => campaign.Attackable(p) && !p.stronghold &&
+                p.amountA > 0 && p.amountB > 0 && p.pointsA != p.pointsB)
+            .OrderBy(p => p.pointsA == Domain.Frost || p.pointsB == Domain.Frost)
+            .ThenBy(p => campaign.Depth(p)).FirstOrDefault();
+        if (dual != null)
+            SocketDomains(BuildData.Domains.Where(d => d != dual.pointsA && d != dual.pointsB).ToArray());
+        if (!campaign.sigils.Contains("blood")) campaign.sigils.Add("blood");
+        campaign.carried = "blood";
+
+        PublishFrontier(campaign);
+        campaign.Save();
+        Record($"Staged level {campaign.build.level}, {campaign.build.skills.Count} skills, {campaign.taken} conquered provinces, " +
+            string.Join(", ", BuildData.Domains.Select(d => $"{d} {GMDomainLedger.Points(d)}")));
+    }
+
+    static void SocketDomains(Domain[] domains)
+    {
+        var stones = domains.Take(RuneBook.SocketCount).Select((domain, index) =>
+        {
+            var grade = index == 0 ? RuneGrade.Grand : RuneGrade.Greater;
+            return RuneBook.Catalog.First(r => r.Domain == domain && r.Grade == grade);
+        }).ToArray();
+        // Release moved stones before reserving them in their new sockets.
+        for (int i = 0; i < stones.Length; i++)
+            if (RuneBook.Socketed(i) != stones[i]) RuneBook.Unsocket(i);
+        for (int i = 0; i < stones.Length; i++)
+        {
+            if (RuneBook.Socketed(i) != stones[i])
+            {
+                if (RuneBook.Available(stones[i]) == 0) GM.I.campaign.Runes.Grant(stones[i]);
+                Require(RuneBook.Socket(stones[i], i), "could not socket " + stones[i].Name);
+            }
+        }
+    }
+
+    static void TakeProvince(Campaign campaign, Campaign.Province province)
+    {
+        campaign.TakeProvince(province);
+        province.endClaimed = true;
+    }
+
+    static void PublishFrontier(Campaign campaign)
+    {
+        GameState.Provinces = campaign.Views();
+        GM.I.PublishMap();
+    }
+
+    IEnumerator ContinueFixture()
+    {
+        yield return MapReady();
+        GameRequests.QuitToTitle();
+        yield return Until(() => Is(FlowState.Title), "title with staged save");
+        yield return Attempt(ContinueShot(), "title_continue");
+        GameRequests.ContinueGame();
+        yield return Until(() => Is(FlowState.ConquestMap), "continued conquest");
+    }
+
+    IEnumerator ContinueShot()
+    {
+        yield return Until(() => GameState.HasSave && root.title.continueGame.gameObject.activeInHierarchy,
+            "Continue is missing from the title", 5);
+        yield return Shot("title_continue");
+    }
+
+    IEnumerator Hold()
+    {
+        yield return MapReady();
+        var hold = FindBattle(p => !p.isStronghold && p.battle == "Hold" && p.kind != "Lord", "Hold", "mirewake");
+        yield return Attack(hold.id, loadingShot: true, autoplay: false);
+        yield return new WaitForSecondsRealtime(1.3f);
+        yield return Shot("battle_opening_notice");
+        yield return Attempt(HoldHud(), "battle_hold");
+        yield return Attempt(DamageNumbers(), "battle_damage_numbers");
+        yield return Attempt(RuneNotice(), "battle_rune_notice");
+        yield return Attempt(Pause(), PauseScreens);
+        root.CloseOverlays();
+        if (Is(FlowState.Paused)) GameRequests.Resume();
+
+        yield return Attempt(OfferCards("level_up", "", () => Battle.I.GiveLevels(1), 0), "level_up");
+        yield return Attempt(OfferCards("shrine_gift", "gift", () => Battle.I.gifts.Offer(), 0), "shrine_gift");
+        yield return Attempt(OfferCards("altar_pact", "altar", () =>
+        {
+            var altar = FindAnyObjectByType<FieldPlaces>();
+            Require(altar, "The battlefield's place controller is missing.");
+            altar.AuditOfferAltar();
+        }, -1), "altar_pact");
+
+        ResolveCards();
+        Battle.I.DebugFinish(false);
+        yield return Attempt(Result("result_defeat", won: false), "result_defeat");
+        yield return ReturnToMap();
+        yield return Attempt(DefeatReport(), "confirm_defeat_report");
+    }
+
+    IEnumerator HoldHud()
+    {
+        yield return Until(() => GameState.RunTime >= 15, "Hold HUD after the opening camera", 35);
+        yield return Shot("battle_hold");
+    }
+
+    IEnumerator DamageNumbers()
+    {
+        root.damageNumbers.show = true;
+        Vector3 TextPoint(float x) => GM.I.cam.ViewportToWorldPoint(new Vector3(x, .57f, 18f)) - 1.8f * Vector3.up;
+        GameEvents.DamageNumber?.Invoke(TextPoint(.43f), 72, false);
+        GameEvents.DamageNumber?.Invoke(TextPoint(.59f), 183, true);
+        yield return new WaitForSecondsRealtime(.18f);
+        yield return Shot("battle_damage_numbers");
+    }
+
+    IEnumerator RuneNotice()
+    {
+        RuneBook.GrantFromChest(1, Hero.I.transform.position);
+        Transform Notice() => root.canvas.transform.Find("Rune finds/Rune found notice");
+        yield return Until(() => Notice(), "rune found notice", 5);
+        yield return new WaitForSecondsRealtime(.4f);
+        yield return Shot("battle_rune_notice", Notice());
+    }
+
+    IEnumerator DefeatReport()
+    {
+        yield return Until(() => root.map.DefeatClose, "defeat acknowledgement", 5);
+        yield return Shot("confirm_defeat_report", root.map.DefeatClose.transform.parent.parent);
+        Click(root.map.DefeatClose);
+    }
+
+    IEnumerator March()
+    {
+        yield return MapReady();
+        yield return Attack(FindBattle(p => !p.isStronghold && p.battle == "March", "March").id);
+        yield return new WaitForSecondsRealtime(1.3f);
+        yield return Shot("battle_march");
+        ResolveCards();
+        Battle.I.DebugFinish(true);
+        yield return Result("result_victory", won: true);
+        yield return ReturnToMap();
+    }
+
+    IEnumerator Arena()
+    {
+        yield return MapReady();
+        yield return Attack(FindBattle(p => !p.isStronghold && p.battle == "Arena", "Arena").id);
+        yield return new WaitForSecondsRealtime(1.3f);
+        yield return Shot("battle_arena");
+        yield return Attempt(OfferCards("arena_wager", "wager", () => Battle.I.AuditOfferWager(), -1), "arena_wager");
+        ResolveCards();
+        Battle.I.DebugFinish(false);
+        yield return ReturnToMap();
+    }
+
+    IEnumerator Lord()
+    {
+        yield return MapReady();
+        yield return Attack(FindBattle(p => !p.isStronghold && p.kind == "Lord", "Lord").id);
+        Battle.I.AuditOfferSigil();
+        yield return Attempt(SigilShot(), "confirm_sigil");
+        if (GameState.SigilChoiceOpen) GameRequests.ResolveSigilChoice(false);
+        // The normal Lord victory advances the Knight's fixed gear and grants the tier's rune.
+        yield return Attempt(LordReward(), "result_lord_rune");
+        yield return ReturnToMap();
+    }
+
+    IEnumerator SigilShot()
+    {
+        yield return Until(() => root.sigilChoice && root.sigilChoice.panel.activeInHierarchy, "Sigil choice panel", 5);
+        yield return Shot("confirm_sigil", root.sigilChoice.panel.transform);
+    }
+
+    IEnumerator LordReward()
+    {
+        yield return Until(() => Is(FlowState.Result) && GM.I.LastResult?.won == true, "Lord victory");
+        var panel = root.canvas.transform.Find("Rune finds/Lord's rune reward");
+        Require(panel && panel.gameObject.activeInHierarchy, "Lord victory did not open a rune reward.");
+        yield return Result("result_lord_rune", won: true);
+        Click(panel.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == "Continue"));
+    }
+
+    static bool Is(FlowState state) => GM.I && !GM.I.LoadingScene && GameState.Flow == state;
+
+    static readonly (string prefix, string state)[] ProvinceTips =
+    {
+        ("reward/", "conquest_reward_tooltip"),
+        ("card-loot/", "conquest_loot_tooltip"),
+        ("card-army", "conquest_army_tooltip"),
+        ("card-event", "conquest_event_tooltip"),
+        ("unlock/", "conquest_unlock_tooltip"),
+        ("sigil", "conquest_sigil_tooltip"),
+        ("risk/", "conquest_risk_tooltip"),
+        ("toggle/", "conquest_battle_domain_tooltip"),
+    };
+
+    static string[] MapScreens() => new[]
+    {
+        "conquest_map", "conquest_key", "conquest_key_tooltip", "conquest_domain_drawer", "conquest_domain_tooltip",
+        "conquest_province_tooltip", "conquest_risks_on", "conquest_risk_enabled_tooltip", "conquest_runes", "conquest_runes_tooltip",
+    }.Concat(ProvinceTips.Select(t => t.state)).Concat(GameState.Provinces.Select(p => "province_" + p.id)).ToArray();
+
+    IEnumerator Map()
+    {
+        yield return MapReady();
+        yield return Until(() => root.map && root.map.conquest, "conquest panels");
+        var ui = root.map.conquest;
+        if (MapPan.I) MapPan.I.enabled = false;
+        ui.ResetView();
+        yield return new WaitForSecondsRealtime(.4f);
+        yield return Shot("conquest_map");
+        yield return Attempt(MapKey(ui), "conquest_key", "conquest_key_tooltip");
+        ui.ResetView();
+        yield return Attempt(MapDomain(ui), "conquest_domain_drawer", "conquest_domain_tooltip");
+        ui.ResetView();
+
+        yield return Attempt(MapTip(ui, "tag/", "conquest_province_tooltip"), "conquest_province_tooltip");
+        foreach (var province in GameState.Provinces.OrderBy(p => p.id, StringComparer.Ordinal).ToArray())
+            yield return Attempt(ProvinceCard(ui, province), "province_" + province.id);
+        foreach (var (_, state) in ProvinceTips)
+        {
+            string reason = state is "conquest_reward_tooltip" or "conquest_unlock_tooltip" &&
+                GameState.Provinces.All(p => p.amountA == 0 && p.amountB == 0)
+                ? "the live province cards expose rune loot and have no Domain-point reward rows"
+                : "no visible target on a province card";
+            Unavailable(state, reason);
+        }
+
+        ui.ResetView();
+        yield return Attempt(MapRisk(ui), "conquest_risks_on", "conquest_risk_enabled_tooltip");
+        ui.ResetView();
+        yield return Attempt(MapRunes(ui), "conquest_runes", "conquest_runes_tooltip");
+        root.CloseOverlays();
+        yield return null;
+    }
+
+    IEnumerator MapKey(GMConquestUI ui)
+    {
+        Click(ui.hits["key"]);
+        yield return null;
+        yield return Shot("conquest_key");
+        yield return Attempt(MapTip(ui, "key/", "conquest_key_tooltip"), "conquest_key_tooltip");
+        Click(ui.hits["key"]);
+    }
+
+    IEnumerator MapDomain(GMConquestUI ui)
+    {
+        var domain = BuildData.Domains.FirstOrDefault(d => RuneBook.DomainPoints(d) > 0);
+        Click(ui.hits["domain/" + domain]);
+        yield return null;
+        yield return Shot("conquest_domain_drawer");
+        string source = FindTip(ui, "source/") ? "source/" : "runes/" + domain;
+        yield return Attempt(MapTip(ui, source, "conquest_domain_tooltip"), "conquest_domain_tooltip");
+        Click(ui.hits["drawer-close"]);
+    }
+
+    IEnumerator ProvinceCard(GMConquestUI ui, ProvinceView province)
+    {
+        ui.ResetView();
+        GameRequests.SelectProvince(province.id);
+        if (MapPan.I) MapPan.I.CentreOn(province.mapPosition, .48f);
+        ui.Sync();
+        yield return new WaitForSecondsRealtime(.25f);
+        Require(ui.Selected?.id == province.id, "Province card did not open: " + province.id);
+        string state = "province_" + province.id;
+        for (int page = 1; ; page++)
+        {
+            yield return Shot(page == 1 ? state : state + "_page" + page);
+            foreach (var (prefix, name) in ProvinceTips)
+                if (!states.Contains(name) && FindTip(ui, prefix)) yield return Attempt(MapTip(ui, prefix, name), name);
+            if (!ui.hits.TryGetValue("battle/Next", out var next) || !next.IsInteractable()) break;
+            string following = state + "_page" + (page + 1);
+            if (page >= ui.pageRows.Count)
+            {
+                Unavailable(following, "province pagination did not end");
+                break;
+            }
+            yield return Attempt(ClickNext(next), following);
+            if (unavailable.ContainsKey(following)) break;
+        }
+    }
+
+    static IEnumerator ClickNext(Button next)
+    {
+        Click(next);
+        yield return null;
+    }
+
+    IEnumerator MapRisk(GMConquestUI ui)
+    {
+        var province = GameState.Provinces.FirstOrDefault(p => p.attackable && p.risks.Count > 0);
+        Require(province != null, "no attackable province with risks");
+        GameRequests.SelectProvince(province.id);
+        ui.Sync();
+        yield return null;
+        // The risk row can be on a later page at the smaller resolution.
+        var risk = FindTip(ui, "risk/");
+        for (int page = 1; !risk && page < ui.pageRows.Count; page++)
+        {
+            if (!ui.hits.TryGetValue("battle/Next", out var next) || !next.IsInteractable()) break;
+            Click(next);
+            yield return null;
+            risk = FindTip(ui, "risk/");
+        }
+        Require(risk, "no visible risk toggle on " + province.id);
+        string key = risk.id;
+        Click(risk);
+        yield return null;
+        yield return Shot("conquest_risks_on");
+        yield return Attempt(MapTip(ui, key, "conquest_risk_enabled_tooltip"), "conquest_risk_enabled_tooltip");
+        Click(ui.hits[key]);
+    }
+
+    IEnumerator MapRunes(GMConquestUI ui)
+    {
+        Click(ui.hits["runes"]);
+        yield return Until(() => root.RunesOpen, "map Runes", 5);
+        var runes = root.canvas.GetComponentInChildren<GMRunesScreen>();
+        Require(runes, "Map Runes overlay is missing.");
+        yield return Shot("conquest_runes", runes: runes);
+        yield return RuneTip("conquest_runes_tooltip", runes);
+    }
+
+    IEnumerator MapTip(GMConquestUI ui, string prefix, string state)
+    {
+        var hit = FindTip(ui, prefix);
+        Require(hit, "no visible " + prefix + " target in this fixture");
+        try
+        {
+            ui.RevealTarget(hit);
+            yield return null;
+            var tip = ui.ShowTip(hit);
+            Require(tip, "the map tooltip did not appear");
+            yield return Shot(state, tip);
+        }
+        finally { ui.RemoveTip(); }
+    }
+
+    static GMMapHit FindTip(GMConquestUI ui, string prefix) => ui.hits.Values.FirstOrDefault(b =>
+        b && b.isActiveAndEnabled && b.tip != null && b.id.StartsWith(prefix, StringComparison.Ordinal));
+
+    static readonly string[] PauseScreens =
+    {
+        "pause_skills", "pause_skill_tooltip", "war_belt_skill_tooltip", "pause_stats", "pause_stat_tooltip",
+        "pause_domains", "pause_domain_ledger", "pause_runes", "pause_runes_tooltip", "options_pause",
+    };
+
+    IEnumerator Pause()
+    {
+        ResolveCards();
+        GameRequests.Pause();
+        yield return Until(() => Is(FlowState.Paused), "pause", 5);
+        yield return null;
+        yield return Attempt(PauseSkills(), "pause_skills", "pause_skill_tooltip", "war_belt_skill_tooltip");
+        yield return Attempt(PauseStats(), "pause_stats", "pause_stat_tooltip");
+        yield return Attempt(PauseDomains(), "pause_domains", "pause_domain_ledger");
+        yield return Attempt(PauseRunes(), "pause_runes", "pause_runes_tooltip");
+        yield return Attempt(PauseOptions(), "options_pause");
+    }
+
+    void PauseTab(string tab)
+    {
+        var control = root.pause.transform.Find("Pause tabs/" + tab);
+        Require(control, "missing pause tab " + tab);
+        Click(control.GetComponent<Button>());
+    }
+
+    IEnumerator PauseSkills()
+    {
+        PauseTab("SKILLS");
+        yield return Shot("pause_skills", root.pause.transform);
+        var tile = root.pause.GetComponentsInChildren<GMSkillTile>().FirstOrDefault(t => t.Skill != null);
+        yield return Attempt(SkillTip(tile, "pause_skill_tooltip", "Pause SKILLS has no populated tile", .3f), "pause_skill_tooltip");
+        var socket = root.battle.slots.FirstOrDefault(s => s && s.gameObject.activeInHierarchy && s.Current != null);
+        yield return Attempt(SkillTip(socket, "war_belt_skill_tooltip", "the War Belt has no visible occupied socket"),
+            "war_belt_skill_tooltip");
+    }
+
+    IEnumerator PauseStats()
+    {
+        PauseTab("STATS");
+        yield return Shot("pause_stats", root.pause.transform);
+        var stat = root.pause.GetComponentsInChildren<GMHoverTip>().FirstOrDefault(t =>
+            t.isActiveAndEnabled && (!string.IsNullOrEmpty(t.title) || !string.IsNullOrEmpty(t.body)));
+        yield return SkillTip(stat, "pause_stat_tooltip", "no visible stat hover target");
+    }
+
+    IEnumerator SkillTip(Component target, string state, string missing, float wait = 0)
+    {
+        Require(target, missing);
+        try
+        {
+            Pointer(target, ExecuteEvents.pointerEnterHandler);
+            if (wait > 0) yield return new WaitForSecondsRealtime(wait);
+            else yield return null;
+            Require(root.skillTip.panel.gameObject.activeInHierarchy, "the tooltip did not appear");
+            yield return Shot(state, root.skillTip.panel);
+        }
+        finally
+        {
+            Pointer(target, ExecuteEvents.pointerExitHandler);
+            if (root.skillTip) root.skillTip.Hide();
+        }
+    }
+
+    IEnumerator PauseDomains()
+    {
+        PauseTab("DOMAINS");
+        yield return Shot("pause_domains", root.pause.transform);
+        var ledger = root.pause.GetComponentsInChildren<Button>().Single(b => b.name == "Domain bonuses");
+        try
+        {
+            Click(ledger);
+            yield return Until(() => GMDomainLedger.Current, "pause Domain bonuses ledger", 5);
+            yield return Shot("pause_domain_ledger", GMDomainLedger.Current.transform);
+        }
+        finally { if (GMDomainLedger.Current) GMDomainLedger.Current.Close(); }
+    }
+
+    IEnumerator PauseRunes()
+    {
+        PauseTab("RUNES");
+        var runes = root.pause.GetComponentInChildren<GMRunesScreen>();
+        Require(runes && runes.isActiveAndEnabled, "Pause RUNES did not open.");
+        yield return Shot("pause_runes", runes: runes);
+        yield return RuneTip("pause_runes_tooltip", runes);
+    }
+
+    IEnumerator PauseOptions()
+    {
+        var runes = root.pause.GetComponentInChildren<GMRunesScreen>();
+        if (runes)
+        {
+            var skills = runes.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == "SKILLS");
+            if (skills) Click(skills);
+        }
+        yield return MenuOverlay(() => root.pause.options, () => root.options.transform, "options_pause");
+    }
+
+    static void Pointer<T>(Component target, ExecuteEvents.EventFunction<T> handler) where T : IEventSystemHandler =>
+        ExecuteEvents.Execute(target.gameObject, new PointerEventData(EventSystem.current), handler);
+
+    IEnumerator RuneTip(string state, GMRunesScreen runes)
+    {
+        var socket = runes.GetComponentsInChildren<EventTrigger>().Single(t => t.name == "Hilt socket");
+        try
+        {
+            Pointer(socket, ExecuteEvents.pointerEnterHandler);
+            yield return null;
+            var tip = runes.GetComponentsInChildren<RectTransform>().FirstOrDefault(t => t.name == "Rune tooltip");
+            Require(tip, "Rune tooltip did not appear.");
+            yield return Shot(state, runes: runes);
+        }
+        finally { if (socket) Pointer(socket, ExecuteEvents.pointerExitHandler); }
+    }
+
+    IEnumerator Regent()
+    {
+        yield return MapReady();
+        yield return Attack(FindBattle(p => p.isStronghold, "Regent").id);
+        yield return Until(() => Battle.I.EndingTestTarget, "Pale Regent");
+        yield return Attempt(BossBar(), "battle_regent_boss_bar");
+        var target = Battle.I.EndingTestTarget;
+        var hero = Hero.I;
+        var standing = target.position - Vector3.forward * 3.7f;
+        standing.y = Horde.GroundY(standing, target.position.y);
+        var controller = hero.GetComponent<CharacterController>();
+        controller.enabled = false;
+        hero.transform.SetPositionAndRotation(standing, Quaternion.LookRotation(Vector3.forward));
+        controller.enabled = true;
+        GM.I.rig.yaw = 0;
+        GM.I.rig.lockTarget = target;
+        yield return new WaitForSecondsRealtime(3f);
+
+        var cues = new HashSet<string>();
+        try
+        {
+            EndingCue = cue => cues.Add(cue);
+            Require(Battle.I.EndingTestStrike(), "The Regent was not defeated by the ending proof strike.");
+            // The Regent may offer banked level-ups before the cinematic takes over.
+            yield return Until(() =>
+            {
+                ResolveCards();
+                return RegentEnding.Active || Is(FlowState.Result);
+            }, "Regent ending or result");
+            if (RegentEnding.Active)
+            {
+                yield return new WaitForSecondsRealtime(.55f);
+                yield return Shot("regent_fall");
+                yield return Attempt(EndingShot("cinematic begins / HUD closed", "regent_courtyard", 1.1f), "regent_courtyard");
+                yield return Attempt(EndingShot("map requested under full cover", "regent_loading_cloud", 0), "regent_loading_cloud");
+                yield return Attempt(EndingShot("banner: The Pale Keep has fallen", "regent_keep_fallen", .7f), "regent_keep_fallen");
+                yield return Attempt(EndingShot("Court light burns inside the gate", "regent_keep_lightning", .2f), "regent_keep_lightning");
+            }
+            else
+            {
+                foreach (string screen in new[] { "regent_fall", "regent_courtyard", "regent_loading_cloud",
+                    "regent_keep_fallen", "regent_keep_lightning" })
+                    Unavailable(screen, "the Regent result opened without the cinematic");
+            }
+        }
+        finally { EndingCue = null; }
+        yield return Attempt(Result("regent_result", won: true), "regent_result");
+        yield return ReturnToMap();
+        yield return new WaitForSecondsRealtime(.5f);
+        yield return Shot("regent_conquered_map");
+
+        IEnumerator EndingShot(string cue, string state, float wait)
+        {
+            yield return Until(() => cues.Contains(cue) || !RegentEnding.Active, cue);
+            Require(cues.Contains(cue), "the ending did not signal " + cue);
+            if (wait > 0) yield return new WaitForSecondsRealtime(wait);
+            var canvas = FindObjectsByType<Canvas>().FirstOrDefault(c => c.name == "Ending frame");
+            Require(canvas && RegentEnding.Active, "Ending canvas is missing: " + state);
+            yield return Shot(state, canvas.transform, allowDark: true);
+        }
+    }
+
+    IEnumerator BossBar()
+    {
+        yield return Until(() => root.battle.bossBar.activeInHierarchy, "Regent boss HUD", 5);
+        yield return new WaitForSecondsRealtime(1.3f);
+        yield return Shot("battle_regent_boss_bar");
+    }
+
+    void Record(string line)
+    {
+        string entry = $"[{width}x{height}] {line}";
+        File.AppendAllText(Path.Combine(output, ReportFile), entry + Environment.NewLine);
+        Debug.Log("[UI audit] " + entry);
+    }
+    static IEnumerator Until(Func<bool> ready, string state, float seconds = 75)
+    {
+        double deadline = Time.realtimeSinceStartupAsDouble + seconds;
+        while (!ready())
+        {
+            if (Time.realtimeSinceStartupAsDouble > deadline)
+                throw new TimeoutException($"{state} (flow {GameState.Flow}, scene {SceneManager.GetActiveScene().name})");
+            yield return null;
+        }
+    }
+    static void Require(bool ok, string detail)
+    {
+        if (!ok) throw new InvalidOperationException(detail);
+    }
+    static bool CanClick(Button button) => button && button.isActiveAndEnabled && button.IsInteractable();
+    static void Click(Button button)
+    {
+        Require(CanClick(button), "Unavailable button: " + (button ? button.name : "(missing)"));
+        button.onClick.Invoke();
+    }
+
+    IEnumerator Shot(string state, Transform scope = null, GMRunesScreen runes = null, bool allowDark = false) =>
+        Attempt(Capture(state, scope, runes, allowDark), state);
+
+    IEnumerator Capture(string state, Transform scope, GMRunesScreen runes, bool allowDark)
+    {
+        Require(!states.Contains(state), "Duplicate capture: " + state);
+        yield return endOfFrame;
+        Require(ReferenceEquals(scope, null) || (scope && scope.gameObject.activeInHierarchy), "Inactive capture scope: " + state);
+        Require(ReferenceEquals(runes, null) || (runes && runes.isActiveAndEnabled), "Inactive Runes capture: " + state);
+        var frame = ScreenCapture.CaptureScreenshotAsTexture();
+        try
+        {
+            Require(frame && frame.width == width && frame.height == height, "Wrong framebuffer size: " + state);
+            bool lit = false;
+            for (int x = 1; x <= 5 && !lit; x++)
+                for (int y = 1; y <= 4 && !lit; y++)
+                    lit = frame.GetPixel(frame.width * x / 6, frame.height * y / 5).maxColorComponent > .05f;
+            Require(lit || allowDark, "Empty frame: " + state);
+            var audit = new List<string>();
+            if (runes) runes.AuditLayout(width, height, state, audit);
+            else audit.AddRange(UILayoutAudit.Run(scope ? scope : root.canvas.transform, state, width, height));
+            string file = $"{state}_{width}x{height}.png";
+            File.WriteAllBytes(Path.Combine(output, file), frame.EncodeToPNG());
+            File.AppendAllLines(Path.Combine(output, ReportFile), audit);
+            states.Add(state);
+            pictures++;
+            Debug.Log($"[UI audit] {file}: {audit.Last()}");
+        }
+        finally { if (frame) Destroy(frame); }
+    }
+
+    IEnumerator Attack(string id, bool loadingShot = false, bool autoplay = true)
+    {
+        var campaign = GM.I.campaign;
+        var target = campaign.Find(id);
+        Require(target != null && !target.held && !campaign.regionTaken, "cannot attack " + id);
+        if (!campaign.Attackable(target)) OpenRoute(campaign, target);
+        Require(campaign.Attackable(target), "no connected frontier to " + id);
+        GameRequests.SelectProvince(id);
+        GameRequests.AttackProvince(id);
+        if (loadingShot)
+        {
+            if (GM.I.LoadingScene) yield return Shot("loading_battle_transition", allowDark: true);
+            else Unavailable("loading_battle_transition", "the load did not expose a frame");
+        }
+        Require(GM.I.LoadingScene || GameState.Flow == FlowState.Battle, "attack did not start: " + id);
+        yield return Until(() => Is(FlowState.Battle) && Battle.I && Hero.I, "battle " + id);
+        Hero.I.autopilot = autoplay;
+        Hero.I.intent.Clear();
+    }
+
+    static void OpenRoute(Campaign campaign, Campaign.Province target)
+    {
+        // Walk from the target to a held neighbor using the same direction as Attackable.
+        // Claim the route in reverse order so each new conquest borders the existing frontier.
+        var frontier = new Queue<Campaign.Province>();
+        var towardTarget = new Dictionary<Campaign.Province, Campaign.Province> { [target] = null };
+        frontier.Enqueue(target);
+        while (frontier.Count > 0)
+        {
+            var province = frontier.Dequeue();
+            if (province.held)
+            {
+                for (var next = towardTarget[province]; next != target; next = towardTarget[next])
+                    TakeProvince(campaign, next);
+                PublishFrontier(campaign);
+                return;
+            }
+            foreach (var id in province.neighbours.OrderBy(n => n, StringComparer.Ordinal))
+            {
+                var neighbor = campaign.Find(id);
+                if (neighbor != null && !neighbor.stronghold && towardTarget.TryAdd(neighbor, province))
+                    frontier.Enqueue(neighbor);
+            }
+        }
+    }
+
+    static ProvinceView FindBattle(Func<ProvinceView, bool> predicate, string kind, string preferred = null)
+    {
+        var battle = GameState.Provinces.Where(p => !p.held && predicate(p)).OrderByDescending(p => p.attackable)
+            .ThenByDescending(p => p.id == preferred).ThenBy(p => p.depth).ThenBy(p => p.id, StringComparer.Ordinal)
+            .FirstOrDefault();
+        Require(battle != null, "no unheld " + kind + " province");
+        return battle;
+    }
+
+    IEnumerator MapReady()
+    {
+        yield return Until(() => GM.I && !GM.I.LoadingScene && !RegentEnding.Active, "ready to return to conquest");
+        root.CloseOverlays();
+        ResolveCards();
+        if (GameState.SigilChoiceOpen) GameRequests.ResolveSigilChoice?.Invoke(false);
+        if (Is(FlowState.Paused)) GameRequests.Resume();
+        if (Is(FlowState.Battle) && Battle.I)
+        {
+            Battle.I.DebugFinish(false);
+            yield return Until(() => Is(FlowState.Result), "finish previous battle");
+        }
+        if (Is(FlowState.Result)) yield return ReturnToMap();
+        if (Is(FlowState.Title) && GameState.HasSave) GameRequests.ContinueGame();
+        yield return Until(() => Is(FlowState.ConquestMap), "conquest map");
+        if (root.map && CanClick(root.map.DefeatClose)) Click(root.map.DefeatClose);
+        else if (!string.IsNullOrEmpty(GM.I.campaign.pendingDefeat)) GM.I.CloseDefeat();
+    }
+
+    static void ResolveCards()
+    {
+        if (GameState.Flow != FlowState.LevelUp || !(GM.I.CurrentCards?.Count > 0)) return;
+        int pick = GameState.ChoiceKind is "altar" or "wager" ? GM.I.CurrentCards.Count - 1 : 0;
+        GameRequests.ChooseCard(pick);
+    }
+
+    IEnumerator OfferCards(string state, string choice, Action offer, int pick)
+    {
+        ResolveCards();
+        Require(Is(FlowState.Battle), "battle is unavailable for " + state);
+        offer();
+        yield return Until(() => GameState.Flow == FlowState.LevelUp && GM.I.CurrentCards?.Count > 0 &&
+            (GameState.ChoiceKind ?? "") == choice, "picker " + state, 5);
+        yield return new WaitForSecondsRealtime(.85f);
+        yield return Shot(state, root.levelUp.transform);
+        GameRequests.ChooseCard(pick < 0 ? GM.I.CurrentCards.Count - 1 : pick);
+        yield return Until(() => Is(FlowState.Battle), "close " + state, 5);
+    }
+
+    IEnumerator Result(string state, bool won)
+    {
+        yield return Until(() => Is(FlowState.Result) && GM.I.LastResult?.won == won, state);
+        yield return new WaitForSecondsRealtime(1.6f);
+        root.result.Evaluate(4f);
+        yield return Shot(state);
+    }
+
+    IEnumerator ReturnToMap()
+    {
+        yield return Until(() => Is(FlowState.Result), "result before return to map");
+        if (root.result && CanClick(root.result.returnToMap)) Click(root.result.returnToMap);
+        else GameRequests.ReturnToMap();
+        yield return Until(() => Is(FlowState.ConquestMap), "return to conquest");
+        yield return null;
+    }
+
+    IEnumerator ReturnToTitle()
+    {
+        yield return Until(() => !GM.I.LoadingScene && !RegentEnding.Active, "ready to return to title");
+        GameRequests.QuitToTitle();
+        yield return Until(() => Is(FlowState.Title), "return to title");
+    }
+}
+#endif
