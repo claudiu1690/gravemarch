@@ -59,6 +59,7 @@ namespace Gravemarch.Core
         public bool AutoAimOn => AutoAim && !Manual && !LegacyAnim;
         public Enemy autoTarget;
         internal const float SwordAimReach = 3.3f, ProjectileAimReach = 18f, ZoneAimReach = 12f;
+        internal const float ContactRadius = .45f;
         internal Enemy RegentForAutoAim => AutoAimOn && Battle.I ? Battle.I.Regent : null;
 
         internal Enemy RegentInRange(Vector3 origin, float reach)
@@ -311,10 +312,12 @@ namespace Gravemarch.Core
         }   // round 17: what an enemy missile was (arrow, bolt) for the damage tally
         public void ResetForBattle(int level)
         {
-            queuedTechnique = null; techniqueTake = null;
 #if GM_SANDBOX
+            if (queuedTechnique != null) SandboxCastTrace.Skip(queuedTechnique.def.id, "Battle reset", "ResetForBattle/queued");
+            if (TechniqueCast && !fired) SandboxCastTrace.Skip(castSkill.def.id, "Battle reset", "ResetForBattle/before contact");
             sandboxRequest = reportedWait = null;
 #endif
+            queuedTechnique = null; techniqueTake = null;
             nextTechnique = scanTechnique = afterRoll = 0; PreviousTechniqueHit = float.NegativeInfinity;
             Techniques.BattleStart();
             AutoPilotStep8Knight.BattleStart(this);
@@ -479,7 +482,6 @@ namespace Gravemarch.Core
             if (AutoAimOn) { AutoAimFire(h); return; }
             Vector3 p = transform.position, a = Flat(intent.aim, transform.forward);
             if (h.Nearest(p + a * 1.5f, 1.9f + Stats.ExtraSwingReach)) intent.attack = true;
-            else SandboxCastTrace.Skip("weapon", "No target in reach");
             var b = Battle.Build; if (b == null || b.skills.Count == 0 || Abilities.On) return;   // round 11: the abilities fire themselves
             int n = b.skills.Count;
             for (int k = 0; k < n; k++)
@@ -529,7 +531,7 @@ namespace Gravemarch.Core
                     else switch (s.def.form)
                     {
                         case Form.Ward:
-                            useful = h.CountNear(p, 4f, engagedOnly: true) >= 3 || Hp < HpMax * 0.6f || lord && FlatDist(lord.Pos, p) < 5f;
+                            useful = h.CountNear(p, 4f, engagedOnly: true) > 0 || Hp < HpMax * 0.6f || lord && FlatDist(lord.Pos, p) < 5f;
                             break;
                         case Form.Projectile:
                             selected = lord ? lord : PriorityTarget(p, reach, regent) ?? near;
@@ -537,9 +539,9 @@ namespace Gravemarch.Core
                             if (useful) aimTo = selected.Pos;
                             break;
                         case Form.Zone:
-                            if (selfZone) useful = h.CountNear(p, 4.5f, engagedOnly: true) >= 3 || lord && FlatDist(lord.Pos, p) < 4.5f;
+                            if (selfZone) useful = h.CountNear(p, 4.5f, engagedOnly: true) > 0 || lord && FlatDist(lord.Pos, p) < 4.5f;
                             else if (lord) { useful = FlatDist(lord.Pos, p) < reach; aimTo = lord.Pos; selected = lord; }
-                            else useful = DensestCluster(p, reach, out aimTo, regent) >= 3;
+                            else useful = DensestCluster(p, reach, out aimTo, regent) > 0;
                             break;
                         default:
                             if (lord) { useful = FlatDist(lord.Pos, p) < 4.5f; aimTo = lord.Pos; selected = lord; }
@@ -561,7 +563,6 @@ namespace Gravemarch.Core
             if (!swing && !lord) swing = h.Nearest(p, 2.8f + Stats.ExtraSwingReach, regent);
             if (AutoPilot.I) AutoPilot.I.AimChoice(swing, swingReach, "sword");
             if (swing) { intent.attack = true; intent.aim = Flat(swing.Pos - p, intent.aim); autoTarget = swing; }
-            else SandboxCastTrace.Skip("weapon", "No target in reach");
         }
 
         static float FlatDist(Vector3 a, Vector3 b) { a.y = 0; b.y = 0; return Vector3.Distance(a, b); }
@@ -596,14 +597,18 @@ namespace Gravemarch.Core
 
         // the densest direction: enemies within r in 8 sectors round the hero; the fullest sector's mean direction
         static readonly int[] secN = new int[8]; static readonly Vector3[] secSum = new Vector3[8];
-        internal static int DensestDirection(Vector3 p, float r, out Vector3 dir, Enemy except = null, System.Predicate<Enemy> eligible = null)
+        internal static int DensestDirection(Vector3 p, float r, out Vector3 dir, Enemy except = null, System.Predicate<Enemy> eligible = null) =>
+            DensestDirection(Enemy.All, p, out dir, except, eligible, r * r);
+
+        internal static int DensestDirection(List<Enemy> candidates, Vector3 p, out Vector3 dir, Enemy except = null,
+            System.Predicate<Enemy> eligible = null, float maxDistanceSq = float.PositiveInfinity)
         {
             for (int i = 0; i < 8; i++) { secN[i] = 0; secSum[i] = Vector3.zero; }
-            float r2 = r * r;
-            foreach (var e in Enemy.All)
+            foreach (var e in candidates)
             {
                 if (e == except || !e.Alive || e.WaitingTarget || eligible != null && !eligible(e)) continue;
-                Vector3 d = e.Pos - p; d.y = 0; if (d.sqrMagnitude > r2 || d.sqrMagnitude < 0.01f) continue;
+                Vector3 d = e.Pos - p; d.y = 0;
+                if (d.sqrMagnitude > maxDistanceSq || d.sqrMagnitude < 0.01f) continue;
                 float a = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; if (a < 0) a += 360f;
                 int s = Mathf.FloorToInt(a / 45f) % 8; secN[s]++; secSum[s] += d.normalized;
             }
@@ -616,13 +621,13 @@ namespace Gravemarch.Core
         {
             switch (s.def.form)
             {
-                case Form.Ward: return h.CountNear(p, 4f, engagedOnly: true) >= 3 || Hp < HpMax * 0.6f;
+                case Form.Ward: return h.CountNear(p, 4f, engagedOnly: true) > 0 || Hp < HpMax * 0.6f;
                 case Form.Projectile: return h.Nearest(p + a * 8f, 9f);
                 case Form.Zone:
                 {
-                    if (s.def.id == "gravecircle" || s.Has("drifting")) return h.CountNear(p, 4.5f, engagedOnly: true) >= 3;
+                    if (s.def.id == "gravecircle" || s.Has("drifting")) return h.CountNear(p, 4.5f, engagedOnly: true) > 0;
                     Vector3 c = hasAimPoint ? aimPoint : p + a * 7f;
-                    return h.CountNear(c, 4.5f, engagedOnly: true) >= 2;
+                    return h.CountNear(c, 4.5f, engagedOnly: true) > 0;
                 }
                 default: return h.Nearest(p + a * 2.2f, 2.6f);
             }
@@ -783,14 +788,15 @@ namespace Gravemarch.Core
 
         /// Plays a combined clip so the hit frame lands `hitAfter` seconds from now; afterwards plays a little faster.
         /// slow (round 20): the weapon type's swing time (1 = round 19); the recovery is slowed by the same share.
-        void StartAttack(State st, string key, float hitAfter, float slow = 0f, float contact = -1f, float from = 0f)
+        bool StartAttack(State st, string key, float hitAfter, float slow = 0f, float contact = -1f, float from = 0f)
         {
             SigilCut();   // round 31: a new action before the Sigil's blow
             var c = Library.Clip(key);
             if (c == null || !c.clip)
             {
-                SandboxCastTrace.Skip(st == State.Cast ? castSkill?.def.id : "weapon", "Weapon has no clip");
-                state = State.Free; return;
+                SandboxCastTrace.Skip(st == State.Cast ? castSkill?.def.id : "weapon", "Weapon has no clip",
+                    contact >= 0f ? "StartAttack " + key : null);
+                state = State.Free; return false;
             }
             if (slow <= 0f) curMove = null;   // casts, the Sigil and round-19 swings resolve the old way
             state = st; stateT = 0; fired = false; buffered = false; curClip = c;
@@ -827,6 +833,7 @@ namespace Gravemarch.Core
             // round 21 (owner: "while moving are extremely jerky"): the instant turn to the aim at the start of every swing
             // snapped the whole body round; with AimTurn > 0 the body turns fast instead (Acting, before the hit frame)
             if (AimTurn <= 0f || st == State.Cast) SnapAim();
+            return true;
         }
 
         void StartCast(OwnedSkill s)
@@ -1008,6 +1015,9 @@ namespace Gravemarch.Core
             }
         }
 
+        static float TypedSwingReach(WeaponMove move, Library.ClipEntry clip) => Weapons.Reach(move) +
+            (move.shape == HitShape.Arc && clip != null && clip.stab ? .4f : 0f);
+
         /// Round 20 (brief r19_weapon_types): one swing of the worn weapon's type. The shape drawn equals the shape
         /// resolved (WeaponFx.Swing gets the true reach, arc, line and ring).
         void ResolveTyped(Vector3 o)
@@ -1016,7 +1026,7 @@ namespace Gravemarch.Core
             bool heavy = state == State.Heavy, finisher = m.name == "finisher";
             float dmg = BaseDamage * Stats.SwingDamage * m.dmg;
             int maxHits = Weapons.Foes(m);
-            float reach = Weapons.Reach(m), arc = Weapons.ArcOf(m);
+            float reach = TypedSwingReach(m, curClip), arc = Weapons.ArcOf(m);
             float bleed = 0f;
             if (oathSwings > 0) { oathSwings--; maxHits = 0; dmg *= 2f; }                                                   // Oathbreaker
             if (heavy && Gear.Relic("champions_greatblade") >= 0) { maxHits = 0; dmg *= 1f + Gear.Sig("champions_greatblade") * 0.01f; }   // Champion's Greatblade
@@ -1031,7 +1041,7 @@ namespace Gravemarch.Core
             // frame resolves and draws as a thrust (a line), whatever the move's table shape; the arc's direction is the
             // way the blade really travels
             var shape = m.shape; float width = m.width;
-            if (curClip != null && curClip.stab && shape == HitShape.Arc) { shape = HitShape.Line; width = 1.2f; reach += 0.4f; }
+            if (curClip != null && curClip.stab && shape == HitShape.Arc) { shape = HitShape.Line; width = 1.2f; }
             int dir = shape == HitShape.Arc && curClip != null && Mathf.Abs(curClip.sideways) > 0.15f ? (curClip.sideways > 0 ? 1 : -1) : 0;
             LastSwing = $"{k.name} {m.name}: clip {curClip?.key}, {(shape == HitShape.Line ? $"thrust {reach:0.0} m" : $"arc {arc:0} deg {(dir < 0 ? "to the left" : dir > 0 ? "to the right" : "")}")}";
             Skills.WeaponBlow = true;   // round 29: the weapon's blow (and the mace's ring below) is an ordinary hit
@@ -1321,7 +1331,7 @@ namespace Gravemarch.Core
             foreach (var e in Enemy.All)
             {
                 if (!e || !e.Alive || !e.Immovable || e.state == Enemy.State.Rising || e.hidden) continue;
-                Vector3 d = p - e.Pos; d.y = 0; float m = d.magnitude, min = e.Radius + 0.45f;
+                Vector3 d = p - e.Pos; d.y = 0; float m = d.magnitude, min = e.Radius + ContactRadius;
                 if (m >= min) continue;
                 Vector3 n = m > 0.001f ? d / m : -transform.forward;
                 cc.Move(n * (min - m)); p = transform.position;

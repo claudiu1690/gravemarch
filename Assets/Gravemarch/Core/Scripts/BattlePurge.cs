@@ -794,6 +794,9 @@ namespace Gravemarch.Core
 
         void PurgeDeath(Enemy e)
         {
+#if GM_SANDBOX
+            SandboxHordeDeath(e);
+#endif
             if (purgeCleared) return;
             PublishPurgeCount();
             if (e == warden)

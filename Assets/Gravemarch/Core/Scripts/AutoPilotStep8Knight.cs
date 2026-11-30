@@ -29,7 +29,6 @@ namespace Gravemarch.Core
         static readonly bool shots = numbers && Args.Contains("-knightshots");
         static readonly HashSet<string> pictures = new();
         static readonly HashSet<string> takingPair = new();
-        static readonly Dictionary<string, ContactPair> fallbackPairs = new();
         static AutoPilotStep8Knight runner;
         internal static bool Logging { get; private set; } = requested != null || numbers;
         static readonly CultureInfo ci = CultureInfo.InvariantCulture;
@@ -90,7 +89,6 @@ namespace Gravemarch.Core
             if (!Local(root, gateRoot) || !Local(root, proofRoot)) throw new IOException("Linked output path");
             var go = new GameObject("Knight technique proof");
             DontDestroyOnLoad(go); runner = go.AddComponent<AutoPilotStep8Knight>();
-            if (shots) Application.quitting += SaveFallbackPairs;
         }
         static void QuitOnException(string message, string stack, LogType type)
         {
@@ -215,8 +213,7 @@ namespace Gravemarch.Core
             if (Logging) Debug.Log($"[Technique] {s.def.id} t={F(Battle.I.time)} foes={foes} dmg={F(Dealt(s.def.name)-damageBefore)}");
             if (!shots || foes <= 0 || !ClearBattleFrame(Battle.I)) return;
             string id = s.def.id;
-            if (pictures.Contains(id) || fallbackPairs.TryGetValue(id, out var pair) && foes <= pair.foes ||
-                !takingPair.Add(id)) return;
+            if (pictures.Contains(id) || !takingPair.Add(id)) return;
             runner.StartCoroutine(Capture(id, foes, Battle.I));
         }
 
@@ -262,12 +259,7 @@ namespace Gravemarch.Core
                 if (id == "rimesweep") LogWakeView(pair.contact);
                 pair.a = first.EncodeToPNG();
                 pair.b = second.EncodeToPNG();
-                if (foes >= 3)
-                {
-                    SavePair(id, pair);
-                    fallbackPairs.Remove(id);
-                }
-                else fallbackPairs[id] = pair;
+                SavePair(id, pair);
             }
             finally
             {
@@ -284,12 +276,6 @@ namespace Gravemarch.Core
             File.WriteAllBytes(Path.Combine(path, id + "_b.png"), pair.b);
             pictures.Add(id);
             Debug.Log($"[KnightShot] {id} t={F(pair.contact)} foes={pair.foes} delayA={F(pair.delayA)} delayB={F(pair.delayB)} stepA={F(pair.stepA)} stepB={F(pair.stepB)} frames={pair.frameA},{pair.frameB}");
-        }
-
-        static void SaveFallbackPairs()
-        {
-            foreach (var entry in fallbackPairs) SavePair(entry.Key, entry.Value);
-            fallbackPairs.Clear();
         }
 
         // The old 046s shot also shows blue foreground geometry before the first sweep.

@@ -30,12 +30,13 @@ namespace Gravemarch.Core
             public string id, key, name, lastSkip = "—";
             public OwnedSkill skill;
             public int casts;
-            public float last;
+            public float last, nextReachTrace;
         }
         readonly Dictionary<string, Row> byId = new();
         readonly List<Row> rows = new();
         Battle battle;
         SelfTest selfTest;
+        HordeTest hordeTest;
         StreamWriter log;
         GUIStyle label, heading, muted;
         string status = "", logError;
@@ -64,15 +65,25 @@ namespace Gravemarch.Core
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { LogFailed(e); }
             GameEvents.SkillFired += OnAbilityFired;
             battle.PrepareSandbox();
-            if (Array.Exists(Environment.GetCommandLineArgs(), arg =>
-                string.Equals(arg, "-sandboxtest", StringComparison.OrdinalIgnoreCase)))
+            var args = Environment.GetCommandLineArgs();
+            bool Requested(string flag) => Array.Exists(args, arg => string.Equals(arg, flag, StringComparison.OrdinalIgnoreCase));
+            bool testHorde = Requested("-sandboxhordetest");
+            if (testHorde || Requested("-sandboxtest"))
             {
                 Auto = true;
                 Hero.AutoAim = true;
                 Hero.ClipInvulnerable = true;
                 Application.runInBackground = true;
-                selfTest = new SelfTest(this);
-                selfTest.Tick();
+                if (testHorde)
+                {
+                    hordeTest = new HordeTest(this);
+                    hordeTest.Begin();
+                }
+                else
+                {
+                    selfTest = new SelfTest(this);
+                    selfTest.Tick();
+                }
             }
             else Respawn();
         }
@@ -94,15 +105,71 @@ namespace Gravemarch.Core
         {
             if (id == null || !byId.TryGetValue(id, out var row)) return;
             selfTest?.Record(id, reason);
+            hordeTest?.Record(id, reason);
             if (reason == null) { row.casts++; row.last = Time.time; }
             else row.lastSkip = reason;
+            LogEvent(id, reason == null ? "cast" : "skip", reason);
+        }
+
+        internal void LogEvent(string id, string eventName, string reason)
+        {
             if (log == null) return;
             try
             {
                 log.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0:F3}\t{1}\t{2}\t{3}\t{4}",
-                    Time.time, Gear.Worn(GearSlot.Weapon)?.id, id, reason == null ? "cast" : "skip", reason));
+                    Time.time, Gear.Worn(GearSlot.Weapon)?.id, id, eventName, reason));
             }
             catch (IOException e) { LogFailed(e); }
+        }
+
+        internal void TraceNoTarget(Hero hero, OwnedSkill skill, bool casting, List<Enemy> queried,
+            float hitReach, float swingReach, float centreTrigger)
+        {
+            string id = skill.def.id;
+            if (log == null || (id != "rendingflurry" && id != "bonebreaker") ||
+                !byId.TryGetValue(id, out var row) || Time.time < row.nextReachTrace) return;
+            row.nextReachTrace = Time.time + .5f;
+
+            var origin = hero.transform.position;
+            Enemy nearestValid = null, nearestLiving = null;
+            float validSq = float.PositiveInfinity, livingSq = float.PositiveInfinity;
+            foreach (var foe in Enemy.All)
+            {
+                if (!foe || !foe.Alive) continue;
+                var d = foe.Pos - origin;
+                float sq = d.x * d.x + d.z * d.z;
+                if (sq < livingSq) { livingSq = sq; nearestLiving = foe; }
+                if (sq < validSq && Techniques.Targetable(foe) && !Horde.HiddenFromQuery(foe))
+                { validSq = sq; nearestValid = foe; }
+            }
+
+            string stage = casting ? "recheck" : "scan";
+            string detail = nearestValid ? "nearestValid=" + Describe(nearestValid, validSq) : "nearestValid=none";
+            if (nearestLiving && nearestLiving != nearestValid)
+                detail += " nearestLiving=" + Describe(nearestLiving, livingSq);
+            if (!nearestLiving)
+                detail += FormattableString.Invariant($" centre_m=n/a edge_m=n/a triggerCentre_m=n/a baseTrigger_m={centreTrigger:F3} angle_deg=n/a filter=no living foes");
+            LogEvent(id, "reach", stage + " | " + detail);
+
+            string Describe(Enemy foe, float sq)
+            {
+                var d = foe.Pos - origin;
+                d.y = 0f;
+                var forward = hero.transform.forward;
+                forward.y = 0f;
+                float angle = Vector3.Angle(forward, d), centre = Mathf.Sqrt(sq);
+                float edge = Mathf.Max(0f, centre - foe.Radius);
+                float limit = Horde.QueryCentreReach(foe, hitReach, Techniques.For(skill).meleePadding, swingReach, centreTrigger);
+                string filter;
+                if (foe.InTell) filter = "spawn tell";
+                else if (Horde.HiddenFromQuery(foe)) filter = "waiting target";
+                else if (sq > limit * limit) filter = "outside reach";
+                else if (!queried.Contains(foe)) filter = "spatial grid";
+                else if (foe.warded) filter = "warded";
+                else if (foe.state == Enemy.State.Wander || foe.state == Enemy.State.Rising) filter = foe.state.ToString();
+                else filter = "aim selection";
+                return FormattableString.Invariant($"{foe.kind.id}#{foe.serial} centre_m={centre:F3} edge_m={edge:F3} triggerCentre_m={limit:F3} angle_deg={angle:F1} filter={filter}");
+            }
         }
 
         void LogFailed(Exception e)
@@ -128,6 +195,7 @@ namespace Gravemarch.Core
 
         void Respawn() => status = battle.RespawnSandboxCrowd() + " foes spawned";
         void SpawnCaptain() => status = battle.SpawnSandboxCaptain();
+        internal void RecordHordeKill() => hordeTest?.Kill();
 
         void Update()
         {
@@ -140,6 +208,8 @@ namespace Gravemarch.Core
             var hero = Hero.I;
             if (!hero || GameState.Flow != FlowState.Battle) return;
             if (GameState.CaptainCame) battle.TickCaptainCalls();
+            battle.TickSandboxHorde();
+            if (hordeTest != null) return;
             if (selfTest != null) { selfTest.Tick(); return; }
             var kb = Keyboard.current;
             if (kb == null) return;
@@ -155,12 +225,28 @@ namespace Gravemarch.Core
             if (kb.gKey.wasPressedThisFrame) Hero.ClipInvulnerable = !Hero.ClipInvulnerable;
             if (kb.equalsKey.wasPressedThisFrame || kb.numpadPlusKey.wasPressedThisFrame) ChangeLevel(hero, 1);
             if (kb.minusKey.wasPressedThisFrame || kb.numpadMinusKey.wasPressedThisFrame) ChangeLevel(hero, -1);
+            if (kb.hKey.wasPressedThisFrame)
+            {
+                if (battle.SandboxHordeRunning) { battle.ClearSandboxFoes(); status = "Horde stopped"; }
+                else { battle.StartSandboxHorde(); status = ""; }
+            }
+            if (battle.SandboxHordeRunning)
+            {
+                if (kb.leftBracketKey.wasPressedThisFrame) battle.ChangeSandboxScale(-1);
+                if (kb.rightBracketKey.wasPressedThisFrame) battle.ChangeSandboxScale(1);
+            }
             if (kb.rKey.wasPressedThisFrame) Respawn();
-            if (kb.cKey.wasPressedThisFrame) SpawnCaptain();
+            if (kb.cKey.wasPressedThisFrame)
+            {
+                if (battle.SandboxHordeRunning) status = "The Bone Captain arrives at 3:00";
+                else SpawnCaptain();
+            }
             if (kb.kKey.wasPressedThisFrame) { battle.ClearSandboxFoes(); status = "Field cleared"; }
             for (int i = 0; i < Hotbar.Length; i++)
                 if (kb[Key.F1 + i].wasPressedThisFrame) hero.SandboxFire(rows[i].skill);
         }
+
+        void LateUpdate() => hordeTest?.Tick();
 
         static void ChangeLevel(Hero hero, int delta)
         {
@@ -211,13 +297,23 @@ namespace Gravemarch.Core
                 }
                 void Cell(float dx, float w, string s, GUIStyle style) =>
                     GUI.Label(new Rect(x + dx, y, w, 29f), s, style);
-                Plate(86 + rows.Count * 24);
+                bool showHorde = battle.SandboxHordeRunning || battle.SandboxHordeBroken;
+                Plate(86 + rows.Count * 24 + (showHorde ? 25 : 0));
                 var worn = Gear.Worn(GearSlot.Weapon);
                 y += 7;
                 Cell(12, 615, GearTable.Get(worn.id).name + "   ·   Knight skills", heading);
                 y += 31;
                 Cell(12, 620, $"Level {Battle.Build.level}    Life {Hero.I.Hp:0} / {Hero.I.HpMax:0}    Auto {(Auto ? "on" : "off")}    Invincible {(Hero.ClipInvulnerable ? "on" : "off")}", label);
                 y += 25;
+                if (showHorde)
+                {
+                    float elapsed = battle.SandboxElapsed;
+                    int seconds = Mathf.FloorToInt(elapsed);
+                    int rate = elapsed > 0 ? Mathf.RoundToInt(60 * battle.SandboxKills / elapsed) : 0;
+                    string mode = battle.SandboxHordeBroken ? "Horde broken" : "Horde";
+                    Cell(12, 688, $"{mode} {seconds / 60}:{seconds % 60:00} · Foes {battle.SandboxLiving} / {battle.SandboxMinimum} · ×{battle.SandboxScale:0.##} · Kills {battle.SandboxKills} ({rate} a minute)", label);
+                    y += 25;
+                }
                 Cell(12, 199, "Key / Skill", muted);
                 Cell(214, 106, "Cooldown", muted);
                 Cell(322, 77, "Since cast", muted);
@@ -233,12 +329,14 @@ namespace Gravemarch.Core
                     Cell(406, 52, row.casts.ToString(), label);
                     Cell(461, 240, row.lastSkip, label);
                 }
-                y = Screen.height / scale - 154;
-                Plate(140);
+                y = Screen.height / scale - 178;
+                Plate(164);
                 y += 6;
                 Cell(12, 620, "1  Sword       2  Greatsword       3  Mace       F1–F8  Cast skill", label);
                 y += 24;
-            Cell(12, 688, "T  Toggle auto       R  Respawn crowd       C  Spawn captain       K  Kill all", label);
+                Cell(12, 688, "T  Toggle auto       R  Respawn crowd       C  Spawn captain       K  Kill all", label);
+                y += 24;
+                Cell(12, 688, "H  Start / stop horde       [  Fewer foes       ]  More foes", label);
                 y += 24;
                 Cell(12, 620, "G  Toggle invincibility       + / −  Change level       Esc  Quit", label);
                 y += 24;

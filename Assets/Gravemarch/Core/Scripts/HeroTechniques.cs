@@ -17,6 +17,17 @@ namespace Gravemarch.Core
 #endif
             Time.time >= nextTechnique && Time.time >= afterRoll && state != State.Dodge && !Stepping && !Dead;
         internal void ScannedTechniques() => scanTechnique = Time.time + .10f;
+        internal float SwingReachForTrigger
+        {
+            get
+            {
+                bool swinging = state == State.Attack || state == State.Heavy;
+                if (!UseTypes) return Stats.SwingReach(swinging && combo == 3, state == State.Heavy) * Stats.Area;
+                if (swinging && curMove != null) return TypedSwingReach(curMove, curClip) * Stats.Area;
+                var opening = Weapons.Kind.combo[0];
+                return TypedSwingReach(opening, Library.Clip(opening.clip) ?? Library.Clip(ComboKeys[0])) * Stats.Area;
+            }
+        }
         bool TechniqueCast => state == State.Cast && techniqueTake != null && castSkill != null && Techniques.Owns(castSkill.def.id);
         internal float TechniqueClipTime => anim.Time;
         internal string TechniqueClipKey => curClip.key;
@@ -41,7 +52,7 @@ namespace Gravemarch.Core
             sandboxRequest = null;
             reportedWait = null;
 #endif
-            if (!Horde.I) { SandboxCastTrace.Skip(s.def.id, "No foes available"); return false; }
+            if (!Horde.I) { SandboxCastTrace.Skip(s.def.id, "No foes available", nameof(TryStartTechnique)); return false; }
             bool auto = AutomaticSkillTick;
             AutomaticSkillTick = true;
             try
@@ -50,7 +61,7 @@ namespace Gravemarch.Core
                 if (audition || Battle.Build == null) return false;
                 // Targets can change between the scan and this animation window.
                 Techniques.Scan(this, except: s);
-                while ((s = Techniques.OldestReady()) != null)
+                while ((s = Techniques.TakeOldestReady()) != null)
                     if (TryCastTechnique(s, false)) return true;
                 return false;
             }
@@ -59,10 +70,9 @@ namespace Gravemarch.Core
 
         bool TryCastTechnique(OwnedSkill s, bool audition)
         {
-            Techniques.LeaveQueue(s);
-            if (!Techniques.IsEquipped(s)) { SandboxCastTrace.Skip(s.def.id, "Skill no longer held"); return false; }
-            if (!audition && s.cd > 0) { SandboxCastTrace.Skip(s.def.id, "On cooldown"); return false; }
-            if (!Techniques.TryTake(s, out var take) || !Techniques.Aim(this, s, out var dir, out var destination, casting: true))
+            if (!Techniques.IsEquipped(s)) { SandboxCastTrace.Skip(s.def.id, "Skill no longer held", nameof(TryCastTechnique)); return false; }
+            if (!audition && s.cd > 0) { SandboxCastTrace.Skip(s.def.id, "On cooldown", nameof(TryCastTechnique)); return false; }
+            if (!Techniques.TryTake(s, out var take, casting: true) || !Techniques.Aim(this, s, out var dir, out var destination, casting: true))
                 return false;
             bool great = Weapons.Current == WeaponType.Greatsword;
             leapStart = transform.position; leapEnd = destination;
@@ -71,7 +81,13 @@ namespace Gravemarch.Core
             var rule = Techniques.For(s);
             techniqueHoldUntil = 0;
             float delay = rule.plant > 0 ? rule.plant * .8f : s.def.id == "headsmansleap" ? rule.leap.travel : Mathf.Min(.48f, take.Contact(great) - take.from);
-            StartAttack(State.Cast, take.key, delay, contact: take.Contact(great), from: take.from);
+            if (!StartAttack(State.Cast, take.key, delay, contact: take.Contact(great), from: take.from))
+            {
+                techniqueTake = null;
+                castSkill = null;
+                return false;
+            }
+            Techniques.CastStarted(s);
             s.cd = s.lastCdTotal = SkillTracks.Every(s);
             nextTechnique = Time.time + 1.2f;
             if (s.def.id == "headsmansleap")
@@ -88,7 +104,7 @@ namespace Gravemarch.Core
         void RefundTechnique(string reason)
         {
 #if GM_SANDBOX
-            if (queuedTechnique != null) SandboxCastTrace.Skip(queuedTechnique.def.id, "Interrupted by " + reason);
+            if (queuedTechnique != null) SandboxCastTrace.Skip(queuedTechnique.def.id, "Interrupted by " + reason, "RefundTechnique/queued");
             sandboxRequest = null;
             reportedWait = null;
 #endif
@@ -96,7 +112,7 @@ namespace Gravemarch.Core
             {
                 castSkill.cd = 0;
                 nextTechnique = 0f;
-                SandboxCastTrace.Skip(castSkill.def.id, "Interrupted by " + reason);
+                SandboxCastTrace.Skip(castSkill.def.id, "Interrupted by " + reason, "RefundTechnique/before contact");
                 AutoPilotStep8Knight.Refunded(this, castSkill, reason);
             }
             techniqueTake = null; queuedTechnique = null;
@@ -109,7 +125,7 @@ namespace Gravemarch.Core
             var from = transform.position;
             var direction = Flat(intent.move, transform.forward);
             landing = from;
-            int best = rule.need - 1;
+            int best = 0;
             float nearSq = rule.leap.minimum * rule.leap.minimum, farSq = rule.trigger * rule.trigger;
             float facing = Mathf.Cos(rule.leap.halfAngle * Mathf.Deg2Rad);
             var grid = Battle.I.nav;
@@ -118,7 +134,7 @@ namespace Gravemarch.Core
             foreach (var e in near)
             {
                 var d = e.Pos - from; d.y = 0;
-                if (e.Alive && e.state != Enemy.State.Wander && e.state != Enemy.State.Rising && d.sqrMagnitude >= nearSq &&
+                if (Techniques.Targetable(e) && d.sqrMagnitude >= nearSq &&
                     d.sqrMagnitude <= farSq && Vector3.Dot(direction, d.normalized) >= facing) leapCrowd.Add(e.Pos);
             }
             foreach (var centre in leapCrowd)
@@ -128,14 +144,24 @@ namespace Gravemarch.Core
                     if ((other - centre).sqrMagnitude <= rule.reach * rule.reach) { sum += other; n++; }
                 if (n <= best) continue;
                 var point = sum / n;
-                if (grid.IsWalk(point)) point.y = grid.Height(point, from.y);
-                else if (!grid.Snap(point, 1f, out point)) continue;
-                var delta = point - from; delta.y = 0;
-                if (delta.sqrMagnitude < nearSq || delta.sqrMagnitude > farSq || Vector3.Dot(direction, delta.normalized) < facing ||
-                    !LeapClear(from, point, grid)) continue;
+                // A group's midpoint may be obstructed even when its anchor is reachable.
+                if (!LegalLanding(ref point))
+                {
+                    point = centre;
+                    if (n == 1 || !LegalLanding(ref point)) continue;
+                }
                 best = n; landing = point;
             }
-            return best >= rule.need;
+            return best > 0;
+
+            bool LegalLanding(ref Vector3 point)
+            {
+                if (grid.IsWalk(point)) point.y = grid.Height(point, from.y);
+                else if (!grid.Snap(point, 1f, out point)) return false;
+                var delta = point - from; delta.y = 0;
+                return delta.sqrMagnitude >= nearSq && delta.sqrMagnitude <= farSq &&
+                    Vector3.Dot(direction, delta.normalized) >= facing && LeapClear(from, point, grid);
+            }
         }
         readonly List<Vector3> leapCrowd = new();
 

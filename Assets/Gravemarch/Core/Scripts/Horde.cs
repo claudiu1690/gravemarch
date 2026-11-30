@@ -26,6 +26,7 @@ namespace Gravemarch.Core
         readonly Dictionary<long, List<Enemy>> grid = new();
         readonly Stack<List<Enemy>> listPool = new();
         const float Cell = 2f;
+        float maxMeleeAttackDistance;
 
         void Awake()
         {
@@ -277,9 +278,11 @@ namespace Gravemarch.Core
         {
             foreach (var l in grid.Values) { l.Clear(); listPool.Push(l); }
             grid.Clear();
+            maxMeleeAttackDistance = 0f;
             foreach (var e in Enemy.All)
             {
                 if (!e.Alive) continue;
+                maxMeleeAttackDistance = Mathf.Max(maxMeleeAttackDistance, e.MeleeAttackDistance);
                 var p = e.Pos;
                 long k = Key(Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.z / Cell));
                 if (!grid.TryGetValue(k, out var l)) { l = listPool.Count > 0 ? listPool.Pop() : new List<Enemy>(8); grid[k] = l; }
@@ -288,19 +291,39 @@ namespace Gravemarch.Core
         }
 
         /// Fills `into` with living enemies whose body is within r of p (horizontal).
-        public void Query(Vector3 p, float r, List<Enemy> into)
+        public void Query(Vector3 p, float r, List<Enemy> into) => Query(p, r, into, null);
+
+        internal static bool HiddenFromQuery(Enemy e) =>
+            e.WaitingTarget && (Hero.AutomaticSkillTick || Battle.I && Battle.I.HiddenFromCarriedSkill(e));
+
+        internal static float QueryCentreReach(Enemy e, float r, float? meleePadding, float swingReach, float centreTrigger)
+        {
+            float radius = e.Radius, reach = r + radius;
+            if (meleePadding.HasValue && reach < e.MeleeAttackDistance)
+                reach = e.MeleeAttackDistance + meleePadding.Value;
+            if (swingReach > r) reach = Mathf.Max(reach, swingReach + radius);
+            return Mathf.Max(reach, centreTrigger);
+        }
+
+        // For a primary technique, cover the foe's melee standoff. Only a short
+        // hit that falls short of that foe gets padding. A wider trigger can
+        // admit an approaching foe without extending the animation's hit.
+        internal void Query(Vector3 p, float r, List<Enemy> into, float? meleePadding, float swingReach = 0f, float centreTrigger = 0f)
         {
             into.Clear();
-            int x0 = Mathf.FloorToInt((p.x - r - 1.5f) / Cell), x1 = Mathf.FloorToInt((p.x + r + 1.5f) / Cell);
-            int z0 = Mathf.FloorToInt((p.z - r - 1.5f) / Cell), z1 = Mathf.FloorToInt((p.z + r + 1.5f) / Cell);
+            float extent = Mathf.Max(Mathf.Max(r, swingReach) + 1.5f, centreTrigger);
+            if (meleePadding.HasValue) extent = Mathf.Max(extent, maxMeleeAttackDistance + meleePadding.Value);
+            int x0 = Mathf.FloorToInt((p.x - extent) / Cell), x1 = Mathf.FloorToInt((p.x + extent) / Cell);
+            int z0 = Mathf.FloorToInt((p.z - extent) / Cell), z1 = Mathf.FloorToInt((p.z + extent) / Cell);
             for (int x = x0; x <= x1; x++)
                 for (int z = z0; z <= z1; z++)
                     if (grid.TryGetValue(Key(x, z), out var l))
                         foreach (var e in l)
                         {
                             if (!e.Alive || e.inTell) continue;
-                            if (e.WaitingTarget && (Hero.AutomaticSkillTick || Battle.I && Battle.I.HiddenFromCarriedSkill(e))) continue;
-                            float dx = e.Pos.x - p.x, dz = e.Pos.z - p.z, rr = r + e.Radius;
+                            if (HiddenFromQuery(e)) continue;
+                            float dx = e.Pos.x - p.x, dz = e.Pos.z - p.z;
+                            float rr = QueryCentreReach(e, r, meleePadding, swingReach, centreTrigger);
                             if (dx * dx + dz * dz <= rr * rr) into.Add(e);
                         }
         }
@@ -434,7 +457,7 @@ namespace Gravemarch.Core
             Vector3 to = hp - p; to.y = 0;
             float dist = to.magnitude;
             Vector3 dir = dist > 0.01f ? to / dist : e.transform.forward;
-            float heroR = 0.45f;
+            const float heroR = Hero.ContactRadius;
             bool frozen = e.Frozen;
             way = dir;
             if (e.aimFx && (e.state != Enemy.State.Tell || e.Frozen)) { FxPool.Stop(e.aimFx, 0f); e.aimFx = null; }   // a broken draw (stagger, frost)
@@ -528,7 +551,7 @@ namespace Gravemarch.Core
                     if (k.behaviour == "necro" && Necro(e, dt, h, dist, dir, ref move)) break;
                     if (k.behaviour == "boss" && Boss(e, dist, dir)) break;
                     if (k.behaviour == "lord" && LordAct(e, dist)) break;
-                    bool canSwing = Time.time >= e.cooldownUntil && dist <= k.range * e.scaleMul + heroR && h && !h.Dead;
+                    bool canSwing = Time.time >= e.cooldownUntil && dist <= e.MeleeAttackDistance && h && !h.Dead;
                     if (canSwing && (k.elite || k.boss || k.captain || tokens < maxTokens))
                     {
                         StartAttack(e, k.attackClip, k.tell);
@@ -847,7 +870,11 @@ namespace Gravemarch.Core
         bool Necro(Enemy e, float dt, Hero h, float dist, Vector3 dir, ref Vector3 move)
         {
             var k = e.kind;
-            if (Time.time >= e.specialAt && Battle.I && !Battle.I.purge)
+            if (Time.time >= e.specialAt && Battle.I && (!Battle.I.purge
+#if GM_SANDBOX
+                || Battle.I.SandboxCanSummon(e)
+#endif
+                ))
             {
                 e.specialAt = Time.time + 8f;
                 StartAttack(e, "e_cast", 1.0f, "summon");
@@ -1051,6 +1078,13 @@ namespace Gravemarch.Core
         /// Called when a necromancer's cast lands (after its tell).
         public void ResolveSpecial(Enemy e)
         {
+#if GM_SANDBOX
+            if (e.curAttack == "summon" && Battle.I && Battle.I.SandboxHordeRunning)
+            {
+                Battle.I.SandboxRaise(e);
+                return;
+            }
+#endif
             if (e.curAttack == "summon" && Battle.I) Battle.I.Raise(e.Pos, 4, 3.5f);
             if (e.curAttack == "bolt") Missile.EnemyBolt(e.Pos + Vector3.up * 1.5f + e.transform.forward * 0.5f, Hero.I ? Hero.I.transform.position + Vector3.up * 1f : e.Pos + e.transform.forward * 10f, e.kind.damage * e.dmgMult, e.SoundRank);
         }

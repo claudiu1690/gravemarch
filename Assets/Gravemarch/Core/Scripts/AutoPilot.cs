@@ -721,7 +721,7 @@ namespace Gravemarch.Core
 
         float circleSign = 1f, nextBeat;
         static readonly bool NoRoll = Environment.GetCommandLineArgs().Any(a => a == "-noroll");   // test: never roll the lord's blows
-        string recDir; bool recording, forceSigil; readonly HashSet<string> recorded = new();
+        string recDir; bool recording; readonly HashSet<string> recorded = new();
         // round 20: the mid-battle weapon swap and the Warden's lifetime (dps on the Warden)
         float swapAt = -1f, wardenAlive; bool swapped; WeaponType swapTo;
         bool gaitChecked; string gaitLine = "";
@@ -795,7 +795,7 @@ namespace Gravemarch.Core
             if (!recorded.Contains("autofire_aim") && bt.time >= 30f) StartCoroutine(Record("autofire_aim", 5f));
             else if (!recorded.Contains("high_crowd") && alive >= 100) StartCoroutine(Record("high_crowd", 5f));
             else if (!recorded.Contains("lord_sigil_horde") && Hero.LordSigilOwned && h.SigilReady && alive >= 60 && Horde.I && Horde.I.CountNear(h.transform.position, 9f) >= 15)
-            { forceSigil = true; StartCoroutine(Record("lord_sigil_horde", 4f)); }
+            { StartCoroutine(Record("lord_sigil_horde", 4f)); }
             else if (!recorded.Contains("horde_recede") && bt.duelPhase == 1) StartCoroutine(Record("horde_recede", 5f));
             else if (!recorded.Contains("lord_duel") && bt.duelPhase == 2 && bt.time > bt.lordSpawnAt + 3f) StartCoroutine(Record("lord_duel", 12f));
         }
@@ -900,9 +900,7 @@ namespace Gravemarch.Core
             Vector3 to = target.Pos - p; to.y = 0; float dist = to.magnitude;
             it.aim = dist > 0.01f ? to / dist : h.transform.forward;
             h.aimPoint = target.Pos; h.hasAimPoint = true;       // round 9: the "cursor" sits on the target
-            // the Lord's Sigil: into a thick crowd, or on the lord (held for the clip when recording)
-            bool sigilHeld = recDir != null && !recorded.Contains("lord_sigil_horde") && Battle.I && Battle.I.duelPhase == 0;
-            if (!Hero.SigilInputTest && h.SigilReady && (forceSigil || !sigilHeld && (Horde.I.CountNear(p, 8f) >= 18 || target.kind.behaviour == "lord" && dist < 7f))) { it.sigil = true; forceSigil = false; }
+            if (!Hero.SigilInputTest && h.SigilReady && (Horde.I.CountNear(p, 8f) > 0 || target.kind.behaviour == "lord" && dist < 7f)) it.sigil = true;
             // the lord: roll his committed blows, the leap's mark and the spike lanes
             Vector3 lAway = Vector3.zero; bool lordDanger = false;
             foreach (var e in Enemy.All)
@@ -945,10 +943,10 @@ namespace Gravemarch.Core
                 {
                     var s = build.skills[i];
                     if (s.cd > 0) continue;
-                    bool useful = s.def.form == Form.Ward ? close >= 4 || h.Hp < h.HpMax * 0.6f : s.def.form == Form.Projectile ? blocker || close > 0 : close >= 3;
+                    bool useful = close > 0 || s.def.form == Form.Ward && h.Hp < h.HpMax * 0.6f || s.def.form == Form.Projectile && blocker;
                     if (useful) { it.skill[i] = true; if (s.def.form != Form.Ward) it.aim = goalDir; break; }
                 }
-                if (h.ultimate01 >= 1f && close >= 5) it.ult = true;
+                if (h.ultimate01 >= 1f && close > 0) it.ult = true;
                 return;
             }
             if ((danger || close >= 7) && h.Dodges > 0 && rng.NextDouble() < 0.5)
@@ -961,12 +959,12 @@ namespace Gravemarch.Core
             {
                 var s = build.skills[i];
                 if (s.cd > 0) continue;
-                bool useful = s.def.form == Form.Ward ? close >= 3 || h.Hp < h.HpMax * 0.6f : s.def.form == Form.Projectile ? dist < 18f : dist < (s.def.form == Form.Zone ? 8f : 4f);
+                bool useful = s.def.form == Form.Ward ? close > 0 || h.Hp < h.HpMax * 0.6f : s.def.form == Form.Projectile ? dist < 18f : dist < (s.def.form == Form.Zone ? 8f : 4f);
                 // round 8b: like a player, don't commit to a Strike skill's wind-up while a blow is about to land
                 if (useful && s.def.form == Form.Strike && danger) continue;
                 if (useful) { it.skill[i] = true; break; }
             }
-            if (h.ultimate01 >= 1f && close >= 5) it.ult = true;
+            if (h.ultimate01 >= 1f && close > 0) it.ult = true;
             if (!Hero.Manual)
             {
                 // round 9, auto-fire: play it like a survivors game: the sword and spells fire on their own, so keep moving,

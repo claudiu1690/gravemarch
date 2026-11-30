@@ -74,7 +74,7 @@ namespace Gravemarch.Core
         {
             Techniques.ClearQueue();
             if (queuedTechnique == null || queuedTechnique == sandboxRequest) return;
-            SandboxCastTrace.Skip(queuedTechnique.def.id, "Auto switched off");
+            SandboxCastTrace.Skip(queuedTechnique.def.id, "Auto switched off", nameof(SandboxStopAuto));
             queuedTechnique = reportedWait = null;
         }
 
@@ -99,6 +99,7 @@ namespace Gravemarch.Core
 
         internal void ClearSandboxFoes()
         {
+            ResetSandboxHorde();
             pendingCalls.Clear();
             captainSlain = true;
             purgeCaptain = null;
@@ -146,19 +147,24 @@ namespace Gravemarch.Core
                 var offset = Quaternion.Euler(0, i * 22.5f, 0) * hero.forward * 9f;
                 if (!SandboxSpot(hero.position + offset, out purgeGate)) continue;
                 if (LiveBodies() + 3 > crowdCap) return "Clear space for the captain and guards";
-                for (int slot = 0; slot < purgeGuardRank.Length; slot++)
-                {
-                    var oldGuard = purgeGuardRank[slot];
-                    if (oldGuard && oldGuard.purgeGuardSlot == slot + 1) oldGuard.purgeGuardSlot = 0;
-                    purgeGuardRank[slot] = null;
-                }
-                rallyMoveUntil = 0;
-                callsQueued = callsRaised = 0;
-                captainSlain = false;
-                ArrivePurgeCaptain();
+                ArriveSandboxCaptain();
                 return "Captain and guards have arrived";
             }
             return "No clear ground for the captain";
+        }
+
+        void ArriveSandboxCaptain()
+        {
+            for (int slot = 0; slot < purgeGuardRank.Length; slot++)
+            {
+                var oldGuard = purgeGuardRank[slot];
+                if (oldGuard && oldGuard.purgeGuardSlot == slot + 1) oldGuard.purgeGuardSlot = 0;
+                purgeGuardRank[slot] = null;
+            }
+            rallyMoveUntil = 0;
+            callsQueued = callsRaised = 0;
+            captainSlain = false;
+            ArrivePurgeCaptain();
         }
 
         internal bool SandboxCaptainSummoning => purgeCaptain && HoldingPurgeSummon(purgeCaptain);

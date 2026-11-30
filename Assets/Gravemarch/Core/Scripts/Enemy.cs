@@ -222,6 +222,8 @@ namespace Gravemarch.Core
         public State state;
         public float hp, maxHp;
         public float Radius => kind.radius * scaleMul;
+        // Horizontal centre distance at which Horde can start a normal melee swing.
+        internal float MeleeAttackDistance => kind.range * scaleMul + Hero.ContactRadius;
         public bool Dead => state == State.Dead;
         public bool Alive => state != State.Dead;
         public bool Spawned = true;

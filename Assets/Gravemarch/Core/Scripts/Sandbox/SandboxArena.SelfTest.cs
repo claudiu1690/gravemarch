@@ -10,6 +10,29 @@ namespace Gravemarch.Core
 {
     public sealed partial class SandboxArena
     {
+        static void CapturePng(List<(string path, DateTime previousWrite)> captures, string path)
+        {
+            captures.Add((path, File.GetLastWriteTimeUtc(path)));
+            ScreenCapture.CaptureScreenshot(path);
+        }
+
+        static void CheckCaptures(List<(string path, DateTime previousWrite)> captures)
+        {
+            // A previous run can leave the same filenames. Wait for this run's
+            // writes to change and close, including the last frame before quit.
+            for (int i = captures.Count - 1; i >= 0; i--)
+            {
+                var (path, previousWrite) = captures[i];
+                if (File.GetLastWriteTimeUtc(path) == previousWrite) continue;
+                try
+                {
+                    using var png = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
+                    if (png.Length > 0) captures.RemoveAt(i);
+                }
+                catch (IOException) { /* Screenshot writer still owns the file. */ }
+            }
+        }
+
         sealed class SelfTest
         {
             const int PhaseSeconds = 60, ShotInterval = 5, CaptainSecond = 20;
@@ -131,8 +154,7 @@ namespace Gravemarch.Core
             void Capture(string suffix)
             {
                 string path = Path.Combine(shotFolder, weapon + "_" + suffix + ".png");
-                captures.Add((path, File.GetLastWriteTimeUtc(path)));
-                ScreenCapture.CaptureScreenshot(path);
+                CapturePng(captures, path);
             }
 
             void EndPhase()
@@ -165,19 +187,7 @@ namespace Gravemarch.Core
 
             void FinishWhenSaved()
             {
-                // A previous run may have left an identically named PNG. Wait for
-                // this run's writes to close before quitting, including mace_60.
-                for (int i = captures.Count - 1; i >= 0; i--)
-                {
-                    var (path, previousWrite) = captures[i];
-                    if (File.GetLastWriteTimeUtc(path) == previousWrite) continue;
-                    try
-                    {
-                        using var png = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
-                        if (png.Length > 0) captures.RemoveAt(i);
-                    }
-                    catch (IOException) { /* Screenshot writer still owns the file. */ }
-                }
+                CheckCaptures(captures);
                 if (captures.Count > 0 && Time.realtimeSinceStartup < captureDeadline) return;
                 foreach (var capture in captures)
                     summary.AppendLine("Screenshot not saved: " + Path.GetFileName(capture.path));
