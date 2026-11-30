@@ -263,6 +263,9 @@ namespace Gravemarch.Core
                     Skills.Area(p, 3f, 0f, p, aeg, bleed: Power(aeg, h) * 0.3f);
                 }
             }
+#if GM_SANDBOX
+            h.UpdateKnightCleaveWindup();
+#endif
             Techniques.Tick(h, dt);
             Spells.Tick(h, dt);
         }
@@ -334,8 +337,11 @@ namespace Gravemarch.Core
             if (t == WeaponType.Mace) KnightEffects.GroundCracks(o, fxReach, KnightEffects.Bone);
             else h.ShowCleaveTrail(t == WeaponType.Greatsword ? "swing_greatsword" : t == WeaponType.Axe ? "swing_axe" : "swing_sword", o, aim, fxReach, arcDeg);
 #endif
+#if !GM_SANDBOX
             Techniques.ShakeContact(o);
+#endif
 #if GM_SANDBOX
+            var cleaveVisualFoes = new HashSet<Enemy>();
             SandboxArena.Current?.RecordAbilityFx("cleave", h);
 #endif
             if (t == WeaponType.Mace)
@@ -347,7 +353,7 @@ namespace Gravemarch.Core
                 // the axe's reaping sweep Bleeds twice as hard as an axe blow: 30% of the hit over 3 s
                 Skills.Arc(o, aim, radius, arcDeg, power, s, stagger: true, knock: knock, bleed: t == WeaponType.Axe ? power * 0.30f : 0f);
 #if GM_SANDBOX
-                KnightProcHits(KnightFx.Cleave, Skills.Struck, aim);
+                KnightFx.Hits(KnightFx.Cleave, Skills.Struck, o, aim, alreadyShown: cleaveVisualFoes);
 #endif
             }
             if (s.evolved)
@@ -360,7 +366,7 @@ namespace Gravemarch.Core
                         Vector3 c = o + aim * d;
                         GMAudio.Play("verdict.wave", c);
 #if GM_SANDBOX
-                        KnightCleaveWave(s, c, o, aim, 2.4f, power * 0.8f, 2.2f);
+                        KnightCleaveWave(s, c, o, aim, 2.4f, power * 0.8f, 2.2f, cleaveVisualFoes);
 #else
                         KnightEffects.GroundCracks(c, 2.4f * Stats.Area, KnightEffects.Bone);
                         Skills.Area(c, 2.4f, power * 0.8f, o, s, stagger: true, knock: 2.2f);
@@ -374,7 +380,7 @@ namespace Gravemarch.Core
                 {
                     Vector3 c = h ? h.transform.position : o;
 #if GM_SANDBOX
-                    KnightCleaveWave(s, c, c, aim, radius * 1.5f, power * 0.6f, 1.8f);
+                    KnightCleaveWave(s, c, c, aim, radius * 1.5f, power * 0.6f, 1.8f, cleaveVisualFoes);
 #else
                     KnightEffects.GroundCracks(c, radius * 1.5f * Stats.Area, KnightEffects.Bone);
                     Skills.Area(c, radius * 1.5f, power * 0.6f, c, s, stagger: true, knock: 1.8f);
@@ -387,7 +393,7 @@ namespace Gravemarch.Core
                 {
                     Vector3 c = o + aim * 3.2f;
 #if GM_SANDBOX
-                    KnightCleaveWave(s, c, o, aim, 2.2f, power * 0.6f, 1.8f);
+                    KnightCleaveWave(s, c, o, aim, 2.2f, power * 0.6f, 1.8f, cleaveVisualFoes);
 #else
                     KnightEffects.GroundCracks(c, 2.2f * Stats.Area, KnightEffects.Bone);
                     Skills.Area(c, 2.2f, power * 0.6f, o, s, stagger: true, knock: 1.8f);
@@ -398,21 +404,16 @@ namespace Gravemarch.Core
         }
 
 #if GM_SANDBOX
-        static void KnightCleaveWave(OwnedSkill skill, Vector3 centre, Vector3 from, Vector3 aim, float radius, float power, float knock)
+        static void KnightCleaveWave(OwnedSkill skill, Vector3 centre, Vector3 from, Vector3 aim,
+            float radius, float power, float knock, HashSet<Enemy> visualFoes)
         {
             using var impact = FxPool.SuppressKnightImpact();
             float reach = radius * Stats.Area;
-            KnightFx.CleaveGround(centre, aim, reach * 2f);
+            KnightFx.CleaveGround(centre, aim, reach);
             var victims = new List<Enemy>();
             if (Horde.I) Horde.I.Query(centre, reach, victims);
             Skills.Area(centre, radius, power, from, skill, stagger: true, knock: knock);
-            KnightProcHits(KnightFx.Cleave, victims, aim);
-        }
-
-        static void KnightProcHits(string id, List<Enemy> victims, Vector3 aim)
-        {
-            for (int i = 0; i < Mathf.Min(victims.Count, 6); i++)
-                if (victims[i]) KnightFx.Foe(id, victims[i].Pos + Vector3.up * .85f, aim);
+            KnightFx.Hits(KnightFx.Cleave, victims, from, aim, alreadyShown: visualFoes);
         }
 #endif
 
@@ -512,15 +513,17 @@ namespace Gravemarch.Core
             h.Heal(h.HpMax * Mathf.Min(0.12f, SkillTracks.HarvestHeal(s) * n));
 #if GM_SANDBOX
             h.KnightHarvestSpin();
-            KnightFx.HarvestSpin(h, p, aim, hr * Stats.Area);
-            KnightProcHits(KnightFx.Harvest, Skills.Struck, aim);
+            KnightFx.HarvestSpin(h, p, aim);
+            if (h.TryKnightBlade(out _, out var tip) && Flat(tip - p).sqrMagnitude > .04f)
+                aim = Flat(tip - p).normalized;
+            KnightFx.Hits(KnightFx.Harvest, Skills.Struck, p, aim);
 #else
             h.BodySpin(0.35f);
             h.ShowHarvestTrail(hr * Stats.Area);
             if (n > 0) KnightEffects.Flash(FxPool.FxKey("harvest", s.level, s.evolved),
                 "spokes", p + Vector3.up * 1.05f, .22f, blood: true);
-#endif
             Techniques.ShakeContact(p);
+#endif
 #if GM_SANDBOX
             SandboxArena.Current?.RecordAbilityFx("harvest", h);
 #endif

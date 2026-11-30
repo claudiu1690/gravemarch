@@ -10,12 +10,13 @@ namespace Gravemarch.Core
         [Serializable]
         public sealed class Source
         {
-            public string key, path;
+            public string key, path, guid;
+            public string[] layers;
+            public float scaleCap;
             public GameObject prefab;
         }
 
         public Source[] sources;
-        public Shader spriteShader, fractureShader;
-        public Mesh fractureVolume;
+        public Shader spriteShader, facetShader;
     }
 }

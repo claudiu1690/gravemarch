@@ -155,7 +155,7 @@ namespace Gravemarch.Core
             {
                 foreach (var effect in live)
                 {
-                    if (!effect.go) continue;
+                    if (!effect.go || !KnightFx.IsOwned(effect.key)) continue;
                     foreach (var renderer in effect.go.GetComponentsInChildren<Renderer>())
                     {
                         if (!renderer.enabled || renderer.forceRenderingOff) continue;
@@ -312,6 +312,22 @@ namespace Gravemarch.Core
             {
                 if (!material) continue;
                 var texture = material.HasProperty("_MainTex") ? material.GetTexture("_MainTex") : null;
+#if GM_SANDBOX
+                if (KnightFx.IsOwned(key))
+                    foreach (string property in material.GetTexturePropertyNames())
+                    {
+                        var image = material.GetTexture(property);
+                        if (!image) continue;
+                        var name = image.name;
+                        if (name.Equals("T_Crack", StringComparison.OrdinalIgnoreCase) ||
+                            name.IndexOf("Arrow", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            name.IndexOf("Chevron", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            name.IndexOf("Rune", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            name.IndexOf("Glyph", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            name.IndexOf("RitualCircle", StringComparison.OrdinalIgnoreCase) >= 0)
+                            return true;
+                    }
+#endif
                 if (texture && (texture.name is "T_Crack" or "T_RuneRing" or "PolygonParticles_RitualCircle_01" or "Runes_01"))
                     return true;
                 if (material.name.Contains("_Ground_") &&
@@ -408,6 +424,7 @@ namespace Gravemarch.Core
             }
             live.Add(new Live { go = go, key = effectName ?? key, poolKey = key, until = Time.time + life, ps = ps });
 #if GM_SANDBOX
+            if (go.TryGetComponent<KnightFxMotion>(out var motion)) motion.UpdateArt();
             SandboxArena.Current?.RecordFxPrefab(effectName ?? key, key, prefab, go);
 #endif
             return go;

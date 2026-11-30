@@ -206,7 +206,7 @@ namespace Gravemarch.Core
             Add("Damage", Mathf.RoundToInt(SkillTracks.Power(s, h)).ToString());
             Add("How often", $"Every {Every(s):0.##} s");
             Add("Reach", $"{Reach(s) * Stats.Area:0.##} m");
-            if (For(s).angle > 0 && For(s).angle < 360) Add("Arc", $"{For(s).angle:0}°");
+            if (For(s).angle > 0 && For(s).angle < 360) Add("Arc", $"{For(s).angle:0}Ã‚Â°");
             switch (s.def.id)
             {
                 case "shatterblow": Add("Shatter radius", $"{ShatterRadius(s) * Stats.Area:0.##} m"); break;
@@ -328,7 +328,7 @@ namespace Gravemarch.Core
             waiting.Remove(s);
             eligible.Remove(s); // A manual sandbox request can start between automatic scans.
 #if GM_SANDBOX
-            if (s.def.id == KnightFx.Leap && Hero.I) KnightFx.StartLeap(Hero.I);
+            if (Hero.I) Hero.I.WindUpKnightFx(s.def.id);
 #endif
         }
 
@@ -417,6 +417,11 @@ namespace Gravemarch.Core
             internal float power, reach;
             internal readonly HashSet<Enemy> foes;
             internal HashSet<Enemy> heldFoes;
+#if GM_SANDBOX
+            internal Vector3 quakeAt;
+            internal Quaternion quakeYaw;
+            internal HashSet<Enemy> flurryVisualFoes;
+#endif
             internal void Hold(float seconds)
             {
                 if (heldFoes == null || heldFoes.Count == 0) return;
@@ -542,26 +547,29 @@ namespace Gravemarch.Core
         static void Sweep(Blow b)
         {
             var rule = For(b.skill);
+#if !GM_SANDBOX
             b.hero.ShowRimeSweep(b.origin, b.aim, b.reach, rule.angle);
+#endif
             Sound(b.skill.def.id, b.origin, "lance");
             Skills.Arc(b.origin, b.aim, Reach(b.skill), rule.angle, b.power, b.skill, false, rule.knock, chill: rule.chillStacks);
+#if GM_SANDBOX
+            foreach (var e in Skills.Struck) b.Count(e);
+            var visualHits = Skills.Struck.ToArray();
+            b.hero.AtWeaponContact(_ => KnightFx.Hits(KnightFx.Rime, visualHits, b.origin, b.aim, sweep: b.hero.KnightSweepDirection));
+#else
             for (int i = 0; i < Skills.Struck.Count; i++)
             {
                 var e = Skills.Struck[i];
                 b.Count(e);
-                if (i >= MaxHitFlashes) continue;
-#if GM_SANDBOX
-                KnightFx.Foe(KnightFx.Rime, e.Pos + Vector3.up * .85f, b.aim);
-#else
-                KnightEffects.IceChips(e.Pos + Vector3.up * .85f, b.aim);
-#endif
+                if (i < MaxHitFlashes) KnightEffects.IceChips(e.Pos + Vector3.up * .85f, b.aim);
             }
             ShakeContact(b.origin);
+#endif
             float mid = b.reach, halfWidth = rule.wake.width * .5f;
             bool mastery = b.skill.mastery;
             if (!mastery) return;
 #if GM_SANDBOX
-            b.hero.AtWeaponContact(_ => KnightFx.RimeWake(b.origin, b.aim, mid, rule.angle, rule.wake.width, rule.wake.seconds));
+            b.hero.AtWeaponContact(_ => KnightFx.RimeWake(b.origin, b.aim, mid, rule.angle, rule.wake.seconds));
 #endif
             for (int i = 1; i * rule.wake.interval <= rule.wake.seconds; i++) b.Later(i * rule.wake.interval, () => FxPool.WithoutFrostImpact(() => {
                 foreach (var e in Contacts(b.origin, mid + halfWidth, b.aim, rule.angle))
@@ -573,14 +581,17 @@ namespace Gravemarch.Core
         {
             var s = b.skill; var rule = For(s);
 #if GM_SANDBOX
-            b.hero.AtWeaponContact(_ => KnightFx.ShatterCut(b.origin, b.aim, b.reach));
+            b.hero.AtWeaponContact(pose => KnightFx.ShatterGround(Hero.KnightPlant(pose, b.origin, b.aim), b.aim));
+            var visualHits = new List<Enemy>();
 #else
             b.hero.ShowFrostTrail(b.reach);
 #endif
             Sound(s.def.id, b.origin, "hit.heavy");
             var list = PreferredCone(b, e => e.Frozen);
             // Include the direct hits and any foes struck by the frozen burst in the same hold.
+#if !GM_SANDBOX
             if (list.Exists(e => e.Frozen)) b.heldFoes = new HashSet<Enemy>();
+#endif
             var shards = new List<(Enemy foe, Vector3 pos)>();
             Enemy first = null;
             foreach (var e in list)
@@ -590,11 +601,15 @@ namespace Gravemarch.Core
                 if (!Hit(b, e, b.origin, b.power * (frozen ? rule.shatter.frozenMultiplier : 1f), stagger: true)) continue;
                 if (!first) first = e;
 #if GM_SANDBOX
-                KnightFx.Foe(KnightFx.Shatter, e.Pos + Vector3.up * .8f, b.aim);
+                visualHits.Add(e);
 #endif
                 if (frozen) { shards.Add((e, e.Pos)); e.frozenUntil = 0; e.chill = 0; }
             }
-#if !GM_SANDBOX
+#if GM_SANDBOX
+            KnightFx.Hits(KnightFx.Shatter, visualHits, b.origin, b.aim);
+            foreach (var shard in shards.OrderBy(shard => Flat(shard.pos - b.origin).sqrMagnitude).Take(10))
+                KnightFx.ShatterBurst(shard.pos, b.aim);
+#else
             if (first) KnightEffects.Flash("frost_hit", "core", first.Pos + Vector3.up * .8f, .45f);
 #endif
             if (shards.Count == 0 && s.mastery && first && first.Alive)
@@ -609,16 +624,16 @@ namespace Gravemarch.Core
             {
                 var shard = shards[i];
                 Sound("shatterblow.shatter", shard.pos, "lance.hit");
-#if GM_SANDBOX
-                KnightFx.ShatterBurst(shard.pos, b.aim, ShatterRadius(s) * Stats.Area);
-#else
+#if !GM_SANDBOX
                 if (i == 0) KnightEffects.Shards(shard.pos, b.aim, ShatterRadius(s) * Stats.Area);
 #endif
                 foreach (var other in Contacts(shard.pos, ShatterRadius(s) * Stats.Area, b.aim))
                     if (other != shard.foe) Hit(b, other, shard.pos, b.power * (rule.shatter.power / s.def.power), chill: rule.shatter.chill);
             }
+#if !GM_SANDBOX
             b.Hold(.045f);
             ShakeContact(b.origin, shards.Count > 0 ? 1 : 0);
+#endif
         }
         static void Thrust(Blow b)
         {
@@ -627,8 +642,8 @@ namespace Gravemarch.Core
 #if GM_SANDBOX
             b.hero.AtWeaponContact(pose =>
             {
-                float y = pose.valid ? Mathf.Clamp(pose.head.y - b.origin.y, .6f, 1.3f) : 1f;
-                KnightFx.MarkingLine(b.origin + Vector3.up * y, b.aim, b.reach, rule.lineWidth);
+                if (b.hero.TryKnightBlade(out _, out var tip)) KnightFx.MarkingTip(tip, b.aim);
+                else if (pose.valid) KnightFx.MarkingTip(pose.head, b.aim);
             });
 #else
             b.hero.ShowThrustTrail(b.origin, b.aim, b.reach, rule.lineWidth);
@@ -638,7 +653,7 @@ namespace Gravemarch.Core
             var right = Vector3.Cross(Vector3.up, b.aim);
             int hits = 0;
 #if GM_SANDBOX
-            b.heldFoes = new HashSet<Enemy>();
+            var visualHits = new List<Enemy>();
 #endif
             foreach (var e in list)
             {
@@ -647,40 +662,45 @@ namespace Gravemarch.Core
                 bool deep = hits == 0 && b.skill.mastery;
                 if (!Hit(b, e, b.origin, b.power * (deep ? rule.deepMark.damage : 1f), knock: rule.knock, curse: rule.curseSeconds * (deep ? rule.deepMark.curse : 1f))) continue;
 #if GM_SANDBOX
-                KnightFx.Foe(KnightFx.Thrust, e.Pos + Vector3.up * .8f, b.aim);
+                visualHits.Add(e);
 #else
                 if (hits < MaxHitFlashes) KnightEffects.CurseHit(e.Pos + Vector3.up * .8f, hits == 0 ? .45f : .30f);
 #endif
                 hits++;
             }
 #if GM_SANDBOX
-            b.Hold(.06f);
-#endif
+            KnightFx.Hits(KnightFx.Thrust, visualHits, b.origin, b.aim);
+#else
             ShakeContact(b.origin);
+#endif
         }
         static void Landing(Blow b)
         {
             Sound("headsmansleap.land", b.origin, "hit.heavy");
 #if GM_SANDBOX
-            KnightFx.LeapLanding(b.origin, b.reach);
+            b.hero.AtWeaponContact(pose =>
+                KnightFx.LeapLanding(Hero.KnightPlant(pose, b.origin, b.aim), b.aim));
 #else
             KnightEffects.Flash("burst_hex", "core", b.origin + Vector3.up * .25f, .55f);
             KnightEffects.GroundCracks(b.origin, b.reach, KnightEffects.Hex);
 #endif
             var rule = For(b.skill);
+#if GM_SANDBOX
+            var visualHits = new List<Enemy>();
+#else
             b.heldFoes = new HashSet<Enemy>();
+#endif
             foreach (var e in Contacts(b.origin, b.reach, b.aim))
             {
                 bool hit = Hit(b, e, b.origin, b.power * (b.skill.mastery && e.Cursed ? rule.leap.cursedMultiplier : 1f),
                     true, rule.knock, curse: rule.curseSeconds, stop: rule.staggerSeconds);
 #if GM_SANDBOX
-                if (hit) KnightFx.Foe(KnightFx.Leap, e.Pos + Vector3.up * .65f, b.aim);
+                if (hit) visualHits.Add(e);
 #endif
             }
 #if GM_SANDBOX
-            b.Hold(.07f);
-            if (SandboxArena.SkillShake != SandboxArena.ShakeMode.None)
-                CameraRig.Shake(1, b.origin, 25f, .65f);
+            b.hero.AtWeaponContact(pose => KnightFx.Hits(KnightFx.Leap, visualHits,
+                Hero.KnightPlant(pose, b.origin, b.aim), b.aim));
 #else
             b.Hold(.04f);
             ShakeContact(b.origin, 2);
@@ -698,6 +718,8 @@ namespace Gravemarch.Core
             {
                 if (!b.Live) return;
                 using var impact = FxPool.SuppressKnightImpact();
+                b.hero.ShowKnightFlurryFx(b.hero.KnightCastStart, index);
+                if (index == 1) b.hero.EndKnightFirstCut();
                 b.hero.AutomaticTechnique(() => Cut(b, index, visualContact: true));
                 if (index != b.hero.CurrentTake.more.Length) return;
                 // Keep the existing damage/bleed count. Bonus hits have no authored cut or cast effect.
@@ -729,32 +751,40 @@ namespace Gravemarch.Core
         {
             var p = b.hero.transform.position;
             bool last = index == Cuts(b.skill) - 1;
-#if !GM_SANDBOX
+#if GM_SANDBOX
+            var visualHits = new List<Enemy>();
+#else
             bool mace = Weapons.Current == WeaponType.Mace;
-#endif
             if (last) b.heldFoes = new HashSet<Enemy>();
-            var rule = For(b.skill);
             int flashes = 0;
+#endif
+            var rule = For(b.skill);
             foreach (var e in Contacts(p, b.reach, b.aim, rule.angle, rule.limit, rule.meleePadding))
             {
                 float hp = e.hp;
                 if (!Hit(b, e, p, b.power)) continue;
+#if GM_SANDBOX
+                if (visualContact) visualHits.Add(e);
+#else
                 if (visualContact && flashes++ < MaxHitFlashes)
                 {
                     var at = e.Pos + Vector3.up * .85f;
-#if GM_SANDBOX
-                    KnightFx.Foe(KnightFx.Flurry, at, b.aim);
-#else
                     if (mace) KnightEffects.Flash("mace_blunt", "fin_flash", at, .35f);
                     else KnightEffects.BloodHit(at, b.aim);
-#endif
                 }
+#endif
                 if (e.Alive && hp > e.hp)
                     e.StartCoroutine(CutBleed(b, e, (hp-e.hp) * rule.flurry.bleed / rule.flurry.duration,
                         b.skill.mastery ? rule.flurry.masteryDuration : rule.flurry.duration));
             }
+#if GM_SANDBOX
+            if (visualContact)
+                KnightFx.Hits(KnightFx.Flurry, visualHits, p, b.aim, index,
+                    alreadyShown: b.flurryVisualFoes ??= new HashSet<Enemy>(), repeat: true);
+#else
             if (last) b.Hold(.025f);
             if (index == 0) ShakeContact(p);
+#endif
         }
         // Native bleed uses the strongest source. Track each cut for its own duration
         // and attribute its actual ticks to the flurry while preserving the native status.
@@ -785,20 +815,19 @@ namespace Gravemarch.Core
             var rule = For(b.skill);
             float knock = Knock(b.skill);
 #if GM_SANDBOX
-            b.hero.AtWeaponContact(_ => KnightFx.Boot(b.origin, b.aim, b.reach, SkillTracks.ThrowMetres(knock), rule.angle));
+            b.hero.AtWeaponContact(_ => KnightFx.Boot(b.hero.KnightBoot(b.origin, b.aim), b.aim));
+            var visualHits = new List<Enemy>();
 #else
             b.hero.AtWeaponContact(_ => KnightEffects.Boot(b.hero, b.origin, b.aim, b.reach));
-#endif
             b.heldFoes = new HashSet<Enemy>();
+#endif
             foreach (var e in PreferredCone(b, Special))
             {
                 var p = e.Pos;
                 if (!Hit(b, e, b.origin, b.power, true, knock)) continue;
                 e.ApplyBrittle(rule.brittleSeconds);
 #if GM_SANDBOX
-                var direction = Flat(p - b.origin);
-                KnightFx.Foe(KnightFx.Bone, p + Vector3.up * .72f,
-                    direction.sqrMagnitude > .0001f ? direction.normalized : b.aim);
+                visualHits.Add(e);
 #else
                 KnightEffects.Throw(p, b.origin, b.aim, e.knock.sqrMagnitude / 80f);
 #endif
@@ -806,9 +835,7 @@ namespace Gravemarch.Core
                     e.StartCoroutine(ScatterAtRest(b, e));
             }
 #if GM_SANDBOX
-            b.Hold(.065f);
-            if (SandboxArena.SkillShake != SandboxArena.ShakeMode.None)
-                CameraRig.Shake(1, b.origin, 25f, .55f);
+            KnightFx.Hits(KnightFx.Bone, visualHits, b.origin, b.aim);
 #else
             b.Hold(.035f);
             ShakeContact(b.origin);
@@ -841,23 +868,30 @@ namespace Gravemarch.Core
             var rule = For(b.skill);
             float r = b.reach * (after ? rule.aftershock.radius : 1f);
             if (after) Sound("gravequake.after", b.origin, "shards.hit");
-#if GM_SANDBOX
-            if (after) KnightFx.QuakePlant(b.origin + b.aim * .8f);
-            else
-            {
-                b.hero.AtWeaponContact(pose => KnightFx.QuakePlant(pose.valid ? pose.head : b.origin + b.aim * .8f));
-                KnightFx.QuakeFracture(b.origin, r);
-            }
-#else
+#if !GM_SANDBOX
             KnightEffects.Quake(b.origin, r, after);
 #endif
             var affected = Contacts(b.origin, r, b.aim);
+#if !GM_SANDBOX
             var healthBefore = after ? null : affected.Select(e => e.hp).ToArray();
+#endif
             var alreadyFlinching = new HashSet<Enemy>(affected.Where(e => e.state == Enemy.State.Flinch));
             Skills.Area(b.origin, r / Stats.Area, b.power * (after ? rule.aftershock.power : 1f), b.origin, b.skill, stagger: true);
 #if GM_SANDBOX
-            foreach (var e in affected)
-                KnightFx.Foe(KnightFx.Quake, e.Pos, b.aim);
+            if (after)
+                KnightFx.QuakeSpikes(b.quakeAt, b.hero.transform.position,
+                    b.quakeYaw * Quaternion.Euler(0f, 36f, 0f), affected, true);
+            else
+            {
+                KnightFx.Hits(KnightFx.Quake, affected, b.origin, b.aim);
+                b.hero.AtWeaponContact(pose =>
+                {
+                    b.quakeAt = Hero.KnightPlant(pose, b.origin, b.aim);
+                    b.quakeYaw = Quaternion.Euler(0f, KnightFx.RandomRange(0f, 360f), 0f);
+                    KnightFx.QuakePlant(b.quakeAt, b.quakeYaw);
+                    KnightFx.QuakeSpikes(b.quakeAt, b.hero.transform.position, b.quakeYaw, affected, false);
+                });
+            }
 #endif
             foreach (var e in affected)
             {
@@ -866,6 +900,7 @@ namespace Gravemarch.Core
                 e.staggerUntil = Time.time + rule.staggerSeconds;
                 e.StartCoroutine(EndStagger(e, e.staggerUntil));
             }
+#if !GM_SANDBOX
             if (!after)
             {
                 var hit = new List<Enemy>();
@@ -874,6 +909,7 @@ namespace Gravemarch.Core
                 if (hit.Count > 0) b.hero.HoldTechniqueContact(.055f, hit);
                 ShakeContact(b.origin, 2);
             }
+#endif
         }
 
         // Rime Stomp: a ring round the hero; every foe is hit, the nearest few freeze (a captain, elite, Warden or
@@ -976,9 +1012,7 @@ namespace Gravemarch.Core
         static Material rimeWake;
         internal static void RimeSweep(Vector3 origin, Vector3 aim, float radius, float angle, float height, float direction)
         {
-#if GM_SANDBOX
-            KnightFx.RimeSweep(origin + Vector3.up * height, aim, radius, angle, direction);
-#else
+#if !GM_SANDBOX
             var rotation = Quaternion.LookRotation(aim);
             FxPool.PlayKnightArc("rime-sweep", origin + Vector3.up * height, rotation, radius, angle, direction,
                 .32f, new Color(1.05f, 2.05f, 3.1f), new Color(.14f, .58f, 1.12f), new Color(.025f, .10f, .22f));
@@ -1093,9 +1127,7 @@ namespace Gravemarch.Core
 
         internal static void LeapTrail(Vector3 from, Vector3 to, Vector3 aim)
         {
-#if GM_SANDBOX
-            KnightFx.EndLeap();
-#else
+#if !GM_SANDBOX
             // The Sigil dash streak is roughly 4 m long. Leave it over the actual path behind the landing.
             FxPool.PlayKnight("t_leap_dash", "travel", from + Vector3.up * .28f, Quaternion.LookRotation(aim),
                 new Vector3(.7f, .7f, Flat(to - from).magnitude / 4f), .15f, p =>

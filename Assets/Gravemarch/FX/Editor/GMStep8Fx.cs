@@ -476,33 +476,128 @@ namespace Gravemarch.FXEditor
         const string Particles = "Assets/Synty/PolygonParticleFX/Prefabs/FX_";
         const string Rivals = "Assets/Synty/PolygonFantasyRivals/Prefabs/FX/";
 
-        static readonly (string key, string path, string layers)[] Kits = {
-            ("rimesweep.primary", Fx + "Step8/FX_Step8_t_rime_arc_primary", "Core"),
-            ("rimesweep.foe", Toolkit + "Ice Impact", "ImpactGlowLight|ImpactFlakes"),
-            ("rimesweep.ground", Sigil + "gs_dust_wave", "dust"),
-            ("shatterblow.primary", Hovl + "Sword Slash 14", "Sword Slash 14"),
-            ("shatterblow.foe", Brush + "frozen_snap", "star"),
-            ("shatterblow.ground", Brush + "frost_hit", "puffs|spikes|star"),
+        static readonly (string key, string path, string layers, float cap)[] Kits = {
+            ("rimesweep.primary", Hovl + "Sword Slash 13", "Sword Slash 13|Slash2|SlashSmoke|Sparks", 1.4f),
+            ("rimesweep.foe", Fx + "Hewn/FX_Hewn_frost_hit", "burst|chips", 1f),
+            ("rimesweep.ground", Sigil + "gs_dust_wave", "dust", 1f),
+            ("shatterblow.primary", Particles + "ShardIce_Shooting_01",
+                "FX_ShardIce_Shooting_01|FX_ShardIce_Smaller_Trail_01|FX_ShardIce_Debris_02|FX_ShardIce_Blast_Trail_01|FX_ShardIce_Dust_Trail_01", 1f),
+            ("shatterblow.blade", Hovl + "Sword Slash 8", "Sword Slash 8|Trail|Cut|Sparks", 1f),
+            ("shatterblow.foe", Brush + "frost_hit", "star|spikes", 1f),
             ("shatterblow.frozen", Particles + "ShardIce_Explosion_01",
-                "FX_ShardIce_Explosion_01|FX_ShardIce_Smaller_01|FX_ShardIce_Debris_End_01|FX_ShardIce_Debris_End_02"),
-            ("markingthrust.primary", Sigil + "swing_sword_thrust", "fin_streak"),
-            ("markingthrust.foe", Sigil + "curse_hit", "core"),
-            ("headsmansleap.primary", Toolkit + "Ghost Trail", "TrailDark"),
-            ("headsmansleap.foe", Toolkit + "Blue Impact", "ImpactShape"),
-            ("headsmansleap.ground", Particles + "MagicBlast_02", "FX_MagicBlast_Ground_02"),
-            ("rendingflurry.primary", Particles + "Slash_Large_01", "FX_Slash_Large_01"),
-            ("rendingflurry.foe", Sigil + "hit_sword_crit", "fin_line|fin_sparks"),
-            ("bonebreaker.primary", Rivals + "FX_EnergyPush_01", "FX_EnergyPush_01"),
-            ("bonebreaker.foe", Sigil + "mace_blunt", "fin_flash|dust"),
-            ("gravequake.primary", Particles + "ShardRock_Explosion_01", "FX_ShardRock_Debris_End_01|FX_ShardRock_Debris_End_02"),
-            ("gravequake.foe", Particles + "Impact_Stone_01", "FX_Impact_Stone_01|FX_Impact_Dust_01"),
-            ("gravequake.ground", Particles + "GroundCrack_Blast_01", "FX_GroundCrack_01"),
-            ("harvest.primary", Toolkit + "Slash Venom", "VenomSlash"),
-            ("harvest.foe", Brush + "burst_blood", "splat"),
-            ("cleave.primary", Sigil + "swing_greatsword", "fin_arc"),
-            ("cleave.foe", Sigil + "hit_spark", "fin_flash|fin_sparks"),
-            ("cleave.ground", Sigil + "hit_gs_push", "streaks|dust")
+                "FX_ShardIce_Explosion_01|FX_ShardIce_Smaller_01|FX_ShardIce_Debris_End_01|FX_ShardIce_Debris_End_02", 1f),
+            ("markingthrust.primary", Sigil + "swing_sword_thrust", "fin_streak", 1.3f),
+            ("markingthrust.tip", Fx + "Step8/FX_Step8_t_mark_prick_prick5", "Prick 5|Trail|Sparks", 1f),
+            ("markingthrust.foe", Fx + "Hewn/FX_Hewn_curse_hit", "burst|chips", 1f),
+            ("headsmansleap.primary", Hovl + "Spikes attack", "Spikes attack|Spikes|SparksLong|SmokeDark", 1.5f),
+            ("headsmansleap.foe", Toolkit + "Purple Impact", "Purple Impact|Sparks", 1f),
+            ("headsmansleap.ground", Particles + "MagicBlast_02", "FX_MagicBlast_Ground_02", 1f),
+            ("rendingflurry.primary", Hovl + "Sword Slash 11", "Sword Slash 11|SlashSmoke|Sparks", 1.3f),
+            ("rendingflurry.foe", Sigil + "hit_sword_crit", "fin_line|fin_sparks", 1f),
+            ("bonebreaker.primary", Sigil + "gate_open", "dust|fall", 1f),
+            ("bonebreaker.boot", Rivals + "FX_Sparks_01", "FX_Sparks_01", 1f),
+            ("bonebreaker.foe", Sigil + "bone_chips", "chips", 1.3f),
+            ("gravequake.ground", Particles + "GroundCrack_Blast_01", "FX_GroundCrack_01|FX_GroundCrack_Dust_01", 1.4f),
+            ("gravequake.primary", Particles + "ShardRock_Explosion_01",
+                "FX_ShardRock_Smaller_01|FX_ShardRock_Debris_End_01|FX_ShardRock_Debris_End_02", 1f),
+            ("gravequake.spikes", Sigil + "bone_burst_t3", "main|sides|clods|crumbs", 1f),
+            ("gravequake.foe", Particles + "Impact_Stone_01", "FX_Impact_Stone_01|FX_Impact_Dust_01", 1f),
+            ("harvest.primary", Hovl + "Sword Slash 7", "Sword Slash 7|Slash|Slashes", 1f),
+            ("harvest.foe", Particles + "Explosion_Body_Bloody_01", "FX_Explosion_Body_Bloody_01|FX_Explosion_Body_Blood_01", 1f),
+            ("cleave.primary", Toolkit + "Slash Blue", "Slash|Core|Sparks", 1f),
+            ("cleave.foe", Sigil + "hit_spark", "fin_flash|fin_sparks", 1.5f),
+            ("cleave.ground", Sigil + "hit_gs_push", "dust|streaks", 1f)
         };
+
+        internal static void MeasureNative(string output)
+        {
+            var preview = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            var cameraObject = new GameObject("Knight native measure camera");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(cameraObject, preview);
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.enabled = false;
+            camera.transform.SetPositionAndRotation(new Vector3(0, 7, -9),
+                Quaternion.LookRotation(new Vector3(0, -7, 9)));
+            var mesh = new Mesh();
+            var vertices = new List<Vector3>();
+            var report = new List<string> { "key\tguid\tpath\trenderer\tpeak width m\tpeak height m\tpeak depth m\tpeak radius m\ttexture" };
+            try
+            {
+                foreach (var (key, stem, layers, _) in Kits)
+                {
+                    string path = stem + ".prefab";
+                    var instance = (GameObject)PrefabUtility.InstantiatePrefab(Require<GameObject>(path), preview);
+                    try
+                    {
+                        instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                        var systems = instance.GetComponentsInChildren<ParticleSystem>(true);
+                        var subEmitters = new HashSet<ParticleSystem>();
+                        foreach (var p in systems)
+                        {
+                            p.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+                            var main = p.main;
+                            main.stopAction = ParticleSystemStopAction.None;
+                            main.loop = false;
+                            p.useAutoRandomSeed = false;
+                            p.randomSeed = (uint)(8741 + Array.IndexOf(systems, p) * 7919);
+                            var sub = p.subEmitters;
+                            if (sub.enabled)
+                                for (int i = 0; i < sub.subEmittersCount; i++)
+                                    subEmitters.Add(sub.GetSubEmitterSystem(i));
+                        }
+
+                        var roots = systems.Where(p => !subEmitters.Contains(p)).ToArray();
+                        var wanted = new HashSet<string>(layers.Split('|'), StringComparer.Ordinal);
+                        var renderers = instance.GetComponentsInChildren<ParticleSystemRenderer>(true)
+                            .Where(r => wanted.Contains(r.name)).ToArray();
+                        var largest = new Vector3[renderers.Length];
+                        var radius = new float[renderers.Length];
+                        var observed = new bool[renderers.Length];
+                        const ParticleSystemBakeMeshOptions options = ParticleSystemBakeMeshOptions.BakePosition |
+                            ParticleSystemBakeMeshOptions.BakeRotationAndScale;
+                        for (int frame = 0; frame < 72; frame++)
+                        {
+                            foreach (var root in roots) root.Simulate(1f / 60f, false, frame == 0, false);
+                            for (int i = 0; i < renderers.Length; i++)
+                            {
+                                var r = renderers[i];
+                                if (!r.enabled || r.GetComponent<ParticleSystem>().particleCount == 0) continue;
+                                mesh.Clear();
+                                r.BakeMesh(mesh, camera, options);
+                                if (mesh.vertexCount == 0) continue;
+                                observed[i] = true;
+                                mesh.RecalculateBounds();
+                                mesh.GetVertices(vertices);
+                                largest[i] = Vector3.Max(largest[i], mesh.bounds.size);
+                                foreach (var vertex in vertices)
+                                    radius[i] = Mathf.Max(radius[i], new Vector2(vertex.x, vertex.z).magnitude);
+                            }
+                        }
+                        string guid = AssetDatabase.AssetPathToGUID(path);
+                        for (int i = 0; i < renderers.Length; i++)
+                        {
+                            var r = renderers[i];
+                            if (!observed[i])
+                            {
+                                report.Add($"{key}\t{guid}\t{path}\t{r.name}\tno native geometry observed");
+                                continue;
+                            }
+                            var material = r.sharedMaterial;
+                            var t = material ? material.mainTexture : null;
+                            var size = largest[i];
+                            report.Add(FormattableString.Invariant($"{key}\t{guid}\t{path}\t{r.name}\t{size.x:F3}\t{size.y:F3}\t{size.z:F3}\t{radius[i]:F3}\t{(t ? t.name : "none")}"));
+                        }
+                    }
+                    finally { Object.DestroyImmediate(instance); }
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(mesh);
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(preview);
+            }
+            File.WriteAllLines(Path.Combine(output, "knight_native.tsv"), report);
+        }
 
         public int callbackOrder => 1;
 
@@ -517,18 +612,20 @@ namespace Gravemarch.FXEditor
             catalogue.sources = new KnightFxSources.Source[Kits.Length];
             for (int i = 0; i < Kits.Length; i++)
             {
-                var (key, path, layers) = Kits[i];
+                var (key, path, layers, cap) = Kits[i];
                 path += ".prefab";
                 var prefab = Require<GameObject>(path);
                 var renderers = prefab.GetComponentsInChildren<Renderer>(true);
                 foreach (string layer in layers.Split('|'))
                     if (!renderers.Any(r => r.name == layer && r.sharedMaterial))
                         throw new UnityEditor.Build.BuildFailedException($"{key}: missing renderer/material {layer} in {path}");
-                catalogue.sources[i] = new KnightFxSources.Source { key = key, path = path, prefab = prefab };
+                catalogue.sources[i] = new KnightFxSources.Source {
+                    key = key, path = path, guid = AssetDatabase.AssetPathToGUID(path),
+                    prefab = prefab, layers = layers.Split('|'), scaleCap = cap
+                };
             }
             catalogue.spriteShader = Require<Shader>(Fx + "Shaders/GMFxSprite.shader");
-            catalogue.fractureShader = Require<Shader>("Assets/Gravemarch/Core/Scripts/Sandbox/KnightFracture.shader");
-            catalogue.fractureVolume = Require<Mesh>(Fx + "Meshes/M_DecalCube.asset");
+            catalogue.facetShader = Require<Shader>(Fx + "Shaders/GMFxFacet.shader");
         }
 
         static T Require<T>(string path) where T : Object
