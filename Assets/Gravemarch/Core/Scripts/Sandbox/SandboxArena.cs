@@ -29,10 +29,10 @@ namespace Gravemarch.Core
 
         sealed class Row
         {
-            public string id, key, name, lastSkip = "—";
+            public string id, key, name, shortName;
             public OwnedSkill skill;
             public int casts;
-            public float last, nextReachTrace;
+            public float nextReachTrace;
         }
         readonly Dictionary<string, Row> byId = new();
         readonly List<Row> rows = new();
@@ -42,7 +42,8 @@ namespace Gravemarch.Core
         FxTest fxTest;
         internal bool RunningFxTest => fxTest != null;
         StreamWriter log;
-        GUIStyle label, heading, muted;
+        GUIStyle label, count, muted;
+        bool overlayShown = true;
         string status = "", logError;
         float flushAt;
         internal static SandboxArena Current { get; private set; }
@@ -72,6 +73,13 @@ namespace Gravemarch.Core
             battle.PrepareSandbox();
             var args = Environment.GetCommandLineArgs();
             bool Requested(string flag) => Array.Exists(args, arg => string.Equals(arg, flag, StringComparison.OrdinalIgnoreCase));
+            bool testFx = Requested("-sandboxfxtest");
+            bool validFx = KnightFx.Begin(testFx);
+            if (Requested("-sandboxlooktest"))
+            {
+                StartLookTest();
+                return;
+            }
             if (Requested("-sandboxanimtest"))
             {
                 StartAnimTest();
@@ -83,7 +91,7 @@ namespace Gravemarch.Core
                 return;
             }
             bool testHorde = Requested("-sandboxhordetest");
-            if (Requested("-sandboxfxtest")) fxTest = new FxTest(this);
+            if (testFx) fxTest = new FxTest(this, validFx);
             else if (testHorde || Requested("-sandboxtest"))
             {
                 Auto = true;
@@ -101,12 +109,23 @@ namespace Gravemarch.Core
                     selfTest.Tick();
                 }
             }
-            else Respawn();
+            else
+            {
+                Respawn();
+                if (StartKnightLookMode()) ShowKnightLook(0);
+            }
         }
 
         void Add(string id, string key, string name, OwnedSkill skill)
         {
-            var row = new Row { id = id, key = key, name = name, skill = skill };
+            string shortName = id switch
+            {
+                KnightFx.Rime => "Rime Sweep", KnightFx.Shatter => "Shatterblow",
+                KnightFx.Thrust => "Mark Thrust", KnightFx.Leap => "Leap",
+                KnightFx.Flurry => "Flurry", KnightFx.Bone => "Bonebreaker",
+                KnightFx.Quake => "Grave Quake", KnightFx.Harvest => "Harvest", _ => name
+            };
+            var row = new Row { id = id, key = key, name = name, shortName = shortName, skill = skill };
             byId.Add(id, row);
             rows.Add(row);
         }
@@ -122,9 +141,11 @@ namespace Gravemarch.Core
             if (id == null || !byId.TryGetValue(id, out var row)) return;
             selfTest?.Record(id, reason);
             hordeTest?.Record(id, reason);
-            if (reason == null) fxTest?.GameplayContact(id);
-            if (reason == null) { row.casts++; row.last = Time.time; }
-            else row.lastSkip = reason;
+            if (reason == null)
+            {
+                fxTest?.GameplayContact(id);
+                row.casts++;
+            }
             LogEvent(id, reason == null ? "cast" : "skip", reason);
         }
 
@@ -134,7 +155,7 @@ namespace Gravemarch.Core
             try
             {
                 log.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0:F3}\t{1}\t{2}\t{3}\t{4}",
-                    Time.time, Gear.Worn(GearSlot.Weapon)?.id, id, eventName, reason));
+                    Time.time, knightLooks ? "greatsword" : Gear.Worn(GearSlot.Weapon)?.id, id, eventName, reason));
             }
             catch (IOException e) { LogFailed(e); }
         }
@@ -207,6 +228,7 @@ namespace Gravemarch.Core
         {
             GameEvents.SkillFired -= OnAbilityFired;
             if (Current == this) Current = null;
+            if (knightLookMode) Weapons.Override = previousWeaponOverride;
             fxTest?.RestoreCaptureRate();
             animTest?.Dispose();
             CloseLog();
@@ -227,13 +249,14 @@ namespace Gravemarch.Core
             var hero = Hero.I;
             if (!hero || GameState.Flow != FlowState.Battle) return;
             if (fxTest != null) { fxTest.Tick(hero); return; }
-            if (moveTest || animTest != null) return;
+            if (moveTest || animTest != null || lookTest) return;
             if (GameState.CaptainCame) battle.TickCaptainCalls();
             battle.TickSandboxHorde();
             if (hordeTest != null) return;
             if (selfTest != null) { selfTest.Tick(); return; }
             var kb = Keyboard.current;
             if (kb == null) return;
+            if (kb.tabKey.wasPressedThisFrame) overlayShown = !overlayShown;
             if (kb.escapeKey.wasPressedThisFrame) { Application.Quit(); return; }
             if (kb.vKey.wasPressedThisFrame) SkillShake = (ShakeMode)(((int)SkillShake + 1) % 3);
             if (kb.tKey.wasPressedThisFrame)
@@ -241,6 +264,8 @@ namespace Gravemarch.Core
                 Auto = !Auto;
                 if (!Auto) hero.SandboxStopAuto();
             }
+            if (knightLooks && kb.kKey.wasPressedThisFrame)
+                ShowKnightLook((lookIndex + 1) % knightLooks.sets.Length);
             if (kb.gKey.wasPressedThisFrame) Hero.ClipInvulnerable = !Hero.ClipInvulnerable;
             if (kb.equalsKey.wasPressedThisFrame || kb.numpadPlusKey.wasPressedThisFrame) ChangeLevel(hero, 1);
             if (kb.minusKey.wasPressedThisFrame || kb.numpadMinusKey.wasPressedThisFrame) ChangeLevel(hero, -1);
@@ -260,13 +285,18 @@ namespace Gravemarch.Core
                 if (battle.SandboxHordeRunning) status = "The Bone Captain arrives at 3:00";
                 else SpawnCaptain();
             }
-            if (kb.kKey.wasPressedThisFrame) { battle.ClearSandboxFoes(); status = "Field cleared"; }
+            if (kb.backspaceKey.wasPressedThisFrame) { battle.ClearSandboxFoes(); status = "Field cleared"; }
             for (int i = 0; i < Hotbar.Length; i++)
                 if (kb[Key.F1 + i].wasPressedThisFrame && byId.TryGetValue(Hotbar[i], out var row))
                     hero.SandboxFire(row.skill);
         }
 
-        void LateUpdate() => hordeTest?.Tick();
+        void LateUpdate()
+        {
+            hordeTest?.Tick();
+            if (!Hero.I) return;
+            if (knightLookMode) CloseKnightLeftHand(Hero.I);
+        }
 
         static void ChangeLevel(Hero hero, int delta)
         {
@@ -279,95 +309,72 @@ namespace Gravemarch.Core
             GameState.Level = build.level;
         }
 
-        static string Timer(Row row)
-        {
-            if (row.id == "weapon") return "On swing";
-            if (row.id == "cleave" || row.id == "harvest")
-            {
-                bool cleave = row.id == "cleave";
-                int total = cleave ? SkillTracks.CleaveEvery(row.skill) : SkillTracks.HarvestNeed(row.skill);
-                int left = Mathf.RoundToInt(Abilities.Cooldown01(row.skill) * total);
-                return $"{left}/{total} {(cleave ? "swings" : "kills")}";
-            }
-            return $"{Mathf.Max(0, row.skill.cd):0.0} / {SkillTracks.Every(row.skill):0.#} s";
-        }
-
         void OnGUI()
         {
-            if (RunningFxTest || animTest != null || !battle || !Hero.I || Event.current.type != EventType.Repaint) return;
+            if (!overlayShown || RunningFxTest || animTest != null || lookTest || !battle || !Hero.I ||
+                Event.current.type != EventType.Repaint) return;
             if (label == null)
             {
-                label = new GUIStyle(GUI.skin.label) { fontSize = 16, normal = { textColor = new Color(.93f, .94f, .90f) } };
-                heading = new GUIStyle(label) { fontStyle = FontStyle.Bold, fontSize = 21, normal = { textColor = new Color(.96f, .84f, .57f) } };
-                muted = new GUIStyle(label) { normal = { textColor = new Color(.72f, .78f, .78f) } };
+                label = new GUIStyle(GUI.skin.label) {
+                    fontSize = 14, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip,
+                    normal = { textColor = new Color(.93f, .94f, .90f) }
+                };
+                count = new GUIStyle(label) { alignment = TextAnchor.MiddleRight };
+                muted = new GUIStyle(label) { fontSize = 13, normal = { textColor = new Color(.76f, .81f, .80f) } };
             }
+
             var oldMatrix = GUI.matrix;
+            var oldColor = GUI.color;
             float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 900f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             try
             {
-                const int width = 706;
-                float x = 14, y = 14;
-                void Plate(float height)
-                {
-                    var tint = GUI.color;
-                    GUI.color = new Color(.065f, .081f, .085f, .94f);
-                    GUI.DrawTexture(new Rect(x, y, width, height), Texture2D.whiteTexture);
-                    GUI.color = tint;
-                }
-                void Cell(float dx, float w, string s, GUIStyle style) =>
-                    GUI.Label(new Rect(x + dx, y, w, 29f), s, style);
-                bool showHorde = battle.SandboxHordeRunning || battle.SandboxHordeBroken;
-                Plate(86 + rows.Count * 24 + (showHorde ? 25 : 0));
-                var worn = Gear.Worn(GearSlot.Weapon);
-                y += 7;
-                Cell(12, 615, GearTable.Get(worn.id).name + "   ·   Knight skills", heading);
-                y += 31;
-                Cell(12, 620, $"Level {Battle.Build.level}    Life {Hero.I.Hp:0} / {Hero.I.HpMax:0}    Auto {(Auto ? "on" : "off")}    Invincible {(Hero.ClipInvulnerable ? "on" : "off")}", label);
-                y += 25;
-                if (showHorde)
-                {
-                    float elapsed = battle.SandboxElapsed;
-                    int seconds = Mathf.FloorToInt(elapsed);
-                    int rate = elapsed > 0 ? Mathf.RoundToInt(60 * battle.SandboxKills / elapsed) : 0;
-                    string mode = battle.SandboxHordeBroken ? "Horde broken" : "Horde";
-                    Cell(12, 688, $"{mode} {seconds / 60}:{seconds % 60:00} · Foes {battle.SandboxLiving} / {battle.SandboxMinimum} · ×{battle.SandboxScale:0.##} · Kills {battle.SandboxKills} ({rate} a minute)", label);
-                    y += 25;
-                }
-                Cell(12, 199, "Key / Skill", muted);
-                Cell(214, 106, "Cooldown", muted);
-                Cell(322, 77, "Since cast", muted);
-                Cell(406, 50, "Casts", muted);
-                Cell(461, 178, "Last skip", muted);
+                const float x = 12f, top = 12f, width = 334f, rowHeight = 18f;
+                string notice = logError ?? (Hero.I.Dead ? "Knight down · Respawning" : status);
+                float panelHeight = 43f + (rows.Count - 1) * rowHeight + (notice.Length > 0 ? rowHeight : 0f);
+                var plate = new Color(.065f, .081f, .085f, .91f);
+                Fill(x, top, width, panelHeight, plate);
+
+                float y = top + 3f;
+                int seconds = Mathf.FloorToInt(battle.SandboxElapsed);
+                string horde = battle.SandboxHordeBroken ? "Horde clear" :
+                    battle.SandboxHordeRunning ? $"Horde {seconds / 60}:{seconds % 60:00} · {battle.SandboxLiving} foes · ×{battle.SandboxScale:0.##}" : "Horde off";
+                string look = lookIndex >= 0 && knightLooks ? knightLooks.sets[lookIndex].name : "Look unavailable";
+                Cell(7, width - 14, horde + "   |   " + look, label);
+                y += rowHeight;
+                Cell(7, width - 14, $"Lv {Battle.Build.level} · HP {Hero.I.Hp:0}/{Hero.I.HpMax:0} · Auto {(Auto ? "on" : "off")}" +
+                    (Hero.ClipInvulnerable ? " · Invincible" : ""), muted);
+                y += rowHeight + 1f;
                 foreach (var row in rows)
                 {
-                    y += 24;
-                    Cell(12, 52, row.key, muted);
-                    Cell(67, 148, row.name, label);
-                    Cell(214, 106, Timer(row), label);
-                    Cell(322, 80, row.casts == 0 ? "—" : $"{Time.time - row.last:0.0} s", label);
-                    Cell(406, 52, row.casts.ToString(), label);
-                    Cell(461, 240, row.lastSkip, label);
+                    if (row.id == "weapon") continue;
+                    Cell(7, 30, row.key, muted);
+                    Cell(36, 115, row.shortName, label);
+                    float remaining = Abilities.Cooldown01(row.skill);
+                    Fill(x + 155f, y + 8f, 117f, 3f, new Color(.24f, .28f, .27f));
+                    Fill(x + 155f, y + 8f, 117f * (1f - remaining), 3f, new Color(.72f, .76f, .60f));
+                    Cell(274, 52, "×" + row.casts, count);
+                    y += rowHeight;
                 }
-                y = Screen.height / scale - 202;
-                Plate(188);
-                y += 6;
-                Cell(12, 688, "F1–F8  Cast skill", label);
-                y += 24;
-                Cell(12, 688, "T  Toggle auto       R  Respawn crowd       C  Spawn captain       K  Kill all", label);
-                y += 24;
-                Cell(12, 688, "H  Start / stop horde       [  Fewer foes       ]  More foes", label);
-                y += 24;
-                string shake = SkillShake == ShakeMode.HeavyOnly ? "Heavy only" : SkillShake == ShakeMode.EverySkill ? "Every skill" : "None";
-                Cell(12, 688, $"V  Shake {shake}", label);
-                y += 24;
-                Cell(12, 620, "G  Toggle invincibility       + / −  Change level       Esc  Quit", label);
-                y += 24;
-                Cell(12, 688, "WASD / arrows  Move       Space  Dodge       Left / right click  Attack / heavy", label);
-                y += 27;
-                Cell(12, 620, logError ?? (Hero.I.Dead ? "Knight down · Returning to the arena" : status), muted);
+                if (notice.Length > 0) Cell(7, width - 14, notice, muted);
+
+                string help = "Tab HUD  |  WASD Move  Space Dodge  L/RMB Attack  F1–F8 Cast  K Look  H Horde  [ ] Size  " +
+                    "Backspace Clear  R Respawn  C Captain  T Auto  V Shake  G Invincible  +/− Level  Wheel Zoom  Esc Quit";
+                float bottom = Screen.height / scale - 25f;
+                float helpWidth = muted.CalcSize(new GUIContent(help)).x + 14f;
+                Fill(x, bottom, helpWidth, 20f, plate);
+                GUI.Label(new Rect(x + 5f, bottom, helpWidth - 10f, 20f), help, muted);
+
+                void Cell(float dx, float cellWidth, string value, GUIStyle style)
+                    => GUI.Label(new Rect(x + dx, y, cellWidth, rowHeight), value, style);
+                void Fill(float left, float topEdge, float w, float h, Color color)
+                {
+                    GUI.color = color;
+                    GUI.DrawTexture(new Rect(left, topEdge, w, h), Texture2D.whiteTexture);
+                    GUI.color = oldColor;
+                }
             }
-            finally { GUI.matrix = oldMatrix; }
+            finally { GUI.matrix = oldMatrix; GUI.color = oldColor; }
         }
     }
 }

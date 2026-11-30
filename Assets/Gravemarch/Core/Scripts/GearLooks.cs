@@ -69,6 +69,38 @@ namespace Gravemarch.Core
 
         enum Mat { Metal, Leather, Cloth, Gilt }
 
+        [Serializable]
+        public struct Palette
+        {
+            public Color metal, leather, cloth, trim;
+        }
+
+#if GM_SANDBOX
+        internal static Texture2D FixedFinish(Texture2D baseMap, Palette palette)
+        {
+            var pixels = baseMap.GetPixels();
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                var kind = Classify(pixels[i], out float shade);
+                Color colour = kind switch
+                {
+                    Mat.Metal => palette.metal,
+                    Mat.Leather => palette.leather,
+                    Mat.Gilt => palette.trim,
+                    _ => palette.cloth,
+                };
+                pixels[i] = new Color(colour.r * shade, colour.g * shade, colour.b * shade, 1f);
+            }
+            var finish = new Texture2D(32, 32, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Knight fixed finish"
+            };
+            finish.SetPixels(pixels);
+            finish.Apply(false);
+            return finish;
+        }
+#endif
+
         /// Sorts a colour-map cell by what it paints (Sidekick maps are a shared 32 x 32 grid of flat colours).
         static Mat Classify(Color c, out float shade)
         {

@@ -45,12 +45,16 @@ namespace Gravemarch.Core
         }
 #endif
         public float gap = 0.16f;      // metres between the two fists along the grip
+        Vector3 gripPoint, palmOffset;
+        bool measuredSeat;
+        float measuredGap;
         public static float LastError; // metres from the left hand to its target after the solve (autotest)
 
         /// Round 30: let go with the left hand for a while (the Pale Regent's casts) and take the grip again.
         public void Hold(bool on) { want = on && weapon ? 1f : 0f; }
         public void Set(Transform w, Transform rightHand, Transform leftHand, Animator a)
         {
+            measuredSeat = false;
             weapon = w; right = rightHand; left = leftHand;
             if (a && a.isHuman) { upper = a.GetBoneTransform(HumanBodyBones.LeftUpperArm); lower = a.GetBoneTransform(HumanBodyBones.LeftLowerArm); }
             want = w ? 1f : 0f;
@@ -66,19 +70,30 @@ namespace Gravemarch.Core
 #endif
         }
 
+#if GM_SANDBOX
+        internal void SetSeat(Vector3 rightGripPoint, Vector3 leftPalmOffset, float handGap)
+        {
+            measuredSeat = true;
+            gripPoint = rightGripPoint;
+            palmOffset = leftPalmOffset;
+            measuredGap = handGap;
+        }
+#endif
+
         void LateUpdate()
         {
             weight = Mathf.MoveTowards(weight, want, Time.deltaTime * 6f);
             if (weight <= 0.001f || !weapon || !right || !left || !upper || !lower) return;
             // the blade axis: from the fist toward the far end of the meshes; the second hand goes the other way
             Vector3 axis = weapon.up;
-            Vector3 grip = weapon.TransformPoint(new Vector3(0, weapon.InverseTransformPoint(right.position).y, 0));
+            Vector3 grip = weapon.TransformPoint(measuredSeat ? gripPoint : new Vector3(0, weapon.InverseTransformPoint(right.position).y, 0));
 #if GM_SANDBOX
             axis = GripAxis;
 #else
             if (Vector3.Dot(BladeCentre() - grip, axis) < 0) axis = -axis;
 #endif
-            Vector3 target = grip - axis * gap;
+            Vector3 target = grip - axis * (measuredSeat ? measuredGap : gap);
+            if (measuredSeat) target -= left.TransformVector(palmOffset);
 #if GM_SANDBOX
             leftSeat = target;
 #endif
