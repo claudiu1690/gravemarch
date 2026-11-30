@@ -785,86 +785,110 @@
     },
     {
       "n": 8,
-      "name": "Two characters: Knight-Marshal and Sorcerer",
-      "status": "todo",
-      "goal": "Two heroes that play differently, in Early Access.",
+      "name": "The Knight: fixed greatsword, skills, effects, runes",
+      "status": "doing",
+      "goal": "One fixed hero kit, tuned and readable, with runes instead of items.",
       "items": [
         [
-          "todo",
-          "Each character's kit is only its auto-attack with its own upgrade cards: the Knight-Marshal's weapon attack (Marshal's Cleave, Shockwave, Relentless, Sundering Verdict move onto it) and the Sorcerer's Staff Bolt"
+          "done",
+          "Seven weapon techniques plus Red Harvest (a real whirlwind), Weapon Attack with the Cleave, and the Kick"
+        ],
+        [
+          "done",
+          "Greatsword only: every animation checked (grip, contact frames, a 2H stab for Marking Thrust, an overhead chop for Shatterblow)"
+        ],
+        [
+          "done",
+          "Skills fire with one foe in reach (no minimum count); the queue is fair; Rending Flurry and Bonebreaker fire"
+        ],
+        [
+          "done",
+          "Nine skill effect kits designed by Fable from previews of owned effects, built by Codex, none shared (you: \"perfect\")"
+        ],
+        [
+          "done",
+          "No items or Inventory; old saves set aside and a fresh game starts"
+        ],
+        [
+          "done",
+          "Four looks (Worn soldier, Knight, Dark knight, Grave champion) unlocked after 1, 3 and 5 Lord wins"
+        ],
+        [
+          "done",
+          "Runes: 12 Domain runes, 2 sockets on the greatsword (hilt and tip glow, swap), from Lords and chests"
+        ],
+        [
+          "done",
+          "RUNES tab to Fable's design (G on the map, read-only in pause), 0 layout problems at both sizes"
         ],
         [
           "todo",
-          "Separate skills: 8 per character (2 per Domain) plus 3 shared (Bulwark, Grave Circle, Crimson Aegis); the Knight-Marshal casts no spells"
+          "Your play review of the 30 Nov 20:32 build"
         ],
         [
           "todo",
-          "Knight-Marshal: 7 new techniques on owned melee clips (Rime Sweep, Shatterblow, Marking Thrust, Headsman's Leap, Rending Flurry, Bonebreaker, Grave Quake); his feel re-approved by you"
+          "Check in play: a rune drop and a look unlock after a Lord"
         ],
         [
           "todo",
-          "Sorcerer: the Staff Bolt, a staff grip, robes from Sidekick Sorcerers, 3 new spells (Withering Glyph, Blood Ray, Red Tide); bolt colour picked from renders"
+          "Retune battles 2 to 4 now that gear stats are gone"
         ],
         [
           "todo",
-          "A screen to pick your character; each character has its own conquest in progress"
-        ],
-        [
-          "todo",
-          "The Knight-Marshal keeps Lord's Sigils"
-        ],
-        [
-          "todo",
-          "More Knight-Marshal melee skills from owned clips (whirlwind if we have the clips, stomp and others)"
-        ],
-        [
-          "todo",
-          "Armoury becomes Inventory: smaller item boxes, no background, by rarity, stats on hover; name colours common white, rare blue, epic purple, set green"
+          "The last three Knight skills (Rime Stomp, Dooming Blow, War Cry): sandbox first, Fable designs effects, Codex builds"
         ]
       ]
     },
     {
       "n": 9,
-      "name": "Gear: more items, sets and the off-hand",
+      "name": "Purge becomes the horde",
       "status": "todo",
-      "goal": "Gear is the power that crosses conquests, and it looks epic.",
+      "goal": "Once you're noticed, the battle comes to you (your idea, 30 Nov).",
       "items": [
         [
-          "todo",
-          "Grow to 80 to 90 items from owned art (weapons, helms, armour, gloves, boots, capes); tempering and Grave-iron stay"
+          "done",
+          "Horde mode tried in the sandbox: a rising minimum of chasing foes, summoners from minute 1, the captain at the peak"
         ],
         [
           "todo",
-          "An off-hand slot: a shield for the Knight-Marshal (one-hand weapons only), a tome, lantern or skull for the Sorcerer"
+          "Your go to put it into the real battles"
         ],
         [
           "todo",
-          "Sorcerer gear: about 26 items"
-        ],
-        [
-          "todo",
-          "Four Domain sets (weapon, helm, armour, gloves) with bonuses at 2 and 4 pieces per character; drop only in their Domain; +1 Domain point a piece"
-        ],
-        [
-          "todo",
-          "Set looks: the weapon burns in its Domain colour (Hex violet, Frost ice blue, Bone ivory and grave-green, Blood dark wine, never bright red)"
-        ],
-        [
-          "todo",
-          "Write the Knight-Marshal's set bonus lines (the Sorcerer's are written)"
-        ],
-        [
-          "todo",
-          "More stats on items (your note, 2026-11-28)"
-        ],
-        [
-          "todo",
-          "Sorcerer gets 4 more spells to match the Knight-Marshal's 12 skills (your note, 2026-11-28: fine uneven for now)"
+          "Tune per battle: the minimum curve, summoners and when the captain comes; try it in the sandbox first"
         ]
       ]
     },
     {
       "n": 10,
+      "name": "The Sorcerer and choosing your hero",
+      "status": "todo",
+      "goal": "A second hero with a fixed staff, built the same way as the Knight.",
+      "items": [
+        [
+          "todo",
+          "Sorcerer kit on a fixed staff: Staff Bolt and spells (most already coded), sandbox first"
+        ],
+        [
+          "todo",
+          "Spell effects designed by Fable from owned effects, none shared with the Knight"
+        ],
+        [
+          "todo",
+          "Sorcerer looks unlocked by Lord wins; runes on the staff"
+        ],
+        [
+          "todo",
+          "A screen to pick your hero; each hero has its own conquest (the Heroes screen is built, paused)"
+        ],
+        [
+          "todo",
+          "4 more Sorcerer spells to match the Knight (your note, 28 Nov)"
+        ]
+      ]
+    },
+    {
+      "n": 11,
       "name": "Map boss, tiers and new maps",
       "status": "todo",
       "goal": "Finishing a map makes you want the next one.",
@@ -879,7 +903,7 @@
         ],
         [
           "todo",
-          "New map: Domain points reset; gear, Sigils, characters and tiers are kept"
+          "New map: Domain points reset; runes, looks, Sigils, heroes and tiers are kept"
         ],
         [
           "todo",
@@ -904,7 +928,7 @@
       ]
     },
     {
-      "n": 11,
+      "n": 12,
       "name": "Factions and characters",
       "status": "todo",
       "goal": "A reason to replay a map as someone else.",
@@ -928,7 +952,7 @@
       ]
     },
     {
-      "n": 12,
+      "n": 13,
       "name": "Content for Early Access",
       "status": "todo",
       "goal": "Enough variety that two runs on the same Domains differ.",
@@ -956,7 +980,7 @@
       ]
     },
     {
-      "n": 13,
+      "n": 14,
       "name": "Menus, settings and polish",
       "status": "todo",
       "goal": "Everything a Steam player expects.",
@@ -971,7 +995,7 @@
         ],
         [
           "todo",
-          "Tooltips and a build screen showing your skills, points and gear"
+          "Pause tabs SKILLS / STATS / DOMAINS / RUNES with clear tooltips (your notes 5 and 7); the highlight clears on resume"
         ],
         [
           "todo",
@@ -980,7 +1004,7 @@
       ]
     },
     {
-      "n": 14,
+      "n": 15,
       "name": "Steam store page and trailer",
       "status": "todo",
       "goal": "Wishlists start counting.",
@@ -1000,7 +1024,7 @@
       ]
     },
     {
-      "n": 15,
+      "n": 16,
       "name": "Demo, playtests and balance",
       "status": "todo",
       "goal": "Outside players finish a map and want another.",
@@ -1015,7 +1039,7 @@
         ],
         [
           "todo",
-          "Balance: no dominant build; sword-only builds fair; difficulty per tier"
+          "Balance: no dominant build; every rune pairing fair; difficulty per tier"
         ],
         [
           "todo",
@@ -1024,7 +1048,7 @@
       ]
     },
     {
-      "n": 16,
+      "n": 17,
       "name": "Early Access launch",
       "status": "todo",
       "goal": "Ship.",
@@ -1604,6 +1628,8 @@
     "Relics and Tithes (Fable's proposal, replaced by Domain points)",
     "Close the Ring hook",
     "Codex of 150 challenges, Ruin Oaths, Long March, daily march (may return later as tiers or extras)",
-    "Gear items, the stash, rarities, Temper, Salvage, Grave-iron and armour/trinket stats; per-weapon skill moves for axe, mace and greatsword (2026-11-30)"
+    "Gear items, the stash, rarities, Temper, Salvage, Grave-iron and armour/trinket stats; per-weapon skill moves for axe, mace and greatsword (2026-11-30)",
+    "Step 9 'Gear: more items, sets and the off-hand' (80-90 items, off-hand shield, Domain item sets, item stats): replaced by fixed gear, looks and runes (30 Nov)",
+    "Per-weapon skill moves and the shield: the shield had no owned stance or locomotion (30 Nov)"
   ]
 }
