@@ -292,7 +292,8 @@ public class GMBattleHud : MonoBehaviour
             if (lift) socketsCanvas.sortingOrder = liftedSortingOrder;
             else if (GMSkillTip.Instance) GMSkillTip.Instance.Hide();
         }
-        if (socketsRaycaster && socketsRaycaster.enabled != lift) socketsRaycaster.enabled = lift;
+        bool hover = GameState.Flow == FlowState.LevelUp && !OverlayOpen;
+        if (socketsRaycaster && socketsRaycaster.enabled != hover) socketsRaycaster.enabled = hover;
         float hp01 = GameState.HpMax > 0f ? Mathf.Clamp01(GameState.Hp / GameState.HpMax) : 0f;
         if (healthFill) healthFill.fillAmount = hp01;
         if (healthSlider) healthSlider.normalizedValue = hp01;

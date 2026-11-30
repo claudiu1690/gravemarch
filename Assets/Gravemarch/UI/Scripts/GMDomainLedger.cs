@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// The bonus ledger uses the pause menu's button art and the Build Sheet's oak and bronze ground.
+/// The map's legacy bonus ledger uses the menu button art and the archived sheet's backdrop.
 public class GMDomainLedger : MonoBehaviour
 {
     public static GMDomainLedger Current { get; private set; }
@@ -49,7 +49,8 @@ public class GMDomainLedger : MonoBehaviour
     internal static Button MenuButton(Transform parent, string caption, TMP_FontAsset font)
     {
         var rt = Rect(parent, caption);
-        var menu = parent.GetComponentInParent<GMUIRoot>(true).pause.options.transform;
+        var root = parent.GetComponentInParent<GMUIRoot>(true);
+        var menu = (root.pause && root.pause.options ? root.pause.options : root.title.options).transform;
         Image Plate(string name)
         {
             var source = menu.Find("Content/" + name).GetComponent<Image>();

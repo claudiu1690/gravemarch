@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using static GMMenuStyle;
 
 public sealed partial class GMRunesScreen
 {
@@ -21,19 +22,17 @@ public sealed partial class GMRunesScreen
     [DefaultExecutionOrder(-110)]
     sealed class RuneHost : MonoBehaviour
     {
+        static readonly Color Oak = new Color32(72, 45, 26, 255);
         GMUIRoot current;
-        GMRunesScreen pausePage;
-        RectTransform tabs, resultCard, notice, screen, foundSummary;
+        RectTransform resultCard, notice, screen, foundSummary;
         RectTransform fly;
         RuneTabArt art;
         TMP_FontAsset font;
         CanvasGroup noticeOpacity, resultOpacity;
-        readonly List<Image> tabRims = new();
-        readonly Dictionary<Transform, bool> hidden = new();
         readonly List<DomainRune> chests = new();
         readonly Queue<DomainRune> lords = new();
-        bool paused, inResult;
-        int tab, applied = -1, opened;
+        bool inResult;
+        int opened;
         float markerCheck, noticeAt = -99, revealAt;
         Vector3 chestAt;
         AudioSource sound;
@@ -69,40 +68,11 @@ public sealed partial class GMRunesScreen
                 return;
             }
 
-            bool pauseActive = GameState.Flow == FlowState.Paused && current.pause && current.pause.isActiveAndEnabled;
-            if (!pauseActive)
-            {
-                if (paused && pausePage) ResetPause();
-                paused = false;
-                return;
-            }
-            if (!paused) { paused = true; SelectTab(0); }
-            if (GMDomainLedger.Current) return;
-
-            int next = -1;
-            if (key != null)
-            {
-                if (key.digit1Key.wasPressedThisFrame) next = 0;
-                if (key.digit2Key.wasPressedThisFrame) next = 1;
-                if (key.digit3Key.wasPressedThisFrame) next = 2;
-                if (key.digit4Key.wasPressedThisFrame) next = 3;
-            }
-            int step = 0;
-            if (key != null) step = key.qKey.wasPressedThisFrame ? -1 : key.eKey.wasPressedThisFrame ? 1 : 0;
-            if (pad != null && step == 0)
-                step = pad.leftShoulder.wasPressedThisFrame ? -1 : pad.rightShoulder.wasPressedThisFrame ? 1 : 0;
-            if (step != 0) next = (tab + step + 4) % 4;
-            if (next >= 0 && next != tab) SelectTab(next);
         }
 
         void LateUpdate()
         {
             if (!current) return;
-            if (paused && tab != 3)
-            {
-                LayoutTabs();
-                FilterSheet();
-            }
             if (current.map && current.map.isActiveAndEnabled && Time.unscaledTime >= markerCheck)
             {
                 markerCheck = Time.unscaledTime + .22f;
@@ -126,14 +96,10 @@ public sealed partial class GMRunesScreen
 
         void Attach(GMUIRoot next)
         {
-            if (current && current.pause) ResetPause();
             current = next;
-            pausePage = null;
-            tabs = screen = resultCard = notice = foundSummary = null;
+            screen = resultCard = notice = foundSummary = null;
             fly = null;
-            paused = inResult = false;
-            tabRims.Clear();
-            hidden.Clear();
+            inResult = false;
             ClearResult();
             if (!current || !current.canvas) return;
             art = RuneTabArt.Load();
@@ -144,96 +110,6 @@ public sealed partial class GMRunesScreen
             sound.playOnAwake = false;
             var bank = Resources.Load<GMSoundBank>("GMSoundBank");
             if (bank && bank.mixer) sound.outputAudioMixerGroup = bank.mixer.FindMatchingGroups("UI").FirstOrDefault();
-            if (!current.pause) return;
-            if (current.pause.armoury) current.pause.armoury.gameObject.SetActive(false);
-            pausePage = Create(current, current.pause.transform, true, QueueResume, SelectTab);
-            tabs = Node(current.pause.transform, "Pause tabs", 0, 0, 925, 51);
-            tabs.anchorMin = tabs.anchorMax = tabs.pivot = new Vector2(.5f, 1);
-            for (int i = 0; i < PauseTabs.Length; i++)
-            {
-                int index = i;
-                tabRims.Add(pausePage.BuildButton(tabs, PauseTabs[i], 230 * i, 0, 215, 49,
-                    () => SelectTab(index), inventoryArt: false));
-            }
-        }
-
-        void QueueResume()
-        {
-            SelectTab(0);
-            GameRequests.Resume?.Invoke();
-        }
-
-        void SelectTab(int next)
-        {
-            if (!pausePage || !tabs) return;
-            if (GMDomainLedger.Current) GMDomainLedger.Current.Close();
-            if (current.skillTip) current.skillTip.Hide();
-            if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
-            tab = next;
-            bool runes = next == 3;
-            RestoreSheet();
-            if (current.pause.sheet) current.pause.sheet.gameObject.SetActive(!runes);
-            var menu = current.pause.transform.Find("Panel_Menu");
-            if (menu) menu.gameObject.SetActive(!runes);
-            tabs.gameObject.SetActive(!runes);
-            pausePage.gameObject.SetActive(runes);
-            GMBattleHud.OverlayOpen = runes;
-            if (current.battle && runes)
-                foreach (var socket in current.battle.slots) if (socket) socket.SetHighlight(false);
-            for (int i = 0; i < tabRims.Count; i++) tabRims[i].color = i == tab ? GMUIStyle.Gold : Bronze;
-        }
-
-        void ResetPause()
-        {
-            if (pausePage) pausePage.gameObject.SetActive(false);
-            RestoreSheet();
-            if (!current.pause) return;
-            var menu = current.pause.transform.Find("Panel_Menu");
-            if (menu) menu.gameObject.SetActive(true);
-            if (current.pause.sheet) current.pause.sheet.gameObject.SetActive(true);
-            if (tabs) tabs.gameObject.SetActive(false);
-            if (!current.RunesOpen) GMBattleHud.OverlayOpen = false;
-        }
-
-        void LayoutTabs()
-        {
-            if (!tabs || !current.canvas) return;
-            float height = current.canvas.pixelRect.height;
-            float width = current.canvas.pixelRect.width;
-            float scale = Mathf.Min(height / 1080f, width / 1920f) / current.canvas.scaleFactor;
-            tabs.localScale = Vector3.one * scale;
-            tabs.anchoredPosition = new Vector2(200, -18) * scale;
-        }
-
-        void RestoreSheet()
-        {
-            foreach (var entry in hidden) if (entry.Key) entry.Key.gameObject.SetActive(entry.Value);
-            hidden.Clear();
-            applied = -1;
-        }
-
-        void FilterSheet()
-        {
-            var sheet = current.pause.sheet;
-            if (!sheet || !sheet.rootB) return;
-            // The old Build Sheet hosts all three groups. Keep the original stats, skill hovers
-            // and live Domain bars in their own tabs.
-            if (applied != tab)
-            {
-                RestoreSheet();
-                applied = tab;
-            }
-            foreach (Transform child in sheet.rootB.transform)
-            {
-                var rect = child as RectTransform;
-                if (!rect) continue;
-                string name = child.name;
-                int section = name.Contains("DOMAIN") || name.StartsWith("Medal_") || name == "Domain bonuses" ? 2 :
-                    rect.anchoredPosition.x >= 950 ? 0 : 1;
-                if (section == tab || !child.gameObject.activeSelf) continue;
-                hidden[child] = true;
-                child.gameObject.SetActive(false);
-            }
         }
 
         void MapMark()

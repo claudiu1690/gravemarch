@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using static GMMenuStyle;
 
 [DefaultExecutionOrder(-90)]
 public sealed partial class GMRunesScreen : MonoBehaviour
@@ -20,11 +21,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         public TMP_FontAsset display, body;
     }
 
-    static readonly Domain[] Domains = { Domain.Frost, Domain.Hex, Domain.Blood, Domain.Bone };
-    static readonly Color Oak = new Color32(72, 45, 26, 255);
-    static readonly Color Bronze = new Color32(185, 140, 88, 255);
-    static readonly Color Muted = new Color32(189, 183, 170, 255);
-    const int Hilt = 0, Tip = 1, FirstStone = 2, FirstRow = 14, Swap = 18, Back = 19, Options = 20, Quit = 21;
+    const int Hilt = 0, Tip = 1, FirstStone = 2, FirstRow = 14, Swap = 18, Back = 19;
 
     sealed class Tile
     {
@@ -44,12 +41,12 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     GMUIRoot root;
     Canvas canvas;
     RuneTabArt sprites;
-    TMP_FontAsset display, body;
+    GMMenuStyle style;
     RectTransform panel, hitShield, tipCard, detailPlate;
     TMP_Text hint, previewLabel, lookLabel, swordShare, detailText, tipText;
     ScrollRect detailScroll;
     AudioSource audio;
-    Image swapPlate;
+    GMMenuButton swapPlate;
     SwordView sword;
     RawImage swordImage;
     Tile[] sockets = new Tile[2], pouch = new Tile[12];
@@ -57,7 +54,6 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     readonly DomainRune[] actual = new DomainRune[2], trial = new DomainRune[2], shown = new DomainRune[2];
     readonly int[] totals = new int[4], projected = new int[4], earned = new int[4], beforeTotals = new int[4];
     Action close;
-    Action<int> selectTab;
     bool lookOnly, standalone, layoutLookOnly, prevEscape, pointPreview, closing;
     int hover = -1, focus = -1, drag = -1, holdA = -1, pressedStone = -1;
     float heldAt, clickedAt, nextMove;
@@ -75,10 +71,10 @@ public sealed partial class GMRunesScreen : MonoBehaviour
 
     public static GMRunesScreen Create(GMUIRoot root)
     {
-        return Create(root, root.canvas ? root.canvas.transform : root.transform, false, root.CloseOverlays, null);
+        return Create(root, root.canvas ? root.canvas.transform : root.transform, false, root.CloseOverlays);
     }
 
-    internal static GMRunesScreen Create(GMUIRoot root, Transform parent, bool embedded, Action close, Action<int> selectTab)
+    internal static GMRunesScreen Create(GMUIRoot root, Transform parent, bool embedded, Action close)
     {
         var layer = Node(parent, "Runes", 0, 0, 0, 0);
         Stretch(layer);
@@ -86,18 +82,14 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         var page = layer.gameObject.AddComponent<GMRunesScreen>();
         page.root = root;
         page.canvas = root.canvas;
-        page.sprites = RuneTabArt.Load();
+        page.style = new GMMenuStyle(root);
+        page.sprites = page.style.Art;
         page.standalone = !embedded;
         page.close = close;
-        page.selectTab = selectTab;
         page.audio = layer.gameObject.AddComponent<AudioSource>();
         page.audio.playOnAwake = false;
         var bank = Resources.Load<GMSoundBank>("GMSoundBank");
         if (bank && bank.mixer) page.audio.outputAudioMixerGroup = bank.mixer.FindMatchingGroups("UI").FirstOrDefault();
-        var fallbackTitle = root.pause ? root.pause.transform.Find("Panel_Menu/Label_Header")?.GetComponent<TMP_Text>() : null;
-        var fallbackBody = root.pause && root.pause.resume ? root.pause.resume.GetComponentInChildren<TMP_Text>(true) : null;
-        page.display = root.runeArt?.display ? root.runeArt.display : fallbackTitle ? fallbackTitle.font : null;
-        page.body = root.runeArt?.body ? root.runeArt.body : fallbackBody ? fallbackBody.font : null;
         return page;
     }
 
@@ -108,9 +100,12 @@ public sealed partial class GMRunesScreen : MonoBehaviour
 #if GM_SANDBOX
         if (standalone) lookOnly = false; // J/U can edit while the arena is frozen.
 #endif
-        prevEscape = root.handleEscape;
-        root.handleEscape = false;
-        if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
+        if (standalone)
+        {
+            prevEscape = root.handleEscape;
+            root.handleEscape = false;
+            if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
+        }
         RuneBook.Changed += Refresh;
         Reflow();
         sword.Visible(true);
@@ -136,7 +131,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         sword?.Set(RuneBook.Socketed(Hilt), RuneBook.Socketed(Tip), RuneBladeGlow.Change.Preview, 0);
         sword?.Visible(false);
         if (tipCard) tipCard.gameObject.SetActive(false);
-        if (root) root.handleEscape = prevEscape;
+        if (root && standalone) root.handleEscape = prevEscape;
         ClearSelection();
         if (root && root.skillTip) root.skillTip.Hide();
     }
@@ -153,7 +148,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     void Update()
     {
         if (Reflow()) Refresh();
-        if (Time.frameCount != openedOn) ReadInput();
+        if (standalone && Time.frameCount != openedOn) ReadInput();
         if (!isActiveAndEnabled) return;
         Animate();
     }
@@ -306,14 +301,14 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     void Point(int id)
     {
         hover = id;
-        focus = -1;
+        if (standalone) focus = -1;
         Acknowledge(id);
         Refresh();
     }
 
     void Acknowledge(int id)
     {
-        if (IsStone(id) && RuneBook.Available(StoneAt(id)) > 0) RuneBook.See(StoneAt(id));
+        if (!lookOnly && IsStone(id) && RuneBook.Available(StoneAt(id)) > 0) RuneBook.See(StoneAt(id));
     }
 
     void Click(int id, PointerEventData pointer)
@@ -490,8 +485,8 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         {
             bool empty = actual[Hilt] == null && actual[Tip] == null;
             foreach (var stone in RuneBook.Catalog) if (RuneBook.Available(stone) > 0) { empty = false; break; }
-            hint.text = lookOnly ? "You can change runes on the campaign map." : empty ?
-                "No runes yet. Lords and treasure chests carry them." : "Pick a rune, then pick a socket.";
+            hint.text = empty ? "No runes yet. Lords and treasure chests carry them." : lookOnly ?
+                "You can change runes on the campaign map." : "Pick a rune, then pick a socket.";
         }
         for (int i = 0; i < pouch.Length; i++) UpdateStone(pouch[i], StoneAt(i + FirstStone));
         for (int i = 0; i < sockets.Length; i++)
@@ -503,9 +498,8 @@ public sealed partial class GMRunesScreen : MonoBehaviour
             sockets[i].points.text = replacement && actual[i] != null ? "replaces " + actual[i].Name :
                 stone != null ? PointsText(stone) : "";
         }
-        if (swapPlate) swapPlate.color = FirstEmpty() < 0 ? PlateTrim : new Color32(86, 85, 86, 255);
+        if (swapPlate) swapPlate.interactable = FirstEmpty() < 0;
         foreach (var entry in hits) if (entry.Value.edge) entry.Value.edge.enabled = entry.Key == id;
-        if (swapPlate) hits[Swap].edge.color = FirstEmpty() < 0 ? GMUIStyle.Gold : Bronze;
         var domain = IsStone(id) ? StoneAt(id).Domain : IsSocket(id) ? (trial[id] ?? actual[id])?.Domain :
             id >= FirstRow && id < Swap ? Domains[id - FirstRow] : null;
         UpdateDomains(domain ?? rune?.Domain ?? bonusDomain ?? (actual[Hilt] ?? actual[Tip])?.Domain);
@@ -599,15 +593,10 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         AnimateDomains(pulse);
     }
 
-    static Color WithAlpha(Color tint, float alpha) => new Color(tint.r, tint.g, tint.b, alpha);
-
-    static Color DomainInk(Domain domain) => domain switch
-    {
-        Domain.Frost => new Color32(143, 215, 255, 255),
-        Domain.Hex => new Color32(177, 141, 247, 255),
-        Domain.Blood => new Color32(218, 141, 163, 255),
-        _ => new Color32(242, 230, 196, 255)
-    };
+    internal IEnumerable<(int id, RectTransform rect)> PauseItems => hits.Select(entry => (entry.Key, entry.Value.rect));
+    internal void FocusInPause(int id) => SetFocus(id);
+    internal ScrollRect PauseDetail => detailScroll;
+    internal bool PausePreview => pointPreview;
 
     static Color StoneTint(DomainRune rune) =>
         Color.Lerp(GMFxWeaponHook.RuneTint(rune.Domain), DomainInk(rune.Domain), rune.Domain == Domain.Blood ? .36f : .65f);

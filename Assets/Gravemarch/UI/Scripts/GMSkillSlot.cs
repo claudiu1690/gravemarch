@@ -14,7 +14,7 @@ public class GMSkillSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
     public void OnPointerEnter(PointerEventData e)
     {
         if (Current == null || GMSkillTip.Instance == null) return;
-        if (GameState.Flow != FlowState.Paused && GameState.Flow != FlowState.LevelUp) return;
+        if (GameState.Flow != FlowState.LevelUp) return;
         Gravemarch.Core.GMAudioHover.Hover();
         GMSkillTip.Instance.Show(Current, (RectTransform)transform);
         SetHighlight(true);
@@ -30,6 +30,12 @@ public class GMSkillSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     /// Round 17c: lit while its tile on the Build Sheet is hovered (and while the socket itself is hovered).
     bool highlighted;
+    internal void ClearMenuHighlight()
+    {
+        flashAt = -9f;
+        SetHighlight(false);
+    }
+
     public void SetHighlight(bool on)
     {
         highlighted = on;

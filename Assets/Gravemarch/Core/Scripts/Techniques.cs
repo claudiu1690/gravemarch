@@ -181,7 +181,7 @@ namespace Gravemarch.Core
             Add("Damage", Mathf.RoundToInt(SkillTracks.Power(s, h)).ToString());
             Add("How often", $"Every {Every(s):0.##} s");
             Add("Reach", $"{Reach(s) * Stats.Area:0.##} m");
-            if (For(s).angle > 0 && For(s).angle < 360) Add("Arc", $"{For(s).angle:0}Ã‚Â°");
+            if (For(s).angle > 0 && For(s).angle < 360) Add("Arc", $"{For(s).angle:0} degrees");
             switch (s.def.id)
             {
                 case "shatterblow": Add("Shatter radius", $"{ShatterRadius(s) * Stats.Area:0.##} m"); break;

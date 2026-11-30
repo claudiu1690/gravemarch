@@ -79,6 +79,9 @@ public class GMUIRoot : MonoBehaviour
         if (Application.isPlaying) GMGrounds.Hook();   // round 32: The Rounds' lines, heard even while the battle HUD is off
         if (Application.isPlaying) GMUITestShots.Ensure(this);   // round 22: player-side UI screenshots, only with -uishots   // round 18 (Core, brief C): rank icons over special enemies
         if (Application.isPlaying) GMMapShots.Ensure(this);
+#if GM_DEBUG
+        if (Application.isPlaying) GMPauseAudit.Ensure();
+#endif
         if (wired) return;
         if (Application.isPlaying) Gravemarch.Core.GMAudioButton.Bind(transform);
         wired = true;
@@ -145,11 +148,20 @@ public class GMUIRoot : MonoBehaviour
             return;
         }
         if (GMSigilChoice.IsOpen) return;      // round 31: the Sigil choice is answered with its two buttons only
-        if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
-        if (GMDomainLedger.Current) { if (!map || !map.conquest || !map.conquest.DismissLedgerPin()) GMDomainLedger.Current.Close(); }
-        else if (optionsOpen || creditsOpen) CloseOverlays();
-        else if (shown == FlowState.Battle) GameRequests.Pause?.Invoke();
-        else if (shown == FlowState.Paused) GameRequests.Resume?.Invoke();
+        bool escape = kb?.escapeKey.wasPressedThisFrame == true;
+        var pad = Gamepad.current;
+        if (optionsOpen || creditsOpen)
+        {
+            if (escape || pad?.buttonEast.wasPressedThisFrame == true) CloseOverlays();
+            return;
+        }
+        if (escape && GMDomainLedger.Current)
+        {
+            if (!map || !map.conquest || !map.conquest.DismissLedgerPin()) GMDomainLedger.Current.Close();
+            return;
+        }
+        if (shown == FlowState.Battle && (escape || pad?.startButton.wasPressedThisFrame == true))
+            GameRequests.Pause?.Invoke();
     }
 
     public void OpenOptions() { optionsOpen = true; creditsOpen = false; Apply(shown); }
@@ -202,9 +214,10 @@ public class GMUIRoot : MonoBehaviour
         Set(battle, inBattle);
         Set(damageNumbers, inBattle);
         Set(objectiveMarker, f == FlowState.Battle);
-        Set(dim, f == FlowState.LevelUp || f == FlowState.Paused || f == FlowState.Result || (overlay && f != FlowState.Title));
+        Set(dim, f == FlowState.LevelUp || f == FlowState.Result || (overlay && f != FlowState.Title && f != FlowState.Paused));
         Set(levelUp, f == FlowState.LevelUp);
-        Set(pause, f == FlowState.Paused && !overlay);
+        Set(pause, f == FlowState.Paused && !runesOpen);
+        if (pause && f == FlowState.Paused) pause.Suspend(optionsOpen || creditsOpen);
         Set(result, f == FlowState.Result);
         Set(options, optionsOpen);
         Set(credits, creditsOpen);

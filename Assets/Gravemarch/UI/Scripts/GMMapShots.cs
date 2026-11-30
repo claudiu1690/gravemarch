@@ -38,7 +38,8 @@ public sealed partial class GMMapShots : MonoBehaviour
     {
         if (string.IsNullOrWhiteSpace(folder) || !InPlayerProject(folder)) return false;
         string Full(string s) => Path.GetFullPath(s).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        return !Full(folder).StartsWith(Full(Application.persistentDataPath), StringComparison.OrdinalIgnoreCase);
+        string playerData = Application.persistentDataPath;
+        return string.IsNullOrEmpty(playerData) || !Full(folder).StartsWith(Full(playerData), StringComparison.OrdinalIgnoreCase);
     }
     internal static void Ensure(GMUIRoot root)
     {

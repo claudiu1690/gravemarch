@@ -86,6 +86,21 @@ internal sealed class GMDomainCounter
     readonly Color accent;
     int lastPoints = -1, lastEarned = -1;
 
+    internal static RectTransform IronBar(RectTransform row, Domain domain, float x, float y, float width, int points,
+        int maximum = 9)
+    {
+        var rail = GMMenuStyle.Node(row, "Point scale", x, y, width, 11);
+        GMDomainLedger.Paint(rail, GMMenuStyle.Track);
+        var fill = GMDomainLedger.Rect(rail, "Current points", right: Mathf.Clamp01((float)points / maximum));
+        GMDomainLedger.Paint(fill, GMMenuStyle.DomainInk(domain));
+        for (int threshold = 3; threshold <= maximum; threshold += 3)
+        {
+            var notch = GMMenuStyle.Node(row, "Notch " + threshold, x + width * threshold / maximum - 4, y - 4, 8, 19);
+            GMDomainLedger.Paint(notch, GMMenuStyle.IronTrim);
+        }
+        return fill;
+    }
+
     public GMDomainCounter(RectTransform row, Domain domain, TMP_Text title, TMP_Text bonuses, bool sheet)
     {
         this.domain = domain; this.title = title; this.bonuses = bonuses; this.sheet = sheet;

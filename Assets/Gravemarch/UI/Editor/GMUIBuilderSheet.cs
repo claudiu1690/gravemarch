@@ -80,23 +80,11 @@ public static partial class GMUIBuilder
         root.pause = p;
         var recessed = new System.Collections.Generic.List<Image>();
 
-        // the Paused menu: the dark oak ground (the owner's pick) and the plate frame; the buttons as they were
-        var menu = Node("Panel_Menu", s); menu.At(0.5f, 0.5f, 0.5f, 0.5f, -1440, -40, 800, 1100);
-        var menuOak = Node("Ground_Oak", menu); menuOak.Stretch();
-        var mcloth = ClothStack(menuOak, 20);
-        var mframe = FrameOn(menuOak, "Frame_Box_Medium_02", 1.04f, new Vector4(86, 49, 83, 48), Bronze, out _);
-        CrestRail(menu);
-        Txt("Label_Header", menu, "Paused", FDisplay, 150, Hex("#F6E7C8")).rectTransform.At(0.5f, 1f, 0, -110, 760, 190);
-        p.resume = Btn("Button_Resume", menu, "Resume", 0, 1.5f, 300); Place(p.resume, 0.5f, 1f, 0, -440);
-        p.armoury = Btn("Button_Armoury", menu, "Runes", 1, 1.5f, 300); Place(p.armoury, 0.5f, 1f, 0, -605);
-        p.options = Btn("Button_Options", menu, "Options", 1, 1.5f, 300); Place(p.options, 0.5f, 1f, 0, -770);
-        p.quitToTitle = Btn("Button_Quit", menu, "Quit to Title", 1, 1.5f, 300); Place(p.quitToTitle, 0.5f, 1f, 0, -935);
-
-        // the Build Sheet: 2800 x 1580, centre (440, 190), so its foot stays 480 above the screen's foot
+        // The archived sheet still supplies the map's backdrop and the editor proof tools.
+        // GMPauseScreen constructs the live pause window from the shared kit.
         var sheetRt = Node("Panel_Build", s); sheetRt.At(0.5f, 0.5f, 0.5f, 0.5f, 440, 190, 2800, 1580);
         var sheet = sheetRt.gameObject.AddComponent<GMBuildSheet>();
         p.sheet = sheet; sheet.hud = root.battle;
-        sheet.menuGround = mcloth; sheet.menuFrame = mframe;
         var sheetOak = Node("Ground_Oak", sheetRt); sheetOak.Stretch();
         sheet.ground = ClothStack(sheetOak, 20);
         sheet.groundFrame = FrameOn(sheetOak, "Frame_Box_Large_04", 1.6f, new Vector4(75, 57, 75, 57), Bronze, out _);
@@ -111,6 +99,7 @@ public static partial class GMUIBuilder
 
         BuildSheetB(sheet, sheetRt, recessed);
         sheet.recessed = recessed.ToArray();
+        sheetRt.gameObject.SetActive(false);
     }
 
     static RectTransform EmptySocket(System.Collections.Generic.List<Image> recessed, RectTransform parent, int i)
