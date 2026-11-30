@@ -6,6 +6,14 @@ namespace Gravemarch.Core
     internal static class SandboxCastTrace
     {
         [Conditional("GM_SANDBOX")]
+        internal static void FxTiming(string id, string stage, string clip, float clipTime, float clipContact, float speed)
+        {
+#if GM_SANDBOX
+            SandboxArena.Current?.RecordFxTiming(id, stage, clip, clipTime, clipContact, speed);
+#endif
+        }
+
+        [Conditional("GM_SANDBOX")]
         internal static void Cast(string id)
         {
 #if GM_SANDBOX

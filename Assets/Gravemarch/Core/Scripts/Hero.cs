@@ -235,7 +235,13 @@ namespace Gravemarch.Core
         OwnedSkill ward; float wardUntil, wardPower, aegisLeft, aegisSoaked; float wallAt, novaAt;
 
         void Awake() { I = this; cc = GetComponent<CharacterController>(); }
-        void OnDestroy() { if (I == this) I = null; }
+        void OnDestroy()
+        {
+            techniqueBladeFx?.Dispose();
+            if (I == this) I = null;
+        }
+
+        void OnDisable() => techniqueBladeFx?.Clear();
 
         public void Init(HeroBody b)
         {
@@ -318,6 +324,7 @@ namespace Gravemarch.Core
             sandboxRequest = reportedWait = null;
 #endif
             queuedTechnique = null; techniqueTake = null;
+            techniqueBladeFx?.Clear();
             nextTechnique = scanTechnique = afterRoll = 0; PreviousTechniqueHit = float.NegativeInfinity;
             Techniques.BattleStart();
             AutoPilotStep8Knight.BattleStart(this);
@@ -443,6 +450,15 @@ namespace Gravemarch.Core
         void ReadPlayer()
         {
             intent.Clear();
+#if GM_SANDBOX
+            if (SandboxArena.Current?.RunningFxTest == true)
+            {
+                hasAimPoint = false;
+                intent.aim = transform.forward;
+                intent.attack = SandboxArena.Current.TakeFxTestSwing();
+                return;
+            }
+#endif
             var cam = CameraRig.I;
             Vector2 m = GameInput.Move;
             Vector3 f = cam ? cam.Forward : Vector3.forward, r = cam ? cam.Right : Vector3.right;
@@ -833,6 +849,14 @@ namespace Gravemarch.Core
             // round 21 (owner: "while moving are extremely jerky"): the instant turn to the aim at the start of every swing
             // snapped the whole body round; with AimTurn > 0 the body turns fast instead (Acting, before the hit frame)
             if (AimTurn <= 0f || st == State.Cast) SnapAim();
+            if (st == State.Attack)
+            {
+                techniqueBladeFx ??= new TechniqueBladeFx();
+                techniqueBladeFx.Begin(this);
+#if GM_SANDBOX
+                SandboxArena.Current?.RecordCleaveWindup(c.key, start, hit, preSpeed);
+#endif
+            }
             return true;
         }
 
@@ -1004,8 +1028,9 @@ namespace Gravemarch.Core
                 // (Sword Slash 7 was tried for the finisher: its magenta gradient ignores tint and read candy.)
                 // round 5b (owner: "a bit over the top"): about 10% down. Scale 0.85 to 0.765, big 1.3 to 1.17 and 0.9 s to 0.8 s;
                 // brightness and opacity -10% come from FxPool.Dim
-                FxPool.Play("k_slash", o + Vector3.up * 1.05f + aim * 0.5f, Quaternion.LookRotation(aim) * Quaternion.Euler(0, 0, roll), big ? 1.17f : 0.765f, big ? 0.8f : 0.7f, big ? SlashGold : SlashSteel);
-                if (state == State.Attack) Abilities.OnSwing(this, o, aim);   // round 11: Marshal's Cleave rides the combo
+                bool cleave = state == State.Attack && Abilities.OnSwing(this, o, aim);
+                if (!cleave || !Abilities.On)
+                    FxPool.Play("k_slash", o + Vector3.up * 1.05f + aim * 0.5f, Quaternion.LookRotation(aim) * Quaternion.Euler(0, 0, roll), big ? 1.17f : 0.765f, big ? 0.8f : 0.7f, big ? SlashGold : SlashSteel);
             }
             if (n > 0)
             {
@@ -1072,9 +1097,11 @@ namespace Gravemarch.Core
                 width = width, dir = dir, ringAt = ringAt, ring = ringR, roll = curClip != null ? curClip.slashRoll : 0f,
                 rarity = Weapons.Rarity, domain = wd == null || wd.noDomain ? (Domain?)null : wd.domain, hits = n, hero = transform,
             };
-            bool drewSwing = WeaponFx.Swing?.Invoke(call) ?? false;
-            if (!drewSwing) SwingFallback(call, heavy || finisher);
+            // Cleave enlarges this swing's trail. Preserve the weapon's own victims for its delayed hit-stop.
+            var maceVictims = k.type == WeaponType.Mace && n > 0 && m.hitStop > 0f ? new List<Enemy>(Skills.Struck) : null;
             bool cleave = state == State.Attack && Abilities.OnSwing(this, o, aim);   // Cleave rides the combo
+            bool drewSwing = cleave && Abilities.On || (WeaponFx.Swing?.Invoke(call) ?? false);
+            if (!drewSwing) SwingFallback(call, heavy || finisher);
 #if GM_DEBUG
             if (AutoPilot.I) AutoPilot.I.ObserveSwingHit(call, drewSwing, cleave);
 #endif
@@ -1086,19 +1113,19 @@ namespace Gravemarch.Core
                 {
                     // the mace (VFX, "Mace polish"): the drawn blow reaches the ground 0.07 s after the hit frame, so the
                     // freeze (hero and struck foes) and the shake land on the ground blow, not on the swing
-                    var frozen = new List<Enemy>(Skills.Struck);
                     Battle.After(0.07f, () =>
                     {
                         if (anim != null) anim.HitStop(m.hitStop);
-                        foreach (var e in frozen) if (e && e.Alive && e.anim) e.anim.HitStop(m.hitStop + 0.03f);
-                        if (m.shake > 0) CameraRig.Shake(m.shake, o + aim * 2f, 20f, m.shakeAmt * 0.9f);
+                        if (maceVictims != null)
+                            foreach (var e in maceVictims) if (e && e.Alive && e.anim) e.anim.HitStop(m.hitStop + 0.03f);
+                        if (!cleave && m.shake > 0) CameraRig.Shake(m.shake, o + aim * 2f, 20f, m.shakeAmt * 0.9f);
                     });
                 }
                 else
                 {
                     anim.HitStop(m.hitStop + (crit && k.type == WeaponType.Sword ? 0.02f : 0f));
-                    if (m.shake > 0) CameraRig.Shake(m.shake, o + aim * 2f, 20f, m.shakeAmt * 0.9f);
-                    else if (k.shakeOnThree > 0f && n >= 3) CameraRig.Shake(1, o + aim * 2f, 20f, k.shakeOnThree);
+                    if (!cleave && m.shake > 0) CameraRig.Shake(m.shake, o + aim * 2f, 20f, m.shakeAmt * 0.9f);
+                    else if (!cleave && k.shakeOnThree > 0f && n >= 3) CameraRig.Shake(1, o + aim * 2f, 20f, k.shakeOnThree);
                 }
             }
         }
@@ -1125,6 +1152,7 @@ namespace Gravemarch.Core
         static readonly bool measureMotion = AutoPilot.Requested() || ClipCapture.Requested();
         void LateUpdate()
         {
+            techniqueBladeFx?.Tick(this);
             if (!measureMotion || !body || !body.rightHand) return;
             float dt = Time.deltaTime;
             if (dt <= 0f || !(state == State.Attack || state == State.Heavy)) { mHave = 0; return; }

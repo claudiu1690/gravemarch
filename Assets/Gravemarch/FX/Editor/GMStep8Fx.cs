@@ -441,15 +441,22 @@ namespace Gravemarch.FXEditor
                     picks[cols[0]]=cols[1];
                 }
             }
-            void Register(string key,string pick) {
+            void Register(string key,string pick, string alias = null) {
                 var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(PathFor(key,pick));
                 if (!prefab) throw new FileNotFoundException(PathFor(key,pick));
-                lib.fx.RemoveAll(e=>e.key==key);
-                lib.fx.Add(new Library.Named{key=key,prefab=prefab});
-                Debug.Log($"[LookFX] {key} {pick} {prefab.name}");
+                string binding = alias ?? key;
+                lib.fx.RemoveAll(e=>e.key==binding);
+                lib.fx.Add(new Library.Named{key=binding,prefab=prefab});
+                Debug.Log($"[LookFX] {binding} {pick} {prefab.name}");
             }
             foreach (var r in Rows) Register(r.key,r.Gate ? picks[r.key] : "primary");
             foreach (var key in BloodCopies) Register(key,"wine");
+            Register("t_rime_arc", "primary", "t_rime_arc_primary");
+            Register("t_shatter_chop", "primary", "t_shatter_chop_primary");
+            Register("t_shatter_ice", "primary", "t_shatter_ice_primary");
+            Register("t_mark_prick", "prick2", "t_mark_prick_prick2");
+            Register("t_quake_ring", "fallback", "t_quake_ring_fallback");
+            Register("t_quake_ring", "primary", "t_quake_ring_primary");
             // Generate can run twice within one editor session.
             typeof(Library).GetField("fxMap",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)
                 ?.SetValue(lib,null);

@@ -9,7 +9,7 @@ namespace Gravemarch.Core
     /// aimed by auto-aim (or the cursor when auto-aim is off). Nothing automatic stops the hero's legs: the cleave is the
     /// combo's finisher swing, Red Harvest a spin on the move, Lance / Hoarfrost / Witchmark an off-hand flick (at most one
     /// every 1.5 s), the rest have no animation. -castskills restores the round-10 cast skills.
-    public static class Abilities
+    public static partial class Abilities
     {
         public static bool On = true;
 
@@ -313,20 +313,21 @@ namespace Gravemarch.Core
             // round 20 (brief r19_weapon_types): Cleave takes the type's form. Sword: the flat sweep it was. Axe: the
             // reaping sweep, 200 degrees, Bleed twice as hard. Mace: the quake, a ring 3.2 m round the hero. Greatsword:
             // the great turn, 360 degrees at 3.8 m.
-            var call = new SwingCall { type = t, move = "cleave", origin = o, aim = aim, shape = HitShape.Arc, reach = radius * Stats.Area, arc = t == WeaponType.Mace ? 360f : arcDeg, ring = t == WeaponType.Mace ? radius * Stats.Area : 0f, ringAt = o, rarity = Weapons.Rarity, hero = h ? h.transform : null };
-            bool drawn = WeaponFx.Swing?.Invoke(call) ?? false;
+            float fxReach = radius * Stats.Area;
+            if (t == WeaponType.Mace) KnightEffects.Ring("mace_ring", o, fxReach, .23f, KnightEffects.Bone);
+            else h.ShowCleaveTrail(t == WeaponType.Greatsword ? "swing_greatsword" : t == WeaponType.Axe ? "swing_axe" : "swing_sword", fxReach);
+            Techniques.ShakeContact(o);
+#if GM_SANDBOX
+            SandboxArena.Current?.RecordAbilityFx("cleave", h);
+#endif
             if (t == WeaponType.Mace)
             {
-                if (!drawn) FxPool.Play("crack", o + Vector3.up * 0.05f, Quaternion.LookRotation(aim), radius * 0.6f, 1.4f);
                 Skills.Area(o, radius, power, o, s, stagger: true, knock: SkillTracks.CleaveKnock(s));
-                CameraRig.Shake(2, o, 30f, 0.8f);
             }
             else
             {
-                if (!drawn) FxPool.Play("k_wave", o + Vector3.up * 0.2f + aim * 1.0f, Quaternion.LookRotation(aim), (1.0f + 0.08f * s.level) * (t == WeaponType.Greatsword ? 1.2f : 1f), 1.0f);
                 // the axe's reaping sweep Bleeds twice as hard as an axe blow: 30% of the hit over 3 s
                 Skills.Arc(o, aim, radius, arcDeg, power, s, stagger: true, knock: knock, bleed: t == WeaponType.Axe ? power * 0.30f : 0f);
-                CameraRig.Shake(1, o, 30f, 0.9f);
             }
             if (s.evolved)
             {
@@ -451,18 +452,44 @@ namespace Gravemarch.Core
                 var pull = new List<Enemy>(); Horde.I.Query(p, 7f, pull);
                 foreach (var f in pull) { if (!f || !f.Alive || f.kind.boss) continue; Vector3 dd = Flat(p - f.Pos); float m = dd.magnitude; if (m > 1.6f) f.transform.position += dd / m * (m - 1.6f); }
             }
-            if (Library.Fx("harvest")) FxPool.Play(FxPool.FxKey("harvest", s.level, s.evolved), p, Quaternion.identity, hr / 4f, 1.2f);   // round 15 (VFX): one tiered effect at the feet, no tint
-            else
-            {
-                Color col = new(0.52f, 0.015f, 0.03f, 1f);
-                string arc = Library.Fx("k_slash_blood") ? "k_slash_blood" : "slash_big";
-                FxPool.Play(arc, p + Vector3.up * 1.0f, Quaternion.LookRotation(aim), 1.4f, 1.0f, col);
-                FxPool.Play(arc, p + Vector3.up * 1.0f, Quaternion.LookRotation(-aim), 1.4f, 1.0f, col);
-            }
             float power = Power(s, h);
             int n = Skills.Arc(p, aim, hr, 360f, power, s, stagger: false, knock: 1.0f, bleed: power * 0.35f);
             h.Heal(h.HpMax * Mathf.Min(0.12f, SkillTracks.HarvestHeal(s) * n));
             h.BodySpin(0.35f);
+            HarvestFx(h, s, p, aim, hr * Stats.Area, n > 0);
+            Techniques.ShakeContact(p);
+#if GM_SANDBOX
+            SandboxArena.Current?.RecordAbilityFx("harvest", h);
+#endif
+        }
+
+        static void HarvestFx(Hero hero, OwnedSkill skill, Vector3 at, Vector3 aim, float radius, bool healed)
+        {
+            string key = FxPool.FxKey("harvest", skill.level, skill.evolved);
+            var rotation = Quaternion.LookRotation(aim);
+            FxPool.PlayKnight(key, "spin", at, rotation, new Vector3(radius / 4f, .17f, radius / 4f), .48f, p =>
+            {
+                bool keep = p.name.StartsWith("sweep") || p.name == "scythe";
+                FxPool.KeepKnightLayers(p, keep);
+                if (!keep) return;
+                FxPool.KnightParticle(p, .48f);
+                var spin = p.rotationOverLifetime; spin.enabled = false;
+                if (p.name != "scythe") return;
+                var size = p.sizeOverLifetime; size.enabled = false;
+            }, blood: true, spin: hero.body ? hero.body.transform : null);
+            if (!healed) return;
+            // A single faint glint travels inward and disappears while the Knight spins.
+            FxPool.PlayKnight(key, "heal", at + aim * .8f + Vector3.up * .23f, Quaternion.LookRotation(-aim),
+                Vector3.one, .078f, p =>
+                {
+                    FxPool.KeepKnightLayers(p, p.name == "spokes");
+                    if (p.name != "spokes") return;
+                    p.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                    FxPool.KnightParticle(p, .078f, .05f);
+                    FxPool.KnightBurst(p);
+                    var shape = p.shape; shape.enabled = false;
+                    var main = p.main; main.startSpeed = 4f;
+                }, blood: true);
         }
 
         /// Witchmark: a Cursed foe's Curse jumps to 1, then 2 (level 3), then 3 (level 5) neighbours when it dies.
