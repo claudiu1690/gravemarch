@@ -17,19 +17,36 @@ namespace Gravemarch.CoreEditor
             if (!library) throw new BuildFailedException("Cannot check Knight technique clips: GMCoreLibrary is missing.");
             // Read the serialized entries, including changes made by Generate in this editor session.
             AnimationClip Resolve(string key) => library.clips.FindLast(entry => entry.key == key)?.clip;
-            var missing = new List<string>();
+            var errors = new List<string>();
             var weapons = new[] { WeaponType.Sword, WeaponType.Axe, WeaponType.Mace, WeaponType.Greatsword };
             foreach (var row in Techniques.Clips)
             {
                 if (!Techniques.Owns(row.id)) continue;
                 foreach (var weapon in weapons)
                 {
-                    string key = row.MissingClip(weapon, Resolve, out _);
-                    if (key != null) missing.Add($"{row.id} ({weapon}): {key}");
+                    string key = row.MissingClip(weapon, Resolve, out var take);
+                    string move = $"{row.id} ({weapon})";
+                    if (key != null)
+                    {
+                        errors.Add($"{move}: missing clip {key}");
+                        continue;
+                    }
+                    float length = Resolve(take.key).length;
+                    if (!(take.from >= 0f && take.hit > take.from && take.hit < length))
+                        errors.Add($"{move}: {take.key} has invalid start/contact {take.from}/{take.hit} s ({length} s clip)");
+                    float previous = take.hit;
+                    foreach (float hit in take.more)
+                    {
+                        if (!(hit > previous && hit < length))
+                            errors.Add($"{move}: {take.key} has invalid later contact {hit} s ({length} s clip)");
+                        previous = hit;
+                    }
+                    if (take.then != null && !(take.thenHit > 0f && take.thenHit < Resolve(take.then).length))
+                        errors.Add($"{move}: {take.then} has invalid chained contact {take.thenHit} s");
                 }
             }
-            if (missing.Count > 0)
-                throw new BuildFailedException("Missing Knight technique clips in GMCoreLibrary:\n" + string.Join("\n", missing));
+            if (errors.Count > 0)
+                throw new BuildFailedException("Invalid Knight technique clips in GMCoreLibrary:\n" + string.Join("\n", errors));
         }
 
         [MenuItem("Gravemarch/Core/Build Knight Sandbox")]

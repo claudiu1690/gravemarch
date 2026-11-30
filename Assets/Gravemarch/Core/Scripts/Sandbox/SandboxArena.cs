@@ -73,6 +73,11 @@ namespace Gravemarch.Core
             battle.PrepareSandbox();
             var args = Environment.GetCommandLineArgs();
             bool Requested(string flag) => Array.Exists(args, arg => string.Equals(arg, flag, StringComparison.OrdinalIgnoreCase));
+            if (Requested("-sandboxmovetest"))
+            {
+                StartMoveTest();
+                return;
+            }
             bool testHorde = Requested("-sandboxhordetest");
             if (Requested("-sandboxfxtest")) fxTest = new FxTest(this);
             else if (testHorde || Requested("-sandboxtest"))
@@ -217,6 +222,7 @@ namespace Gravemarch.Core
             var hero = Hero.I;
             if (!hero || GameState.Flow != FlowState.Battle) return;
             if (fxTest != null) { fxTest.Tick(hero); return; }
+            if (moveTest) return;
             if (GameState.CaptainCame) battle.TickCaptainCalls();
             battle.TickSandboxHorde();
             if (hordeTest != null) return;
@@ -239,6 +245,7 @@ namespace Gravemarch.Core
             if (kb.digit1Key.wasPressedThisFrame) GM.I.EquipSandboxWeapon(weapons[0]);
             if (kb.digit2Key.wasPressedThisFrame) GM.I.EquipSandboxWeapon(weapons[1]);
             if (kb.digit3Key.wasPressedThisFrame) GM.I.EquipSandboxWeapon(weapons[2]);
+            HandleMoveKeys(kb);
             if (kb.gKey.wasPressedThisFrame) Hero.ClipInvulnerable = !Hero.ClipInvulnerable;
             if (kb.equalsKey.wasPressedThisFrame || kb.numpadPlusKey.wasPressedThisFrame) ChangeLevel(hero, 1);
             if (kb.minusKey.wasPressedThisFrame || kb.numpadMinusKey.wasPressedThisFrame) ChangeLevel(hero, -1);
@@ -344,12 +351,14 @@ namespace Gravemarch.Core
                     Cell(214, 106, Timer(row), label);
                     Cell(322, 80, row.casts == 0 ? "—" : $"{Time.time - row.last:0.0} s", label);
                     Cell(406, 52, row.casts.ToString(), label);
-                    Cell(461, 240, row.lastSkip, label);
+                    Cell(461, 240, MoveSkipText(row), label);
                 }
                 y = Screen.height / scale - 202;
                 Plate(188);
                 y += 6;
-                Cell(12, 620, "1  Sword       2  Greatsword       3  Mace       F1–F8  Cast skill", label);
+                Cell(12, 688, "1  Sword       2  Greatsword       3  Mace       4  Axe       F1–F8  Cast skill", label);
+                y += 24;
+                Cell(12, 688, ThrustToggleText, label);
                 y += 24;
                 Cell(12, 688, "T  Toggle auto       R  Respawn crowd       C  Spawn captain       K  Kill all", label);
                 y += 24;

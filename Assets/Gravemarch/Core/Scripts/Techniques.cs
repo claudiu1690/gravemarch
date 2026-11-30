@@ -27,51 +27,67 @@ namespace Gravemarch.Core
         public sealed class ClipRow
         {
             public readonly string id;
-            public readonly int oneHand, great;
+            readonly Take sword, axe, mace, great;
             public readonly Take[] Candidates;
-            public ClipRow(string id, int oneHand, int great, params Take[] options)
-            { this.id = id; this.oneHand = oneHand; this.great = great; Candidates = options; }
+            public ClipRow(string id, int sword, int axe, int mace, int great, params Take[] options)
+            {
+                this.id = id; Candidates = options;
+                this.sword = Bind(sword); this.axe = Bind(axe); this.mace = Bind(mace); this.great = Bind(great, true);
+
+                // Auditions retain both contact measurements. A selected take keeps the weapon's
+                // measurement even if the hero swaps gear during the cast.
+                Take Bind(int i, bool twoHand = false)
+                {
+                    if (i < 0) return null;
+                    var take = options[i];
+                    return take.greatHit == take.hit ? take :
+                        new Take(take.key, take.Contact(twoHand), take.then, thenHit: take.thenHit, from: take.from, more: take.more);
+                }
+            }
             // A chained fallback also gets a standalone take for its second contact.
             public IEnumerable<Take> Auditions => Candidates.Concat(Candidates.Where(t => t.then != null)
                 .Select(t => new Take(t.then, t.thenHit)));
-            public Take Selected(bool twoHand)
+            public Take Selected(WeaponType weapon) => weapon switch
             {
-                int i = twoHand ? great : oneHand;
-                return i >= 0 ? Candidates[i] : null;
-            }
+                WeaponType.Sword => sword,
+                WeaponType.Axe => axe,
+                WeaponType.Mace => mace,
+                WeaponType.Greatsword => great,
+                _ => null
+            };
+            // The existing timing proof calls this at contact, after the take is locked.
+            public Take Selected(bool twoHand) => Hero.I && Hero.I.state == Hero.State.Cast &&
+                Hero.I.CurrentTake is { } active ? active : Selected(twoHand ? WeaponType.Greatsword : Weapons.Current);
+
             public string MissingClip(WeaponType weapon, Func<string, AnimationClip> resolve, out Take take)
             {
-                take = Selected(weapon == WeaponType.Greatsword);
+                take = Selected(weapon);
                 if (take == null) return "(no selected take)";
                 if (string.IsNullOrEmpty(take.key)) return "(empty clip key)";
                 if (!resolve(take.key)) return take.key;
                 return take.then != null && !resolve(take.then) ? take.then : null;
             }
         }
-        // Shipped picks (lead's ruling, docs/step8_agent_ops.md): the first index is 1H (sword, axe, mace), the second GS.
-        //  Rime Sweep      w_gs_turn 0.894 (both)
-        //  Shatterblow     t_shatter 0.771 (1H) / k_atk2h 0.557 (GS)
-        //  Marking Thrust  k_atk1 0.297 (1H) / w_sword_thrust 0.915 (GS)
-        //  Headsman's Leap t_leap 1.030 (1H) / w_mace_slam 0.488 (GS); travel by code
-        //  Rending Flurry  h_thrust 0.564 (1H) / t_flurry_gs 0.40 and 0.849 (GS, two cuts)
-        //  Bonebreaker     t_kick 0.40 (both), plants 0.3 s
-        //  Grave Quake     k_atk5 0.262 (1H) / w_axe_hew 0.86 (GS)
-        //  Rime Stomp      t_stomp_hop 0.599 (both), plants 0.3 s
-        //  Dooming Blow    t_pommel from 0.30, jab 0.46 (1H) / w_mace_slam 0.488 (GS)
-        //  War Cry         t_cry_c 0.45 (both), upper body, never plants
+        // Column order: sword, axe, mace (including maul), greatsword.
+        // New k_atk2/3/4 takes use GMCoreBuild.Attack's measured hand-speed peaks.
+        // k_atk5, t_pommel, w_mace_slam and w_axe_hew use the reviewed technique contacts.
         public static readonly ClipRow[] Clips = {
-            new("rimesweep", 0, 0, new Take("w_gs_turn", .894f), new Take("w_gs_b", .310f, greatHit: .293f)),
-            new("shatterblow", 0, 1, new Take("t_shatter", .771f), new Take("k_atk2h", .557f), new Take("k_atk5", .262f)),
-            new("markingthrust", 1, 0, new Take("w_sword_thrust", .949f, greatHit: .915f), new Take("k_atk1", .297f)),
-            new("headsmansleap", 0, 1, new Take("t_leap", 1.030f), new Take("w_mace_slam", .488f)),
-            new("rendingflurry", 0, 1, new Take("h_thrust", .564f, greatHit: .761f), new Take("t_flurry_gs", .40f, more: new[] { .849f })),
-            new("bonebreaker", 0, 0, new Take("t_kick", .40f), new Take("t_barge", .172f), new Take("t_shove", .571f)),
-            new("gravequake", 0, 1, new Take("k_atk5", .262f), new Take("w_axe_hew", .86f), new Take("w_mace_slam", .488f)),
+            new("rimesweep", 0, 2, 3, 0, new Take("w_gs_turn", .894f), new Take("w_gs_b", .310f, greatHit: .293f),
+                new Take("k_atk4", .450f), new Take("k_atk3", .367f)),
+            new("shatterblow", 0, 2, 2, 1, new Take("t_shatter", .771f), new Take("k_atk2h", .557f), new Take("k_atk5", .262f)),
+            new("markingthrust", 1, 1, 2, 0, new Take("w_sword_thrust", .949f, greatHit: .915f),
+                new Take("k_atk1", .297f), new Take("t_pommel", .46f, from: .30f)),
+            new("headsmansleap", 0, 0, 1, 1, new Take("t_leap", 1.030f), new Take("w_mace_slam", .488f)),
+            new("rendingflurry", 2, 3, 4, 1, new Take("h_thrust", .564f, greatHit: .761f),
+                new Take("t_flurry_gs", .40f, more: new[] { .849f }),
+                new Take("k_atk4", .450f), new Take("k_atk2", .433f), new Take("k_atk3", .367f)),
+            new("bonebreaker", 0, 0, 0, 0, new Take("t_kick", .40f), new Take("t_barge", .172f), new Take("t_shove", .571f)),
+            new("gravequake", 0, 1, 0, 1, new Take("k_atk5", .262f), new Take("w_axe_hew", .86f), new Take("w_mace_slam", .488f)),
             // Reference only. Red Harvest still fires and spins through Abilities.OnKill.
-            new("harvest", 0, 0, new Take("BodySpin", .197f)),
-            new("rimestomp", 0, 0, new Take("t_stomp_hop", .599f), new Take("t_stomp", .593f), new Take("w_mace_slam", .488f)),
-            new("doomingblow", 0, 1, new Take("t_pommel", .46f, from: .30f), new Take("w_mace_slam", .488f), new Take("t_punch", .2225f)),
-            new("warcry", 0, 0, new Take("t_cry_c", .45f), new Take("t_cry", .65f), new Take("t_cry_b", .65f))
+            new("harvest", 0, 0, 0, 0, new Take("BodySpin", .197f)),
+            new("rimestomp", 0, 0, 0, 0, new Take("t_stomp_hop", .599f), new Take("t_stomp", .593f), new Take("w_mace_slam", .488f)),
+            new("doomingblow", 0, 0, 0, 1, new Take("t_pommel", .46f, from: .30f), new Take("w_mace_slam", .488f), new Take("t_punch", .2225f)),
+            new("warcry", 0, 0, 0, 0, new Take("t_cry_c", .45f), new Take("t_cry", .65f), new Take("t_cry_b", .65f))
         };
         internal static readonly Dictionary<string, ClipRow> ById = Clips.ToDictionary(r => r.id);
         public static bool Owns(string id) => id != null && id != "harvest" && ById.ContainsKey(id);
@@ -243,6 +259,14 @@ namespace Gravemarch.Core
         internal static bool TryTake(OwnedSkill s, out Take take, bool casting = false)
         {
             var weapon = Weapons.Current;
+#if GM_SANDBOX
+            if (SandboxArena.Current?.ThrustDisabled(s.def.id, weapon) == true)
+            {
+                take = null;
+                SandboxCastTrace.Skip(s.def.id, SandboxArena.ThrustUnavailable);
+                return false;
+            }
+#endif
             string missing = ById[s.def.id].MissingClip(weapon, resolveClip, out take);
             if (missing == null) return true;
             if (warnedClips.Add((s.def.id, weapon)))

@@ -113,14 +113,13 @@ namespace Gravemarch.Core
             if (!audition && s.cd > 0) { SandboxCastTrace.Skip(s.def.id, "On cooldown", nameof(TryCastTechnique)); return false; }
             if (!Techniques.TryTake(s, out var take, casting: true) || !Techniques.Aim(this, s, out var dir, out var destination, casting: true))
                 return false;
-            bool great = Weapons.Current == WeaponType.Greatsword;
             leapStart = transform.position; leapEnd = destination;
             aim = castAim = dir; castSkill = s; castOpenHand = false;
             techniqueTake = take;
             var rule = Techniques.For(s);
             techniqueHoldUntil = 0;
-            float delay = rule.plant > 0 ? rule.plant * .8f : s.def.id == "headsmansleap" ? rule.leap.travel : Mathf.Min(.48f, take.Contact(great) - take.from);
-            if (!StartAttack(State.Cast, take.key, delay, contact: take.Contact(great), from: take.from))
+            float delay = rule.plant > 0 ? rule.plant * .8f : s.def.id == "headsmansleap" ? rule.leap.travel : Mathf.Min(.48f, take.hit - take.from);
+            if (!StartAttack(State.Cast, take.key, delay, contact: take.hit, from: take.from))
             {
                 techniqueTake = null;
                 castSkill = null;
