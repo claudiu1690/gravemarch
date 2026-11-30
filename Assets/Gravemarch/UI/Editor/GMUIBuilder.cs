@@ -67,6 +67,16 @@ public static partial class GMUIBuilder
         BuildDim(root, t);
         BuildLevelUp(root, t);
         BuildPause(root, t);
+        root.runeArt = new GMRunesScreen.Art
+        {
+            oak = MenSpr("Box_01"),
+            bronze = rimSpr,
+            frame = MenSpr("Frame_Box_Medium_02"),
+            sword = Resources.Load<Sprite>("GearRenders/executioners_greatsword_0") ??
+                Spr("ICON_DarkFantasy_Inventory_Swords_01_Clean"),
+            display = FDisplay,
+            body = FBody
+        };
         BuildSkillTip(root, t);
         BuildResult(root, t);
         BuildSpoils(root, t);

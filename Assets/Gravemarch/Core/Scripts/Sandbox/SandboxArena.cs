@@ -75,6 +75,12 @@ namespace Gravemarch.Core
             bool Requested(string flag) => Array.Exists(args, arg => string.Equals(arg, flag, StringComparison.OrdinalIgnoreCase));
             bool testFx = Requested("-sandboxfxtest");
             bool validFx = KnightFx.Begin(testFx);
+            if (Requested("-sandboxrunetest"))
+            {
+                runeTest = true;
+                StartCoroutine(RunRuneTest());
+                return;
+            }
             if (Requested("-sandboxlooktest"))
             {
                 StartLookTest();
@@ -246,6 +252,7 @@ namespace Gravemarch.Core
                 flushAt = Time.unscaledTime + .5f;
                 try { log.Flush(); } catch (IOException e) { LogFailed(e); }
             }
+            if (runeTest || UpdateRuneControls()) return;
             var hero = Hero.I;
             if (!hero || GameState.Flow != FlowState.Battle) return;
             if (fxTest != null) { fxTest.Tick(hero); return; }
@@ -311,7 +318,7 @@ namespace Gravemarch.Core
 
         void OnGUI()
         {
-            if (!overlayShown || RunningFxTest || animTest != null || lookTest || !battle || !Hero.I ||
+            if (!overlayShown || runeTest || sandboxRuneRoot || RunningFxTest || animTest != null || lookTest || !battle || !Hero.I ||
                 Event.current.type != EventType.Repaint) return;
             if (label == null)
             {
@@ -359,7 +366,7 @@ namespace Gravemarch.Core
                 if (notice.Length > 0) Cell(7, width - 14, notice, muted);
 
                 string help = "Tab HUD  |  WASD Move  Space Dodge  L/RMB Attack  F1–F8 Cast  K Look  H Horde  [ ] Size  " +
-                    "Backspace Clear  R Respawn  C Captain  T Auto  V Shake  G Invincible  +/− Level  Wheel Zoom  Esc Quit";
+                    "Backspace Clear  R Respawn  C Captain  T Auto  V Shake  G Invincible  J Grant rune  U Runes  +/− Level  Wheel Zoom  Esc Quit";
                 float bottom = Screen.height / scale - 25f;
                 float helpWidth = muted.CalcSize(new GUIContent(help)).x + 14f;
                 Fill(x, bottom, helpWidth, 20f, plate);

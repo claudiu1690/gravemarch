@@ -1047,7 +1047,7 @@ namespace Gravemarch.Core
         {
             switch (site)
             {
-                case "Forge": GameEvents.Banner?.Invoke("THE FORGE", "Choose a rune."); OfferCards(CardKind.Rune, null); break;
+                case "Forge": GameEvents.Banner?.Invoke("THE FORGE", "Choose a skill modifier."); OfferCards(CardKind.Rune, null); break;
                 case "Shrine": GameEvents.Banner?.Invoke("THE SHRINE", "Choose a keystone."); OfferCards(CardKind.Keystone, null); break;
                 case "Muster": GameEvents.Banner?.Invoke("THE MUSTER", "Train a skill."); OfferCards(CardKind.SkillLevel, null); break;
                 default: GameEvents.Banner?.Invoke(site.ToUpperInvariant(), "The province is held."); break;

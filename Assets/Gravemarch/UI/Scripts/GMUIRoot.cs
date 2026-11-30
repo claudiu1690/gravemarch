@@ -32,12 +32,15 @@ public class GMUIRoot : MonoBehaviour
     public GMPlaceMarkers placeMarkers;    // round 21: places on the field (Core C)
     public GMSkillTip skillTip;            // round 17: the hover panel over War Belt sockets (paused / level-up only)
     [Header("Round 19: gear")]
-    public GMArmoury armoury;              // the gear screen (from the map, or read-only from pause)
+    public GMArmoury armoury;              // legacy prefab reference for hiding the retired screen
     public GMSpoils spoils;                // the loot reveal over the result screen
     public GMPickupNotice pickupNotice;    // the small notice when a piece is picked up in battle
     public GMSigilChoice sigilChoice;      // round 31: "Choose your Sigil" after a Lord kill (owner note 17)
     public Sprite[] slotIcons = new Sprite[6];
+    public GMRunesScreen.Art runeArt;
     public static GMUIRoot Instance;
+    GMRunesScreen runes;
+    public bool RunesOpen => runesOpen;
     [Header("Shared art")]
     public Sprite[] domainIcons = new Sprite[6];
     public Sprite[] kindIcons = new Sprite[5];      // Home, Lord, Treasure, Elite, Boss
@@ -45,7 +48,7 @@ public class GMUIRoot : MonoBehaviour
     public bool handleEscape = true;
 
     FlowState shown = (FlowState)(-1);
-    bool optionsOpen, creditsOpen, armouryOpen, wired;
+    bool optionsOpen, creditsOpen, runesOpen, wired;
     System.Delegate hookFound, hookSpoils;
 
     void Awake()
@@ -135,25 +138,36 @@ public class GMUIRoot : MonoBehaviour
             if (optionsOpen && options) options.Load();
         }
         if (!handleEscape) return;
+        if (runesOpen && ((kb != null && kb.escapeKey.wasPressedThisFrame) ||
+            (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)))
+        {
+            CloseOverlays();
+            return;
+        }
         if (GMSigilChoice.IsOpen) return;      // round 31: the Sigil choice is answered with its two buttons only
         if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
         if (GMDomainLedger.Current) { if (!map || !map.conquest || !map.conquest.DismissLedgerPin()) GMDomainLedger.Current.Close(); }
-        else if (optionsOpen || creditsOpen || armouryOpen) CloseOverlays();
+        else if (optionsOpen || creditsOpen) CloseOverlays();
         else if (shown == FlowState.Battle) GameRequests.Pause?.Invoke();
         else if (shown == FlowState.Paused) GameRequests.Resume?.Invoke();
     }
 
     public void OpenOptions() { optionsOpen = true; creditsOpen = false; Apply(shown); }
     public void OpenCredits() { creditsOpen = true; optionsOpen = false; Apply(shown); }
-    public void CloseOverlays() { optionsOpen = creditsOpen = armouryOpen = false; Apply(shown); }
+    public void CloseOverlays() { optionsOpen = creditsOpen = runesOpen = false; Apply(shown); }
 
-    /// Legacy capture tools still reference the serialized inventory overlay.
-    public void OpenArmoury(bool readOnly)
+    public void OpenRunes()
     {
-        if (!Gear.ItemsEnabled) return;
-        armouryOpen = true; optionsOpen = creditsOpen = false; Apply(shown);
-        if (armoury) armoury.Open(readOnly);
+        if (!RuneBook.CanOpen || GMSigilChoice.IsOpen) return;
+        if (!runes) runes = GMRunesScreen.Create(this);
+        if (skillTip) skillTip.Hide();
+        optionsOpen = creditsOpen = false;
+        runesOpen = true;
+        Apply(GameState.Flow);
     }
+
+    /// Retired inventory entry point for the capture tools.
+    public void OpenArmoury(bool readOnly) { }
 
     public void ApplyOptions()
     {
@@ -166,8 +180,8 @@ public class GMUIRoot : MonoBehaviour
         if (f != shown)
         {
             // overlays only live on the screens that opened them
+            if (!(f == FlowState.ConquestMap || f == FlowState.Paused || f == FlowState.Result)) runesOpen = false;
             if (!(f == FlowState.Title || f == FlowState.Paused)) optionsOpen = creditsOpen = false;
-            if (!(f == FlowState.ConquestMap || f == FlowState.Paused)) armouryOpen = false;
             if (f != FlowState.Battle && f != FlowState.LevelUp && f != FlowState.Paused)
             {
                 if (damageNumbers) damageNumbers.Clear();
@@ -175,7 +189,7 @@ public class GMUIRoot : MonoBehaviour
             }
         }
         shown = f;
-        bool overlay = optionsOpen || creditsOpen || armouryOpen;
+        bool overlay = optionsOpen || creditsOpen || runesOpen;
         GMBattleHud.OverlayOpen = overlay;     // round 17: the War Belt sockets are not lifted over Options
         bool inBattle = f == FlowState.Battle || f == FlowState.LevelUp || f == FlowState.Paused;
         bool menuBack = f == FlowState.Title || f == FlowState.CreateHero;
@@ -184,7 +198,7 @@ public class GMUIRoot : MonoBehaviour
         Set(heroPlate, f == FlowState.CreateHero);
         Set(title, f == FlowState.Title && !overlay);
         Set(createHero, f == FlowState.CreateHero);
-        Set(map, f == FlowState.ConquestMap);
+        Set(map, f == FlowState.ConquestMap && !runesOpen);
         Set(battle, inBattle);
         Set(damageNumbers, inBattle);
         Set(objectiveMarker, f == FlowState.Battle);
@@ -194,7 +208,8 @@ public class GMUIRoot : MonoBehaviour
         Set(result, f == FlowState.Result);
         Set(options, optionsOpen);
         Set(credits, creditsOpen);
-        Set(armoury, Gear.ItemsEnabled && armouryOpen);
+        Set(armoury, false);
+        Set(runes, runesOpen);
         if (spoils && (!Gear.ItemsEnabled || f != FlowState.Result)) Set(spoils, false);
         if (pickupNotice && (!Gear.ItemsEnabled || f != FlowState.Battle)) Set(pickupNotice, false);
     }

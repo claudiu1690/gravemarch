@@ -88,7 +88,7 @@ public static partial class GMUIBuilder
         CrestRail(menu);
         Txt("Label_Header", menu, "Paused", FDisplay, 150, Hex("#F6E7C8")).rectTransform.At(0.5f, 1f, 0, -110, 760, 190);
         p.resume = Btn("Button_Resume", menu, "Resume", 0, 1.5f, 300); Place(p.resume, 0.5f, 1f, 0, -440);
-        p.armoury = Btn("Button_Armoury", menu, "Inventory", 1, 1.5f, 300); Place(p.armoury, 0.5f, 1f, 0, -605);
+        p.armoury = Btn("Button_Armoury", menu, "Runes", 1, 1.5f, 300); Place(p.armoury, 0.5f, 1f, 0, -605);
         p.options = Btn("Button_Options", menu, "Options", 1, 1.5f, 300); Place(p.options, 0.5f, 1f, 0, -770);
         p.quitToTitle = Btn("Button_Quit", menu, "Quit to Title", 1, 1.5f, 300); Place(p.quitToTitle, 0.5f, 1f, 0, -935);
 

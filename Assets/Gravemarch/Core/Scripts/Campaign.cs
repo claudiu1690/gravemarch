@@ -92,7 +92,7 @@ namespace Gravemarch.Core
 
         [System.Serializable] class SaveHeader { public int version; }
 
-        [System.Serializable] class SaveData
+        [System.Serializable] partial class SaveData
         {
             public int version; public string hero; public Carry carry; public HeroLook look; public int taken; public bool regionTaken; public string lastProvince;
             public int lordWins, knightLookIndex;
@@ -213,6 +213,7 @@ namespace Gravemarch.Core
                 d.rolls = provinces.Count > 0 ? provinces.Select(p => $"{p.id}|{p.kind}|{p.pointsA}|{p.pointsB}|{p.amountA}|{p.amountB}").ToList() : (pendingRolls ?? new List<string>());
                 d.claimedChests = provinces.Count > 0 ? provinces.Where(p => p.chestClaimed).Select(p => p.id).ToList() : pendingChests;
                 d.claimedReliquaries = provinces.Count > 0 ? provinces.Where(p => p.reliquaryClaimed).Select(p => p.id).ToList() : pendingReliquaries;
+                WriteRunes(d);
                 d.earnedDomains = build.earned; // r37 domains: preserve bonuses across rune changes and reloads.
                 d.skulls = provinces.Count == 0 ? pendingSkulls ?? new List<string>() : provinces.Where(p => p.skulls > 0).Select(p => $"{p.id}|{p.skulls}").ToList();
                 d.provincePlans = provinces.Count == 0 ? pendingPlans : provinces.Select(p =>
@@ -248,6 +249,7 @@ namespace Gravemarch.Core
                 c.lordWins = Mathf.Max(0, d.lordWins);
                 c.KnightLookIndex = Mathf.Clamp(d.knightLookIndex, 0, KnightLooks.LastIndex);
                 d.carry.Restore(c.build);
+                c.ReadRunes(d);
                 // r37 domains: old saves derive their thresholds on the first real map sync.
                 if (d.earnedDomains != null)
                     foreach (var domain in BuildData.Domains)
@@ -399,7 +401,7 @@ namespace Gravemarch.Core
             riskLines = BattlePlan.CanChoose(n, p) && !p.held ? BattlePlan.Risks.Select(BattlePlan.Description).ToList() : new List<string>(),
             risksTaken = n >= 6 ? p.risksTaken.ToList() : new List<string>(),
             isStronghold = p.stronghold, mapPosition = p.mapPos, battle = p.battle,
-            kind = p.kind, pointsA = p.pointsA, pointsB = p.pointsB, amountA = p.amountA, amountB = p.amountB, lordName = p.lordName, depth = Depth(p),
+            kind = p.kind, pointsA = p.pointsA, pointsB = p.pointsB, lordName = p.lordName, depth = Depth(p),
             loot = RewardLines(p), lootChest = p.chestSlot >= 0 && !p.chestClaimed && !p.held, lootEnd = p.held ? "" : p.endKind, danger = Mathf.RoundToInt(Mathf.Max(Depth(p) - 1, 0.75f * provinces.Count(q => q.held && !q.start))) + 1,   // round 13; round 17: threat follows provinces taken
             }).ToList();
         }
@@ -643,15 +645,10 @@ namespace Gravemarch.Core
         public Dictionary<Domain, int> DomainPoints(bool observe = true)
         {
             var d = new Dictionary<Domain, int>();
-            foreach (var p in provinces.Where(x => x.held && !x.start))
-            {
-                d[p.pointsA] = (d.TryGetValue(p.pointsA, out var a) ? a : 0) + p.amountA;
-                if (p.amountB > 0) d[p.pointsB] = (d.TryGetValue(p.pointsB, out var b) ? b : 0) + p.amountB;
-            }
             foreach (var domain in BuildData.Domains)
             {
-                int points = RuneBook.DomainPoints(domain);
-                if (points != 0) d[domain] = (d.TryGetValue(domain, out var heldPoints) ? heldPoints : 0) + points;
+                int points = Runes.Points(domain);
+                if (points > 0) d[domain] = points;
             }
             if (observe) build.ObservePoints(d);
             return d;

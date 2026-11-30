@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62d3ad26e6264f7490da12157365d772, type: 3}
+  m_Name: RuneTabArt
+  m_EditorClassIdentifier: Assembly-CSharp::Gravemarch.Core.RuneTabArt
+  oak: {fileID: 21300000, guid: 5852e28654331ee418bb3669891f8b83, type: 3}
+  grain: {fileID: 21300000, guid: 0d86a0165ee31b84d843a2763028fb1f, type: 3}
+  vignette: {fileID: 21300000, guid: 996836149db65b948b4d9369a92982a3, type: 3}
+  frame: {fileID: 21300000, guid: a62ade3a71e370a4ab011300590ecbdc, type: 3}
+  plate: {fileID: 21300000, guid: 5190468f75372b34c9ce4e588be76293, type: 3}
+  plateBack: {fileID: 21300000, guid: e9242b3ca2c03c44e901fbfffe806b73, type: 3}
+  button: {fileID: 21300000, guid: a9e3894fe994e74429c806ea61f5835a, type: 3}
+  buttonBack: {fileID: 21300000, guid: 8e6ed54398e4d344aa5c20c87db569e2, type: 3}
+  socket: {fileID: 21300000, guid: 2bf3f51d216dcfd4198dcd869338f829, type: 3}
+  recess: {fileID: 21300000, guid: 3a18bf55139e0f449924671c91e3f521, type: 3}
+  bronzeRing: {fileID: 21300000, guid: 18bb371dc5257de43aa5d6ed28982724, type: 3}
+  claw: {fileID: 21300000, guid: fea0c2eb5de898c4fadc9a1bf1e127f8, type: 3}
+  line: {fileID: 21300000, guid: 8a07ea3d260c3514792f8f643f845816, type: 3}
+  pip: {fileID: 21300000, guid: 2a0c5deffc5fee04e874ec1714751b77, type: 3}
+  sheen: {fileID: 21300000, guid: 7383c47ec6b43f5499db36a7dbf48c01, type: 3}
+  stones:
+  - {fileID: 21300000, guid: 17aafb807d560a743a4a2e3996fefc69, type: 3}
+  - {fileID: 21300000, guid: e264729968aea29458431d350053fbf0, type: 3}
+  - {fileID: 21300000, guid: 32b675e1066f6ad45a5b9f82e03e4ec5, type: 3}
+  - {fileID: 21300000, guid: daae591a4cb750c40b154914dd30aa7c, type: 3}
+  stoneShader: {fileID: 4800000, guid: 8b0108d2f3554f9a8b00003a72cb5ea2, type: 3}
+  seat: {fileID: 8300000, guid: 49dde35d67c643bfbcfef6b725490ffa, type: 3}
+  scrape: {fileID: 8300000, guid: f0fbeffdb3814d629e7bc5992306db40, type: 3}
+  slide: {fileID: 8300000, guid: bfde294886b7403a8560fd6bf7c8f91d, type: 3}
+  bell: {fileID: 8300000, guid: 84d6b189babe4af4afd8055c97125285, type: 3}
+  domains:
+  - {fileID: 8300000, guid: 9516b25a5c20528abed2dd67bae0a07c, type: 3}
+  - {fileID: 8300000, guid: 019f5912dd1c550b9890b597cf5e7078, type: 3}
+  - {fileID: 8300000, guid: 5564ddf5662c52e7b9133dae6cc13933, type: 3}
+  - {fileID: 8300000, guid: d8b67a7a06ed512e882bf394410264e4, type: 3}

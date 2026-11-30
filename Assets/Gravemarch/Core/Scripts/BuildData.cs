@@ -81,7 +81,7 @@ namespace Gravemarch.Core
             */
             // step 8: Onslaught (wave 2) left out: no owned clip passed Gate 0 (lead, 2026-11-28); parked for step 9
             new SkillDef { id = "glyph", hero = "sorcerer", name = "Withering Glyph", domain = Domain.Hex, form = Form.Zone, cooldown = 7f, power = 1.8f, icon = "curse3",
-                line = "A rune on the ground. It goes off when stepped on, Cursing and slowing foes." },
+                line = "A glyph on the ground. It goes off when stepped on, Cursing and slowing foes." },
             new SkillDef { id = "bloodray", hero = "sorcerer", name = "Blood Ray", domain = Domain.Blood, form = Form.Projectile, cooldown = 6f, power = 0.35f, icon = "bleed",
                 line = "A beam held on one line. Foes in it Bleed and you are healed a little." },
             new SkillDef { id = "redtide", hero = "sorcerer", name = "Red Tide", domain = Domain.Blood, form = Form.Zone, cooldown = 10f, power = 1.6f, icon = "vampiric",

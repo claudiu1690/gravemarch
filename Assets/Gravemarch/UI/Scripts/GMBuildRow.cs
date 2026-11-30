@@ -33,7 +33,7 @@ public class GMBuildRow : MonoBehaviour
         if (runesLabel)
         {
             int n = s.runes != null ? s.runes.Count : 0;
-            runesLabel.text = n == 0 ? "No runes yet" : (n == 1 ? "Rune: " : "Runes: ") + string.Join(", ", s.runes);
+            runesLabel.text = n == 0 ? "No modifiers yet" : (n == 1 ? "Modifier: " : "Modifiers: ") + string.Join(", ", s.runes);
             runesLabel.color = n == 0 ? GMUIStyle.Dim : GMUIStyle.Gold;
         }
     }

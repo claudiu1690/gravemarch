@@ -245,9 +245,9 @@ namespace Gravemarch.Core
                     v.footer = ""; break;
                 }
                 case CardKind.Rune:
-                    v.title = o.rune.name; v.subtitle = $"Rune for {o.skill.name}";
+                    v.title = o.rune.name; v.subtitle = $"Modifier for {o.skill.name}";
                     v.effect = o.rune.line; v.icon = Library.Icon("rune");
-                    v.footer = $"Socket {Owned(o.skill.id).runes.Count + 1} of 3 on {o.skill.name}"; break;
+                    v.footer = $"Modifier {Owned(o.skill.id).runes.Count + 1} of 3 on {o.skill.name}"; break;
                 case CardKind.Evolution:
                     v.title = o.evo.name; v.subtitle = $"Evolves {o.skill.name}";
                     v.effect = o.evo.line; v.icon = Library.Icon("evolve");

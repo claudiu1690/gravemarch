@@ -75,7 +75,7 @@ public class GMSkillTip : MonoBehaviour
         bool hm = GMSkillStats.HasMastery(s);
         y = Put(mastery, y, width, pad, hm, "<color=#F2C25A>Mastery" + (m.Length > 0 ? ": " + m : "") + "</color>" + (me.Length > 0 ? "\n" + me : ""));
         int rc = s.runes != null ? s.runes.Count : 0;
-        y = Put(runes, y, width, pad, rc > 0, rc > 0 ? (rc == 1 ? "Rune: " : "Runes: ") + string.Join(", ", s.runes) : "");
+        y = Put(runes, y, width, pad, rc > 0, rc > 0 ? (rc == 1 ? "Modifier: " : "Modifiers: ") + string.Join(", ", s.runes) : "");
         return y + pad - 10f;
     }
 

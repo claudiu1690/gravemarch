@@ -154,7 +154,12 @@ public class GMMapScreen : MonoBehaviour
         if (attack) attack.onClick.AddListener(() => { if (!string.IsNullOrEmpty(attackId)) GameRequests.AttackProvince?.Invoke(attackId); });
         if (sigilPrev) sigilPrev.onClick.AddListener(() => StepSigil(-1));
         if (sigilNext) sigilNext.onClick.AddListener(() => StepSigil(1));
-        if (armouryButton) armouryButton.gameObject.SetActive(false);
+        if (armouryButton)
+        {
+            var label = armouryButton.GetComponentInChildren<TMP_Text>(true);
+            if (label) label.text = "Runes (G)";
+            armouryButton.onClick.AddListener(() => GMUIRoot.Instance?.OpenRunes());
+        }
     }
 
     void OnEnable() { Wire(); ShowPendingDefeat(); }
@@ -163,6 +168,10 @@ public class GMMapScreen : MonoBehaviour
     {
         if (sliding || GMDomainLedger.Current) return;
         Refresh();
+        if (defeatShade) return;
+        // G opens Runes from the map.
+        var kb = Keyboard.current;
+        if (kb != null && kb.gKey.wasPressedThisFrame && GMUIRoot.Instance && GameState.Flow == FlowState.ConquestMap) GMUIRoot.Instance.OpenRunes();
     }
 
     static int CarriedIndex()

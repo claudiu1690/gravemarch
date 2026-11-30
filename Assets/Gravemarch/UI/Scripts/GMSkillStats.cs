@@ -68,11 +68,11 @@ public static class GMSkillStats
         return list;
     }
 
-    /// The card's tag: NEW SKILL, UPGRADE, MASTERY, RUNE, PASSIVE, EVOLUTION, KEYSTONE or BOON.
+    /// The card's tag: NEW SKILL, UPGRADE, MASTERY, MODIFIER, PASSIVE, EVOLUTION, KEYSTONE or BOON.
     public static string Tag(CardView c)
     {
         if (c == null) return "";
-        if (fakeTags.TryGetValue(c, out var t)) return t;
+        if (fakeTags.TryGetValue(c, out var t)) return t == "RUNE" ? "MODIFIER" : t;
         if (GameState.ChoiceKind == "gift") return "GIFT";
         // round 26: the Arena's Wager offers two curses and "No wager" (Core sends them as Keystone cards; they are not)
         if (GameState.ChoiceKind == "wager") return (c.title ?? "").ToLowerInvariant().Contains("no wager") ? "REFUSE" : "CURSE";
@@ -81,7 +81,7 @@ public static class GMSkillStats
             case "NewSkill": return "NEW SKILL";
             case "SkillLevel": case "Upgrade": return "UPGRADE";
             case "Mastery": case "Capstone": return "MASTERY";
-            case "Rune": return "RUNE";
+            case "Rune": return "MODIFIER";
             case "Passive": return "PASSIVE";
             case "Evolution": return "EVOLUTION";
             case "Boon":
@@ -107,7 +107,7 @@ public static class GMSkillStats
         if (v != null) { try { return Mathf.Clamp(System.Convert.ToInt32(v), 0, 2); } catch { } }
         string tag = Tag(c);
         if (tag == "MASTERY" || tag == "EVOLUTION" || tag == "KEYSTONE") return 2;
-        return tag == "RUNE" ? 1 : 0;
+        return tag == "MODIFIER" ? 1 : 0;
     }
 
     /// A card that belongs to no Domain (a passive such as Vigour): umber card, no Domain line.

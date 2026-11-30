@@ -22,6 +22,11 @@ public sealed partial class GMConquestUI
         var held = w.Text(bar, $"Provinces {GameState.MapProvincesHeld} / {GameState.MapProvincesTotal}", bx, joined ? 32 : 3, width - bx - 10, joined ? 28 : 34, 21, Dim);
         Bind(held.rectTransform, "held", () => new("Provinces", $"You hold {GameState.MapProvincesHeld} of {GameState.MapProvincesTotal} provinces, including Home."), 3);
     }
+    void Runes(Transform p, float x, float y, float width, float height)
+    {
+        Button(p, "runes", "Runes (G)", x, y, width, height, RunesTip, () => GMUIRoot.Instance.OpenRunes());
+    }
+    static MapTip RunesTip() => new("Runes", "Socket runes in your greatsword to gain Domain points.");
     void KeyButton(Transform p, float x, float y, float width, float height)
     {
         Button(p, "key", Option == MapUiOption.B ? "Map key\n(K)" : "Map key (K)", x, y, width, height, () => new("Map key", "Read the marks and land colours."), ToggleKey);
@@ -105,6 +110,7 @@ public sealed partial class GMConquestUI
             if (i < 3) w.Prefab(row, GMMapArt.Break, 6, 89, 266, 6);
         }
         Button(column, "ledger", "All Domains", 10, 428, 280, 48, () => new("All Domains", "Inspect every Domain bonus."), OpenLedgerA);
+        Runes(column, 10, 484, 280, 56);
     }
     void OpenLedgerA()
     {
@@ -159,7 +165,8 @@ public sealed partial class GMConquestUI
         }
         rail.sizeDelta = new Vector2(rail.rect.width, cellTop + 5);
         float buttonsTop = 151 + rail.rect.height + 6;
-        Button(layout, "key", "Map key (K)", 2, buttonsTop, 198, 64, () => new("Map key", "Read the marks and land colours."), ToggleKey);
+        Runes(layout, 2, buttonsTop, 198, 64);
+        Button(layout, "key", "Map key (K)", 2, buttonsTop + 67, 198, 64, () => new("Map key", "Read the marks and land colours."), ToggleKey);
         if (drawer.HasValue) Drawer(drawer.Value);
     }
     void Gauge(Transform p, Domain d, float x, float y, float size, int gain, bool primary)
@@ -281,6 +288,7 @@ public sealed partial class GMConquestUI
         }
         Button(bar, "ledger", "Ledger", 1403, 7, 156, 46, () => new("Campaign ledger", "Inspect the Domains and plan a route."),
             () => { if (drawer.HasValue) { drawer = null; dirty = true; } else DomainClick(Domain.Bone); });
+        Runes(bar, 1562, 7, 166, 46);
         KeyButton(bar, 1731, 7, 175, 46);
         if (!drawer.HasValue) return;
         ledgerPanel = w.Panel(layout, "Campaign ledger", 0, 60, 720, 1020);
@@ -353,7 +361,7 @@ public sealed partial class GMConquestUI
         else w.Icon(parent, GMMapWords.DomainIcon(d), 6, y + 7, 34, c);
         var head = w.Text(parent, $"{d} · {points} points", single ? 47 : inset, y, width - inset - 47, 43, 30, c, true);
         Bind(head.rectTransform, "detail/" + d, () => GMMapWords.DomainTip(d), domain: d); y += 41;
-        var runeSources = w.Text(parent, GMMapWords.Split(d), inset, y, width - inset - 8, 31, 21, Dim);
+        var runeSources = w.Text(parent, GMMapWords.RuneSource(d), inset, y, width - inset - 8, 31, 21, Dim);
         Bind(runeSources.rectTransform, "runes/" + d, () => GMMapWords.DomainText(d, "Socketed runes", $"{GMMapWords.RunePoints(d)} {d} points from runes."));
         y += single ? 35 : 67;
         Body("Each point: " + Stats.Each(d) + ".\n" + GMMapWords.Now(d), 0, Paper);
@@ -371,8 +379,9 @@ public sealed partial class GMConquestUI
             float h = 43 + textHeight; plaque.sizeDelta = new Vector2(width, h);
             Bind(plaque, "bonus/" + b.name, () => GMMapWords.Threshold(d, b.rank), domain: d); y = start + h + 4;
         }
-        w.Text(parent, "Where " + d + " comes from", 5, y, width - 10, 34, 24, Bronze, true); y += 35;
         var sources = GMMapWords.Sources(d).ToArray();
+        if (sources.Length == 0) return y;
+        w.Text(parent, "Where " + d + " comes from", 5, y, width - 10, 34, 24, Bronze, true); y += 35;
         float sourceTop = y;
         int pages = 1;
         RectTransform sourceRows = null;

@@ -129,7 +129,7 @@ public static class GMUIStyle
         {
             case CardKind.NewSkill: return "NEW SKILL";
             case CardKind.SkillLevel: return "SKILL LEVEL";
-            case CardKind.Rune: return "RUNE";
+            case CardKind.Rune: return "MODIFIER";
             case CardKind.Evolution: return "EVOLUTION";
             case CardKind.Boon: return "BOON";
             default: return "KEYSTONE";
@@ -171,7 +171,7 @@ public static class GMUIStyle
             case "NEW SKILL": return Green;
             case "UPGRADE": return Parchment;
             case "MASTERY": return Gold;
-            case "RUNE": return new Color32(0x6C, 0xD8, 0xFF, 255);
+            case "MODIFIER": return new Color32(0x6C, 0xD8, 0xFF, 255);
             case "PASSIVE": return new Color32(0xC9, 0xA0, 0xFF, 255);
             case "EVOLUTION": return Gold;
             case "BOON": return Green;
@@ -191,7 +191,7 @@ public static class GMUIStyle
             case "NEW SKILL": return "adds a skill to your belt";
             case "UPGRADE": return "makes a skill you own stronger";
             case "MASTERY": return "changes what a skill does";
-            case "RUNE": return "changes how one skill behaves";
+            case "MODIFIER": return "changes how one skill behaves";
             case "PASSIVE": return "boosts a stat you keep on victory";
             case "EVOLUTION": return "turns a skill into its final form";
             case "BOON": return "a one-off gift when nothing is left to learn";

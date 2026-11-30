@@ -1,0 +1,129 @@
+using System;
+using Gravemarch.Core;
+using Gravemarch.FX;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+
+public sealed partial class GMRunesScreen
+{
+    sealed class SwordView : IDisposable
+    {
+        const int StageLayer = 30;
+        readonly GameObject stage;
+        readonly Camera camera;
+        readonly RenderTexture target;
+        GameObject source, model;
+        RuneBladeGlow glow;
+        bool measured;
+
+        internal SwordView(RawImage image)
+        {
+            stage = new GameObject("Runes sword stage") { layer = StageLayer };
+            DontDestroyOnLoad(stage);
+            stage.transform.position = new Vector3(0, -3000, 0);
+            var cameraObject = Child("Sword camera");
+            camera = cameraObject.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.clear;
+            camera.cullingMask = 1 << StageLayer;
+            camera.orthographic = true;
+            camera.nearClipPlane = .03f;
+            camera.farClipPlane = 12;
+            camera.allowHDR = false;
+            camera.allowMSAA = false;
+            cameraObject.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = false;
+            target = new RenderTexture(1200, 180, 24, RenderTextureFormat.ARGB32)
+            {
+                name = "Runes sword", filterMode = FilterMode.Bilinear
+            };
+            camera.targetTexture = target;
+            image.texture = target;
+
+            AddLight("Sword key light", new Vector3(-1, 2, -2), new Color(1f, .91f, .79f), 10);
+            AddLight("Sword fill light", new Vector3(1, -.8f, -1.4f), new Color(.65f, .76f, 1f), 4);
+        }
+
+        void AddLight(string name, Vector3 at, Color color, float intensity)
+        {
+            var go = Child(name);
+            go.transform.localPosition = at;
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = color;
+            light.intensity = intensity;
+            light.range = 8;
+            light.cullingMask = camera.cullingMask;
+            light.renderingLayerMask = 2;
+        }
+
+        GameObject Child(string name)
+        {
+            var go = new GameObject(name) { layer = StageLayer };
+            go.transform.SetParent(stage.transform, false);
+            return go;
+        }
+
+        internal void Attach(RawImage image) => image.texture = target;
+        internal void Visible(bool on) => stage.SetActive(on);
+        internal void Show(GameObject held, Vector3 grip)
+        {
+            if (!held || source == held) return;
+            source = held;
+            if (model)
+            {
+                model.SetActive(false);
+                Destroy(model);
+            }
+            measured = RuneBladeGlow.Blade.Measure(held, grip, out var shape);
+            if (!measured) return;
+
+            // Copy the current mesh and finish only. Scripts and colliders stay with the real sword.
+            model = Child("Greatsword model");
+            var rotation = Quaternion.LookRotation(shape.face, Vector3.Cross(shape.face, shape.point - shape.pommel));
+            model.transform.localRotation = Quaternion.Inverse(rotation);
+            float length = Vector3.Distance(shape.pommel, shape.point);
+            var center = (shape.pommel + shape.point) * .5f;
+            model.transform.localPosition = -(model.transform.localRotation * center);
+            var block = new MaterialPropertyBlock();
+            foreach (var mesh in held.GetComponentsInChildren<MeshFilter>())
+            {
+                var original = mesh.GetComponent<MeshRenderer>();
+                if (!original || !original.enabled || !mesh.sharedMesh) continue;
+                var part = new GameObject(mesh.name) { layer = StageLayer };
+                part.transform.SetParent(model.transform, false);
+                part.transform.localPosition = held.transform.InverseTransformPoint(mesh.transform.position);
+                part.transform.localRotation = Quaternion.Inverse(held.transform.rotation) * mesh.transform.rotation;
+                var scale = held.transform.lossyScale;
+                var meshScale = mesh.transform.lossyScale;
+                part.transform.localScale = new Vector3(meshScale.x / scale.x, meshScale.y / scale.y, meshScale.z / scale.z);
+                part.AddComponent<MeshFilter>().sharedMesh = mesh.sharedMesh;
+                var renderer = part.AddComponent<MeshRenderer>();
+                renderer.sharedMaterials = original.sharedMaterials;
+                renderer.renderingLayerMask = 2;
+                original.GetPropertyBlock(block);
+                renderer.SetPropertyBlock(block);
+            }
+            camera.transform.localPosition = new Vector3(0, 0, -5);
+            camera.orthographicSize = Mathf.Max(length * .55f * target.height / target.width, shape.width * .66f);
+            glow = model.AddComponent<RuneBladeGlow>();
+            glow.SetPreviewBlade(model, shape);
+        }
+
+        internal void Set(DomainRune hilt, DomainRune tip, RuneBladeGlow.Change change, float seconds)
+        {
+            if (glow) glow.SetRunes(hilt, tip, change, seconds);
+        }
+
+        internal void Draw() { if (measured && glow) glow.Draw(camera); }
+
+        public void Dispose()
+        {
+            camera.targetTexture = null;
+            stage.SetActive(false);
+            Destroy(stage);
+            target.Release();
+            Destroy(target);
+        }
+    }
+}

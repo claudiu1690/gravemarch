@@ -21,7 +21,7 @@ public class GMPauseScreen : MonoBehaviour
         if (resume) resume.onClick.AddListener(() => GameRequests.Resume?.Invoke());
         if (options) options.onClick.AddListener(() => root.OpenOptions());
         if (quitToTitle) quitToTitle.onClick.AddListener(() => GameRequests.QuitToTitle?.Invoke());
-        // Reserved menu position for the rune lane's tab.
+        // The pause tab bar hosts the read-only rune page.
         if (armoury) armoury.gameObject.SetActive(false);
     }
 
