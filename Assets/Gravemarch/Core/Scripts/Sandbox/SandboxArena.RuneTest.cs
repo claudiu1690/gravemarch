@@ -6,6 +6,9 @@ using System.IO;
 using Gravemarch.FX;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
 
 namespace Gravemarch.Core
 {
@@ -72,10 +75,13 @@ namespace Gravemarch.Core
             Application.runInBackground = true;
             float previousDelta = Time.captureDeltaTime;
             Time.captureFramerate = 60;
-            int exitCode = 0, images = 0;
+            var folder = Path.Combine(SaveFolder, "runetest");
+            var audit = new List<string> { "RUNES layout audit. Padding is 16 px at 1080p and scales with the tab." };
+            int exitCode = 0, images = 0, violations = 0;
             try
             {
-                using var frames = RuneTestFrames(() => images++).GetEnumerator();
+                Directory.CreateDirectory(folder);
+                using var frames = RuneTestFrames(folder, () => images++, count => violations += count, audit).GetEnumerator();
                 while (true)
                 {
                     object wait;
@@ -87,6 +93,7 @@ namespace Gravemarch.Core
                     catch (Exception error)
                     {
                         Debug.LogException(error);
+                        audit.Add("CAPTURE FAILED: " + error.Message);
                         exitCode = 1;
                         break;
                     }
@@ -99,16 +106,18 @@ namespace Gravemarch.Core
                 Time.captureDeltaTime = previousDelta;
             }
 
-            const int expected = 38;
+            const int expected = 52; // Fourteen RUNES states at each size, plus 24 battle glow shots.
+            if (images != expected) audit.Add($"INCOMPLETE: Captured {images}/{expected} images.");
+            audit.Add($"VIOLATIONS: {violations}");
+            File.WriteAllLines(Path.Combine(folder, "layout-audit.txt"), audit);
             Debug.Log($"[RuneTest] Captured {images}/{expected} images under save/runetest.");
-            Application.Quit(exitCode != 0 || images != expected ? 1 : 0);
+            Debug.Log($"[RuneTest] Layout audit VIOLATIONS: {violations}");
+            Application.Quit(exitCode != 0 || images != expected || violations != 0 ? 1 : 0);
         }
 
-        IEnumerable<WaitForEndOfFrame> RuneTestFrames(Action captured)
+        IEnumerable<WaitForEndOfFrame> RuneTestFrames(string folder, Action captured, Action<int> audited, ICollection<string> audit)
         {
             const int shotWidth = 1920, shotHeight = 1080;
-            var folder = Path.Combine(SaveFolder, "runetest");
-            Directory.CreateDirectory(folder);
             battle.ClearSandboxFoes();
             var hero = Hero.I;
             if (!hero || !Hero.UseTypes || Weapons.Current != WeaponType.Greatsword)
@@ -131,8 +140,18 @@ namespace Gravemarch.Core
                 if (!OpenSandboxRunes()) throw new InvalidOperationException("Could not open the Runes tab.");
                 var tab = sandboxRuneRoot.GetComponentInChildren<GMRunesScreen>();
                 if (!tab) throw new InvalidOperationException("The arena did not open the editable Runes tab.");
-                for (int i = 0; i < 16; i++) yield return end;
+                foreach (var frame in Settle()) yield return frame;
                 CaptureTab(width, height, "empty");
+                tab.TestPoint(RuneBook.Catalog[0]);
+                yield return end;
+                CaptureTab(width, height, "empty_pouch_slot_tooltip");
+                tab.TestPointSocket(false);
+                yield return end;
+                CaptureTab(width, height, "empty_socket_tooltip");
+                tab.TestPointSwap();
+                yield return end;
+                CaptureTab(width, height, "disabled_swap_tooltip");
+                tab.TestClearPoint();
 
                 var frost = RuneBook.GrantSandboxRune(Domain.Frost, RuneGrade.Greater);
                 var hex = RuneBook.GrantSandboxRune(Domain.Hex, RuneGrade.Lesser);
@@ -142,20 +161,26 @@ namespace Gravemarch.Core
                 yield return end;
                 CaptureTab(width, height, "pouch");
                 if (!RuneBook.Socket(frost, 0)) throw new InvalidOperationException("Could not set the hilt rune.");
-                for (int i = 0; i < 16; i++) yield return end;
+                foreach (var frame in Settle()) yield return frame;
                 CaptureTab(width, height, "hilt");
                 if (!RuneBook.Socket(hex, 1)) throw new InvalidOperationException("Could not set the tip rune.");
-                for (int i = 0; i < 16; i++) yield return end;
+                foreach (var frame in Settle()) yield return frame;
                 CaptureTab(width, height, "both");
+                tab.TestPointSocket(true);
+                yield return end;
+                CaptureTab(width, height, "equipped_socket_tooltip");
 
                 tab.TestPoint(blood);
-                for (int i = 0; i < 16; i++) yield return end;
+                foreach (var frame in Settle()) yield return frame;
                 if (!tab.TestShowingPreview || RuneBook.Socketed(0) != frost || RuneBook.Socketed(1) != hex)
                     throw new InvalidOperationException("Hover did not preview without changing the socketed runes.");
                 CaptureTab(width, height, "preview");
+                tab.TestLongNames();
+                yield return end;
+                CaptureTab(width, height, "long_names");
                 tab.TestClearPoint();
                 tab.TestHold(blood);
-                for (int i = 0; i < 16; i++) yield return end;
+                foreach (var frame in Settle()) yield return frame;
                 if (!tab.TestShowingPreview || RuneBook.Available(blood) != 1)
                     throw new InvalidOperationException("Holding a rune changed its pouch stack.");
                 CaptureTab(width, height, "held");
@@ -163,11 +188,33 @@ namespace Gravemarch.Core
 
                 int frostPoints = RuneBook.DomainPoints(Domain.Frost), hexPoints = RuneBook.DomainPoints(Domain.Hex);
                 tab.TestSwap();
-                for (int i = 0; i < 36; i++) yield return end;
+                foreach (var frame in Settle(.46f)) yield return frame;
                 if (RuneBook.Socketed(0) != hex || RuneBook.Socketed(1) != frost ||
                     RuneBook.DomainPoints(Domain.Frost) != frostPoints || RuneBook.DomainPoints(Domain.Hex) != hexPoints)
                     throw new InvalidOperationException("The swap button must reverse the sockets and preserve their points.");
                 CaptureTab(width, height, "swapped");
+                foreach (var rune in RuneBook.Catalog)
+                    if (RuneBook.Available(rune) == 0) RuneBook.GrantSandboxRune(rune.Domain, rune.Grade);
+                tab.TestClearPoint();
+                yield return end;
+                CaptureTab(width, height, "full_pouch");
+                var root = sandboxRuneRoot;
+                CloseSandboxRunes();
+                yield return end;
+
+                // Use the normal pause navigation to exercise the embedded, read-only layout.
+                GameRequests.Pause?.Invoke();
+                sandboxRuneRoot = root;
+                runeRootHandledEscape = root.handleEscape;
+                root.gameObject.SetActive(true);
+                root.Apply(GameState.Flow);
+                yield return end;
+                var pauseButton = root.pause.transform.Find("Pause tabs/RUNES")?.GetComponent<Button>();
+                if (!pauseButton || !pauseButton.isActiveAndEnabled)
+                    throw new InvalidOperationException("The pause RUNES tab was not available.");
+                pauseButton.onClick.Invoke();
+                foreach (var frame in Settle()) yield return frame;
+                CaptureTab(width, height, "pause_read_only");
                 CloseSandboxRunes();
                 yield return end;
             }
@@ -242,6 +289,13 @@ namespace Gravemarch.Core
                 yield return end;
             }
 
+            IEnumerable<WaitForEndOfFrame> Settle(float seconds = .20f)
+            {
+                // The sword transitions use real time, even when the capture framerate is fixed.
+                float until = Time.unscaledTime + seconds;
+                do { yield return end; } while (Time.unscaledTime < until);
+            }
+
             void CaptureGlow(string name, float yaw)
             {
                 var tr = camera.transform;
@@ -267,17 +321,77 @@ namespace Gravemarch.Core
             void CaptureTab(int width, int height, string state)
             {
                 var tab = sandboxRuneRoot.GetComponentInChildren<GMRunesScreen>();
-                tab.TestFit(width, height);
+                if (!tab || !tab.isActiveAndEnabled)
+                    throw new InvalidOperationException($"Could not audit the visible Runes tab in {state} at {width}x{height}.");
+                audited(tab.AuditLayout(width, height, state, audit));
+                string path = Path.Combine(folder, $"runes_{width}x{height}_{state}.png");
+                if (Application.isBatchMode)
+                {
+                    CaptureRuneCanvas(sandboxRuneRoot.canvas, height, path);
+                    captured();
+                    return;
+                }
+
                 var shot = ScreenCapture.CaptureScreenshotAsTexture();
                 if (!shot) throw new IOException("Could not capture the Runes tab.");
                 try
                 {
                     if (shot.width != width || shot.height != height)
                         throw new IOException($"The Runes tab rendered at {shot.width}x{shot.height}.");
-                    File.WriteAllBytes(Path.Combine(folder, $"runes_{width}x{height}_{state}.png"), shot.EncodeToPNG());
+                    File.WriteAllBytes(path, shot.EncodeToPNG());
                     captured();
                 }
                 finally { Destroy(shot); }
+            }
+        }
+
+        static void CaptureRuneCanvas(Canvas canvas, int height, string path)
+        {
+            // A batch player has no backbuffer to read. Project its live canvas into a capture camera.
+            var rect = (RectTransform)canvas.transform;
+            var mode = canvas.renderMode;
+            var camera = canvas.worldCamera;
+            var size = rect.rect.size;
+            var sizeDelta = rect.sizeDelta;
+            var position = rect.localPosition;
+            var rotation = rect.localRotation;
+            var scale = rect.localScale;
+            var view = new GameObject("RUNES capture camera").AddComponent<Camera>();
+            view.enabled = false;
+            using var capture = new CameraCapture();
+            try
+            {
+                var stage = new Vector3(0, -5000, 0);
+                view.transform.position = stage + Vector3.back * 10;
+                view.cullingMask = 1 << canvas.gameObject.layer;
+                view.clearFlags = CameraClearFlags.SolidColor;
+                view.backgroundColor = new Color32(13, 14, 17, 255);
+                view.orthographic = true;
+                view.orthographicSize = height * .5f;
+                view.farClipPlane = 50;
+                canvas.renderMode = RenderMode.WorldSpace;
+                canvas.worldCamera = view;
+                rect.sizeDelta = size;
+                // Preserve the live canvas pivot while centering the rect in the capture.
+                rect.localScale = Vector3.one * (height / size.y);
+                rect.SetPositionAndRotation(stage - (Vector3)rect.rect.center * rect.localScale.x, Quaternion.identity);
+                Canvas.ForceUpdateCanvases();
+                foreach (var preview in Camera.allCameras)
+                    if (preview.targetTexture && preview.targetTexture.name == "Runes sword")
+                        RenderPipeline.SubmitRenderRequest(preview,
+                            new UniversalRenderPipeline.SingleCameraRequest { destination = preview.targetTexture });
+                capture.Write(view, path);
+            }
+            finally
+            {
+                canvas.renderMode = mode;
+                canvas.worldCamera = camera;
+                rect.sizeDelta = sizeDelta;
+                rect.localPosition = position;
+                rect.localRotation = rotation;
+                rect.localScale = scale;
+                Destroy(view.gameObject);
+                Canvas.ForceUpdateCanvases();
             }
         }
     }

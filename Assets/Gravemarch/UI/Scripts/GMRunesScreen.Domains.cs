@@ -27,47 +27,59 @@ public sealed partial class GMRunesScreen
         domainBonuses = Domains.Select(domain => bonuses.Where(bonus => bonus.domain == domain)
             .OrderBy(bonus => bonus.rank).ToArray()).ToArray();
 
-        Label(panel, "DOMAIN POINTS", 25, 13, 608, 40, 33, heading: true);
-        float rowHeight = small ? 45 : 44;
+        TitlePlate(panel, "DOMAIN POINTS", 25, 11, 286, 69, 30);
+        const float rowsTop = 76, railStart = 321, railWidth = 251;
+        const float rowInset = TextPadding + BarRail, titleHeight = 32, rowHeight = titleHeight + 2 * rowInset;
+        const float titleStart = 59, titleWidth = railStart - titleStart - TextPadding;
+        const float iconSize = 31, railHeight = 11, notchHeight = 19;
         for (int i = 0; i < Domains.Length; i++)
         {
             var domain = Domains[i];
-            var row = Node(panel, domain + " points", 23, 64 + i * rowHeight, 614, rowHeight);
-            Picture(row, GMUIStyle.DomainIcon(domain), 0, 5, 33, 33, GMDomainLedger.Accent(domain));
-            var title = rowTitles[i] = Label(row, "", 40, 0, 325, rowHeight, BodySize);
-            var reserve = Label(row, "", 0, 0, 0, 0, BodySize);
+            var row = Node(panel, domain + " points", 25, rowsTop + i * rowHeight, 604, rowHeight);
+            Picture(row, GMUIStyle.DomainIcon(domain), 14, (rowHeight - iconSize) / 2, iconSize, iconSize, DomainInk(domain));
+            var title = rowTitles[i] = Label(row, "", titleStart, rowInset, titleWidth, titleHeight, 25, name: domain + " point total");
+            var reserve = Label(row, "", 0, 0, 0, 0, BodySize, name: domain + " bonus reserve");
             counters[i] = new GMDomainCounter(row, domain, title, reserve, false);
             reserve.gameObject.SetActive(false);
-            GMBuildSheet.TL(title.rectTransform, 43, 0, 321, rowHeight);
-            title.fontSize = BodySize;
+            GMBuildSheet.TL(title.rectTransform, titleStart, rowInset, titleWidth, titleHeight);
+            title.fontSize = 25;
+            title.enableAutoSizing = true;
+            title.color = DomainInk(domain);
             var rail = (RectTransform)row.Find("Point scale");
-            GMBuildSheet.TL(rail, 333, 16, 259, 12);
+            GMBuildSheet.TL(rail, railStart, (rowHeight - railHeight) / 2, railWidth, railHeight);
+            rail.GetComponent<Image>().color = new Color32(51, 51, 57, 255);
             fills[i] = (RectTransform)rail.Find("Current points");
+            fills[i].GetComponent<Image>().color = DomainInk(domain);
             changes[i] = GMDomainLedger.Rect(rail, "Preview change");
-            changePaint[i] = GMDomainLedger.Paint(changes[i], GMDomainLedger.Accent(domain));
+            changePaint[i] = GMDomainLedger.Paint(changes[i], DomainInk(domain));
 
             foreach (var bonus in domainBonuses[i])
             {
-                float x = 333 + 259 * Fraction(bonus.rank);
+                float x = railStart + railWidth * Fraction(bonus.rank);
                 var label = row.Find("Threshold " + bonus.rank);
                 if (label) label.gameObject.SetActive(false);
                 var notch = (RectTransform)row.Find("Notch " + bonus.rank);
-                if (notch) GMBuildSheet.TL(notch, x - 4, 11, 8, 22);
+                if (notch)
+                {
+                    GMBuildSheet.TL(notch, x - 4, (rowHeight - notchHeight) / 2, 8, notchHeight);
+                    notch.GetComponent<Image>().color = IronTrim;
+                }
             }
-            Bind(row, FirstRow + i, Layer(row, sprites.plate, WithAlpha(Bronze, .65f), true));
+            Bind(row, FirstRow + i, Layer(row, sprites.plate, WithAlpha(IronTrim, .65f), true, BarTrimScale));
         }
 
-        float shareY = 64 + rowHeight * Domains.Length + 5;
-        swordShare = Label(panel, "", 28, shareY, 604, 65, BodySize, Muted);
-        float detailY = shareY + 70;
-        var plate = Plate(panel, "One Domain's bonuses", 18, detailY, 624, panel.sizeDelta.y - detailY - 18);
-        var viewport = Node(plate, "Detail viewport", 15, 11, 594, plate.sizeDelta.y - 22);
+        float shareY = rowsTop + rowHeight * Domains.Length + 5;
+        swordShare = Label(panel, "", 36, shareY, 582, 53, 25, Muted, name: "Sword contribution");
+        float detailY = shareY + 62;
+        var plate = detailPlate = Plate(panel, "Domain detail panel", 24, detailY, 606, panel.rect.height - detailY - 22);
+        var viewport = Node(plate, "Detail viewport", 34, 29, plate.rect.width - 68, plate.rect.height - 58);
         viewport.gameObject.AddComponent<RectMask2D>();
         var scrollHit = viewport.gameObject.AddComponent<Image>();
         scrollHit.color = Color.clear;
-        detailContent = Node(viewport, "Scrollable details", 0, 0, 594, viewport.sizeDelta.y);
-        detailWidth = 580;
-        detailText = Label(detailContent, "", 3, 0, detailWidth, 1, BodySize);
+        detailWidth = viewport.rect.width - 8;
+        detailContent = Node(viewport, "Scrollable details", 0, 0, viewport.rect.width, viewport.rect.height);
+        detailText = Label(detailContent, "", 2, 0, detailWidth, 1, 25, name: "Domain detail text");
+        detailText.enableAutoSizing = false;
         detailText.alignment = TextAlignmentOptions.TopLeft;
         detailScroll = plate.gameObject.AddComponent<ScrollRect>();
         detailScroll.content = detailContent;
@@ -135,7 +147,8 @@ public sealed partial class GMRunesScreen
     {
         string d = Domains[index].ToString();
         int points = projected[index];
-        var text = new StringBuilder($"<color=#D5AE78>{d.ToUpperInvariant()}</color>   {points} {(points == 1 ? "point" : "points")}");
+        var ink = ColorUtility.ToHtmlStringRGB(DomainInk(Domains[index]));
+        var text = new StringBuilder($"<color=#{ink}>{d.ToUpperInvariant()}</color>   {points} {(points == 1 ? "point" : "points")}");
         var bonuses = domainBonuses[index];
         if (bonuses.Length == 0) return text.Append("\nNo bonus information available.").ToString();
         if (pointPreview)
@@ -216,7 +229,7 @@ public sealed partial class GMRunesScreen
             changes[i].anchorMax = new Vector2(changed ? Fraction(Mathf.Max(live, after)) : currentFill, 1);
             changePaint[i].enabled = changed && changes[i].anchorMax.x > currentFill;
             changePaint[i].color = loss ? new Color32(229, 218, 192, 255) :
-                WithAlpha(GMDomainLedger.Accent(Domains[i]), .47f + .53f * pulse);
+                WithAlpha(DomainInk(Domains[i]), .47f + .53f * pulse);
         }
     }
 

@@ -13,6 +13,9 @@ public sealed partial class GMRunesScreen
         readonly GameObject stage;
         readonly Camera camera;
         readonly RenderTexture target;
+        readonly MaterialPropertyBlock glowPaint = new();
+        static readonly int GlowMid = Shader.PropertyToID("_ColorMid"), GlowEdge = Shader.PropertyToID("_ColorEdge");
+        LineRenderer hiltBand, tipBand;
         GameObject source, model;
         RuneBladeGlow glow;
         bool measured;
@@ -109,6 +112,7 @@ public sealed partial class GMRunesScreen
             }
             camera.transform.localPosition = new Vector3(0, 0, -5);
             camera.orthographicSize = Mathf.Max(length * .55f * target.height / target.width, shape.width * .66f);
+            hiltBand = tipBand = null;
             glow = model.AddComponent<RuneBladeGlow>();
             glow.SetPreviewBlade(model, shape);
         }
@@ -118,7 +122,28 @@ public sealed partial class GMRunesScreen
             if (glow) glow.SetRunes(hilt, tip, change, seconds);
         }
 
-        internal void Draw() { if (measured && glow) glow.Draw(camera); }
+        internal void Draw()
+        {
+            if (!measured || !glow) return;
+            glow.Draw(camera);
+            if (!hiltBand) hiltBand = model.transform.Find("Hilt glow")?.GetComponent<LineRenderer>();
+            if (!tipBand) tipBand = model.transform.Find("Tip glow")?.GetComponent<LineRenderer>();
+            LiftGlow(hiltBand);
+            LiftGlow(tipBand);
+        }
+
+        void LiftGlow(LineRenderer band)
+        {
+            if (!band || !band.enabled) return;
+            // Dark Domains need more light to read against the preview steel. The
+            // shared blade effect still drives the hue, blend and transitions.
+            band.GetPropertyBlock(glowPaint);
+            Color mid = glowPaint.GetColor(GlowMid);
+            float lift = Mathf.Lerp(3.5f, 1, Mathf.InverseLerp(0, .53f, mid.maxColorComponent));
+            glowPaint.SetColor(GlowMid, mid * lift);
+            glowPaint.SetColor(GlowEdge, glowPaint.GetColor(GlowEdge) * lift);
+            band.SetPropertyBlock(glowPaint);
+        }
 
         public void Dispose()
         {

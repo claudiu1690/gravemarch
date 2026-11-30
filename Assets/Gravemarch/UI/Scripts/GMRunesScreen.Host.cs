@@ -152,8 +152,8 @@ public sealed partial class GMRunesScreen
             for (int i = 0; i < PauseTabs.Length; i++)
             {
                 int index = i;
-                var item = pausePage.BuildButton(tabs, PauseTabs[i], 230 * i, 0, 215, 49, () => SelectTab(index));
-                tabRims.Add(item.GetChild(2).GetComponent<Image>());
+                tabRims.Add(pausePage.BuildButton(tabs, PauseTabs[i], 230 * i, 0, 215, 49,
+                    () => SelectTab(index), inventoryArt: false));
             }
         }
 

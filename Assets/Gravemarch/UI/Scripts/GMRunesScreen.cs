@@ -22,15 +22,15 @@ public sealed partial class GMRunesScreen : MonoBehaviour
 
     static readonly Domain[] Domains = { Domain.Frost, Domain.Hex, Domain.Blood, Domain.Bone };
     static readonly Color Oak = new Color32(72, 45, 26, 255);
-    static readonly Color Dark = new Color32(42, 26, 16, 255);
     static readonly Color Bronze = new Color32(185, 140, 88, 255);
-    static readonly Color Muted = new Color32(206, 179, 143, 255);
+    static readonly Color Muted = new Color32(189, 183, 170, 255);
     const int Hilt = 0, Tip = 1, FirstStone = 2, FirstRow = 14, Swap = 18, Back = 19, Options = 20, Quit = 21;
 
     sealed class Tile
     {
         internal RectTransform rect, jewel;
-        internal Image ring, recess, imprint, stone, mark, sheen, flash;
+        internal Image ring, recess, imprint, stone, mark, sheen, light, flash;
+        internal Domain? domain;
         internal TMP_Text name, points, count;
     }
 
@@ -45,7 +45,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     Canvas canvas;
     RuneTabArt sprites;
     TMP_FontAsset display, body;
-    RectTransform panel, hitShield, tipCard;
+    RectTransform panel, hitShield, tipCard, detailPlate;
     TMP_Text hint, previewLabel, lookLabel, swordShare, detailText, tipText;
     ScrollRect detailScroll;
     AudioSource audio;
@@ -58,7 +58,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     readonly int[] totals = new int[4], projected = new int[4], earned = new int[4], beforeTotals = new int[4];
     Action close;
     Action<int> selectTab;
-    bool lookOnly, standalone, small, prevEscape, pointPreview, closing;
+    bool lookOnly, standalone, layoutLookOnly, prevEscape, pointPreview, closing;
     int hover = -1, focus = -1, drag = -1, holdA = -1, pressedStone = -1;
     float heldAt, clickedAt, nextMove;
     bool quickFired, stickRepeating;
@@ -156,7 +156,6 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         if (Time.frameCount != openedOn) ReadInput();
         if (!isActiveAndEnabled) return;
         Animate();
-        if (tipCard.gameObject.activeSelf) PlaceTip();
     }
 
     void LateUpdate()
@@ -504,7 +503,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
             sockets[i].points.text = replacement && actual[i] != null ? "replaces " + actual[i].Name :
                 stone != null ? PointsText(stone) : "";
         }
-        if (swapPlate) swapPlate.color = FirstEmpty() < 0 ? Bronze : new Color32(112, 76, 47, 255);
+        if (swapPlate) swapPlate.color = FirstEmpty() < 0 ? PlateTrim : new Color32(86, 85, 86, 255);
         foreach (var entry in hits) if (entry.Value.edge) entry.Value.edge.enabled = entry.Key == id;
         if (swapPlate) hits[Swap].edge.color = FirstEmpty() < 0 ? GMUIStyle.Gold : Bronze;
         var domain = IsStone(id) ? StoneAt(id).Domain : IsSocket(id) ? (trial[id] ?? actual[id])?.Domain :
@@ -521,15 +520,18 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         SetJewel(tile, count > 0 ? rune : null, false);
         tile.count.text = count > 0 ? count.ToString() : "";
         tile.imprint.enabled = count == 0;
-        tile.jewel.anchoredPosition = Vector2.up * (held == rune ? 7 : 0);
-        tile.ring.enabled = held == rune || (count > 0 && rune.Grade != RuneGrade.Lesser);
-        tile.ring.sprite = held == rune || rune.Grade == RuneGrade.Greater ? sprites.bronzeRing : sprites.claw;
-        tile.ring.color = held == rune ? GMUIStyle.Gold : Bronze;
+        tile.jewel.anchoredPosition = Vector2.up * (held == rune ? 4 : 0);
+        tile.light.sprite = rune.Grade == RuneGrade.Grand ? sprites.claw :
+            rune.Grade == RuneGrade.Greater ? sprites.bronzeRing : sprites.socket;
+        tile.light.color = count > 0 ? WithAlpha(DomainInk(rune.Domain), held == rune ? .75f : .38f) : Color.clear;
     }
 
     void SetJewel(Tile tile, DomainRune rune, bool socket)
     {
         bool show = rune != null;
+        tile.domain = rune?.Domain;
+        Color rim = socket ? IronTrim : new Color32(61, 63, 70, 255);
+        tile.ring.color = show ? Color.Lerp(rim, GMFxWeaponHook.RuneTint(rune.Domain), .53f) : rim;
         tile.stone.enabled = tile.mark.enabled = show;
         tile.sheen.enabled = show && (rune.Grade == RuneGrade.Grand || !socket && RuneBook.IsUnseen(rune));
         if (!show) return;
@@ -537,19 +539,22 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         tile.stone.sprite = sprites.Stone(index);
         tile.stone.color = StoneTint(rune);
         tile.mark.sprite = GMUIStyle.DomainIcon(rune.Domain);
-        tile.mark.color = new Color(.13f, .08f, .07f, .79f);
-        tile.jewel.localScale = Vector3.one * (rune.Grade == RuneGrade.Lesser ? .69f : rune.Grade == RuneGrade.Greater ? .88f : 1);
+        tile.mark.color = new Color(.08f, .07f, .10f, .8f);
     }
 
     void Animate()
     {
         float now = Time.unscaledTime;
         float pulse = .5f + .5f * Mathf.Sin(now * 3.4f);
-        foreach (var tile in pouch) if (tile.sheen.enabled) tile.sheen.color = WithAlpha(GMUIStyle.Gold, .12f + pulse * .40f);
+        foreach (var tile in pouch)
+            if (tile.sheen.enabled && tile.domain.HasValue)
+                tile.sheen.color = WithAlpha(DomainInk(tile.domain.Value), .18f + pulse * .31f);
         foreach (var tile in sockets)
         {
-            tile.ring.color = held != null ? Color.Lerp(Bronze, GMUIStyle.Gold, pulse) : Bronze;
-            if (tile.sheen.enabled) tile.sheen.color = WithAlpha(GMUIStyle.Gold, .12f + pulse * .27f);
+            Color glow = tile.domain.HasValue ? DomainInk(tile.domain.Value) : GMUIStyle.Gold;
+            tile.light.color = WithAlpha(glow, held != null ? .28f + pulse * .26f :
+                tile.domain.HasValue ? .32f + pulse * .15f : 0);
+            if (tile.sheen.enabled) tile.sheen.color = WithAlpha(glow, .14f + pulse * .2f);
             if (tile.flash) tile.flash.enabled = false;
         }
         if (feedbackRune != null && effectSlot >= 0)
@@ -596,8 +601,16 @@ public sealed partial class GMRunesScreen : MonoBehaviour
 
     static Color WithAlpha(Color tint, float alpha) => new Color(tint.r, tint.g, tint.b, alpha);
 
+    static Color DomainInk(Domain domain) => domain switch
+    {
+        Domain.Frost => new Color32(143, 215, 255, 255),
+        Domain.Hex => new Color32(177, 141, 247, 255),
+        Domain.Blood => new Color32(218, 141, 163, 255),
+        _ => new Color32(242, 230, 196, 255)
+    };
+
     static Color StoneTint(DomainRune rune) =>
-        Color.Lerp(GMFxWeaponHook.RuneTint(rune.Domain), Color.white, rune.Domain == Domain.Blood ? .16f : .35f);
+        Color.Lerp(GMFxWeaponHook.RuneTint(rune.Domain), DomainInk(rune.Domain), rune.Domain == Domain.Blood ? .36f : .65f);
 
 #if GM_SANDBOX
     internal void TestPoint(DomainRune rune) => SetFocus(FirstStone + Array.IndexOf(RuneBook.Catalog.ToArray(), rune));
@@ -605,31 +618,18 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     internal void TestHold(DomainRune rune) => PickUp(FirstStone + Array.IndexOf(RuneBook.Catalog.ToArray(), rune), true);
     internal void TestRelease() { CancelHold(); Point(-1); }
     internal void TestSwap() => SwapSockets();
+    internal void TestPointSocket(bool tip) => SetFocus(tip ? Tip : Hilt);
+    internal void TestPointSwap() => SetFocus(Swap);
     internal bool TestShowingPreview => pointPreview;
 
-    internal void TestFit(int width, int height)
+    internal void TestLongNames()
     {
-        Canvas.ForceUpdateCanvases();
-        var corners = new Vector3[4];
-        panel.GetWorldCorners(corners);
-        var low = RectTransformUtility.WorldToScreenPoint(null, corners[0]);
-        var high = RectTransformUtility.WorldToScreenPoint(null, corners[2]);
-        float scale = height / 1080f;
-        if (Mathf.Abs(high.x - low.x - FrameWidth * scale) > 2 || Mathf.Abs(high.y - low.y - 984 * scale) > 2 ||
-            low.x < 0 || low.y < 0 || high.x > width || high.y > height)
-            throw new InvalidOperationException($"The Runes frame does not fit {width}x{height}.");
-        Check(hint);
-        foreach (var socket in sockets)
-        {
-            Check(socket.name);
-            Check(socket.points);
-        }
-
-        static void Check(TMP_Text label)
-        {
-            if (label.GetPreferredValues(label.text, label.rectTransform.rect.width, 0).y > label.rectTransform.rect.height + 2)
-                throw new InvalidOperationException($"Runes text does not fit: {label.text}");
-        }
+        const string frost = "Greater Frost Rune of the Frozen Citadel";
+        const string blood = "Grand Blood Rune of the Scarlet Dominion";
+        sockets[Hilt].name.text = blood;
+        sockets[Hilt].points.text = "replaces " + frost;
+        sockets[Tip].name.text = "Greater Hex Rune of the Silent Watch";
+        tipText.text = tipText.text.Replace(StoneAt(focus).Name.ToUpperInvariant(), blood.ToUpperInvariant());
     }
 #endif
 }
