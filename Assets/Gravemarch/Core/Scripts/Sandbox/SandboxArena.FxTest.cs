@@ -46,7 +46,9 @@ namespace Gravemarch.Core
             static readonly (string skill, string variant)[] Cases = {
                 ("rimesweep", ""), ("shatterblow", ""), ("markingthrust", ""), ("headsmansleap", ""),
                 ("rendingflurry", ""), ("bonebreaker", ""), ("gravequake", "crack"),
-                ("harvest", ""), ("cleave", "")
+                ("harvest", ""), ("cleave", ""),
+                ("rimesweep", "wake"), ("gravequake", "aftershock"),
+                ("cleave", "shockwave"), ("cleave", "verdict")
             };
             readonly (string skill, string variant)[] heldCases;
             int VariantsPerWeapon => heldCases.Length * 2;
@@ -55,6 +57,7 @@ namespace Gravemarch.Core
             readonly StringBuilder report = new();
             readonly SortedDictionary<string, int> marks = new(StringComparer.Ordinal);
             readonly HashSet<string> phaseFxLayers = new(StringComparer.Ordinal);
+            readonly Dictionary<string, int> phaseSpawns = new(StringComparer.Ordinal);
             readonly Queue<string> captures = new();
             readonly float previousCaptureDelta = Time.captureDeltaTime;
             CameraCapture cameraCapture;
@@ -68,10 +71,14 @@ namespace Gravemarch.Core
             float sourceContact;
             bool crowd, swing, spawned, resolved, done;
             Enemy captain, archer;
+            OwnedSkill configuredSkill;
+            bool originalMastery, originalEvolution;
+            int originalExtra;
 
-            internal FxTest(SandboxArena arena)
+            internal FxTest(SandboxArena arena, bool validFx)
             {
                 this.arena = arena;
+                if (!validFx) failure = "The Knight effect source audit failed. See fxtest_unique.txt and the player log.";
                 facing = Hero.I.transform.rotation;
                 home = Hero.I.transform.position;
                 Application.runInBackground = true;
@@ -85,6 +92,7 @@ namespace Gravemarch.Core
 
             internal void RestoreCaptureRate()
             {
+                RestoreVariant();
                 Time.captureDeltaTime = previousCaptureDelta;
                 cameraCapture?.Dispose();
                 cameraCapture = null;
@@ -160,11 +168,13 @@ namespace Gravemarch.Core
                 int test = phase % VariantsPerWeapon;
                 crowd = test >= heldCases.Length;
                 (skill, variant) = heldCases[test % heldCases.Length];
+                ApplyVariant();
                 startFrame = -1;
                 contactFrame = -1;
                 latestContact = float.NaN;
                 shot = flurryContacts = flurryEffects = flurryVisuals = 0;
                 phaseFxLayers.Clear();
+                phaseSpawns.Clear();
                 swing = spawned = resolved = false;
                 hero.ResetFxTestPosition(home, facing);
                 if (CameraRig.I)
@@ -175,6 +185,31 @@ namespace Gravemarch.Core
                 (captain, archer) = arena.battle.SpawnSandboxFxFoes(skill, crowd);
                 deadline = Time.realtimeSinceStartupAsDouble + 10;
                 requestFrame = Time.frameCount + (crowd ? 10 : 2);
+            }
+
+            void ApplyVariant()
+            {
+                RestoreVariant();
+                configuredSkill = arena.byId[skill].skill;
+                originalMastery = configuredSkill.mastery;
+                originalEvolution = configuredSkill.evolved;
+                originalExtra = configuredSkill.up[SkillTracks.Extra];
+                if (skill is KnightFx.Rime or KnightFx.Quake)
+                    configuredSkill.mastery = variant is "wake" or "aftershock";
+                if (skill == KnightFx.Cleave)
+                {
+                    configuredSkill.evolved = variant == "verdict";
+                    configuredSkill.up[SkillTracks.Extra] = variant == "shockwave" ? 1 : 0;
+                }
+            }
+
+            void RestoreVariant()
+            {
+                if (configuredSkill == null) return;
+                configuredSkill.mastery = originalMastery;
+                configuredSkill.evolved = originalEvolution;
+                configuredSkill.up[SkillTracks.Extra] = originalExtra;
+                configuredSkill = null;
             }
 
             void Request(Hero hero)
@@ -284,7 +319,13 @@ namespace Gravemarch.Core
             {
                 if (done || startFrame < 0) return;
                 ActualSpawn(key, profile);
-                if (skill == "rendingflurry" && profile.EndsWith(":flurry-contact", StringComparison.Ordinal))
+                if ((profile.StartsWith("knight:", StringComparison.Ordinal) &&
+                    (!key.StartsWith(skill + ".", StringComparison.Ordinal) || prefab != KnightFx.Resolve(key))) ||
+                    key is "hit_puff" or "hit_spark" or "hit_spark_lordly" or "hit_gs_push" or "k_hit")
+                    failure = $"{ShotStem}: unexpected skill effect {key} from {prefab.name}.";
+                phaseSpawns.TryGetValue(key, out int count);
+                phaseSpawns[key] = count + 1;
+                if (skill == KnightFx.Flurry && key == KnightFx.Flurry + ".primary")
                     CheckFlurryVisual();
                 var layers = new List<string>();
                 var ground = new List<string>();
@@ -299,11 +340,9 @@ namespace Gravemarch.Core
                     string label = layer.name + " [" + string.Join(", ", layer.sharedMaterials.Where(m => m)
                         .Select(MaterialLabel)) + "]";
                     layers.Add(label);
-                    if (FxPool.IsGroundLayer(layer) || profile.EndsWith(":" + FxPool.RimeWake, StringComparison.Ordinal) ||
-                        profile.StartsWith("knight:gs_dust_wave:", StringComparison.Ordinal) ||
-                        profile == "knight:hit_gs_push:throw") ground.Add(label);
-                    if (layer.TryGetComponent<ParticleSystem>(out var particles) && particles.particleCount > 0)
-                        phaseFxLayers.Add(profile + "/" + layer.name);
+                    if (key.EndsWith(".ground", StringComparison.Ordinal) || FxPool.IsGroundLayer(layer)) ground.Add(label);
+                    if (!layer.TryGetComponent<ParticleSystem>(out var particles) || particles.particleCount > 0)
+                        phaseFxLayers.Add(key + "/" + layer.name);
                 }
                 layers.Sort(StringComparer.Ordinal);
                 ground.Sort(StringComparer.Ordinal);
@@ -314,7 +353,7 @@ namespace Gravemarch.Core
             {
                 if (done || startFrame < 0) return;
                 ActualSpawn(key, "weapon path");
-                if (skill == "rendingflurry" && key == "swing_sword") CheckFlurryVisual();
+                failure = $"{ShotStem}: unexpected sampled weapon effect {key} from {source.name}.";
                 Mark("sampled mesh", key, "weapon path", source.name, MaterialLabel(material), null);
             }
 
@@ -349,32 +388,53 @@ namespace Gravemarch.Core
 
             void VerifyPhase()
             {
-                if (skill == "rimesweep" && (!phaseFxLayers.Contains("knight:swing_greatsword:rime-sweep/fin_arc") ||
-                    !phaseFxLayers.Contains($"knight:swing_greatsword:{FxPool.RimeWake}/fin_arc")))
-                    throw new InvalidOperationException($"{ShotStem}: the frost sweep or ground streak did not spawn.");
-                if (skill == "shatterblow" && !marks.Keys.Any(mark =>
-                    mark.StartsWith($"{weapon}\t{skill}\t{(crowd ? "crowd" : "base")}\t{variant}\tsampled mesh\t", StringComparison.Ordinal)))
-                    throw new InvalidOperationException($"{ShotStem}: no full-size blade trace spawned.");
-                if (skill == "rendingflurry")
+                string primary = skill switch
+                {
+                    KnightFx.Rime => "Core", KnightFx.Shatter => "Sword Slash 14", KnightFx.Thrust => "fin_streak",
+                    KnightFx.Leap => "TrailDark", KnightFx.Flurry => "FX_Slash_Large_01",
+                    KnightFx.Bone => "FX_EnergyPush_01", KnightFx.Quake => "FX_ShardRock_Debris_End_01",
+                    KnightFx.Harvest => "VenomSlash", KnightFx.Cleave => "fin_arc",
+                    _ => throw new InvalidOperationException("Unexpected FX test skill: " + skill)
+                };
+                RequireLayer("primary", primary);
+                if (skill == KnightFx.Flurry)
                 {
                     int expected = 1 + Techniques.ById[skill].Selected(Weapons.Current).more.Length;
                     if (flurryContacts != expected || flurryEffects != expected || flurryVisuals != expected)
                         throw new InvalidOperationException($"{ShotStem}: {flurryContacts} contacts, {flurryEffects} effect marks and {flurryVisuals} visuals. Expected {expected} of each.");
                 }
-                if (skill != "gravequake") return;
-                bool ring = phaseFxLayers.Contains("knight:mace_shock:expanding-ring/fin_ring");
-                bool crack = HasCrackLayer("FX_GroundCrack_01");
-                bool blast = HasCrackLayer("FX_GroundCrack_Blast_01");
-                bool dust = HasCrackLayer("FX_GroundCrack_Dust_01");
-                bool bone = phaseFxLayers.Contains("knight:bone_burst:quake-edge/main");
-                if (ring || !crack || !blast || !dust || !bone)
-                    throw new InvalidOperationException($"{ShotStem}: expected cracks, blast, dust and bones. Observed ring={ring}, crack={crack}, blast={blast}, dust={dust}, bones={bone}.");
+                if (skill == KnightFx.Shatter) RequireLayer("frozen", "FX_ShardIce_Explosion_01");
+                if (skill == KnightFx.Quake)
+                {
+                    RequireLayer("ground", "FX_GroundCrack_01");
+                    RequireSpawns("ground", 1);
+                    RequireSpawns("primary", variant == "aftershock" ? 2 : 1);
+                }
+                if (skill == KnightFx.Leap) RequireLayer("ground", "FX_MagicBlast_Ground_02");
+                if (skill == KnightFx.Rime)
+                {
+                    if (variant == "wake") RequireLayer("ground", "dust");
+                    RequireSpawns("ground", variant == "wake" ? 1 : 0);
+                }
+                if (skill == KnightFx.Cleave)
+                {
+                    if (variant.Length > 0) RequireLayer("ground", "streaks");
+                    RequireSpawns("ground", variant == "verdict" ? 3 : variant == "shockwave" ? 1 : 0);
+                }
 
-                bool HasCrackLayer(string layer) =>
-                    phaseFxLayers.Contains("knight:t_quake_ring_primary:ground-crack-blast/" + layer) ||
-                    phaseFxLayers.Contains("knight:t_quake_ring:ground-crack-blast/" + layer);
+                void RequireSpawns(string role, int expected)
+                {
+                    phaseSpawns.TryGetValue(skill + "." + role, out int observed);
+                    if (observed != expected)
+                        throw new InvalidOperationException($"{ShotStem}: expected {expected} {role} effects, observed {observed}.");
+                }
+
+                void RequireLayer(string role, string layer)
+                {
+                    if (!phaseFxLayers.Contains(skill + "." + role + "/" + layer))
+                        throw new InvalidOperationException($"{ShotStem}: expected {role} layer {layer}.");
+                }
             }
-
             void Finish(int code)
             {
                 done = true;
@@ -436,7 +496,7 @@ namespace Gravemarch.Core
                 if (bow) distance += 2f;
                 var foe = SpawnFxFoe(bow ? EnemyKind.SkeletonArcher : kHorde, angles[i], distance);
                 if (bow) archer = foe;
-                if (skill != "shatterblow" || i != 0) continue;
+                if (skill != KnightFx.Shatter || i != 0) continue;
                 FxPool.WithoutFrostImpact(() => foe.ApplyChill(DomainRules.FreezeStacks));
                 if (!foe.Frozen) throw new InvalidOperationException("Could not freeze the Shatterblow target");
             }

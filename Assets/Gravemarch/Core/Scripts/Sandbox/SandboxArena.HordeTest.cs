@@ -77,7 +77,6 @@ namespace Gravemarch.Core
                 foreach (var row in arena.rows)
                 {
                     row.casts = 0;
-                    row.lastSkip = "—";
                 }
                 for (int i = 0; i < windows.Length; i++)
                 {

@@ -295,6 +295,19 @@ namespace Gravemarch.Core
 
         // ------------------------------------------------------------------ hooks from the hero and the battle
 
+#if GM_SANDBOX
+        internal static bool SandboxCleaveNext
+        {
+            get
+            {
+                var skill = S("cleave");
+                return On && Hero.I && Hero.I.state == Hero.State.Attack && !HeroKit.Current.ranged &&
+                    Battle.Build?.attack.def.id == "cleave" && SkillTracks.HasCleave(skill) &&
+                    (swings + 1) % SkillTracks.CleaveEvery(skill) == 0;
+            }
+        }
+#endif
+
         /// The sword swing that lands now: true if it is a Marshal's Cleave (every 3rd swing, every 2nd at level 5).
         public static bool OnSwing(Hero h, Vector3 o, Vector3 aim)
         {
@@ -314,8 +327,13 @@ namespace Gravemarch.Core
             // reaping sweep, 200 degrees, Bleed twice as hard. Mace: the quake, a ring 3.2 m round the hero. Greatsword:
             // the great turn, 360 degrees at 3.8 m.
             float fxReach = radius * Stats.Area;
+#if GM_SANDBOX
+            using var impact = FxPool.SuppressKnightImpact();
+            h.ShowKnightCleaveFx(o, aim, fxReach, arcDeg);
+#else
             if (t == WeaponType.Mace) KnightEffects.GroundCracks(o, fxReach, KnightEffects.Bone);
             else h.ShowCleaveTrail(t == WeaponType.Greatsword ? "swing_greatsword" : t == WeaponType.Axe ? "swing_axe" : "swing_sword", o, aim, fxReach, arcDeg);
+#endif
             Techniques.ShakeContact(o);
 #if GM_SANDBOX
             SandboxArena.Current?.RecordAbilityFx("cleave", h);
@@ -328,6 +346,9 @@ namespace Gravemarch.Core
             {
                 // the axe's reaping sweep Bleeds twice as hard as an axe blow: 30% of the hit over 3 s
                 Skills.Arc(o, aim, radius, arcDeg, power, s, stagger: true, knock: knock, bleed: t == WeaponType.Axe ? power * 0.30f : 0f);
+#if GM_SANDBOX
+                KnightProcHits(KnightFx.Cleave, Skills.Struck, aim);
+#endif
             }
             if (s.evolved)
             {
@@ -338,8 +359,12 @@ namespace Gravemarch.Core
                     {
                         Vector3 c = o + aim * d;
                         GMAudio.Play("verdict.wave", c);
+#if GM_SANDBOX
+                        KnightCleaveWave(s, c, o, aim, 2.4f, power * 0.8f, 2.2f);
+#else
                         KnightEffects.GroundCracks(c, 2.4f * Stats.Area, KnightEffects.Bone);
                         Skills.Area(c, 2.4f, power * 0.8f, o, s, stagger: true, knock: 2.2f);
+#endif
                     });
                 }
             }
@@ -348,8 +373,12 @@ namespace Gravemarch.Core
                 Battle.After(0.25f, () =>
                 {
                     Vector3 c = h ? h.transform.position : o;
+#if GM_SANDBOX
+                    KnightCleaveWave(s, c, c, aim, radius * 1.5f, power * 0.6f, 1.8f);
+#else
                     KnightEffects.GroundCracks(c, radius * 1.5f * Stats.Area, KnightEffects.Bone);
                     Skills.Area(c, radius * 1.5f, power * 0.6f, c, s, stagger: true, knock: 1.8f);
+#endif
                 });
             }
             else if (SkillTracks.HasShockwave(s))
@@ -357,12 +386,35 @@ namespace Gravemarch.Core
                 Battle.After(0.1f, () =>
                 {
                     Vector3 c = o + aim * 3.2f;
+#if GM_SANDBOX
+                    KnightCleaveWave(s, c, o, aim, 2.2f, power * 0.6f, 1.8f);
+#else
                     KnightEffects.GroundCracks(c, 2.2f * Stats.Area, KnightEffects.Bone);
                     Skills.Area(c, 2.2f, power * 0.6f, o, s, stagger: true, knock: 1.8f);
+#endif
                 });
             }
             return true;
         }
+
+#if GM_SANDBOX
+        static void KnightCleaveWave(OwnedSkill skill, Vector3 centre, Vector3 from, Vector3 aim, float radius, float power, float knock)
+        {
+            using var impact = FxPool.SuppressKnightImpact();
+            float reach = radius * Stats.Area;
+            KnightFx.CleaveGround(centre, aim, reach * 2f);
+            var victims = new List<Enemy>();
+            if (Horde.I) Horde.I.Query(centre, reach, victims);
+            Skills.Area(centre, radius, power, from, skill, stagger: true, knock: knock);
+            KnightProcHits(KnightFx.Cleave, victims, aim);
+        }
+
+        static void KnightProcHits(string id, List<Enemy> victims, Vector3 aim)
+        {
+            for (int i = 0; i < Mathf.Min(victims.Count, 6); i++)
+                if (victims[i]) KnightFx.Foe(id, victims[i].Pos + Vector3.up * .85f, aim);
+        }
+#endif
 
         /// A blow is about to land on the hero: the Bulwark charge soaks it whole, then the Aegis shield soaks what it holds.
         public static float OnHit(Hero h, float dmg)
@@ -453,12 +505,20 @@ namespace Gravemarch.Core
                 foreach (var f in pull) { if (!f || !f.Alive || f.kind.boss) continue; Vector3 dd = Flat(p - f.Pos); float m = dd.magnitude; if (m > 1.6f) f.transform.position += dd / m * (m - 1.6f); }
             }
             float power = Power(s, h);
+#if GM_SANDBOX
+            using var impact = FxPool.SuppressKnightImpact();
+#endif
             int n = Skills.Arc(p, aim, hr, 360f, power, s, stagger: false, knock: 1.0f, bleed: power * 0.35f);
             h.Heal(h.HpMax * Mathf.Min(0.12f, SkillTracks.HarvestHeal(s) * n));
             h.BodySpin(0.35f);
+#if GM_SANDBOX
+            KnightFx.HarvestSpin(h, p, aim, hr * Stats.Area);
+            KnightProcHits(KnightFx.Harvest, Skills.Struck, aim);
+#else
             h.ShowHarvestTrail(hr * Stats.Area);
             if (n > 0) KnightEffects.Flash(FxPool.FxKey("harvest", s.level, s.evolved),
                 "spokes", p + Vector3.up * 1.05f, .22f, blood: true);
+#endif
             Techniques.ShakeContact(p);
 #if GM_SANDBOX
             SandboxArena.Current?.RecordAbilityFx("harvest", h);

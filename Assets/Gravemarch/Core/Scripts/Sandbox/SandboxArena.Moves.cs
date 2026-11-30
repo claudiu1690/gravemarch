@@ -79,7 +79,6 @@ namespace Gravemarch.Core
                 var row = rows[i];
                 string name = weapon + "_" + row.id;
                 status = "Move test · " + row.name;
-                row.lastSkip = "—";
                 var deadline = Time.time + 8f;
                 while (hero.state != Hero.State.Free || Enemy.All.Count > 0)
                 {
@@ -133,14 +132,14 @@ namespace Gravemarch.Core
                     if (frame != 4)
                     {
                         failures++;
-                        report.AppendLine($"# {name}: captured {frame - 1}/3 frames, last skip {row.lastSkip}");
+                        report.AppendLine($"# {name}: captured {frame - 1}/3 frames, see sandbox_casts.log");
                     }
                 }
                 else
                 {
                     failures++;
                     report.AppendLine($"{weapon}\t{row.id}\tn/a\tn/a\tn/a\tn/a");
-                    report.AppendLine($"# {name}: cast did not start, last skip {row.lastSkip}");
+                    report.AppendLine($"# {name}: cast did not start, see sandbox_casts.log");
                 }
 
                 yield return new WaitForSeconds(1.2f); // Finish any delayed cuts before clearing the targets.

@@ -463,4 +463,79 @@ namespace Gravemarch.FXEditor
             EditorUtility.SetDirty(lib);
         }
     }
+    // Resolve the sandbox kit independently of Step 8's audition picks. These
+    // references live only in the build copy of the arena scene.
+    public sealed class GMKnightFxBuild : UnityEditor.Build.IProcessSceneWithReport
+    {
+        const string Arena = "Assets/Gravemarch/World/Scenes/Battle_ColdHarrow.unity";
+        const string Fx = "Assets/Gravemarch/FX/";
+        const string Sigil = Fx + "Sigil/FX_Sigil_";
+        const string Brush = Fx + "Brushwork/FX_Brushwork_";
+        const string Hovl = "Assets/Hovl Studio/Sword slash VFX/Prefabs/";
+        const string Toolkit = "Assets/Plugins/AllIn1Assets/AllIn1VfxToolkit/Demo & Assets/Demo/Prefabs/";
+        const string Particles = "Assets/Synty/PolygonParticleFX/Prefabs/FX_";
+        const string Rivals = "Assets/Synty/PolygonFantasyRivals/Prefabs/FX/";
+
+        static readonly (string key, string path, string layers)[] Kits = {
+            ("rimesweep.primary", Fx + "Step8/FX_Step8_t_rime_arc_primary", "Core"),
+            ("rimesweep.foe", Toolkit + "Ice Impact", "ImpactGlowLight|ImpactFlakes"),
+            ("rimesweep.ground", Sigil + "gs_dust_wave", "dust"),
+            ("shatterblow.primary", Hovl + "Sword Slash 14", "Sword Slash 14"),
+            ("shatterblow.foe", Brush + "frozen_snap", "star"),
+            ("shatterblow.frozen", Particles + "ShardIce_Explosion_01",
+                "FX_ShardIce_Explosion_01|FX_ShardIce_Smaller_01|FX_ShardIce_Debris_End_01|FX_ShardIce_Debris_End_02"),
+            ("markingthrust.primary", Sigil + "swing_sword_thrust", "fin_streak"),
+            ("markingthrust.foe", Sigil + "curse_hit", "core"),
+            ("headsmansleap.primary", Toolkit + "Ghost Trail", "TrailDark"),
+            ("headsmansleap.foe", Toolkit + "Blue Impact", "ImpactShape"),
+            ("headsmansleap.ground", Particles + "MagicBlast_02", "FX_MagicBlast_Ground_02"),
+            ("rendingflurry.primary", Particles + "Slash_Large_01", "FX_Slash_Large_01"),
+            ("rendingflurry.foe", Sigil + "hit_sword_crit", "fin_line|fin_sparks"),
+            ("bonebreaker.primary", Rivals + "FX_EnergyPush_01", "FX_EnergyPush_01"),
+            ("bonebreaker.foe", Sigil + "mace_blunt", "fin_flash|dust"),
+            ("gravequake.primary", Particles + "ShardRock_Explosion_01", "FX_ShardRock_Debris_End_01|FX_ShardRock_Debris_End_02"),
+            ("gravequake.foe", Particles + "Impact_Stone_01", "FX_Impact_Stone_01|FX_Impact_Dust_01"),
+            ("gravequake.ground", Particles + "GroundCrack_Blast_01", "FX_GroundCrack_01"),
+            ("harvest.primary", Toolkit + "Slash Venom", "VenomSlash"),
+            ("harvest.foe", Brush + "burst_blood", "splat"),
+            ("cleave.primary", Sigil + "swing_greatsword", "fin_arc"),
+            ("cleave.foe", Sigil + "hit_spark", "fin_flash|fin_sparks"),
+            ("cleave.ground", Sigil + "hit_gs_push", "streaks|dust")
+        };
+
+        public int callbackOrder => 1;
+
+        public void OnProcessScene(UnityEngine.SceneManagement.Scene scene, UnityEditor.Build.Reporting.BuildReport report)
+        {
+            if (report == null || scene.path != Arena ||
+                !PlayerSettings.productName.EndsWith(" Knight Sandbox", StringComparison.Ordinal)) return;
+
+            var go = new GameObject("Knight sandbox effect sources");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
+            var catalogue = go.AddComponent<KnightFxSources>();
+            catalogue.sources = new KnightFxSources.Source[Kits.Length];
+            for (int i = 0; i < Kits.Length; i++)
+            {
+                var (key, path, layers) = Kits[i];
+                path += ".prefab";
+                var prefab = Require<GameObject>(path);
+                var renderers = prefab.GetComponentsInChildren<Renderer>(true);
+                foreach (string layer in layers.Split('|'))
+                    if (!renderers.Any(r => r.name == layer && r.sharedMaterial))
+                        throw new UnityEditor.Build.BuildFailedException($"{key}: missing renderer/material {layer} in {path}");
+                catalogue.sources[i] = new KnightFxSources.Source { key = key, path = path, prefab = prefab };
+            }
+            catalogue.spriteShader = Require<Shader>(Fx + "Shaders/GMFxSprite.shader");
+            catalogue.fractureShader = Require<Shader>("Assets/Gravemarch/Core/Scripts/Sandbox/KnightFracture.shader");
+            catalogue.fractureVolume = Require<Mesh>(Fx + "Meshes/M_DecalCube.asset");
+        }
+
+        static T Require<T>(string path) where T : Object
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (!asset) throw new UnityEditor.Build.BuildFailedException("Missing Knight FX asset: " + path);
+            return asset;
+        }
+    }
+
 }
