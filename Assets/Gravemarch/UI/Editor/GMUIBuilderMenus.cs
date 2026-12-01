@@ -94,7 +94,7 @@ public static partial class GMUIBuilder
         ch.preview = raw;
         ch.previewFit = raw.gameObject.AddComponent<AspectRatioFitter>();
         ch.previewFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; ch.previewFit.aspectRatio = 0.8f;
-        var missing = Txt("Label_PreviewMissing", pv, "Preview loading", FBody, 56, Dim);
+        var missing = Txt("Label_PreviewMissing", pv, "Preview loading", FBody, 56, Dim, TextAlignmentOptions.MidlineGeoAligned);
         missing.rectTransform.Stretch();
         ch.previewMissing = missing.gameObject;
 

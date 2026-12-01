@@ -34,7 +34,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     readonly HashSet<string> states = new(StringComparer.Ordinal);
     readonly Dictionary<string, string> unavailable = new(StringComparer.Ordinal);
     readonly List<string> menusB = new();
-    int menusBViolations, menusBCaptures;
+    int menusBViolations, menusBCaptures, modalViolations;
     readonly WaitForEndOfFrame endOfFrame = new();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -108,7 +108,8 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             menusB.Add(failed ? $"INCOMPLETE: {menusBViolations} violations across the frames reached." : $"VIOLATIONS: {menusBViolations}");
             File.WriteAllLines(Path.Combine(reportDirectory, "menusB_layout_audit.txt"), menusB);
         }
-        Application.Quit(failed || menusAMissing > 0 || menusAViolations > 0 ? 2 : menusBViolations > 0 ? 1 : 0);
+        Application.Quit(failed || menusAMissing > 0 || menusAViolations > 0 ? 2 :
+            menusBViolations > 0 || modalViolations > 0 ? 1 : 0);
     }
 
     // Unity schedules nested enumerators separately. Drive them here so a failed screen can
@@ -203,7 +204,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             // Card pagination and the available hover targets can change with the layout.
             Record("Captured " + states.Count + " frames at this resolution.");
         }
-        string done = $"COMPLETE: {pictures} PNGs across both resolutions.";
+        string done = $"COMPLETE: {pictures} PNGs across both resolutions. Modal layering violations: {modalViolations}.";
         if (!menusAOnly) File.AppendAllText(Path.Combine(output, ReportFile), done + Environment.NewLine);
         File.AppendAllText(MenusAReport, $"UNAVAILABLE: {menusAMissing}{Environment.NewLine}VIOLATIONS: {menusAViolations}{Environment.NewLine}");
         Debug.Log("[UI audit] " + done);
@@ -1038,6 +1039,17 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             int violations = 0;
             if (runes) violations = runes.AuditLayout(width, height, state, audit);
             else violations = UILayoutAudit.Run(scope ? scope : root.canvas.transform, state, width, height, audit);
+            int layering = AuditModalLayers(state, scope, audit);
+            modalViolations += layering;
+            violations += layering;
+            string loadingText = state switch
+            {
+                "loading_battle_transition" => "LOADING",
+                "hero_preview_loading" => "Loading preview",
+                "regent_loading_cloud" => "LOADING THE CONQUEST MAP",
+                _ => null
+            };
+            if (loadingText != null) violations += UILayoutAudit.RunLoadingCenter(scope, loadingText, state, width, height, audit);
             string file = $"{state}_{width}x{height}.png";
             string directory = menusAOnly ? Path.GetDirectoryName(MenusAReport) : output;
             File.WriteAllBytes(Path.Combine(directory, file), frame.EncodeToPNG());
@@ -1071,6 +1083,26 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             Debug.Log($"[UI audit] {file}: {audit.Last()}");
         }
         finally { if (frame) Destroy(frame); }
+    }
+
+    int AuditModalLayers(string state, Transform scope, ICollection<string> report)
+    {
+        var hud = new[]
+        {
+            root.battle?.transform, root.damageNumbers?.transform, root.banner?.transform, root.pickupNotice?.transform,
+            root.canvas.GetComponentInChildren<GMRankMarkers>()?.transform,
+            root.skillTip && root.skillTip.FromBattleHud ? root.skillTip.transform : null,
+        };
+        var modals = new[]
+        {
+            root.dim?.transform, root.levelUp?.transform, root.pause?.transform, root.result?.transform,
+            root.options?.transform, root.credits?.transform, root.spoils?.transform, root.sigilChoice?.panel?.transform,
+            root.RunesOpen ? root.canvas.GetComponentInChildren<GMRunesScreen>()?.transform : null,
+            GMDomainLedger.Current?.transform, root.LoadingMenu,
+            state.StartsWith("confirm_", StringComparison.Ordinal) || state.StartsWith("regent_", StringComparison.Ordinal)
+                ? scope : null,
+        };
+        return UILayoutAudit.RunModalLayers(hud, modals, state, width, height, report);
     }
 
     IEnumerator Attack(string id, bool loadingShot = false, bool autoplay = true)

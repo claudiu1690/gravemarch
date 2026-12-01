@@ -11,6 +11,7 @@ public class GMSkillTip : MonoBehaviour
     public TMP_Text title, effect, mastery, runes, body;
     public TMP_Text[] labels = new TMP_Text[0], values = new TMP_Text[0];
     public float width = 620f, pad = 26f, rowHeight = 50f;
+    internal bool FromBattleHud { get; private set; }
 
     void Awake() { Instance = this; }
     void OnEnable() { Instance = this; }
@@ -149,6 +150,17 @@ public class GMSkillTip : MonoBehaviour
 
     void Place(RectTransform target, float h, bool beside)
     {
+        var root = GMUIRoot.Instance;
+        var canvas = GetComponent<Canvas>();
+        FromBattleHud = root && root.battle && target.IsChildOf(root.battle.transform);
+        if (canvas) canvas.overrideSorting = !FromBattleHud;
+        if (FromBattleHud && root.dim && root.dim.transform.parent == transform.parent)
+        {
+            // Share the HUD's draw order. Other (modal and menu) tooltips still use the overlay canvas.
+            int current = transform.GetSiblingIndex();
+            int dim = root.dim.transform.GetSiblingIndex();
+            transform.SetSiblingIndex(current < dim ? dim - 1 : dim);
+        }
         panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.5f);
         panel.pivot = new Vector2(0f, 1f);
         panel.sizeDelta = new Vector2(width, h);

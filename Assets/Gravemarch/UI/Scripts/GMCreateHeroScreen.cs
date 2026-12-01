@@ -72,8 +72,10 @@ public class GMCreateHeroScreen : MonoBehaviour
         previewFit = raw.gameObject.AddComponent<AspectRatioFitter>();
         previewFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
         previewFit.aspectRatio = 1070f / 920;
-        previewMissing = style.Label(stage, "Loading preview", 36, 211, 514, 108,
-            color: Muted, center: true).gameObject;
+        var loadingNotice = style.Label(stage, "Loading preview", 36, (stage.rect.height - 108) / 2,
+            stage.rect.width - 72, 108, color: Muted, center: true);
+        loadingNotice.alignment = TextAlignmentOptions.MidlineGeoAligned;
+        previewMissing = loadingNotice.gameObject;
         style.IconWell(knight, Piece.Report, 36, 653);
         style.Label(knight, "Name", 94, 638, 100, 74, color: Muted);
         nameField = style.MenuInput(knight, 172, 638, 448, nameLimit);
