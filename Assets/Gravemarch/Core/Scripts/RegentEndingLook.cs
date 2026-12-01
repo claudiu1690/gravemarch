@@ -66,12 +66,12 @@ namespace Gravemarch.Core
                 banner.alpha = 0;
                 banner.blocksRaycasts = false;
                 fallNotice = Plate("THE PALE REGENT FALLS", 550, .885f);
-                cloudNotice = Plate("LOADING THE CONQUEST MAP", 604, .12f);
+                cloudNotice = Plate("LOADING THE CONQUEST MAP", 604, .12f, loading: true);
                 cloudNotice.gameObject.SetActive(false);
 
-                RectTransform Plate(string text, float width, float height)
+                RectTransform Plate(string text, float width, float height, bool loading = false)
                 {
-                    var plate = style.Title(overlay.transform, text, 0, 0, width, 80, GMMenuStyle.WindowTitleSize);
+                    var plate = style.DressedStoryPlate(overlay.transform, text, width, loading);
                     plate.anchorMin = plate.anchorMax = new Vector2(.5f, height);
                     plate.pivot = Vector2.one * .5f;
                     plate.anchoredPosition = Vector2.zero;

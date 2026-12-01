@@ -89,9 +89,9 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         hint = style.Label(window, "", 560, FooterButtonTop, 850, ButtonHeight, CaptionSize, Muted, center: true,
             name: "Pause keys");
 
-        dialog = style.Dialog(shade, "QUIT TO TITLE", QuitMessage, out dialogShade);
-        keepPlaying = style.Button(dialog, "KEEP PLAYING", 100, 269, 270, CloseQuit, icon: Piece.Resume);
-        confirmQuit = style.Button(dialog, "QUIT TO TITLE", 390, 269, 270, Quit, icon: Piece.Quit);
+        keepPlaying = style.DressedQuitDialog(shade, root.canvas, "QUIT TO TITLE", QuitMessage,
+            "KEEP PLAYING", Piece.Resume, CloseQuit, Quit, out dialogShade, out confirmQuit);
+        dialog = (RectTransform)keepPlaying.transform.parent;
         dialogShade.gameObject.SetActive(false);
     }
 

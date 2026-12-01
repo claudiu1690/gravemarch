@@ -569,6 +569,8 @@ public class GMMapScreen : MonoBehaviour
 
     bool B2Map => Application.isPlaying && GMMapArt.Current;
 
+    const float DefeatSkullOverhang = 60;
+
     void ShowPendingDefeat()
     {
         if (GameState.Flow != FlowState.ConquestMap || defeatShade || B2Map && !conquest) return;
@@ -591,7 +593,7 @@ public class GMMapScreen : MonoBehaviour
         defeatShade = GMMenuStyle.Node(transform, "Defeat result", 0, 0, 0, 0);
         GMMenuStyle.Stretch(defeatShade);
         var shade = style.Shade(defeatShade);
-        shade.color = new Color32(8, 10, 14, 105);
+        shade.color = new Color32(8, 10, 14, 188);
         if (B2Map)
         {
             conquest.Overlay(defeatShade, 3);
@@ -599,21 +601,29 @@ public class GMMapScreen : MonoBehaviour
         }
         if (GMSkillTip.Instance) GMSkillTip.Instance.Hide();
 
-        const float width = 760;
-        defeatWindow = style.Window(defeatShade, "Defeat report", new Vector2(width, 380));
+        float width = GMMenuStyle.Medium.x;
+        const float inset = GMMenuStyle.LeftColumn, bodyTop = 140;
+        float copyWidth = width - 2 * inset;
+        defeatWindow = style.DressedWindow(defeatShade, "Defeat report", new Vector2(width, 380));
         defeatWindow.anchorMin = defeatWindow.anchorMax = defeatWindow.pivot = Vector2.zero;
-        var title = style.Title(defeatWindow, "DEFEAT REPORT", 44, 26, 310, 76, GMMenuStyle.WindowTitleSize);
+        var title = style.DressedTitle(defeatWindow, "DEFEAT REPORT", inset, 18, 310, 78,
+            GMMenuDressingArt.Piece.SkullMark, GMMenuStyle.Bone);
         DefeatTitle = title.GetComponentInChildren<TMP_Text>();
-        style.Rule(defeatWindow, 44, 110, 672);
+        style.BrassRule(defeatWindow, width / 2, 112, 720, 24);
         DefeatMessage = style.Label(defeatWindow, $"Defeat at {lost.name}.\n" + string.Join("\n", rows),
-            44, 130, 672, 184, name: "Consequences");
+            inset, bodyTop, copyWidth, 0, name: "Consequences");
         DefeatMessage.alignment = TextAlignmentOptions.TopLeft;
-        float messageHeight = Mathf.Max(138, DefeatMessage.GetPreferredValues(DefeatMessage.text, 672, 0).y + 14);
-        DefeatMessage.rectTransform.sizeDelta = new Vector2(672, messageHeight);
-        float height = 130 + messageHeight + 112;
+        float messageHeight = Mathf.Ceil(DefeatMessage.GetPreferredValues(DefeatMessage.text, copyWidth, 0).y) + 32;
+        DefeatMessage.rectTransform.sizeDelta = new Vector2(copyWidth, messageHeight);
+        float height = bodyTop + messageHeight + GMMenuStyle.DressedFooterHeight;
         defeatWindow.sizeDelta = new Vector2(width, height);
-        style.Rule(defeatWindow, 44, height - 96, 672);
-        DefeatClose = style.Button(defeatWindow, "CLOSE", 44, height - 80, 204, CloseReport);
+        style.FrameOrnaments(defeatWindow, 72, 48, 48, 48, DefeatSkullOverhang,
+            crest: 96, skulls: true, defeated: true);
+        style.Rule(defeatWindow, inset, height - 96, copyWidth);
+        var close = style.DressedAction(defeatWindow, "CLOSE", inset, height - 80, 204, CloseReport,
+            GMMenuDressingArt.Piece.Back, primary: true);
+        style.FitDressedAction(close);
+        DefeatClose = close;
         Gravemarch.Core.GMAudioButton.Bind(defeatWindow);
         FitDefeat();
         defeatLayoutDirty = true;
@@ -682,7 +692,9 @@ public class GMMapScreen : MonoBehaviour
             foreach (Transform child in conquest.TagLayer)
                 if (child is RectTransform r && r.gameObject.activeInHierarchy && r.rect.width < 600) plates.Add(BoundsIn(r, defeatShade));
         const float gap = 22;
-        Vector2 footprint = panel.sizeDelta;
+        // The fit uses the whole silhouette, including the crest and skull cluster.
+        var overhang = new Vector2(36, DefeatSkullOverhang);
+        Vector2 footprint = panel.sizeDelta + overhang + new Vector2(36, 96 * .4f);
         float reference = GMMenuStyle.Scale(defeatShade.GetComponentInParent<Canvas>().rootCanvas);
         float scale = Mathf.Min(reference, area.height / footprint.y, area.width / footprint.x);
         Vector2 best = area.min;
@@ -729,7 +741,7 @@ public class GMMapScreen : MonoBehaviour
             if (float.IsFinite(bestScore)) break;
         }
         panel.localScale = Vector3.one * scale;
-        panel.anchoredPosition = best - viewport.min;
+        panel.anchoredPosition = best - viewport.min + overhang * scale;
     }
 
 #if GM_DEBUG

@@ -4,6 +4,7 @@ using System.Reflection;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static GMMenuDressingArt;
 using static GMMenuStyle;
 
 /// Gravemarch UI (round 31, owner note 17): "Choose your Sigil". Killing a Lord while carrying a different Sigil opens
@@ -27,6 +28,7 @@ public class GMSigilChoice : MonoBehaviour
     public static bool IsOpen => Open;
     bool wired;
     int opened;
+    Image currentGlow, offerGlow;
 
     static bool Open => Field(typeof(GameState), "SigilChoiceOpen") != null ? Get(typeof(GameState), "SigilChoiceOpen", false) : TestOpen;
     static string OfferId => Field(typeof(GameState), "SigilOfferId") != null ? Get(typeof(GameState), "SigilOfferId", "") : TestOffer;
@@ -40,15 +42,16 @@ public class GMSigilChoice : MonoBehaviour
     {
         if (panel) panel.SetActive(false);
         var style = new GMMenuStyle(root);
-        var window = style.MenuWindow(transform, root.canvas, "CHOOSE YOUR SIGIL", 365, new Vector2(1020, 568));
+        var window = style.DressedMedium(transform, root.canvas, "CHOOSE YOUR SIGIL", 365, 568, Piece.Sigil,
+            foot: false, width: 1020, corners: 56);
         panel = window.parent.gameObject;
-        var current = style.Panel(window, "Current sigil", 54, 112, 446, 330);
-        var offered = style.Panel(window, "Offered sigil", 520, 112, 446, 330);
-        BuildSigil(current, "CURRENT SIGIL", out currentIcon, out currentRing, out currentName, out currentLine);
-        BuildSigil(offered, "LORD'S SIGIL", out offerIcon, out offerRing, out offerName, out offerLine);
+        var current = style.Panel(window, "Current sigil", 54, 128, 446, 314);
+        var offered = style.Panel(window, "Offered sigil", 520, 128, 446, 314);
+        BuildSigil(current, "CURRENT SIGIL", out currentIcon, out currentRing, out currentName, out currentLine, out currentGlow);
+        BuildSigil(offered, "LORD'S SIGIL", out offerIcon, out offerRing, out offerName, out offerLine, out offerGlow);
         offerTag = currentTag = null;
-        keep = style.Button(window, "KEEP", 112, 487, 330, () => { });
-        take = style.Button(window, "TAKE", 578, 487, 330, () => { });
+        keep = style.DressedAction(window, "KEEP", 112, 487, 330, () => { }, Piece.Lock, primary: true);
+        take = style.DressedAction(window, "TAKE", 578, 487, 330, () => { }, Piece.Hand);
         keepLabel = keep.GetComponentInChildren<TMP_Text>();
         takeLabel = take.GetComponentInChildren<TMP_Text>();
         Navigate(keep, null, take, null, null);
@@ -56,14 +59,17 @@ public class GMSigilChoice : MonoBehaviour
         panel.SetActive(false);
         Gravemarch.Core.GMAudioButton.Bind(panel.transform);
 
-        void BuildSigil(RectTransform card, string title, out Image icon, out Image ring, out TMP_Text name, out TMP_Text line)
+        void BuildSigil(RectTransform card, string title, out Image icon, out Image ring, out TMP_Text name, out TMP_Text line,
+            out Image glow)
         {
+            style.PanelCap(card);
             style.Title(card, title, 28, 16, 233, 69, PanelTitleSize);
-            Picture(card, style.Art.recess, 36, 102, 64, 64, Recess);
-            icon = Picture(card, null, 48, 114, 40, 40, Parchment);
+            Picture(card, style.Art.recess, 36, 96, 72, 72, Recess);
+            glow = style.Dress(card, Piece.Glow, 22, 82, 100, 100, Color.clear, finish: Finish.Additive);
+            icon = style.NeutralPicture(card, null, 50, 110, 44, Parchment);
             icon.preserveAspect = true;
-            ring = Picture(card, style.Art.socket, 36, 102, 64, 64, IronTrim);
-            name = style.Label(card, "", 114, 102, 294, 64, name: "Sigil name");
+            ring = Picture(card, style.Art.socket, 36, 96, 72, 72, IronTrim);
+            name = style.Label(card, "", 124, 96, 286, 72, name: "Sigil name");
             line = style.Label(card, "", 36, 177, 374, 122, name: "Sigil effect");
         }
     }
@@ -87,12 +93,19 @@ public class GMSigilChoice : MonoBehaviour
         }
         if (!open) return;
         string o = OfferId, c = CurrentId;
-        Fill(o, offerIcon, offerRing, offerName, offerLine, "SigilOffer");
-        Fill(c, currentIcon, currentRing, currentName, currentLine, "SigilCurrent");
+        Fill(o, offerIcon, offerRing, offerName, offerLine, offerGlow, "SigilOffer");
+        Fill(c, currentIcon, currentRing, currentName, currentLine, currentGlow, "SigilCurrent");
         if (offerTag) offerTag.text = "THE FALLEN LORD'S SIGIL";
         if (currentTag) currentTag.text = "THE SIGIL YOU CARRY";
-        if (takeLabel) takeLabel.text = ("Take " + Name(o, "SigilOffer")).ToUpperInvariant();
-        if (keepLabel) keepLabel.text = ("Keep " + Name(c, "SigilCurrent")).ToUpperInvariant();
+        PutCaption(take, takeLabel, ("Take " + Name(o, "SigilOffer")).ToUpperInvariant());
+        PutCaption(keep, keepLabel, ("Keep " + Name(c, "SigilCurrent")).ToUpperInvariant());
+    }
+
+    static void PutCaption(Button button, TMP_Text label, string caption)
+    {
+        if (!label || label.text == caption) return;
+        if (button is GMMenuButton dressed) dressed.SetCaption(caption);
+        else label.text = caption;
     }
 
     internal void KeepFromCancel()
@@ -107,11 +120,12 @@ public class GMSigilChoice : MonoBehaviour
         Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
     }
 
-    static void Fill(string id, Image icon, Image ring, TMP_Text name, TMP_Text line, string prefix)
+    static void Fill(string id, Image icon, Image ring, TMP_Text name, TMP_Text line, Image glow, string prefix)
     {
         var d = DomainOf(id); var col = DomainInk(d);
         if (icon) { icon.sprite = GMUIStyle.DomainIcon(d); icon.color = col; }
         if (ring) ring.color = IronTrim;
+        if (glow) glow.color = WithAlpha(col, .18f);
         if (name) { name.text = Name(id, prefix); name.color = col; }
         if (line) line.text = Line(id, prefix);
     }

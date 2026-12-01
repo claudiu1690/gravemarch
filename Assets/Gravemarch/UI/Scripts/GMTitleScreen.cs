@@ -83,12 +83,8 @@ public class GMTitleScreen : MonoBehaviour
         }
         style.BrassRule(header, header.rect.width / 2, 272, 760);
 
-        var dialog = style.Dialog(transform, "QUIT GAME", "Close Gravemarch?", out quitShade);
-        FitMenu(dialog, root.canvas);
-        keepPlaying = style.Button(dialog, "KEEP PLAYING", 100, 269, 270, CloseQuit, icon: Piece.Resume);
-        var confirm = style.Button(dialog, "QUIT GAME", 390, 269, 270, Application.Quit, icon: Piece.Quit);
-        Navigate(keepPlaying, null, confirm, null, null);
-        Navigate(confirm, keepPlaying, null, null, null);
+        keepPlaying = style.DressedQuitDialog(transform, root.canvas, "QUIT GAME", "Close Gravemarch?",
+            "KEEP PLAYING", Piece.Resume, CloseQuit, Application.Quit, out quitShade, out _);
         quitShade.gameObject.SetActive(false);
 
         GMMenuButton MainButton(string caption, Piece icon)

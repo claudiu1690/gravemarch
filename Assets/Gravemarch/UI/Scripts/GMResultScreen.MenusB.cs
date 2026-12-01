@@ -70,16 +70,10 @@ public partial class GMResultScreen
     void AskQuit()
     {
         if (quitShade) return;
-        var panel = ironStyle.Dialog(ironWindow.parent, "QUIT TO TITLE", "Return to the title screen?", out quitShade);
         buttonsGroup.interactable = false;
-        var keep = ironStyle.Button(panel, "KEEP PLAYING", 99, 264, 270, CloseQuit);
-        var leave = ironStyle.Button(panel, "QUIT TO TITLE", 391, 264, 270, () =>
-        {
-            CloseQuit();
-            GameRequests.QuitToTitle?.Invoke();
-        });
-        keep.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = leave };
-        leave.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = keep };
+        var keep = ironStyle.DressedQuitDialog(ironWindow.parent, GMUIRoot.Instance.canvas, "QUIT TO TITLE",
+            "Return to the title screen?", "KEEP PLAYING", GMMenuDressingArt.Piece.Resume, CloseQuit,
+            () => { CloseQuit(); GameRequests.QuitToTitle?.Invoke(); }, out quitShade, out _);
         keep.Select();
     }
 
