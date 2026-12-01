@@ -34,12 +34,14 @@ public sealed partial class GMPauseScreen
     }
 
     internal void CancelAuditDialog() => CloseQuit();
+    internal Transform AuditWindow => dialogOpen ? dialog : window;
 
     internal bool AuditFocusCleared => focused == -1 && hovered == -1 && footerFocus == -1 &&
         (!runes || !runes.isActiveAndEnabled || !runes.PausePreview) &&
         (!root.battle || root.battle.slots.All(slot => !slot || slot.transform.localScale == Vector3.one &&
             (!slot.fireFlash || slot.fireFlash.color.a == 0))) &&
-        (!EventSystem.current || !EventSystem.current.currentSelectedGameObject);
+        (!EventSystem.current || !EventSystem.current.currentSelectedGameObject ||
+            !EventSystem.current.currentSelectedGameObject.transform.IsChildOf(window));
 
     internal int Audit(int width, int height, string state, ICollection<string> report) =>
         GMPauseLayoutAudit.Measure(dialogOpen ? dialog : window, dialogOpen ? Small : Large, style.Art,

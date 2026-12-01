@@ -20,7 +20,7 @@ public sealed partial class GMRunesScreen
         RuneBladeGlow glow;
         bool measured;
 
-        internal SwordView(RawImage image)
+        internal SwordView()
         {
             stage = new GameObject("Runes sword stage") { layer = StageLayer };
             DontDestroyOnLoad(stage);
@@ -36,15 +36,14 @@ public sealed partial class GMRunesScreen
             camera.allowHDR = false;
             camera.allowMSAA = false;
             cameraObject.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = false;
-            target = new RenderTexture(1200, 180, 24, RenderTextureFormat.ARGB32)
+            target = new RenderTexture(1280, 200, 24, RenderTextureFormat.ARGB32)
             {
-                name = "Runes sword", filterMode = FilterMode.Bilinear
+                name = "Runes sword", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
             };
             camera.targetTexture = target;
-            image.texture = target;
 
-            AddLight("Sword key light", new Vector3(-1, 2, -2), new Color(1f, .91f, .79f), 10);
-            AddLight("Sword fill light", new Vector3(1, -.8f, -1.4f), new Color(.65f, .76f, 1f), 4);
+            AddLight("Sword key light", new Vector3(-1.4f, 1.8f, -1.7f), new Color32(255, 228, 193, 255), 21);
+            AddLight("Sword fill light", new Vector3(1, -.8f, -1.4f), new Color32(235, 231, 221, 255), 5);
         }
 
         void AddLight(string name, Vector3 at, Color color, float intensity)
@@ -111,7 +110,7 @@ public sealed partial class GMRunesScreen
                 renderer.SetPropertyBlock(block);
             }
             camera.transform.localPosition = new Vector3(0, 0, -5);
-            camera.orthographicSize = Mathf.Max(length * .55f * target.height / target.width, shape.width * .66f);
+            camera.orthographicSize = Mathf.Max(length * .512f * target.height / target.width, shape.width * .53f);
             hiltBand = tipBand = null;
             glow = model.AddComponent<RuneBladeGlow>();
             glow.SetPreviewBlade(model, shape);

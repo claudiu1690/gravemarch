@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using static GMMenuStyle;
+using static GMMenuDressingArt;
 
 /// Gravemarch UI: Create Hero. Edits GameState.HeroDraft, calls GameState.HeroDraftChanged after every edit,
 /// shows GameState.HeroPreviewRT, and confirms with GameRequests.ConfirmHero.
@@ -25,45 +26,62 @@ public class GMCreateHeroScreen : MonoBehaviour
             if (image.name == "SPR_Glow" && image.sprite) { floorGlow = image.sprite; break; }
         HidePrefabChildren(transform);
         var style = new GMMenuStyle(root);
-        var window = style.MenuWindow(transform, root.canvas, "CREATE YOUR HERO", 390, Large);
+        var shade = Node(transform, "Create hero shade", 0, 0, 0, 0);
+        Stretch(shade);
+        style.Shade(shade);
+        var window = style.DressedWindow(shade, "CREATE YOUR HERO window", Large);
+        FitMenu(window, root.canvas);
+        style.FrameOrnaments(window, 88, 60, 48, 60, 48, crest: 132);
+        var title = style.DressedTitle(window, "CREATE YOUR HERO", LeftColumn, 16, 390, 76, Piece.Helmet);
+        style.BrassRule(window, LeftColumn + title.rect.width / 2, 101, 288, 18);
+        style.Rule(window, LeftColumn, FrameHeight - 98, FrameWidth - 2 * LeftColumn);
         var look = style.Panel(window, "Look", 54, 112, 1018, 776);
         var knight = style.Panel(window, "Your knight", 1092, 112, 654, 776);
+        style.PanelCap(knight);
         style.Title(look, "LOOK", 28, 16, 158, 69, PanelTitleSize);
         style.Title(knight, "YOUR KNIGHT", 28, 16, 258, 69, PanelTitleSize);
 
-        Section("BODY", 100, 72);
+        style.CaptionPip(look, "BODY", 40, 100, 938);
         masculine = SliderRow("Masculine", 146, out masculineValue);
         heavy = SliderRow("Heavy", 210, out heavyValue);
         muscular = SliderRow("Muscular", 274, out muscularValue);
-        Section("FACE AND HAIR", 354, 154);
+        style.CaptionPip(look, "FACE AND HAIR", 40, 354, 938);
         head = PickerRow("Head", 402);
         hair = PickerRow("Hair", 466);
         beard = PickerRow("Beard", 530);
         skinTone = PickerRow("Skin tone", 594, true);
         hairColour = PickerRow("Hair colour", 658, true);
 
-        var stage = style.Inset(knight, "Knight preview", 34, 96, 586, 530);
-        stage.gameObject.AddComponent<RectMask2D>();
+        var bay = style.DisplayBay(knight, "GMDisplayBay · Knight preview", 34, 96, 586, 530,
+            new Vector2(690, 760), new Vector2(293, 240));
+        var stage = bay.Rect;
+        style.Dress(stage, Piece.Banner, 143, 14, 300, 470, new Color32(38, 28, 19, 230), stretch: true);
+        style.Dress(stage, Piece.Flag, 257, 134, 72, 72, WithAlpha(Brass, .27f));
         if (floorGlow)
         {
-            var floor = Picture(stage, floorGlow, 87, 423, 412, 96, WithAlpha(IronTrim, .42f));
+            var floor = style.Dress(stage, Piece.Glow, 66, 419, 454, 104, new Color32(255, 200, 140, 38), stretch: true);
+            floor.sprite = floorGlow;
             floor.preserveAspect = false;
+            var contact = Picture(stage, floorGlow, 205, 451, 176, 44, new Color(0, 0, 0, .5f));
+            contact.preserveAspect = false;
         }
-        var raw = Node(stage, "Live preview", 0, 0, 586, 530);
-        preview = raw.gameObject.AddComponent<RawImage>();
-        preview.raycastTarget = false;
+        var subject = Node(stage, "Knight render", 0, 0, 586, 530);
+        Stretch(subject);
+        preview = style.BayRender(bay, subject, "Live preview", 0, 0, 586, 530, Color.white, Finish.Portrait);
+        var raw = preview.rectTransform;
         previewFit = raw.gameObject.AddComponent<AspectRatioFitter>();
         previewFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
         previewFit.aspectRatio = 1070f / 920;
         previewMissing = style.Label(stage, "Loading preview", 36, 211, 514, 108,
             color: Muted, center: true).gameObject;
-        style.Label(knight, "Name", 36, 638, 100, 74, color: Muted);
-        nameField = style.MenuInput(knight, 144, 638, 476, nameLimit);
-        var nameHint = style.Label(knight, "Enter a name to begin.", 144, 715, 476, 38, CaptionSize, Muted);
+        style.IconWell(knight, Piece.Report, 36, 653);
+        style.Label(knight, "Name", 94, 638, 100, 74, color: Muted);
+        nameField = style.MenuInput(knight, 172, 638, 448, nameLimit);
+        var nameHint = style.Label(knight, "Enter a name to begin.", 172, 715, 448, 38, CaptionSize, Muted);
 
-        back = style.Button(window, "BACK", 54, 904, 204, () => { });
-        randomise = style.Button(window, "RANDOMISE", 278, 904, 204, () => { });
-        confirm = style.Button(window, "BEGIN THE MARCH", 1416, 897, 330, () => { }, height: 72, primary: true);
+        back = style.Button(window, "BACK", 54, 904, 204, () => { }, icon: Piece.Back);
+        randomise = style.Button(window, "RANDOMISE", 278, 904, 232, () => { }, icon: Piece.Refresh);
+        confirm = style.Button(window, "BEGIN THE MARCH", 1416, 897, 330, () => { }, height: 72, primary: true, icon: Piece.Flag);
         nameHint.gameObject.SetActive(false);
         ironNameHint = nameHint;
 
@@ -84,16 +102,11 @@ public class GMCreateHeroScreen : MonoBehaviour
         Navigate(randomise, back, confirm, hairColour.next, masculine);
         Navigate(confirm, randomise, null, nameField, null);
 
-        void Section(string caption, float y, float ruleStart)
-        {
-            style.Label(look, caption, 40, y, ruleStart, 36, CaptionSize, Bronze);
-            style.Rule(look, 40 + ruleStart, y + 16, 938 - ruleStart);
-        }
-
         Slider SliderRow(string caption, float y, out TMP_Text value)
         {
             style.Label(look, caption, 40, y, 300, 64, color: Muted);
             var control = Node(look, caption + " slider", 360, y + 3, 420, 58);
+            RowWash(caption, y, control);
             value = style.Label(look, "", 804, y, 140, 64, name: caption + " value");
             value.alignment = TextAlignmentOptions.MidlineRight;
             return style.MenuSlider(control, .5f);
@@ -106,6 +119,7 @@ public class GMCreateHeroScreen : MonoBehaviour
             picker.nameLabel = style.Label(look, caption, 40, y, 300, 64, color: Muted);
             picker.prev = style.PickerArrow(row, "Previous " + caption, 320, 3, false);
             picker.next = style.PickerArrow(row, "Next " + caption, 682, 3, true);
+            RowWash(caption, y, (RectTransform)picker.prev.transform, (RectTransform)picker.next.transform);
             picker.valueLabel = style.Label(row, "", 402, 0, 256, 64, center: true, name: "Value");
             if (swatch)
             {
@@ -113,6 +127,19 @@ public class GMCreateHeroScreen : MonoBehaviour
                 Picture(row, style.Art.socket, 890, 8, 48, 48, IronTrim);
             }
             return picker;
+        }
+
+        void RowWash(string caption, float y, params RectTransform[] controls)
+        {
+            var paint = Node(look, caption + " focus wash", 34, y, 950, 64);
+            paint.SetSiblingIndex(3); // above backing, grain and rim, behind the controls and their text
+            var wash = style.SelectionWash(paint, out _, .12f, withBloom: false);
+            wash.enabled = false;
+            foreach (var control in controls)
+            {
+                Hook(control, UnityEngine.EventSystems.EventTriggerType.Select, _ => wash.enabled = true);
+                Hook(control, UnityEngine.EventSystems.EventTriggerType.Deselect, _ => wash.enabled = false);
+            }
         }
     }
 

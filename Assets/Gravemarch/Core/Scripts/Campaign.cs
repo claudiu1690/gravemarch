@@ -238,6 +238,12 @@ namespace Gravemarch.Core
         }
 
         public static Campaign Load() => HasSave ? ReadCampaign(null, SavePath) : null;
+        internal static string TitleSaveSummary()
+        {
+            var saved = Load();
+            if (saved == null || string.IsNullOrWhiteSpace(saved.look?.name)) return "";
+            return $"{saved.look.name} · {saved.pendingHeld.Count} held";
+        }
         public static Campaign FromJson(string json) => ReadCampaign(json, null);
 
         static Campaign ReadCampaign(string json, string path)

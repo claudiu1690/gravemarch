@@ -26,6 +26,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     {
         "title", "title_continue", "options_title", "options_pause", "credits",
         "hero_creation", "hero_preview_loading", "hero_name_empty",
+        "conquest_runes", "conquest_runes_empty",
         "confirm_title_quit", "confirm_pause_quit", "confirm_sigil", "confirm_defeat_report", "confirm_regent_quit",
         "loading_battle_transition", "regent_fall", "regent_courtyard", "regent_loading_cloud",
         "regent_keep_fallen", "regent_keep_lightning", "regent_result", "regent_conquered_map",
@@ -223,7 +224,11 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return Attempt(PlayFixture());
         yield return Attempt(StageFrontier());
         yield return Attempt(ContinueFixture(), "title_continue");
-        if (!menusAOnly) yield return Attempt(Map(), MapScreens());
+        if (menusAOnly)
+        {
+            yield return Attempt(DressedMapRunes(), "conquest_runes", "conquest_runes_empty");
+        }
+        else yield return Attempt(Map(), MapScreens());
 
         yield return Attempt(Hold(), new[]
         {
@@ -747,7 +752,35 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         var runes = root.canvas.GetComponentInChildren<GMRunesScreen>();
         Require(runes, "Map Runes overlay is missing.");
         yield return Shot("conquest_runes", runes: runes);
+        yield return EmptyRunes(runes);
         yield return RuneTip("conquest_runes_tooltip", runes);
+    }
+
+    IEnumerator DressedMapRunes()
+    {
+        yield return MapReady();
+        yield return Until(() => root.map && root.map.conquest, "conquest panels");
+        try { yield return MapRunes(root.map.conquest); }
+        finally { root.CloseOverlays(); }
+    }
+
+    IEnumerator EmptyRunes(GMRunesScreen runes)
+    {
+        var hilt = RuneBook.Socketed(0);
+        var tip = RuneBook.Socketed(1);
+        try
+        {
+            RuneBook.Unsocket(0);
+            RuneBook.Unsocket(1);
+            Require(RuneBook.Socketed(0) == null && RuneBook.Socketed(1) == null, "Could not empty the audit sword.");
+            yield return new WaitForSecondsRealtime(.18f);
+            yield return Shot("conquest_runes_empty", runes: runes);
+        }
+        finally
+        {
+            if (hilt != null) RuneBook.Socket(hilt, 0);
+            if (tip != null) RuneBook.Socket(tip, 1);
+        }
     }
 
     IEnumerator MapTip(GMConquestUI ui, string prefix, string state)
@@ -1003,11 +1036,21 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             Require(lit || allowDark, "Empty frame: " + state);
             var audit = new List<string>();
             int violations = 0;
-            if (runes) runes.AuditLayout(width, height, state, audit);
+            if (runes) violations = runes.AuditLayout(width, height, state, audit);
             else violations = UILayoutAudit.Run(scope ? scope : root.canvas.transform, state, width, height, audit);
             string file = $"{state}_{width}x{height}.png";
             string directory = menusAOnly ? Path.GetDirectoryName(MenusAReport) : output;
             File.WriteAllBytes(Path.Combine(directory, file), frame.EncodeToPNG());
+            Transform dressingScope = state switch
+            {
+                "title" or "title_continue" => root.title.transform,
+                "confirm_title_quit" => root.title.QuitDialog,
+                "hero_creation" or "hero_preview_loading" or "hero_name_empty" => root.createHero.transform,
+                "conquest_runes" or "conquest_runes_empty" => runes ? runes.transform : null,
+                _ => null
+            };
+            if (dressingScope)
+                yield return GMMenuDressingAudit.Capture(dressingScope, frame, state, audit, failed => violations += failed);
             if (!menusAOnly)
             {
                 File.AppendAllLines(Path.Combine(output, ReportFile), audit);

@@ -8,6 +8,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using static GMMenuStyle;
+using static GMMenuDressingArt;
 
 [DefaultExecutionOrder(-100)]
 public sealed partial class GMPauseScreen : MonoBehaviour
@@ -56,20 +57,25 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         var shade = Node(transform, "Pause shade", 0, 0, 0, 0);
         Stretch(shade);
         style.Shade(shade);
-        window = style.Window(shade, "Pause window", Large);
+        window = style.DressedWindow(shade, "Pause window", Large);
+        style.FrameOrnaments(window, 88, 60, 48, 60, 48, crest: 132);
         interaction = window.gameObject.AddComponent<CanvasGroup>();
-        style.Title(window, "PAUSED", LeftColumn, 16, 216, 76, WindowTitleSize);
-        header = style.Label(window, "", 294, 25, 1370, 58, color: Muted, name: "Battle summary");
+        var title = style.DressedTitle(window, "PAUSED", LeftColumn, 16, 192, 76, Piece.Resume);
+        float summaryLeft = LeftColumn + title.rect.width + TextPadding;
+        header = style.Label(window, "", summaryLeft, 18, 800 - summaryLeft, 72, color: Muted, name: "Battle summary");
+        header.enableAutoSizing = true;
 
         var rail = Node(window, "Tab crossbar", LeftColumn, 93, FrameWidth - 2 * LeftColumn, 58);
         style.Bar(rail, IronTrim, InsetIron);
         previousKey = KeyCap(rail, "Q", 0, () => SelectTab((currentTab + 3) % 4));
         nextKey = KeyCap(rail, "E", 1098, () => SelectTab((currentTab + 1) % 4));
+        style.Dress(rail, Piece.Rule, rail.rect.width - 324, 11, 300, 36, WithAlpha(Brass, .45f), stretch: true);
+        var tabIcons = new[] { Piece.Skills, Piece.Stats, Piece.Domains, Piece.Runes };
         for (int i = 0; i < tabs.Length; i++)
         {
             int index = i;
             float x = 58 + i * 260;
-            tabs[i] = style.Button(rail, TabNames[i], x, 0, 260, () => SelectTab(index), tab: true);
+            tabs[i] = style.Button(rail, TabNames[i], x, 0, 260, () => SelectTab(index), tab: true, icon: tabIcons[i]);
             if (i > 0) style.Rule(rail, x - 2, 8, 4, 42);
         }
         armoury = tabs[3];
@@ -77,15 +83,15 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         body = Node(window, "Pause tab body", 0, 0, FrameWidth, FrameHeight);
         runes = GMRunesScreen.Create(root, window, true, Resume);
         style.Rule(window, LeftColumn, FooterTop, FrameWidth - 2 * LeftColumn);
-        footer[0] = style.Button(window, "RESUME", 54, FooterButtonTop, 222, Resume);
-        footer[1] = style.Button(window, "OPTIONS", 291, FooterButtonTop, 222, root.OpenOptions);
-        footer[2] = style.Button(window, "QUIT TO TITLE", 1476, FooterButtonTop, 270, OpenQuit);
+        footer[0] = style.Button(window, "RESUME", 54, FooterButtonTop, 222, Resume, primary: true, icon: Piece.Resume);
+        footer[1] = style.Button(window, "OPTIONS", 291, FooterButtonTop, 222, root.OpenOptions, icon: Piece.Settings);
+        footer[2] = style.Button(window, "QUIT TO TITLE", 1476, FooterButtonTop, 270, OpenQuit, icon: Piece.Quit);
         hint = style.Label(window, "", 560, FooterButtonTop, 850, ButtonHeight, CaptionSize, Muted, center: true,
             name: "Pause keys");
 
         dialog = style.Dialog(shade, "QUIT TO TITLE", QuitMessage, out dialogShade);
-        keepPlaying = style.Button(dialog, "KEEP PLAYING", 100, 269, 270, CloseQuit);
-        confirmQuit = style.Button(dialog, "QUIT TO TITLE", 390, 269, 270, Quit);
+        keepPlaying = style.Button(dialog, "KEEP PLAYING", 100, 269, 270, CloseQuit, icon: Piece.Resume);
+        confirmQuit = style.Button(dialog, "QUIT TO TITLE", 390, 269, 270, Quit, icon: Piece.Quit);
         dialogShade.gameObject.SetActive(false);
     }
 

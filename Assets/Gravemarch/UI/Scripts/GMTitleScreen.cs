@@ -1,7 +1,10 @@
+using Gravemarch.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using static GMMenuDressingArt;
 using static GMMenuStyle;
 
 /// Gravemarch UI: the title menu. Continue (only when GameState.HasSave), New game, Options, Credits, Quit.
@@ -12,50 +15,92 @@ public class GMTitleScreen : MonoBehaviour
     public float top = -230f, stepFive = 190f, stepFour = 215f;
     bool wired;
     int shownState = -1;
-    RectTransform ironPanel, quitShade;
+    RectTransform ironPanel, quitShade, panelShadow;
     CanvasGroup menuInput;
     Button keepPlaying;
+    GMMenuButton[] main;
+    GMMenuButton focused;
+    GMSelectMark marker;
+    TMP_Text help, saveSummary;
     int quitOpened;
+    const float MainWidth = 392, ButtonLeft = (520 - MainWidth) / 2;
 
     void BuildIronMenu()
     {
         var oldPanel = transform.Find("Panel_Menu");
         if (oldPanel) oldPanel.gameObject.SetActive(false);
+        var oldRule = transform.Find("SPR_Rule");
+        if (oldRule) oldRule.gameObject.SetActive(false);
+        var oldVignette = root.menuBackdrop ? root.menuBackdrop.transform.Find("SPR_Vignette") : null;
+        if (oldVignette) oldVignette.gameObject.SetActive(false);
         var style = new GMMenuStyle(root);
         var layout = Node(transform, "Title layout", 0, 0, 1920, 1080);
         layout.anchorMin = layout.anchorMax = layout.pivot = Vector2.one * .5f;
         layout.anchoredPosition = Vector2.zero;
         FitMenu(layout, root.canvas);
-        ironPanel = style.Panel(layout, "Main menu", 94, 206, 520, 560);
+        var vignette = style.Dress(layout, Piece.Vignette, 0, 0, 1920, 1080, WithAlpha(TitleShade, .45f), stretch: true);
+        Stretch(vignette.rectTransform);
+        style.Dress(layout, Piece.Gradient, 0, 0, 820, 1080, WithAlpha(TitleShade, .78f), stretch: true, finish: Finish.ShadeGradient);
+        var shadow = style.Dress(layout, Piece.Cloth, 98, 260, 544, 676, new Color(0, 0, 0, .55f), stretch: true);
+        shadow.sprite = style.Art.oak;
+        shadow.type = Image.Type.Sliced;
+        shadow.pixelsPerUnitMultiplier = 2;
+        panelShadow = shadow.rectTransform;
+        ironPanel = style.DressedWindow(layout, "Main menu", new Vector2(520, 652));
+        GMBuildSheet.TL(ironPanel, 110, 262, 520, 652);
+        style.FrameOrnaments(ironPanel, 72, 110, 262, 1290, 166, crest: 200, skulls: true, ink: Brass);
+        style.BrassRule(ironPanel, 260, 132, 340);
         menuInput = ironPanel.gameObject.AddComponent<CanvasGroup>();
-        continueGame = MainButton("CONTINUE", true);
-        newGame = MainButton("NEW GAME");
-        options = MainButton("OPTIONS");
-        credits = MainButton("CREDITS");
-        quit = MainButton("QUIT");
+        main = new[] { MainButton("CONTINUE", Piece.Flag), MainButton("NEW GAME", Piece.NewGame),
+            MainButton("OPTIONS", Piece.Settings), MainButton("CREDITS", Piece.Scroll), MainButton("QUIT", Piece.Quit) };
+        continueGame = main[0];
+        newGame = main[1];
+        options = main[2];
+        credits = main[3];
+        quit = main[4];
+        saveSummary = style.Label(continueGame.transform, "", TextPadding, 33, MainWidth - 2 * TextPadding, 30,
+            CaptionSize, Muted, center: true, name: "Checkpoint summary");
+        saveSummary.textWrappingMode = TextWrappingModes.NoWrap;
+        marker = style.SelectionMark(ironPanel, MainWidth, 72, arrows: true);
+        help = style.Label(layout, "", 110, 984, 570, 48, CaptionSize, Muted, name: "Title controls");
+        var version = style.Label(layout, Application.version, 1510, 1018, 386, 38, CaptionSize, Muted);
+        version.alignment = TextAlignmentOptions.MidlineRight;
         shownState = -1;
 
+        style.Dress(layout, Piece.Glow, 620, 10, 1300, 420, WithAlpha(TitleShade, .5f), stretch: true);
+        var header = Node(layout, "Wordmark header", 700, 84, 1140, 300);
         var logo = transform.Find("Label_Logo")?.GetComponent<TMP_Text>();
         if (logo)
         {
-            logo.transform.SetParent(layout, false);
-            logo.fontSize = 200; // Original logo size in the 1920 × 1080 reference space.
-            logo.alignment = TextAlignmentOptions.MidlineLeft;
+            logo.transform.SetParent(header, false);
+            logo.fontSize = logo.fontSizeMax = 200;
+            logo.fontSizeMin = 100;
+            logo.enableAutoSizing = true;
+            logo.alignment = TextAlignmentOptions.Midline;
             logo.textWrappingMode = TextWrappingModes.NoWrap;
-            GMBuildSheet.TL(logo.rectTransform, 730, 94, 1140, 260);
-            logo.margin = new Vector4(20, 0, 0, 0);
+            GMBuildSheet.TL(logo.rectTransform, 0, 0, header.rect.width, 264);
+            logo.margin = Vector4.zero;
         }
+        style.BrassRule(header, header.rect.width / 2, 272, 760);
 
         var dialog = style.Dialog(transform, "QUIT GAME", "Close Gravemarch?", out quitShade);
         FitMenu(dialog, root.canvas);
-        keepPlaying = style.Button(dialog, "KEEP PLAYING", 100, 269, 270, CloseQuit);
-        var confirm = style.Button(dialog, "QUIT GAME", 390, 269, 270, Application.Quit);
+        keepPlaying = style.Button(dialog, "KEEP PLAYING", 100, 269, 270, CloseQuit, icon: Piece.Resume);
+        var confirm = style.Button(dialog, "QUIT GAME", 390, 269, 270, Application.Quit, icon: Piece.Quit);
         Navigate(keepPlaying, null, confirm, null, null);
         Navigate(confirm, keepPlaying, null, null, null);
         quitShade.gameObject.SetActive(false);
 
-        Button MainButton(string caption, bool primary = false) =>
-            style.Button(ironPanel, caption, 50, 0, 420, () => { }, height: 72, primary: primary);
+        GMMenuButton MainButton(string caption, Piece icon)
+        {
+            var button = style.Button(ironPanel, caption, ButtonLeft, 0, MainWidth, () => { },
+                height: 72, icon: icon, verticalMenu: true);
+            Hook((RectTransform)button.transform, EventTriggerType.PointerEnter, _ =>
+            {
+                if (!quitShade || !quitShade.gameObject.activeSelf) button.Select();
+            });
+            return button;
+        }
     }
 
     internal RectTransform QuitDialog => quitShade;
@@ -89,12 +134,31 @@ public class GMTitleScreen : MonoBehaviour
         if (quit) quit.onClick.AddListener(OpenQuit);
     }
 
-    void OnEnable() { Refresh(); }
+    void OnEnable() { shownState = -1; Refresh(); }
     void OnDisable() { CloseQuit(); }
 
     void Update()
     {
         Refresh();
+        if (marker && !quitShade.gameObject.activeSelf)
+        {
+            help.text = GameInput.UsingGamepad ? "A: choose" : "Enter: choose     Up / Down: move";
+            var system = EventSystem.current;
+            var selection = system && system.currentSelectedGameObject ?
+                system.currentSelectedGameObject.GetComponent<GMMenuButton>() : null;
+            if (!selection || System.Array.IndexOf(main, selection) < 0 || !selection.isActiveAndEnabled)
+            {
+                selection = main[shownState == 1 ? 0 : 1];
+                selection.Select();
+            }
+            if (focused != selection)
+            {
+                if (focused) focused.SetPicked(false);
+                focused = selection;
+                focused.SetPicked(true);
+            }
+            marker.Follow((RectTransform)focused.transform);
+        }
         if (quitShade && quitShade.gameObject.activeSelf && Time.frameCount > quitOpened &&
             (Keyboard.current?.escapeKey.wasPressedThisFrame == true || Gamepad.current?.buttonEast.wasPressedThisFrame == true))
             CloseQuit();
@@ -110,16 +174,29 @@ public class GMTitleScreen : MonoBehaviour
         var items = new[] { continueGame, newGame, options, credits, quit };
         if (ironPanel)
         {
-            float row = state == 1 ? 60 : 106;
+            float row = 166;
+            float panelHeight = state == 1 ? 652 : 554;
+            ironPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight);
+            panelShadow.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight + 24);
+            GMBuildSheet.TL(help.rectTransform, 110, 262 + panelHeight + TitleSkullOverhang + 26, 570, 42);
+            var summary = state == 1 ? Campaign.TitleSaveSummary() : "";
+            saveSummary.text = summary;
+            saveSummary.gameObject.SetActive(summary.Length != 0);
+            main[0].SetLabelTop(summary.Length == 0 ? 0 : -13);
             Button previous = null;
             for (int i = state == 1 ? 0 : 1; i < items.Length; i++)
             {
                 var button = items[i];
-                GMBuildSheet.TL((RectTransform)button.transform, 50, row, 420, 72);
+                GMBuildSheet.TL((RectTransform)button.transform, ButtonLeft, row, MainWidth, 72);
                 Navigate(button, null, null, previous, i + 1 < items.Length ? items[i + 1] : null);
                 previous = button;
-                row += 92;
+                row += 98;
             }
+            if (focused) focused.SetPicked(false);
+            focused = main[state == 1 ? 0 : 1];
+            focused.SetPicked(true);
+            focused.Select();
+            marker.Follow((RectTransform)focused.transform);
             return;
         }
         float step = state == 1 ? stepFive : stepFour;
