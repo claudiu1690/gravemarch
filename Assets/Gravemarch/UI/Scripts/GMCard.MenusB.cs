@@ -7,15 +7,17 @@ using static GMMenuDressingArt;
 public partial class GMCard
 {
     internal const float IronWidth = 540;
+    const float ChooseBottomPadding = 32;
     GMMenuStyle ironStyle;
     Image ironRing, ironFocus, ironWash, kindLeft, kindRight;
     RectTransform ironStats, ironDomain, ironRule;
     GMMenuButton ironChoose;
-    bool ironHovered, ironFocused, ironActive;
+    bool ironHovered, ironFocused;
     internal bool IronHovered => ironHovered;
     internal bool IronFocused => ironFocused;
     internal RectTransform IronRect => (RectTransform)transform;
-    internal float IronContentHeight { get; private set; }
+    float ironContentHeight;
+    internal float IronHeight => ironContentHeight + GMMenuStyle.ButtonHeight + ChooseBottomPadding;
 
     internal static GMCard CreateIron(RectTransform window, GMMenuStyle style, GMCard template)
     {
@@ -30,12 +32,12 @@ public partial class GMCard
         style.Neutralize(card.body);
         rect.gameObject.AddComponent<GMMenuDressingWindow>();
         style.PanelCap(rect);
-        card.ironWash = style.InkWash(rect, GMMenuStyle.Ember, .14f);
+        card.ironWash = style.Dress(rect, Piece.Glow, 0, 0, 0, 0,
+            GMMenuStyle.WithAlpha(GMMenuStyle.Ember, .055f), stretch: true);
         var wash = card.ironWash.rectTransform;
-        wash.anchorMin = new Vector2(0, 0);
-        wash.anchorMax = new Vector2(1, 1f / 3);
+        GMMenuStyle.Stretch(wash);
         wash.offsetMin = Vector2.one * GMMenuStyle.PanelRail;
-        wash.offsetMax = new Vector2(-GMMenuStyle.PanelRail, 0);
+        wash.offsetMax = -wash.offsetMin;
         card.ironFocus = style.Edge(rect, GMMenuStyle.Gold, GMMenuStyle.PanelTrimScale);
         style.Neutralize(card.ironFocus);
         GMMenuStyle.Picture(rect, style.Art.recess, 218, 26, 104, 104, GMMenuStyle.Recess);
@@ -88,6 +90,7 @@ public partial class GMCard
         ironRing.color = domain ? accent : GMMenuStyle.IronTrim;
         iconGlow.color = GMMenuStyle.WithAlpha(domain ? accent : GMMenuStyle.Ember, .16f);
         icon.sprite = card.icon ? card.icon : choice ? ChoiceIcon(card) : domain ? GMUIStyle.DomainIcon(card.domain) : neutralIcon;
+        if (!icon.sprite) icon.sprite = ironStyle.DressingSprite(Piece.Pip);
         icon.color = card.icon ? Color.white : accent;
         icon.enabled = icon.sprite;
         GMRuleMarkers.ShowLeechDrop(icon, tag == "GIFT" && card.icon == Gravemarch.Core.ShrineGifts.Icon(Gravemarch.Core.Gift.Leech));
@@ -144,7 +147,7 @@ public partial class GMCard
             y += 74;
         }
         ironChoose.SetCaption($"CHOOSE ({index + 1})");
-        IronContentHeight = y + 16;
+        ironContentHeight = y + 16;
         ironHovered = ironFocused = false;
         SetIronHighlight(false);
 
@@ -159,11 +162,12 @@ public partial class GMCard
         }
     }
 
-    internal void FitIronCard(float height, float rowY)
+    internal void FitIronCard(float bottomY)
     {
+        float height = IronHeight;
         IronRect.sizeDelta = new Vector2(IronWidth, height);
-        GMBuildSheet.TL((RectTransform)ironChoose.transform, 124, height - 90, 292, GMMenuStyle.ButtonHeight);
-        layoutHome = new Vector2(layoutHome.x, rowY);
+        GMBuildSheet.TL((RectTransform)ironChoose.transform, 124, ironContentHeight, 292, GMMenuStyle.ButtonHeight);
+        layoutHome.y = bottomY + height / 2;
         hasLayoutHome = true;
     }
 
@@ -171,9 +175,5 @@ public partial class GMCard
     {
         ironFocus.enabled = rarity == 2 || active;
         ironWash.enabled = active;
-        if (ironActive == active) return;
-        ironActive = active;
-        if (hasLayoutHome && group.interactable)
-            IronRect.anchoredPosition = layoutHome + Vector2.up * (active ? 8f : 0f);
     }
 }

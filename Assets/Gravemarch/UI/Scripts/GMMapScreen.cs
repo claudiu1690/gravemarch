@@ -319,12 +319,12 @@ public class GMMapScreen : MonoBehaviour
             }
             var d = pool[i]; bool picked = chosen != null && chosen.Contains(d);
             var c = GMDomainLedger.Accent(d);
-            // Selected chips use the Domain fill and tick. Unselected chips use warm parchment.
+            // The rim and tick indicate selection on the shared backing.
             if (i < domainChipIcons.Length && domainChipIcons[i]) { domainChipIcons[i].sprite = GMUIStyle.DomainIcon(d); domainChipIcons[i].color = picked ? Color.white : new Color32(193, 157, 113, 175); }
             if (i < domainChipLabels.Length && domainChipLabels[i]) { domainChipLabels[i].text = GMUIStyle.DomainName(d); domainChipLabels[i].color = picked ? new Color32(0xFB, 0xF4, 0xE4, 255) : new Color32(211, 178, 139, 198); }
             if (i < domainChipPlates.Length && domainChipPlates[i])
             {
-                domainChipPlates[i].color = picked ? new Color(c.r * 0.62f, c.g * 0.62f, c.b * 0.62f, 1f) : new Color(0, 0, 0, 0.18f);
+                domainChipPlates[i].color = new Color(0, 0, 0, 0.18f);
                 var ol = domainChipPlates[i].GetComponent<Outline>();
                 if (ol) ol.effectColor = picked ? new Color(Mathf.Min(1f, c.r * 1.2f), Mathf.Min(1f, c.g * 1.2f), Mathf.Min(1f, c.b * 1.2f), 1f) : new Color32(161, 121, 75, 110);
             }

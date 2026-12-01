@@ -71,12 +71,13 @@ public partial class GMResultScreen
         style.Rule(body, RegentInset, 154, RegentContentWidth);
 
         var stats = new[] { "Time", "Kills", "Elites slain", "Level reached" };
-        var icons = new[] { ExactIcon(LaneIcon.Time), ExactIcon(LaneIcon.Kills), ExactIcon(LaneIcon.Elite), GMMenuDressingArt.Load()[Piece.Star] };
+        var icons = new[] { style.DressingSprite(Piece.Time), style.DressingSprite(Piece.Kills),
+            style.DressingSprite(Piece.Elite), style.DressingSprite(Piece.Star) };
         float statWidth = RegentContentWidth / stats.Length;
         for (int i = 0; i < stats.Length; i++)
         {
             float x = RegentInset + statWidth * i;
-            style.LaneIconWell(body, icons[i], x + (statWidth - 44) / 2, 170);
+            style.DressedWell(body, icons[i], x + (statWidth - 44) / 2, 170, 44, Bronze);
             style.Label(body, stats[i].ToUpperInvariant(), x, 218, statWidth, 32, CaptionSize, Muted, center: true);
             regentStats[i] = style.Label(body, "", x, 250, statWidth, 50, WindowTitleSize,
                 center: true, heading: true, name: stats[i] + " value");

@@ -41,7 +41,7 @@ public class GMHandOption : MonoBehaviour
         }
         if (nameLabel) { nameLabel.text = s.name; nameLabel.color = dc; }
         if (descLabel) descLabel.text = Describe(s);
-        if (plate) plate.color = picked ? new Color(dc.r * 0.42f, dc.g * 0.42f, dc.b * 0.42f, 1f) : new Color(0.055f, 0.04f, 0.125f, 0.85f);
+        if (plate) plate.color = new Color(0.055f, 0.04f, 0.125f, 0.85f);
         if (frame) frame.color = picked ? new Color32(0xFF, 0xD8, 0x6A, 255) : new Color32(0x5E, 0x54, 0x4A, 255);
         if (tick) tick.enabled = picked;
         if (button)

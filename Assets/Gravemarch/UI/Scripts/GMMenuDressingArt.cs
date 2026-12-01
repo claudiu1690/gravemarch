@@ -51,6 +51,14 @@ public sealed class GMMenuDressingArt : ScriptableObject
         Star,
         Trophy,
         Sigil,
+        SoundOn,
+        SoundOff,
+        Fullscreen,
+        Sync,
+        Target,
+        Time,
+        Kills,
+        Elite,
     }
 
     [SerializeField] Sprite[] sprites;
@@ -59,7 +67,8 @@ public sealed class GMMenuDressingArt : ScriptableObject
 
     internal enum Finish { Neutral, Additive, Silhouette, Halo, Steel, Portrait, ShadeGradient, EmberWash }
 
-    internal Sprite this[Piece piece] => sprites[(int)piece];
+    internal Sprite this[Piece piece] =>
+        sprites != null && (uint)piece < (uint)sprites.Length ? sprites[(int)piece] : null;
 
     internal Material MaterialFor(Finish finish)
     {
@@ -144,6 +153,14 @@ public sealed class GMMenuDressingArt : ScriptableObject
         Hud + "Icons_Map/ICON_DarkFantasy_Map_Star_01_Clean.png",
         Menus + "Icons_Menu/ICON_DarkFantasyMenus_Menu_Trophy_01_Clean.png",
         Menus + "Icons_DarkFantasyMenus_Flat/ICON_DarkFantasyMenus_Sigil_01_Clean.png",
+        Menus + "Icons_Menu/ICON_DarkFantasyMenus_Menu_Sound_On_01_Clean.png",
+        Menus + "Icons_Menu/ICON_DarkFantasyMenus_Menu_Sound_Off_01_Clean.png",
+        Menus + "Icons_Menu/ICON_DarkFantasyMenus_Menu_Display_01_Clean.png",
+        Menus + "Icons_Menu/ICON_DarkFantasyMenus_Menu_Display_02_Clean.png",
+        Hud + "Icons_Map/ICON_DarkFantasy_Map_Target_01_Clean.png",
+        Hud + "Icons_Status/ICON_DarkFantasy_Status_Time_01_Clean.png",
+        Hud + "Icons_Map/ICON_DarkFantasy_Map_Skull_01_Clean.png",
+        Hud + "Icons_Map/ICON_DarkFantasy_Map_Monster_01_Clean.png",
     };
 
     void Import()

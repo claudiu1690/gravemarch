@@ -91,26 +91,23 @@ public class GMLevelUpScreen : MonoBehaviour
     void FitIronPicker()
     {
         const float bodyTop = 146, bottomGap = 44;
-        float content = 0;
+        float tallestCard = 0;
         for (int i = 0; i < count; i++)
-            if (cards[i]) content = Mathf.Max(content, cards[i].IronContentHeight);
-        float cardHeight = content + 90;
-        float windowHeight = bodyTop + cardHeight + bottomGap;
+            if (cards[i] && cards[i].gameObject.activeSelf)
+                tallestCard = Mathf.Max(tallestCard, cards[i].IronHeight);
+        float windowHeight = bodyTop + tallestCard + bottomGap;
         ironWindow.sizeDelta = new Vector2(ironWindow.rect.width, windowHeight);
         ironWindow.anchoredPosition = Vector2.up * (496 - windowHeight / 2);
+        float cardBottom = bottomGap - windowHeight / 2;
         initialFocus = true;
         var selected = EventSystem.current?.currentSelectedGameObject;
         if (selected && selected.transform.IsChildOf(ironWindow))
             EventSystem.current.SetSelectedGameObject(null);
-        var mark = (RectTransform)cardMark.transform;
-        mark.sizeDelta = new Vector2(GMCard.IronWidth, cardHeight);
-        var bottom = (RectTransform)mark.GetChild(1);
-        bottom.anchoredPosition = new Vector2(bottom.anchoredPosition.x, 1 - cardHeight);
         cardMark.Follow(null);
         for (int i = 0; i < count; i++)
         {
-            if (!cards[i]) continue;
-            cards[i].FitIronCard(cardHeight, (bottomGap - bodyTop) / 2);
+            if (!cards[i] || !cards[i].gameObject.activeSelf) continue;
+            cards[i].FitIronCard(cardBottom);
             cards[i].button.navigation = new Navigation
             {
                 mode = Navigation.Mode.Explicit,
@@ -231,6 +228,8 @@ public class GMLevelUpScreen : MonoBehaviour
         }
         foreach (var card in cards)
             if (card && card.gameObject.activeSelf) card.SetIronHighlight(card == target);
+        if (target)
+            ((RectTransform)cardMark.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, target.IronHeight);
         cardMark.Follow(target ? target.IronRect : null);
     }
 

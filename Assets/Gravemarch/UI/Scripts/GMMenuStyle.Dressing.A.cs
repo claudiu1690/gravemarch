@@ -38,9 +38,10 @@ internal sealed partial class GMMenuStyle
     }
 
     internal GMMenuButton DressedAction(RectTransform parent, string text, float x, float y, float width,
-        Action action, Piece icon, float height = ButtonHeight, bool primary = false, bool toggle = false)
+        Action action, Piece? icon, float height = ButtonHeight, bool primary = false, bool toggle = false)
     {
-        var button = Button(parent, text, x, y, width, action, height, primary, tab: toggle, compact: toggle, icon: icon);
+        var button = Button(parent, text, x, y, width, action, height, primary, tab: toggle, compact: toggle,
+            icon: icon, dressed: true);
         button.GetComponentInChildren<TMP_Text>(true).fontSizeMin = 18;
         return button;
     }
@@ -119,15 +120,6 @@ internal sealed partial class GMMenuStyle
         return plate;
     }
 
-    internal Image LaneIconWell(RectTransform parent, Sprite icon, float x, float y)
-    {
-        DressedLayer(Node(parent, "Well", x, y, 44, 44), Art.recess, Recess);
-        Picture(parent, Art.socket, x, y, 44, 44, IronTrim).material = Dressing.MaterialFor(Finish.Neutral);
-        var image = NeutralPicture(parent, icon, x + 9, y + 9, 26, Bronze);
-        image.enabled = icon;
-        return image;
-    }
-
     internal Image NeutralPicture(RectTransform parent, Sprite sprite, float x, float y, float size, Color ink)
     {
         var image = Picture(parent, sprite, x, y, size, size, ink);
@@ -141,66 +133,4 @@ internal sealed partial class GMMenuStyle
             if (image.sprite) image.material = Dressing.MaterialFor(Finish.Neutral);
     }
 
-    internal enum LaneIcon { SoundOn, SoundOff, Fullscreen, Sync, Target, Time, Kills, Elite }
-
-    internal static Sprite ExactIcon(LaneIcon icon)
-    {
-#if UNITY_EDITOR
-        return UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(DressingABuild.IconPaths[(int)icon]);
-#else
-        if (laneIcons == null) LoadLaneIcons();
-        return laneIcons?[(int)icon];
-#endif
-    }
-
-#if !UNITY_EDITOR
-    static Sprite[] laneIcons;
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void LoadLaneIcons()
-    {
-        // The build callback supplies references in Boot. Cache the imported sprites before Boot is unloaded.
-        foreach (var root in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
-        {
-            if (root.name != "Menu dressing A sprites") continue;
-            laneIcons = Array.ConvertAll(root.GetComponentsInChildren<SpriteRenderer>(true), renderer => renderer.sprite);
-            return;
-        }
-    }
-#else
-    public sealed class DressingABuild : UnityEditor.Build.IProcessSceneWithReport
-    {
-        const string Menu = "Assets/Synty/InterfaceDarkFantasyMenus/Sprites/Icons_Menu/";
-        const string Hud = "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/";
-        internal static readonly string[] IconPaths =
-        {
-            Menu + "ICON_DarkFantasyMenus_Menu_Sound_On_01_Clean.png",
-            Menu + "ICON_DarkFantasyMenus_Menu_Sound_Off_01_Clean.png",
-            Menu + "ICON_DarkFantasyMenus_Menu_Display_01_Clean.png",
-            Menu + "ICON_DarkFantasyMenus_Menu_Display_02_Clean.png",
-            Hud + "Icons_Map/ICON_DarkFantasy_Map_Target_01_Clean.png",
-            Hud + "Icons_Status/ICON_DarkFantasy_Status_Time_01_Clean.png",
-            Hud + "Icons_Map/ICON_DarkFantasy_Map_Skull_01_Clean.png",
-            Hud + "Icons_Map/ICON_DarkFantasy_Map_Monster_01_Clean.png",
-        };
-
-        public int callbackOrder => 0;
-
-        public void OnProcessScene(UnityEngine.SceneManagement.Scene scene, UnityEditor.Build.Reporting.BuildReport report)
-        {
-            if (report == null || scene.path != "Assets/Gravemarch/Core/Scenes/Boot.unity") return;
-            var container = new GameObject("Menu dressing A sprites");
-            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(container, scene);
-            container.SetActive(false);
-            foreach (string path in IconPaths)
-            {
-                var sprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(path);
-                if (!sprite) throw new UnityEditor.Build.BuildFailedException("Missing menu sprite: " + path);
-                var reference = new GameObject(sprite.name, typeof(SpriteRenderer));
-                reference.transform.SetParent(container.transform, false);
-                reference.GetComponent<SpriteRenderer>().sprite = sprite;
-            }
-        }
-    }
-#endif
 }

@@ -10,8 +10,10 @@ internal sealed partial class GMMenuStyle
 {
     internal GMMenuButton Button(RectTransform parent, string text, float x, float y, float width, Action action,
         float height = ButtonHeight, bool primary = false, bool tab = false, string disabledReason = "",
-        Action<string> showReason = null, bool compact = false, Piece? icon = null, bool verticalMenu = false)
+        Action<string> showReason = null, bool compact = false, Piece? icon = null, bool verticalMenu = false,
+        bool dressed = false)
     {
+        dressed |= icon.HasValue;
         var rect = Node(parent, text, x, y, width, height);
         Hit(rect);
         var button = rect.gameObject.AddComponent<GMMenuButton>();
@@ -19,14 +21,14 @@ internal sealed partial class GMMenuStyle
         button.transition = Selectable.Transition.None;
         var back = Layer(rect, Art.plateBack, Iron, true, BarTrimScale);
         Image wash = null, bloom = null, glyph = null;
-        if (icon.HasValue)
+        if (dressed)
         {
             back.material = Dressing.MaterialFor(Finish.Neutral);
             if (verticalMenu || tab || primary) wash = SelectionWash(rect, out bloom);
         }
         var rim = Edge(rect, tab ? IronTrim : PlateTrim);
         var focus = Edge(rect, Gold);
-        if (icon.HasValue) rim.material = focus.material = Dressing.MaterialFor(Finish.Neutral);
+        if (dressed) rim.material = focus.material = Dressing.MaterialFor(Finish.Neutral);
         bool displayTitle = tab && !compact;
         float labelSize = displayTitle ? PanelTitleSize : primary && (!icon.HasValue || height >= 72) ? BodySize : CaptionSize;
         var label = Label(rect, text, 26, 0, width - 52, height, labelSize,

@@ -259,7 +259,7 @@ public sealed partial class GMConquestUI
                     var toggle = w.Box(group, active ? "On" : "Off", x, rowY, 116, 56);
                     return DressMapAction(toggle, (active ? "risk/" : "risk-off/") + risk,
                         active ? "ON" : "OFF", () => GMMapWords.Risk(p, risk), 2,
-                        () => SetRisk(p.id, risk, active), false, active ? Piece.Hand : Piece.Lock, picked: false);
+                        () => SetRisk(p.id, risk, active), false, null, picked: false);
                 }
             }
             SyncBattleRows();

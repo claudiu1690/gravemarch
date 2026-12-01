@@ -16,13 +16,14 @@ internal sealed partial class GMMenuStyle
         return image;
     }
 
-    internal RectTransform DressedWell(RectTransform parent, Sprite sprite, float x, float y, float size, Color ink)
+    internal Image DressedWell(RectTransform parent, Sprite sprite, float x, float y, float size, Color ink)
     {
+        if (!sprite) return null;
         var well = Node(parent, "Icon well", x, y, size, size);
         Picture(well, Art.recess, 0, 0, size, size, Recess);
-        DressedIcon(well, sprite, size * .2f, size * .2f, size * .6f, ink);
+        var icon = DressedIcon(well, sprite, size * .2f, size * .2f, size * .6f, ink);
         Picture(well, Art.socket, 0, 0, size, size, IronTrim);
-        return well;
+        return icon;
     }
 
     internal RectTransform InsetCrest(RectTransform plate, float x, float y, float size, bool defeated = false)

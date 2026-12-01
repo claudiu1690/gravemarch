@@ -26,18 +26,18 @@ public class GMOptionsScreen : MonoBehaviour
         var style = new GMMenuStyle(root);
         const float rowWidth = 908, firstRow = 74, rowHeight = 60, rowStep = 76;
         var toggles = new[] { fullscreen, vsync, damageNumbers };
-        var settings = new[] { ("Fullscreen", LaneIcon.Fullscreen), ("Vertical sync", LaneIcon.Sync),
-            ("Damage numbers", LaneIcon.Target) };
+        var settings = new[] { ("Fullscreen", Piece.Fullscreen), ("Vertical sync", Piece.Sync),
+            ("Damage numbers", Piece.Target) };
         float panelHeight = firstRow + toggles.Length * rowStep + rowHeight + 40;
         float height = DressedBodyTop + panelHeight + DressedFooterHeight;
         var window = style.DressedMedium(transform, root.canvas, "OPTIONS", 222, height, Piece.Settings);
         var panel = style.Panel(window, "Settings", LeftColumn, DressedBodyTop, Medium.x - 2 * LeftColumn, panelHeight);
         style.Neutralize(panel);
         style.CaptionPip(panel, "SETTINGS", 42, 22, rowWidth);
-        soundOn = ExactIcon(LaneIcon.SoundOn);
-        soundOff = ExactIcon(LaneIcon.SoundOff);
+        soundOn = style.DressingSprite(Piece.SoundOn);
+        soundOff = style.DressingSprite(Piece.SoundOff);
         const float arrowWidth = 74, arrowGap = 8, controlsWidth = 420;
-        Row("Master volume", firstRow, soundOn, out var controlGroup, out volumeValue, out volumeIcon);
+        Row("Master volume", firstRow, soundOn ? soundOn : soundOff, out var controlGroup, out volumeValue, out volumeIcon);
         var rail = Node(controlGroup, "Master volume slider", arrowWidth + arrowGap, 0,
             controlsWidth - 2 * (arrowWidth + arrowGap), ButtonHeight);
         volume = style.MenuSlider(rail, Volume);
@@ -53,12 +53,12 @@ public class GMOptionsScreen : MonoBehaviour
             float y = firstRow + rowStep * (i + 1);
             style.Rule(panel, 42, y - 11, rowWidth);
             var (caption, icon) = settings[i];
-            Row(caption, y, ExactIcon(icon), out var control, out _, out _);
+            Row(caption, y, style.DressingSprite(icon), out var control, out _, out _);
             ironToggles[i] = (
                 style.DressedAction(control, "ON", 0, 0, 206, () => { SetPair(setting, true); PaintToggles(); },
-                    Piece.Hand, toggle: true),
+                    null, toggle: true),
                 style.DressedAction(control, "OFF", 214, 0, 206, () => { SetPair(setting, false); PaintToggles(); },
-                    Piece.Lock, toggle: true));
+                    null, toggle: true));
         }
         var backButton = style.DressedAction(window, "BACK", LeftColumn, height - 80, 204, () => { }, Piece.Back);
         style.FitDressedAction(backButton);
@@ -83,8 +83,9 @@ public class GMOptionsScreen : MonoBehaviour
             const float iconColumn = 58, valueWidth = 120;
             float controlX = rowWidth - controlsWidth - valueWidth - ColumnGap;
             var row = Node(panel, caption, 42, y, rowWidth, rowHeight);
-            wellIcon = style.LaneIconWell(row, icon, 0, (rowHeight - 44) / 2);
-            style.Label(row, caption, iconColumn, 0, controlX - iconColumn - TextPadding, rowHeight);
+            wellIcon = style.DressedWell(row, icon, 0, (rowHeight - 44) / 2, 44, Bronze);
+            float labelLeft = wellIcon ? iconColumn : TextPadding + 2;
+            style.Label(row, caption, labelLeft, 0, controlX - labelLeft - TextPadding, rowHeight);
             control = Node(row, "Control", controlX, 1, controlsWidth, ButtonHeight);
             value = style.Label(row, "", rowWidth - valueWidth, 0, valueWidth - TextPadding, rowHeight, name: "Value");
             value.alignment = TextAlignmentOptions.MidlineRight;
@@ -185,8 +186,8 @@ public class GMOptionsScreen : MonoBehaviour
         if (volumeValue) volumeValue.text = percent + "%";
         if (volumeIcon)
         {
-            volumeIcon.sprite = percent == 0 ? soundOff : soundOn;
-            volumeIcon.enabled = volumeIcon.sprite;
+            var sprite = percent == 0 ? soundOff : soundOn;
+            volumeIcon.sprite = sprite ? sprite : percent == 0 ? soundOn : soundOff;
         }
     }
 

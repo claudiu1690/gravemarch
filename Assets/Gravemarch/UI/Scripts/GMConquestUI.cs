@@ -129,7 +129,7 @@ public sealed partial class GMConquestUI : MonoBehaviour
     }
 
     GMMapHit DressMapAction(RectTransform box, string id, string caption, Func<MapTip> tip, int group,
-        Action action, bool primary, Piece icon, bool? picked = null)
+        Action action, bool primary, Piece? icon, bool? picked = null)
     {
         var rim = w.ButtonPlate(box, primary || picked == true);
         foreach (var image in box.GetComponentsInChildren<Image>(true)) w.Style.Neutralize(image);
@@ -142,8 +142,12 @@ public sealed partial class GMConquestUI : MonoBehaviour
         float height = box.rect.height, width = box.rect.width;
         var label = w.Style.Label(box, caption.ToUpperInvariant(), 16, 0, width - 32, height, primary ? 27 : 24, center: true);
         float size = Mathf.Min(height >= 72 ? 36 : 30, height - 16);
-        var glyph = w.Style.Dress(box, icon, 0, 0, size, size, Bronze);
-        GMMenuStyle.LayoutIconLabel(box, label, glyph.rectTransform, 12, icon == Piece.Next);
+        Image glyph = null;
+        if (icon.HasValue)
+        {
+            glyph = w.Style.Dress(box, icon.Value, 0, 0, size, size, Bronze);
+            GMMenuStyle.LayoutIconLabel(box, label, glyph.rectTransform, 12, icon == Piece.Next);
+        }
         var hit = Bind(box, id, tip, group, action);
         hit.menuRim = rim;
         hit.menuLabel = label;
