@@ -40,7 +40,7 @@ namespace Gravemarch.Core
         {
             Application.runInBackground = true;
             deadline = Time.realtimeSinceStartup + 240;
-            output = Directory.CreateDirectory("docs/ui_audit/after").FullName;
+            output = Directory.CreateDirectory(Path.Combine(GMMapUi.Argument("-savedir"), "pauseaudit")).FullName;
             report.Add("Pause layout audit. Rendered text uses a 16 px inset at 1920x1080, scaled at 1280x720.");
             Application.logMessageReceived += OnLog;
         }
@@ -124,6 +124,13 @@ namespace Gravemarch.Core
             foreach (var size in sizes)
             {
                 yield return Resize(size.Item1, size.Item2);
+                var original = RuneBook.Socketed(1);
+                campaign.Runes.Socket(RuneBook.Find("bone:greater"), 1);
+                GM.I.RefreshRunes();
+                pause.SelectTab(3);
+                yield return Capture(pause, "runes_bone");
+                campaign.Runes.Socket(original, 1);
+                GM.I.RefreshRunes();
                 for (int tab = 0; tab < 4; tab++)
                 {
                     string name = GMPauseScreen.TabNames[tab].ToLowerInvariant();
@@ -137,26 +144,30 @@ namespace Gravemarch.Core
                 pause.CancelAuditDialog();
             }
 
-            // Drive the real input path after captures. Stay on the same live battle.
+            // Drive the real input path after captures. Let the next player update consume each press.
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             var keyboard = InputSystem.AddDevice<Keyboard>();
             var pad = InputSystem.AddDevice<Gamepad>();
             pause.SelectTab(3);
             pause.AuditHover(3);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            yield return null;
             yield return end;
             Check(GameState.Flow == FlowState.Battle && pause.AuditFocusCleared, "Esc resume clears rune and belt highlights");
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return end;
             InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.Start));
+            yield return null;
             yield return end;
             Check(GameState.Flow == FlowState.Paused, "Start opens pause");
             InputSystem.QueueStateEvent(pad, new GamepadState());
             yield return end;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Digit2));
+            yield return null;
             yield return end;
             Check(pause.AuditTab == 1, "Keyboard selects STATS directly");
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            yield return null;
             yield return end;
             Check(pause.AuditTab == 2, "E advances to DOMAINS");
             pause.AuditHover(2);
@@ -167,6 +178,7 @@ namespace Gravemarch.Core
             Check(pause.AuditTab == 2, "Options returns to the same tab");
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.RightShoulder));
+            yield return null;
             yield return end;
             Check(pause.AuditTab == 3, "RB advances to RUNES");
             InputSystem.QueueStateEvent(pad, new GamepadState());
@@ -179,6 +191,7 @@ namespace Gravemarch.Core
             pause.OpenQuit();
             Check(pause.AuditSafeChoice, "Quit dialog focuses Keep Playing");
             InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East));
+            yield return null;
             yield return end;
             Check(GameState.Flow == FlowState.Paused && !pause.AuditQuitOpen, "B chooses Keep Playing");
             InputSystem.QueueStateEvent(pad, new GamepadState());
@@ -186,6 +199,7 @@ namespace Gravemarch.Core
             pause.SelectTab(0);
             pause.AuditHover(0);
             InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East));
+            yield return null;
             yield return end;
             Check(GameState.Flow == FlowState.Battle && pause.AuditFocusCleared, "B resume clears skill and belt highlights");
             InputSystem.QueueStateEvent(pad, new GamepadState());
@@ -239,6 +253,8 @@ namespace Gravemarch.Core
                 if (!frame || frame.width != width || frame.height != height || !HasScene(frame))
                     throw new InvalidOperationException($"No visible capture at {width}x{height}.");
                 File.WriteAllBytes(Path.Combine(output, $"pause_{state}_{width}x{height}.png"), frame.EncodeToPNG());
+                yield return GMMenuDressingAudit.Capture(pause.AuditWindow, frame, "pause_" + state, report,
+                    failed => violations += failed);
             }
             finally { if (frame) Destroy(frame); }
         }

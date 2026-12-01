@@ -54,6 +54,8 @@ public class GMDamageNumbers : MonoBehaviour
         var t = pool[i];
         t.text = nums[i].crit ? Mathf.RoundToInt(nums[i].amount) + "!" : Mathf.RoundToInt(nums[i].amount).ToString();
         t.fontSize = nums[i].crit ? 120f : 68f;   // canvas units (3840 x 2160 reference)
+        var preferred = t.GetPreferredValues(t.text, Mathf.Infinity, Mathf.Infinity);
+        t.rectTransform.sizeDelta = Vector2.Max(t.rectTransform.sizeDelta, preferred + Vector2.one * 12);
         t.color = nums[i].crit ? GMUIStyle.Gold : GMUIStyle.Parchment;
     }
 

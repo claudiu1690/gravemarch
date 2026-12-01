@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// Gravemarch UI: the battle HUD. Reads GameState every frame; writes nothing.
 [DefaultExecutionOrder(100)] // Read Core's LateUpdate boss publication before the canvas is drawn.
-public class GMBattleHud : MonoBehaviour
+public partial class GMBattleHud : MonoBehaviour
 {
     [Header("Hero")]
     public Image healthFill;
@@ -218,6 +218,8 @@ public class GMBattleHud : MonoBehaviour
             shownLeft = left;
             goalCountLabel.gameObject.SetActive(left >= 0);
             if (left >= 0) goalCountLabel.text = "Dead left: " + left;
+            if (ironHud && objectiveLabel)
+                objectiveLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, left >= 0 ? 402 : 680);
         }
         if (holdBar.activeSelf != (progress >= 0)) holdBar.SetActive(progress >= 0);
         objectiveFill.fillAmount = Mathf.Clamp01(progress);
@@ -249,8 +251,7 @@ public class GMBattleHud : MonoBehaviour
 
     string lastObjective;
     float changedAt = -99f;
-    static readonly Color PlateCalm = new Color32(0x1C, 0x14, 0x40, 0xF6), PlateDanger = new Color32(0x6A, 0x0A, 0x16, 0xF6);
-    static readonly Color Danger = new Color32(0xFF, 0x5A, 0x4A, 255);
+    static readonly Color PlateCalm = GMMenuStyle.Iron;
 
     /// The contract has no "ambush" flag, so danger is read from the objective text Core sets ("BREAK THE AMBUSH").
     public static bool IsAmbush() => GameState.ObjectiveText == "BREAK THE AMBUSH";
@@ -263,12 +264,11 @@ public class GMBattleHud : MonoBehaviour
             if (lastObjective != null) changedAt = Time.unscaledTime;
             lastObjective = GameState.ObjectiveText;
         }
-        if (objectivePlate) objectivePlate.color = ambush ? PlateDanger : PlateCalm;
-        if (objectiveLabel) objectiveLabel.color = ambush ? GMUIStyle.Parchment : GMUIStyle.Gold;
+        if (objectivePlate) objectivePlate.color = PlateCalm;
+        if (objectiveLabel) objectiveLabel.color = GMMenuStyle.Parchment;
         if (objectiveIcon) { objectiveIcon.sprite = ambush ? ambushIcon : marchIcon; }
-        if (objectiveIconPlate) objectiveIconPlate.color = Gravemarch.Core.BattleSky.IsHold ? PlateCalm :
-            ambush ? Danger : new Color32(0xBE, 0x30, 0x30, 255);
-        if (roadFill) roadFill.color = ambush ? Danger : GMUIStyle.Gold;
+        if (objectiveIconPlate) objectiveIconPlate.color = PlateCalm;
+        if (roadFill) roadFill.color = ambush ? GMMenuStyle.Bronze : GMMenuStyle.Gold;
         SetPulse(Application.isPlaying ? Time.unscaledTime - changedAt : 99f, ambush);
     }
 
@@ -279,7 +279,7 @@ public class GMBattleHud : MonoBehaviour
         if (objectivePulse) objectivePulse.localScale = Vector3.one * (1f + 0.14f * Mathf.Sin(Mathf.Clamp01(since / 0.45f) * Mathf.PI));
         if (objectiveFlash)
         {
-            var c = ambush ? Danger : GMUIStyle.Gold;
+            var c = ambush ? GMMenuStyle.Bronze : GMMenuStyle.Gold;
             objectiveFlash.color = new Color(c.r, c.g, c.b, (1f - k) * (ambush ? 0.3f : 0.16f));
         }
     }
@@ -451,7 +451,7 @@ public class GMBattleHud : MonoBehaviour
             bool passed = GameState.RunTime >= times[i];
             if (!passed && next < 0) next = i;
             string nm = names != null && i < names.Count ? names[i] : "";
-            var c = nm == "Warden" ? Danger : nm == "Shrine" || nm == "Ending" ? GMUIStyle.Gold : GMUIStyle.Parchment;
+            var c = nm == "Warden" ? GMMapWords.Red : nm == "Shrine" || nm == "Ending" ? GMMenuStyle.Gold : GMMenuStyle.Parchment;
             f.color = passed ? new Color(c.r, c.g, c.b, 0.3f) : c;
             sock.localScale = Vector3.one * (i == next ? 1.25f : 1f);
         }

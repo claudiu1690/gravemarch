@@ -48,7 +48,6 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     AudioSource audio;
     GMMenuButton swapPlate;
     SwordView sword;
-    RawImage swordImage;
     Tile[] sockets = new Tile[2], pouch = new Tile[12];
     readonly Dictionary<int, Hit> hits = new();
     readonly DomainRune[] actual = new DomainRune[2], trial = new DomainRune[2], shown = new DomainRune[2];

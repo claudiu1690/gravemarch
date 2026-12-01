@@ -13,13 +13,28 @@ using UnityEngine.UI;
 /// Runs the existing player UI against a disposable campaign.
 internal sealed class GMUIAuditRunner : MonoBehaviour
 {
-    const string ReportFile = "layout_audit_before.txt";
-    static string save, output;
+    const string ReportFile = "layout_audit_current.txt";
+    const string MenusAReportFile = "menusA_layout_audit.txt";
+    static string save, output, reportDirectory;
+    static bool menusAOnly;
     internal static Action<string> EndingCue;
     GMUIRoot root;
     int width, height, pictures;
+    int menusAViolations, menusAMissing;
+    string MenusAReport => Path.Combine(output, "after", MenusAReportFile);
+    static readonly HashSet<string> MenusA = new(StringComparer.Ordinal)
+    {
+        "title", "title_continue", "options_title", "options_pause", "credits",
+        "hero_creation", "hero_preview_loading", "hero_name_empty",
+        "conquest_runes", "conquest_runes_empty",
+        "confirm_title_quit", "confirm_pause_quit", "confirm_sigil", "confirm_defeat_report", "confirm_regent_quit",
+        "loading_battle_transition", "regent_fall", "regent_courtyard", "regent_loading_cloud",
+        "regent_keep_fallen", "regent_keep_lightning", "regent_result", "regent_conquered_map",
+    };
     readonly HashSet<string> states = new(StringComparer.Ordinal);
     readonly Dictionary<string, string> unavailable = new(StringComparer.Ordinal);
+    readonly List<string> menusB = new();
+    int menusBViolations, menusBCaptures;
     readonly WaitForEndOfFrame endOfFrame = new();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -27,6 +42,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     {
         var args = Environment.GetCommandLineArgs();
         if (!args.Contains("-uiaudit", StringComparer.OrdinalIgnoreCase)) return;
+        menusAOnly = args.Contains("-uiaudit-menusA", StringComparer.OrdinalIgnoreCase);
 #if !GM_DEBUG
         if (!Debug.isDebugBuild) return;
 #endif
@@ -53,11 +69,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             if (!File.Exists(Path.Combine(project.FullName, "Assets", "Gravemarch", "UI", "GMUIRoot.prefab")) ||
                 !resolvedSave.StartsWith(project.FullName + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Launch -uiaudit from the Gravemarch project with a save directory inside it.");
-            output = Directory.CreateDirectory(Path.Combine(project.FullName, "docs", "ui_audit")).FullName;
-            if (resolvedSave.TrimEnd(Path.DirectorySeparatorChar).Equals(output, StringComparison.OrdinalIgnoreCase) ||
-                resolvedSave.StartsWith(output + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            var auditDocs = Path.Combine(project.FullName, "docs", "ui_audit");
+            if (resolvedSave.TrimEnd(Path.DirectorySeparatorChar).Equals(auditDocs, StringComparison.OrdinalIgnoreCase) ||
+                resolvedSave.StartsWith(auditDocs + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Keep -savedir outside docs/ui_audit.");
             save = resolvedSave;
+            output = Directory.CreateDirectory(Path.Combine(save, "ui_audit")).FullName;
+            if (!menusAOnly) reportDirectory = Directory.CreateDirectory(Path.Combine(auditDocs, "after")).FullName;
         }
         catch (Exception e)
         {
@@ -82,9 +100,15 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         {
             failed = true;
             Debug.LogError("[UI audit] FAILED " + e);
-            File.AppendAllText(Path.Combine(output, ReportFile), "FAILED " + e.Message + Environment.NewLine);
+            File.AppendAllText(MenusAReport, "FAILED " + e.Message + Environment.NewLine);
         });
-        Application.Quit(failed ? 2 : 0);
+        if (!menusAOnly)
+        {
+            menusB.Insert(0, $"Gravemarch menusB layout audit. Captured {menusBCaptures} frames. Rendered TMP bounds, 16 px reference padding.");
+            menusB.Add(failed ? $"INCOMPLETE: {menusBViolations} violations across the frames reached." : $"VIOLATIONS: {menusBViolations}");
+            File.WriteAllLines(Path.Combine(reportDirectory, "menusB_layout_audit.txt"), menusB);
+        }
+        Application.Quit(failed || menusAMissing > 0 || menusAViolations > 0 ? 2 : menusBViolations > 0 ? 1 : 0);
     }
 
     // Unity schedules nested enumerators separately. Drive them here so a failed screen can
@@ -133,8 +157,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     IEnumerator Run()
     {
         Application.runInBackground = true;
-        File.WriteAllText(Path.Combine(output, ReportFile),
-            "Gravemarch UI layout baseline. Rendered TMP glyphs, 16 px reference padding, text and control overlaps." +
+        Directory.CreateDirectory(Path.GetDirectoryName(MenusAReport));
+        File.WriteAllText(MenusAReport,
+            "Gravemarch menusA. Rendered TMP glyphs, 16 px reference padding, text and control overlaps." +
+            Environment.NewLine + "The conquered-map capture audits the Pale Keep plate. The shared map UI is covered by the conquest audit." +
+            Environment.NewLine);
+        if (!menusAOnly) File.WriteAllText(Path.Combine(output, ReportFile),
+            "Gravemarch UI layout audit. Rendered TMP glyphs, 16 px reference padding, text and control overlaps." +
             Environment.NewLine + "Measurements are in screen pixels. Review intentional layers against their PNGs." +
             Environment.NewLine);
         yield return Until(() => GMUIRoot.Instance && Is(FlowState.Title), "title and GMUIRoot");
@@ -157,13 +186,26 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             states.Clear();
             unavailable.Clear();
             yield return CampaignPass();
+            foreach (string screen in MenusA.OrderBy(s => s, StringComparer.Ordinal))
+                if (!states.Contains(screen))
+                {
+                    menusAMissing++;
+                    string reason = unavailable.TryGetValue(screen, out var cause) ? cause : "the capture route did not reach this state";
+                    File.AppendAllText(MenusAReport, $"[{width}x{height}] UNAVAILABLE {screen} ({reason})" + Environment.NewLine);
+                }
             foreach (var (screen, reason) in unavailable)
-                if (!states.Contains(screen)) Record($"UNAVAILABLE {screen} ({reason})");
+                if (!states.Contains(screen))
+                {
+                    string message = $"UNAVAILABLE {screen} ({reason})";
+                    Record(message);
+                    if (!menusAOnly && MenusBState(screen)) menusB.Add($"[{width}x{height}] {message}");
+                }
             // Card pagination and the available hover targets can change with the layout.
             Record("Captured " + states.Count + " frames at this resolution.");
         }
         string done = $"COMPLETE: {pictures} PNGs across both resolutions.";
-        File.AppendAllText(Path.Combine(output, ReportFile), done + Environment.NewLine);
+        if (!menusAOnly) File.AppendAllText(Path.Combine(output, ReportFile), done + Environment.NewLine);
+        File.AppendAllText(MenusAReport, $"UNAVAILABLE: {menusAMissing}{Environment.NewLine}VIOLATIONS: {menusAViolations}{Environment.NewLine}");
         Debug.Log("[UI audit] " + done);
     }
 
@@ -171,31 +213,36 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     {
         UnityEngine.Random.InitState(10);
         GM.I.SeedOffers(10);
-        yield return Attempt(TitleShots(), "title", "options_title", "credits", "debug_panel");
-        Unavailable("hero_preview_loading", "the preview texture is created synchronously");
+        yield return Attempt(TitleShots(), "title", "options_title", "credits", "confirm_title_quit", "debug_panel");
         Unavailable("legacy_gear", "fixed gear has no gear pickup, Armoury, Spoils or gear confirmation");
         Unavailable("guard_picker", "requires the retired gear system");
         Unavailable("hero_select", "there is no player route for this placeholder");
-        Unavailable("standalone_confirmation", "the player actions open no separate confirmation");
         Unavailable("alternative_map_layouts", "requires a review flag or the missing-UI fallback");
         Unavailable("editor_mockups", "available only in the Unity Editor");
 
-        yield return Attempt(CreateCampaign(), "hero_creation");
+        yield return Attempt(CreateCampaign(), "hero_creation", "hero_preview_loading", "hero_name_empty");
         yield return Attempt(PlayFixture());
         yield return Attempt(StageFrontier());
         yield return Attempt(ContinueFixture(), "title_continue");
-        yield return Attempt(Map(), MapScreens());
+        if (menusAOnly)
+        {
+            yield return Attempt(DressedMapRunes(), "conquest_runes", "conquest_runes_empty");
+        }
+        else yield return Attempt(Map(), MapScreens());
 
         yield return Attempt(Hold(), new[]
         {
             "loading_battle_transition", "battle_opening_notice", "battle_hold", "battle_damage_numbers",
-            "battle_rune_notice", "level_up", "shrine_gift", "altar_pact", "result_defeat", "confirm_defeat_report",
+            "battle_rune_notice", "level_up", "shrine_gift", "altar_pact", "result_defeat", "confirm_defeat_report", "result_quit_dialog",
         }.Concat(PauseScreens).ToArray());
-        yield return Attempt(March(), "battle_march", "result_victory");
-        yield return Attempt(Arena(), "battle_arena", "arena_wager");
+        if (!menusAOnly)
+        {
+            yield return Attempt(March(), "battle_march", "result_victory", "result_rune_finds");
+            yield return Attempt(Arena(), "battle_arena", "arena_wager");
+        }
         yield return Attempt(Lord(), "confirm_sigil", "result_lord_rune");
         yield return Attempt(Regent(), "battle_regent_boss_bar", "regent_fall", "regent_courtyard",
-            "regent_loading_cloud", "regent_keep_fallen", "regent_keep_lightning", "regent_result", "regent_conquered_map");
+            "regent_loading_cloud", "regent_keep_fallen", "regent_keep_lightning", "regent_result", "confirm_regent_quit", "regent_conquered_map");
 
         yield return Attempt(ReturnToTitle());
     }
@@ -204,7 +251,9 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     {
         bool priorSave = GameState.HasSave;
         GameState.HasSave = false;
+        root.title.Refresh();
         yield return Shot("title");
+        yield return Attempt(QuitConfirmation(root.title.quit, () => root.title.QuitDialog, "confirm_title_quit"), "confirm_title_quit");
         GameState.HasSave = priorSave;
         yield return Attempt(MenuOverlay(() => root.title.options, () => root.options.transform, "options_title"), "options_title");
         yield return Attempt(MenuOverlay(() => root.title.credits, () => root.credits.transform, "credits"), "credits");
@@ -219,6 +268,20 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
 #else
         Unavailable("debug_panel", "requires a GM_DEBUG player");
 #endif
+    }
+
+    IEnumerator QuitConfirmation(Button open, Func<RectTransform> shade, string state)
+    {
+        Click(open);
+        var dialog = shade();
+        Require(dialog && dialog.gameObject.activeInHierarchy, "Quit confirmation did not open.");
+        var keep = dialog.GetComponentsInChildren<Button>().Single(b => b.name == "KEEP PLAYING");
+        try
+        {
+            Require(EventSystem.current.currentSelectedGameObject == keep.gameObject, "Keep Playing did not hold focus.");
+            yield return Shot(state, dialog);
+        }
+        finally { if (CanClick(keep)) Click(keep); }
     }
 
     IEnumerator MenuOverlay(Func<Button> open, Func<Transform> panel, string state)
@@ -244,7 +307,23 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     IEnumerator HeroCreationShot()
     {
         yield return Until(() => GameState.HeroPreviewRT, "hero preview", 5);
+        var preview = GameState.HeroPreviewRT;
+        try
+        {
+            GameState.HeroPreviewRT = null;
+            root.createHero.Refresh();
+            yield return Shot("hero_preview_loading", root.createHero.transform);
+        }
+        finally
+        {
+            GameState.HeroPreviewRT = preview;
+            root.createHero.Refresh();
+        }
+        root.createHero.nameField.text = "";
+        root.createHero.Refresh();
+        yield return Shot("hero_name_empty", root.createHero.transform);
         root.createHero.nameField.text = "Aldren";
+        root.createHero.Refresh();
         yield return Shot("hero_creation", root.createHero.transform);
     }
 
@@ -367,6 +446,19 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         var hold = FindBattle(p => !p.isStronghold && p.battle == "Hold" && p.kind != "Lord", "Hold", "mirewake");
         yield return Attack(hold.id, loadingShot: true, autoplay: false);
         yield return new WaitForSecondsRealtime(1.3f);
+        if (menusAOnly)
+        {
+            GameRequests.Pause();
+            yield return Until(() => Is(FlowState.Paused), "pause for menusA", 5);
+            yield return Attempt(PauseOptions(), "options_pause");
+            yield return Attempt(PauseQuit(), "confirm_pause_quit");
+            GameRequests.Resume();
+            Battle.I.DebugFinish(false);
+            yield return ReturnToMap();
+            yield return Attempt(DefeatReport(), "confirm_defeat_report");
+            yield break;
+        }
+        root.banner.ShowNow(GameState.ProvinceName, "Clear the field.");
         yield return Shot("battle_opening_notice");
         yield return Attempt(HoldHud(), "battle_hold");
         yield return Attempt(DamageNumbers(), "battle_damage_numbers");
@@ -387,6 +479,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         ResolveCards();
         Battle.I.DebugFinish(false);
         yield return Attempt(Result("result_defeat", won: false), "result_defeat");
+        yield return Attempt(ResultQuit(), "result_quit_dialog");
         yield return ReturnToMap();
         yield return Attempt(DefeatReport(), "confirm_defeat_report");
     }
@@ -429,9 +522,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return Attack(FindBattle(p => !p.isStronghold && p.battle == "March", "March").id);
         yield return new WaitForSecondsRealtime(1.3f);
         yield return Shot("battle_march");
+        RuneBook.GrantFromChest(1, Hero.I.transform.position);
         ResolveCards();
         Battle.I.DebugFinish(true);
         yield return Result("result_victory", won: true);
+        var finds = root.result.RuneFinds;
+        Require(finds && finds.gameObject.activeInHierarchy, "Victory did not show the rune finds.");
+        yield return Shot("result_rune_finds", root.result.transform);
         yield return ReturnToMap();
     }
 
@@ -468,10 +565,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     IEnumerator LordReward()
     {
         yield return Until(() => Is(FlowState.Result) && GM.I.LastResult?.won == true, "Lord victory");
-        var panel = root.canvas.transform.Find("Rune finds/Lord's rune reward");
-        Require(panel && panel.gameObject.activeInHierarchy, "Lord victory did not open a rune reward.");
-        yield return Result("result_lord_rune", won: true);
-        Click(panel.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == "Continue"));
+        Transform FindReward() => root.canvas.GetComponentsInChildren<RectTransform>()
+            .FirstOrDefault(rect => rect.name == "Lord's rune reward");
+        yield return Until(() => FindReward(), "Lord rune reward", 5);
+        var panel = FindReward();
+        yield return new WaitForSecondsRealtime(.45f);
+        yield return Shot("result_lord_rune", panel);
+        Click(panel.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == "CONTINUE"));
     }
 
     static bool Is(FlowState state) => GM.I && !GM.I.LoadingScene && GameState.Flow == state;
@@ -490,7 +590,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
 
     static string[] MapScreens() => new[]
     {
-        "conquest_map", "conquest_key", "conquest_key_tooltip", "conquest_domain_drawer", "conquest_domain_tooltip",
+        "conquest_map", "conquest_key", "conquest_key_tooltip", "conquest_domain_drawer", "conquest_domain_tooltip", "conquest_domain_bonus_tooltip",
         "conquest_province_tooltip", "conquest_risks_on", "conquest_risk_enabled_tooltip", "conquest_runes", "conquest_runes_tooltip",
     }.Concat(ProvinceTips.Select(t => t.state)).Concat(GameState.Provinces.Select(p => "province_" + p.id)).ToArray();
 
@@ -505,12 +605,14 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return Shot("conquest_map");
         yield return Attempt(MapKey(ui), "conquest_key", "conquest_key_tooltip");
         ui.ResetView();
-        yield return Attempt(MapDomain(ui), "conquest_domain_drawer", "conquest_domain_tooltip");
+        yield return Attempt(MapDomain(ui), "conquest_domain_drawer", "conquest_domain_tooltip", "conquest_domain_bonus_tooltip");
         ui.ResetView();
 
         yield return Attempt(MapTip(ui, "tag/", "conquest_province_tooltip"), "conquest_province_tooltip");
         foreach (var province in GameState.Provinces.OrderBy(p => p.id, StringComparer.Ordinal).ToArray())
             yield return Attempt(ProvinceCard(ui, province), "province_" + province.id);
+        if (!states.Contains("conquest_reward_tooltip") || !states.Contains("conquest_unlock_tooltip"))
+            yield return Attempt(MapRewardFixture(ui), "conquest_reward_tooltip", "conquest_unlock_tooltip");
         foreach (var (_, state) in ProvinceTips)
         {
             string reason = state is "conquest_reward_tooltip" or "conquest_unlock_tooltip" &&
@@ -545,6 +647,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return Shot("conquest_domain_drawer");
         string source = FindTip(ui, "source/") ? "source/" : "runes/" + domain;
         yield return Attempt(MapTip(ui, source, "conquest_domain_tooltip"), "conquest_domain_tooltip");
+        yield return Attempt(MapTip(ui, "bonus/", "conquest_domain_bonus_tooltip"), "conquest_domain_bonus_tooltip");
         Click(ui.hits["drawer-close"]);
     }
 
@@ -602,7 +705,44 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return null;
         yield return Shot("conquest_risks_on");
         yield return Attempt(MapTip(ui, key, "conquest_risk_enabled_tooltip"), "conquest_risk_enabled_tooltip");
-        Click(ui.hits[key]);
+        Click(ui.hits["risk-off/" + key.Substring("risk/".Length)]);
+    }
+
+    IEnumerator MapRewardFixture(GMConquestUI ui)
+    {
+        ui.ResetView();
+        var province = GameState.Provinces.FirstOrDefault(p => p.attackable && !p.held);
+        var bonus = BuildData.Dominions.FirstOrDefault(b => !GMDomainLedger.On(b.domain, b.rank));
+        Require(province != null && bonus != null, "no province or locked bonus for the Domain reward fixture");
+        GameRequests.SelectProvince(province.id);
+        var live = GameState.Provinces;
+        var view = ui.Selected;
+        Require(view != null, "reward fixture province could not be selected");
+        var prior = (view.pointsA, view.amountA);
+        try
+        {
+            // Live conquests pay in runes. Stage the old point-reward view without changing the campaign.
+            view.pointsA = bonus.domain;
+            view.amountA = bonus.rank - GMMapWords.Points(bonus.domain);
+            GameState.Provinces = new List<ProvinceView>(live);
+            ui.Sync();
+            menusB.Add($"[{width}x{height}] Domain-point reward and unlock tooltips use a staged province view. Live conquests pay in runes.");
+            for (int page = 0; page < ui.pageRows.Count; page++)
+            {
+                foreach (var (prefix, state) in ProvinceTips.Where(t => t.prefix is "reward/" or "unlock/"))
+                    if (!states.Contains(state) && FindTip(ui, prefix)) yield return MapTip(ui, prefix, state);
+                if (states.Contains("conquest_reward_tooltip") && states.Contains("conquest_unlock_tooltip")) break;
+                if (!ui.hits.TryGetValue("battle/Next", out var next) || !next.IsInteractable()) break;
+                yield return ClickNext(next);
+                ui.Sync();
+            }
+        }
+        finally
+        {
+            (view.pointsA, view.amountA) = prior;
+            GameState.Provinces = live;
+            ui.ResetView();
+        }
     }
 
     IEnumerator MapRunes(GMConquestUI ui)
@@ -612,7 +752,35 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         var runes = root.canvas.GetComponentInChildren<GMRunesScreen>();
         Require(runes, "Map Runes overlay is missing.");
         yield return Shot("conquest_runes", runes: runes);
+        yield return EmptyRunes(runes);
         yield return RuneTip("conquest_runes_tooltip", runes);
+    }
+
+    IEnumerator DressedMapRunes()
+    {
+        yield return MapReady();
+        yield return Until(() => root.map && root.map.conquest, "conquest panels");
+        try { yield return MapRunes(root.map.conquest); }
+        finally { root.CloseOverlays(); }
+    }
+
+    IEnumerator EmptyRunes(GMRunesScreen runes)
+    {
+        var hilt = RuneBook.Socketed(0);
+        var tip = RuneBook.Socketed(1);
+        try
+        {
+            RuneBook.Unsocket(0);
+            RuneBook.Unsocket(1);
+            Require(RuneBook.Socketed(0) == null && RuneBook.Socketed(1) == null, "Could not empty the audit sword.");
+            yield return new WaitForSecondsRealtime(.18f);
+            yield return Shot("conquest_runes_empty", runes: runes);
+        }
+        finally
+        {
+            if (hilt != null) RuneBook.Socket(hilt, 0);
+            if (tip != null) RuneBook.Socket(tip, 1);
+        }
     }
 
     IEnumerator MapTip(GMConquestUI ui, string prefix, string state)
@@ -625,7 +793,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             yield return null;
             var tip = ui.ShowTip(hit);
             Require(tip, "the map tooltip did not appear");
-            yield return Shot(state, tip);
+            yield return Shot(state, ui.surface);
         }
         finally { ui.RemoveTip(); }
     }
@@ -645,18 +813,19 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         GameRequests.Pause();
         yield return Until(() => Is(FlowState.Paused), "pause", 5);
         yield return null;
-        yield return Attempt(PauseSkills(), "pause_skills", "pause_skill_tooltip", "war_belt_skill_tooltip");
+        yield return Attempt(PauseSkills(), "pause_skills", "pause_skill_tooltip");
         yield return Attempt(PauseStats(), "pause_stats", "pause_stat_tooltip");
         yield return Attempt(PauseDomains(), "pause_domains", "pause_domain_ledger");
         yield return Attempt(PauseRunes(), "pause_runes", "pause_runes_tooltip");
         yield return Attempt(PauseOptions(), "options_pause");
+        yield return Attempt(PauseQuit(), "confirm_pause_quit");
     }
 
     void PauseTab(string tab)
     {
-        var control = root.pause.transform.Find("Pause tabs/" + tab);
+        var control = root.pause.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == tab);
         Require(control, "missing pause tab " + tab);
-        Click(control.GetComponent<Button>());
+        Click(control);
     }
 
     IEnumerator PauseSkills()
@@ -665,9 +834,6 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return Shot("pause_skills", root.pause.transform);
         var tile = root.pause.GetComponentsInChildren<GMSkillTile>().FirstOrDefault(t => t.Skill != null);
         yield return Attempt(SkillTip(tile, "pause_skill_tooltip", "Pause SKILLS has no populated tile", .3f), "pause_skill_tooltip");
-        var socket = root.battle.slots.FirstOrDefault(s => s && s.gameObject.activeInHierarchy && s.Current != null);
-        yield return Attempt(SkillTip(socket, "war_belt_skill_tooltip", "the War Belt has no visible occupied socket"),
-            "war_belt_skill_tooltip");
     }
 
     IEnumerator PauseStats()
@@ -722,14 +888,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
 
     IEnumerator PauseOptions()
     {
-        var runes = root.pause.GetComponentInChildren<GMRunesScreen>();
-        if (runes)
-        {
-            var skills = runes.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == "SKILLS");
-            if (skills) Click(skills);
-        }
-        yield return MenuOverlay(() => root.pause.options, () => root.options.transform, "options_pause");
+        yield return MenuOverlay(() => root.pause.GetComponentsInChildren<Button>().Single(b => b.name == "OPTIONS"),
+            () => root.options.transform, "options_pause");
     }
+
+    IEnumerator PauseQuit() => QuitConfirmation(
+        root.pause.GetComponentsInChildren<Button>().Single(b => b.name == "QUIT TO TITLE"),
+        () => (RectTransform)root.pause.transform.Find("Pause shade/QUIT TO TITLE dialog shade"), "confirm_pause_quit");
 
     static void Pointer<T>(Component target, ExecuteEvents.EventFunction<T> handler) where T : IEventSystemHandler =>
         ExecuteEvents.Execute(target.gameObject, new PointerEventData(EventSystem.current), handler);
@@ -780,7 +945,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             if (RegentEnding.Active)
             {
                 yield return new WaitForSecondsRealtime(.55f);
-                yield return Shot("regent_fall");
+                yield return EndingShot("Regent collapses / combat camera holds", "regent_fall", 0);
                 yield return Attempt(EndingShot("cinematic begins / HUD closed", "regent_courtyard", 1.1f), "regent_courtyard");
                 yield return Attempt(EndingShot("map requested under full cover", "regent_loading_cloud", 0), "regent_loading_cloud");
                 yield return Attempt(EndingShot("banner: The Pale Keep has fallen", "regent_keep_fallen", .7f), "regent_keep_fallen");
@@ -795,9 +960,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         }
         finally { EndingCue = null; }
         yield return Attempt(Result("regent_result", won: true), "regent_result");
+        yield return Attempt(QuitConfirmation(root.result.quitToTitle, () => root.result.RegentQuitDialog,
+            "confirm_regent_quit"), "confirm_regent_quit");
         yield return ReturnToMap();
         yield return new WaitForSecondsRealtime(.5f);
-        yield return Shot("regent_conquered_map");
+        Require(root.RegentMapNotice && root.RegentMapNotice.gameObject.activeInHierarchy, "The Pale Keep plate is missing.");
+        yield return Shot("regent_conquered_map", root.RegentMapNotice);
+        if (!menusAOnly) yield return Shot("regent_conquered_map_shared_ui");
 
         IEnumerator EndingShot(string cue, string state, float wait)
         {
@@ -820,7 +989,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     void Record(string line)
     {
         string entry = $"[{width}x{height}] {line}";
-        File.AppendAllText(Path.Combine(output, ReportFile), entry + Environment.NewLine);
+        if (!menusAOnly) File.AppendAllText(Path.Combine(output, ReportFile), entry + Environment.NewLine);
         Debug.Log("[UI audit] " + entry);
     }
     static IEnumerator Until(Func<bool> ready, string state, float seconds = 75)
@@ -844,8 +1013,11 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         button.onClick.Invoke();
     }
 
-    IEnumerator Shot(string state, Transform scope = null, GMRunesScreen runes = null, bool allowDark = false) =>
-        Attempt(Capture(state, scope, runes, allowDark), state);
+    IEnumerator Shot(string state, Transform scope = null, GMRunesScreen runes = null, bool allowDark = false)
+    {
+        if (menusAOnly && !MenusA.Contains(state)) yield break;
+        yield return Attempt(Capture(state, scope, runes, allowDark), state);
+    }
 
     IEnumerator Capture(string state, Transform scope, GMRunesScreen runes, bool allowDark)
     {
@@ -863,11 +1035,37 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
                     lit = frame.GetPixel(frame.width * x / 6, frame.height * y / 5).maxColorComponent > .05f;
             Require(lit || allowDark, "Empty frame: " + state);
             var audit = new List<string>();
-            if (runes) runes.AuditLayout(width, height, state, audit);
-            else audit.AddRange(UILayoutAudit.Run(scope ? scope : root.canvas.transform, state, width, height));
+            int violations = 0;
+            if (runes) violations = runes.AuditLayout(width, height, state, audit);
+            else violations = UILayoutAudit.Run(scope ? scope : root.canvas.transform, state, width, height, audit);
             string file = $"{state}_{width}x{height}.png";
-            File.WriteAllBytes(Path.Combine(output, file), frame.EncodeToPNG());
-            File.AppendAllLines(Path.Combine(output, ReportFile), audit);
+            string directory = menusAOnly ? Path.GetDirectoryName(MenusAReport) : output;
+            File.WriteAllBytes(Path.Combine(directory, file), frame.EncodeToPNG());
+            Transform dressingScope = state switch
+            {
+                "title" or "title_continue" => root.title.transform,
+                "confirm_title_quit" => root.title.QuitDialog,
+                "hero_creation" or "hero_preview_loading" or "hero_name_empty" => root.createHero.transform,
+                "conquest_runes" or "conquest_runes_empty" => runes ? runes.transform : null,
+                _ => null
+            };
+            if (dressingScope)
+                yield return GMMenuDressingAudit.Capture(dressingScope, frame, state, audit, failed => violations += failed);
+            if (!menusAOnly)
+            {
+                File.AppendAllLines(Path.Combine(output, ReportFile), audit);
+                if (MenusBState(state))
+                {
+                    menusBCaptures++;
+                    menusBViolations += violations;
+                    menusB.AddRange(audit);
+                }
+            }
+            if (MenusA.Contains(state))
+            {
+                menusAViolations += violations;
+                File.AppendAllLines(MenusAReport, audit);
+            }
             states.Add(state);
             pictures++;
             Debug.Log($"[UI audit] {file}: {audit.Last()}");
@@ -886,7 +1084,8 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         GameRequests.AttackProvince(id);
         if (loadingShot)
         {
-            if (GM.I.LoadingScene) yield return Shot("loading_battle_transition", allowDark: true);
+            if (GM.I.LoadingScene && root.LoadingMenu)
+                yield return Shot("loading_battle_transition", root.LoadingMenu, allowDark: true);
             else Unavailable("loading_battle_transition", "the load did not expose a frame");
         }
         Require(GM.I.LoadingScene || GameState.Flow == FlowState.Battle, "attack did not start: " + id);
@@ -965,6 +1164,12 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             (GameState.ChoiceKind ?? "") == choice, "picker " + state, 5);
         yield return new WaitForSecondsRealtime(.85f);
         yield return Shot(state, root.levelUp.transform);
+        if (state == "level_up")
+        {
+            var socket = root.battle.slots.FirstOrDefault(s => s && s.gameObject.activeInHierarchy && s.Current != null);
+            yield return Attempt(SkillTip(socket, "war_belt_skill_tooltip", "the War Belt has no visible occupied socket"),
+                "war_belt_skill_tooltip");
+        }
         GameRequests.ChooseCard(pick < 0 ? GM.I.CurrentCards.Count - 1 : pick);
         yield return Until(() => Is(FlowState.Battle), "close " + state, 5);
     }
@@ -974,8 +1179,25 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return Until(() => Is(FlowState.Result) && GM.I.LastResult?.won == won, state);
         yield return new WaitForSecondsRealtime(1.6f);
         root.result.Evaluate(4f);
-        yield return Shot(state);
+        yield return Shot(state, root.result.transform);
     }
+
+    IEnumerator ResultQuit()
+    {
+        Click(root.result.quitToTitle);
+        yield return null;
+        var dialog = root.result.GetComponentsInChildren<Button>().Single(b => b.name == "KEEP PLAYING");
+        yield return Shot("result_quit_dialog", dialog.transform.parent);
+        Click(dialog);
+    }
+
+    static bool MenusBState(string state) => state.StartsWith("province_", StringComparison.Ordinal) ||
+        (state.StartsWith("conquest_", StringComparison.Ordinal) && !state.StartsWith("conquest_runes", StringComparison.Ordinal)) ||
+        state.StartsWith("result_", StringComparison.Ordinal) ||
+        state is "battle_opening_notice" or "battle_hold" or "battle_march" or "battle_arena" or
+            "battle_damage_numbers" or "battle_rune_notice" or "battle_regent_boss_bar" or "war_belt_skill_tooltip" or
+            "level_up" or "shrine_gift" or "altar_pact" or "arena_wager" or "confirm_defeat_report" or
+            "regent_result" or "regent_conquered_map";
 
     IEnumerator ReturnToMap()
     {

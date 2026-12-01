@@ -17,6 +17,7 @@ public sealed partial class GMPauseScreen
     void BuildDetailPane()
     {
         var pane = style.Panel(body, "Details", DomainColumn, BodyTop, RightWidth, BodyHeight);
+        style.PanelCap(pane);
         details = Scroll(pane, DetailInset, DetailTop, DetailWidth, BodyHeight - 2 * DetailTop);
     }
 

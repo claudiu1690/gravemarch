@@ -28,15 +28,17 @@ namespace Gravemarch.Core
             p.cam.clearFlags = CameraClearFlags.SolidColor;
             p.cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
             p.cam.cullingMask = 1 << 8;
-            p.cam.fieldOfView = 23.5f;   // vertical FOV at 5.6 m shows ~2.33 m: the clothed body (~1.9 m with hair) fills ~80% of the height p.cam.nearClipPlane = 0.1f; p.cam.farClipPlane = 30f;
+            p.cam.fieldOfView = 25.5f;
+            p.cam.nearClipPlane = .1f;
+            p.cam.farClipPlane = 30f;
             p.cam.targetTexture = GameState.HeroPreviewRT;
             camGo.transform.localPosition = new Vector3(0f, 1.25f, 5.6f);
             camGo.transform.LookAt(root.transform.position + Vector3.up * 0.97f);
             var data = camGo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
             data.renderPostProcessing = false;
-            Light(root.transform, new Vector3(2.2f, 2.6f, 2.6f), new Color(1f, 0.78f, 0.55f), 9f, 7f);      // warm key
-            Light(root.transform, new Vector3(-2.4f, 2.2f, -1.8f), new Color(0.45f, 0.6f, 1f), 7f, 7f);     // cold rim
-            Light(root.transform, new Vector3(-1.5f, 0.6f, 2.5f), new Color(0.9f, 0.5f, 0.35f), 2.2f, 5f);  // low fill
+            Light(root.transform, new Vector3(1.7f, 2.4f, 2.2f), new Color32(255, 226, 190, 255), 16f, 7f);
+            Light(root.transform, new Vector3(-1.65f, 1.8f, -1.4f), new Color32(150, 190, 255, 255), 16f, 7f);
+            Light(root.transform, new Vector3(-1.5f, .65f, 1.9f), new Color32(230, 219, 203, 255), 6f, 6f);
             p.Rebuild(look);
             return p;
         }

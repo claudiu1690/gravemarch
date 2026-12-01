@@ -25,6 +25,19 @@ public class GMObjectiveMarker : MonoBehaviour
     {
         if (marker) markerBack = marker.Find("SPR_Background")?.GetComponent<Image>();
         if (markerBack) authoredBack = markerBack.color;
+        var root = GetComponentInParent<GMUIRoot>();
+        if (captionLabel && marker && root)
+        {
+            var style = new GMMenuStyle(root);
+            var label = captionLabel.rectTransform;
+            var seat = GMMenuStyle.Node(marker, "Objective readout", 0, 0, 270, 104);
+            seat.anchorMin = seat.anchorMax = label.anchorMin;
+            seat.pivot = Vector2.one * .5f;
+            seat.anchoredPosition = label.anchoredPosition;
+            label.SetParent(seat, false);
+            GMBuildSheet.TL(label, 36, 12, 198, 80);
+            style.Restyle(captionLabel, 48, GMMenuStyle.Parchment);
+        }
     }
     // round 24 (owner note 3): in a March the pointer never sits on the field (it read as a mark over the enemies on the
     // road); the road bar's flag carries the arrow instead (GMBattleHud reads these two). Holds and shrines are unchanged.

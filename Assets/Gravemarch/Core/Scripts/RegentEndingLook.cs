@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
@@ -25,8 +24,7 @@ namespace Gravemarch.Core
         Vector3[] dustSites;
         int grains;
         readonly ParticleSystem.Particle[] plume = new ParticleSystem.Particle[620];
-        readonly TextMeshProUGUI title;
-        readonly Texture2D bandTexture;
+        readonly RectTransform fallNotice, cloudNotice;
         readonly Light strikeLight;
         Material wet;
         int driftFrame=-1;
@@ -60,41 +58,36 @@ namespace Gravemarch.Core
             Fill(cover.rectTransform);
             veil = new Material(kit.veil);
             cover.material = veil;
-            var frame = Graphic<RawImage>("Keep banner", overlay.transform);
-            var rt = frame.rectTransform;
-            rt.anchorMin=rt.anchorMax=new Vector2(.5f,.885f);   // round 36 (Core A): was .916; the lead saw the title touch the top edge, now a clear margin above it, still over the roof line
-            rt.sizeDelta=new Vector2(1020,92);
-            bandTexture=new Texture2D(96,1,TextureFormat.RGBA32,false) { wrapMode=TextureWrapMode.Clamp };
-            for (int x=0;x<bandTexture.width;x++)
+            if (ui)
             {
-                float u=x/(bandTexture.width-1f);
-                bandTexture.SetPixel(x,0,new Color(1,1,1,Mathf.SmoothStep(0,1,Mathf.Min(u,1-u)*5.1f)));
-            }
-            bandTexture.Apply(false,true);
-            frame.texture=bandTexture;
-            frame.color=new Color(.027f,.048f,.091f,.87f);
-            banner=frame.gameObject.AddComponent<CanvasGroup>();
-            banner.alpha=0; banner.blocksRaycasts=false;
-            foreach (float y in new[]{.07f,.93f})
-            {
-                var rule=Graphic<RawImage>("Banner rule",frame.transform);
-                rule.texture=bandTexture; rule.color=new Color(.64f,.74f,.68f,.60f);
-                rule.rectTransform.anchorMin=rule.rectTransform.anchorMax=new Vector2(.5f,y);
-                rule.rectTransform.sizeDelta=new Vector2(910,1.7f);
-            }
-            var style=ui ? ui.banner : null;
-            title=Graphic<TextMeshProUGUI>("Title",frame.transform);
-            Fill(title.rectTransform);
-            if (style && style.title) { title.font=style.title.font; title.fontSharedMaterial=style.title.fontSharedMaterial; }
-            title.fontSize=65f; title.alignment=TextAlignmentOptions.Center;
-            title.color = GMUIStyle.Parchment;
-            title.text = "The Pale Keep has fallen";
+                var style = new GMMenuStyle(ui);
+                var keep = Plate("THE PALE KEEP HAS FALLEN", 640, .885f);
+                banner = keep.gameObject.AddComponent<CanvasGroup>();
+                banner.alpha = 0;
+                banner.blocksRaycasts = false;
+                fallNotice = Plate("THE PALE REGENT FALLS", 550, .885f);
+                cloudNotice = Plate("LOADING THE CONQUEST MAP", 604, .12f);
+                cloudNotice.gameObject.SetActive(false);
 
-            // Leave the current HUD drawn while the dying Regent settles. Suppress pause and clicks from impact.
+                RectTransform Plate(string text, float width, float height)
+                {
+                    var plate = style.Title(overlay.transform, text, 0, 0, width, 80, GMMenuStyle.WindowTitleSize);
+                    plate.anchorMin = plate.anchorMax = new Vector2(.5f, height);
+                    plate.pivot = Vector2.one * .5f;
+                    plate.anchoredPosition = Vector2.zero;
+                    GMMenuStyle.FitMenu(plate, ownCanvas);
+                    return plate;
+                }
+            }
+
+            // Replace the battle HUD during the fall. The camera, effects and input lock stay with the ending.
             if (ui && ui.gameObject.activeSelf)
             {
                 gameplayUI=ui.gameObject;
                 if (ui.damageNumbers) ui.damageNumbers.Clear();
+                if (ui.battle) ui.battle.gameObject.SetActive(false);
+                if (ui.banner) ui.banner.Hide();
+                if (ui.objectiveMarker) ui.objectiveMarker.gameObject.SetActive(false);
                 Mute(ui);
             }
             var daisRune=GameObject.Find("DaisRune");
@@ -145,6 +138,7 @@ namespace Gravemarch.Core
         }
         internal void TakeOver()
         {
+            if (fallNotice) fallNotice.gameObject.SetActive(false);
             if (gameplayUI) gameplayUI.SetActive(false);
             Mute(Object.FindAnyObjectByType<FallbackUI>());
 #if GM_DEBUG
@@ -245,7 +239,7 @@ namespace Gravemarch.Core
             yardLamps.Clear();
             strikeLight.enabled=false;
         }
-        internal void Frame(float cover, float opacity = 0f, float titleIn = 0f)
+        internal void Frame(float cover, float opacity = 0f)
         {
             veil.SetFloat("_Cover",cover);
             if (driftFrame!=Time.frameCount)
@@ -263,12 +257,8 @@ namespace Gravemarch.Core
             veil.SetVector("_FlightView",new Vector4(flightClock,flightLens,0,0));
             if (rainFlight && cover>0f)
                 veil.SetFloat("_Inside",RegentEnding.Burst(Mathf.Repeat(flightClock,2.83f)-.85f));
-            banner.alpha=opacity;
-            if (opacity>0)
-            {
-                title.characterSpacing=Mathf.Lerp(4.8f,1.3f,titleIn);
-                title.rectTransform.localScale=Vector3.one*Mathf.Lerp(.955f,1f,titleIn);
-            }
+            if (banner) banner.alpha=opacity;
+            if (cloudNotice) cloudNotice.gameObject.SetActive(cover >= .985f && opacity <= 0f);
         }
         internal void CloudLight(float glow,float approach=0f)
         {
@@ -486,7 +476,6 @@ namespace Gravemarch.Core
             foreach (var b in muted) if (b) b.enabled=true;
             if (gameplayUI) gameplayUI.SetActive(true);
             foreach (var m in skins.Values) Object.Destroy(m);
-            Object.Destroy(bandTexture);
             if (wet) Object.Destroy(wet);
             Object.Destroy(veil);
         }

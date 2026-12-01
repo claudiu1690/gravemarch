@@ -175,6 +175,8 @@ internal sealed partial class GMMenuStyle
         Color? color = null, bool center = false, bool heading = false, string name = null)
     {
         var label = Node(parent, name ?? text, x, y, w, h).gameObject.AddComponent<TextMeshProUGUI>();
+        // An inactive menu can measure the label before TMP's Awake sets this for uGUI.
+        label.isOrthographic = true;
         var font = heading ? display : body;
         if (font) label.font = font;
         label.text = text;

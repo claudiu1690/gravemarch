@@ -10,13 +10,13 @@ internal readonly struct MapTip
     internal readonly Color ink;
     internal readonly Sprite icon;
     internal MapTip(string title, string body, Color? ink = null, Sprite icon = null)
-    { this.title = title; this.body = body; this.ink = ink ?? GMUIStyle.Parchment; this.icon = icon; }
+    { this.title = title; this.body = body; this.ink = ink ?? GMMenuStyle.Parchment; this.icon = icon; }
 }
 
 internal static class GMMapWords
 {
-    internal static readonly Color Ember = new Color32(255, 122, 46, 255), Red = new Color32(255, 110, 93, 255),
-        Dead = new Color32(140, 240, 176, 255), Bronze = new Color32(195, 151, 94, 255);
+    internal static readonly Color Ember = GMMenuStyle.Bronze, Red = new Color32(255, 110, 93, 255),
+        Dead = new Color32(140, 240, 176, 255), Bronze = GMMenuStyle.Bronze;
     internal static IEnumerable<ProvinceView> Provinces => GameState.Provinces ?? Enumerable.Empty<ProvinceView>();
     internal static int Points(Domain d) => GMDomainLedger.Points(d);
     internal static Sprite DomainIcon(Domain d)
@@ -44,24 +44,17 @@ internal static class GMMapWords
     internal static MapTip DomainTip(Domain d)
     {
         int pts = Points(d);
-        var lines = new List<string> { $"({RuneSource(d)})\nEach point: {Stats.Each(d)}.\n{Now(d)}" };
-        foreach (var b in Bonuses(d))
-        {
-            bool on = GMDomainLedger.On(d, b.rank);
-            string state = on ? "On · " : b == Next(d, pts) ? "Next · " : "";
-            string more = on ? "" : $", {b.rank - pts} more";
-            lines.Add($"<b>{state}{b.name}</b> ({b.rank} points{more})\n{b.line}");
-        }
-        return DomainText(d, $"{d} · {pts} point{(pts == 1 ? "" : "s")}", string.Join("\n\n", lines));
+        return DomainText(d, $"{d} \u00b7 {pts} point{(pts == 1 ? "" : "s")}",
+            $"{RuneSource(d)}.\nEach point adds {Stats.Each(d)}.\n{Now(d)}");
     }
-    internal static MapTip DomainText(Domain d, string title, string body) => new(title, body, GMUIStyle.DomainColor(d), DomainIcon(d));
+    internal static MapTip DomainText(Domain d, string title, string body) => new(title, body, GMMenuStyle.DomainInk(d), DomainIcon(d));
     internal static string BonusState(DominionDef b) => GMDomainLedger.On(b.domain, b.rank) ? "On" : $"{b.rank - Points(b.domain)} more points";
     internal static MapTip Threshold(Domain d, int rank)
     {
         var b = BuildData.Dominion(d, rank);
         string state = GMDomainLedger.On(d, rank) ? "On." : $"Not on yet. You have {Points(d)} {d}. {rank - Points(d)} more points.";
         string status = d switch { Domain.Frost => "Cold", Domain.Hex => "Cursed", Domain.Blood => "Bleeding", _ => "BrokenBones" };
-        return new MapTip($"{b.name} · {d} {rank}", state + "\n" + b.line, GMUIStyle.DomainColor(d),
+        return new MapTip($"{b.name} · {d} {rank}", state + "\n" + b.line, GMMenuStyle.DomainInk(d),
             GMMapArt.Current.Sprite("ICON_DarkFantasy_Status_" + status + "_01_Clean"));
     }
     internal static MapTip Pip(Domain d, int n)
@@ -74,14 +67,12 @@ internal static class GMMapWords
     {
         int gain = Gain(p, d), after = Points(d) + gain;
         if (p.held) return DomainText(d, $"+{gain} {d}", $"Yours. Its points are counted.\n{Now(d)}");
-        var next = Next(d, after);
         string delta = Stats.Describe(d, gain);
         if (d == Domain.Bone && (after / Stats.ProjectileInterval - Points(d) / Stats.ProjectileInterval) > gain / Stats.ProjectileInterval)
             delta += ", +1 projectile";
         return DomainText(d, $"Win here: +{gain} {d}", Change(d, gain) + "\nAdds " + delta.Replace(", +", " and +") + "." +
             (Points(d) == 0 ? $"\n{d} skills and cards can be offered from then on." : "") +
-            string.Concat(Unlocks(d, gain).Select(b => "\nUnlocks " + b.name + ": " + b.line)) +
-            (next == null ? "" : $"\nNext: {next.name} at {next.rank} ({next.rank - after} more after this)."));
+            string.Concat(Unlocks(d, gain).Select(b => "\nUnlocks " + b.name + ": " + b.line)));
     }
     internal static MapTip Unlock(DominionDef b)
     {
@@ -137,7 +128,7 @@ internal static class GMMapWords
         var kinds = new[] { demon ? EnemyKind.CinderThrall : EnemyKind.Skeleton, Library.GetModel(runner.models[0]) != null ? runner : null,
             archer, demon ? EnemyKind.CinderBrute : EnemyKind.PaleBrute };
         return new(EnemyLabel(p), string.Join(", ", kinds.Where(k => k != null).Select(k => k.name + "s")) +
-            ", a " + Captain(p) + ", the Warden.", demon ? Ember : Dead);
+            ", a " + Captain(p) + ", the Warden.", GMMenuStyle.Parchment);
     }
     internal static string Captain(ProvinceView p) => (Demons(p) ? EnemyKind.CinderCaptain : EnemyKind.Captain).name;
     internal static MapTip Tag(ProvinceView p)
@@ -146,7 +137,7 @@ internal static class GMMapWords
         string rewards = string.Join("\n", RuneRewards(p).Select(r => r.label));
         if (rewards.Length > 0) rewards += "\n";
         string loss = Skulls(p) > 0 ? "\n" + SkullDescription(p) : "";
-        return new(p.name, $"{BattleWord(p)} · {Kind(p)} · {state}\n{rewards}Danger {p.danger}{loss}\nClick to see the battle");
+        return new(p.name, $"{BattleWord(p)} · {Kind(p)} · {state}\n{rewards}Danger {p.danger}{loss}\n");
     }
     internal static string SkullEffect(ProvinceView p) => Reinforcements(p, Skulls(p) > 1);
     static string Reinforcements(ProvinceView p, bool twoSkulls)
@@ -183,7 +174,7 @@ internal static class GMMapWords
         string origin = lost == null ? "a loss in a bordering province" : $"your loss at {lost}";
         return $"After {origin}, {p.name} has {SkullCount(n)}.\n{SkullEffect(p)}\nTake this province to clear {(n == 1 ? "the skull" : "both skulls")}.";
     }
-    internal static MapTip Skull(ProvinceView p) => new(SkullTitle, SkullDescription(p), Red,
+    internal static MapTip Skull(ProvinceView p) => new(SkullTitle, SkullDescription(p), Bronze,
             GMMapUi.Option == MapUiOption.B ? Library.Icon("dead") : GMMapArt.Current.Sprite(GMMapArt.Skull));
     internal static MapTip Danger(ProvinceView p)
     {
@@ -203,7 +194,7 @@ internal static class GMMapWords
     {
         "Yours" => "Its points are already counted.",
         "Open to attack" => "Open to attack: it borders a province you hold.",
-        "Locked" => "Take a province that borders it first.",
+        "Locked" => "Take a bordering province first.",
         "Home" => "Where your conquest began.",
         "Lord" => "Clear the field, then duel the Lord.",
         "Treasure" => "Open the vault and claim its rune.",

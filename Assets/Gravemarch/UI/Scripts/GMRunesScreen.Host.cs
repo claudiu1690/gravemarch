@@ -22,12 +22,11 @@ public sealed partial class GMRunesScreen
     [DefaultExecutionOrder(-110)]
     sealed class RuneHost : MonoBehaviour
     {
-        static readonly Color Oak = new Color32(72, 45, 26, 255);
         GMUIRoot current;
         RectTransform resultCard, notice, screen, foundSummary;
         RectTransform fly;
         RuneTabArt art;
-        TMP_FontAsset font;
+        GMMenuStyle rewardStyle;
         CanvasGroup noticeOpacity, resultOpacity;
         readonly List<DomainRune> chests = new();
         readonly Queue<DomainRune> lords = new();
@@ -89,8 +88,6 @@ public sealed partial class GMRunesScreen
             {
                 float t = Mathf.Clamp01((Time.unscaledTime - revealAt) / .36f);
                 resultOpacity.alpha = t;
-                var stone = resultCard.Find("Reward stone");
-                if (stone) stone.localPosition = new Vector3(0, -20 * (1 - t), 0);
             }
         }
 
@@ -103,9 +100,7 @@ public sealed partial class GMRunesScreen
             ClearResult();
             if (!current || !current.canvas) return;
             art = RuneTabArt.Load();
-            font = current.runeArt?.body;
-            if (!font && current.pause && current.pause.resume)
-                font = current.pause.resume.GetComponentInChildren<TMP_Text>(true)?.font;
+            rewardStyle = new GMMenuStyle(current);
             sound = current.gameObject.AddComponent<AudioSource>();
             sound.playOnAwake = false;
             var bank = Resources.Load<GMSoundBank>("GMSoundBank");
@@ -154,10 +149,11 @@ public sealed partial class GMRunesScreen
             EnsureResultLayer();
             if (notice) Destroy(notice.gameObject);
             if (fly) Destroy(fly.gameObject);
-            notice = OwnedPlate(screen, "Rune found notice", 1338, 142, 520, 78);
+            notice = Node(screen, "Rune found notice", 1338, 142, 520, 78);
+            rewardStyle.Bar(notice, IronTrim);
             noticeOpacity = notice.gameObject.AddComponent<CanvasGroup>();
             Stone(notice, rune, 18, 6, 65);
-            Text(notice, "Found: " + rune.Name, 96, 0, 400, 78, BodySize);
+            rewardStyle.Label(notice, "Found: " + rune.Name, 96, 0, 388, 78, CaptionSize);
             fly = Stone(screen, rune, 0, 0, 63);
             chestAt = at;
             noticeAt = Time.unscaledTime;
@@ -166,7 +162,7 @@ public sealed partial class GMRunesScreen
         void AnimateChest()
         {
             float elapsed = Time.unscaledTime - noticeAt;
-            if (elapsed >= 3 || GameState.Flow != FlowState.Battle)
+            if (elapsed >= 3 || GameState.Flow != FlowState.Battle || RegentEnding.Active)
             {
                 notice.gameObject.SetActive(false);
                 if (fly) fly.gameObject.SetActive(false);
@@ -191,12 +187,30 @@ public sealed partial class GMRunesScreen
         {
             if (!current || GameState.Flow != FlowState.Result) return;
             NextReward();
+            if (GM.ShowingEndingResult && current.result)
+            {
+                if (foundSummary) foundSummary.gameObject.SetActive(false);
+                current.result.SetRegentRunes(chests);
+                return;
+            }
             if (chests.Count == 0) return;
-            EnsureResultLayer();
-            if (foundSummary) Destroy(foundSummary.gameObject);
-            float h = 39 + 34 * chests.Count;
-            foundSummary = OwnedPlate(screen, "Runes found this battle", 1323, 849 - h, 534, h);
-            Text(foundSummary, string.Join("\n", chests.Select(rune => "Found: " + rune.Name)), 20, 10, 494, h - 16, BodySize);
+            var row = current.result ? current.result.RuneFinds : null;
+            if (!row) return;
+            if (foundSummary) GMConquestUI.Discard(foundSummary);
+            row.gameObject.SetActive(true);
+            foundSummary = Node(row, "Found runes", 0, 0, 940, 108);
+            rewardStyle.Caption(foundSummary, "Runes found", 20, 9, 900);
+            var finds = chests.GroupBy(rune => rune.Name).ToArray();
+            float width = Mathf.Min(300, 900f / finds.Length);
+            for (int i = 0; i < finds.Length; i++)
+            {
+                var rune = finds[i].First();
+                float x = 20 + i * width;
+                rewardStyle.Socket(foundSummary, x, 47, 42, null, IronTrim);
+                Stone(foundSummary, rune, x + 5, 52, 32);
+                string count = finds[i].Count() > 1 ? $" ×{finds[i].Count()}" : "";
+                rewardStyle.Label(foundSummary, rune.Name + count, x + 51, 41, width - 58, 60, CaptionSize);
+            }
             if (resultCard) resultCard.SetAsLastSibling();
         }
 
@@ -205,25 +219,20 @@ public sealed partial class GMRunesScreen
             if (lords.Count == 0) return;
             EnsureResultLayer();
             screen.SetAsLastSibling();
-            if (resultCard) Destroy(resultCard.gameObject);
+            if (resultCard) GMConquestUI.Discard(resultCard);
             var rune = lords.Dequeue();
             resultCard = Node(screen, "Lord's rune reward", 0, 0, 1920, 1080);
-            var shade = Layer(resultCard, art.vignette, new Color(.06f, .02f, .01f, .94f));
-            shade.raycastTarget = true;
-            var plate = OwnedPlate(resultCard, "Reward plate", 636, 291, 648, 491);
+            rewardStyle.Shade(resultCard);
+            var plate = rewardStyle.Window(resultCard, "Reward window", Medium);
             resultOpacity = plate.gameObject.AddComponent<CanvasGroup>();
-            var stone = Node(resultCard, "Reward stone", 0, 0, 0, 0);
-            Stone(stone, rune, 877, 320, 166);
-            Text(plate, rune.Name.ToUpperInvariant(), 24, 197, 600, 48, 39, true);
-            Text(plate, $"Gives {PointsText(rune)}.\nIt is in your rune pouch.", 30, 250, 588, 80, BodySize, true);
-            var button = OwnedPlate(plate, "Continue", 197, 360, 254, 62);
-            Text(button, "CONTINUE", 0, 0, 254, 62, BodySize, true);
-            var background = button.gameObject.AddComponent<Image>();
-            background.color = Color.clear;
-            var continueButton = button.gameObject.AddComponent<Button>();
-            continueButton.targetGraphic = button.GetChild(2).GetComponent<Image>();
-            continueButton.navigation = new Navigation { mode = Navigation.Mode.None };
-            continueButton.onClick.AddListener(ContinueReward);
+            rewardStyle.Title(plate, "LORD'S RUNE", 54, 25, 300, 76, WindowTitleSize);
+            rewardStyle.Rule(plate, 54, 106, 992);
+            var details = rewardStyle.Panel(plate, "Rune reward", 54, 133, 992, 478);
+            rewardStyle.Socket(details, 396, 44, 200, null, DomainInk(rune.Domain));
+            Stone(details, rune, 413, 61, 166);
+            rewardStyle.Label(details, rune.Name.ToUpperInvariant(), 36, 272, 920, 63, 34, DomainInk(rune.Domain), center: true);
+            rewardStyle.Label(details, $"Gives {PointsText(rune)}.\nIt is in your rune pouch.", 36, 348, 920, 80, BodySize, center: true);
+            rewardStyle.Button(plate, "CONTINUE", 801, 647, 245, ContinueReward, height: 72, primary: true);
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
             opened = Time.frameCount;
             revealAt = Time.unscaledTime;
@@ -245,18 +254,9 @@ public sealed partial class GMRunesScreen
         void ClearResult()
         {
             if (resultCard) resultCard.gameObject.SetActive(false);
-            if (foundSummary) foundSummary.gameObject.SetActive(false);
+            if (foundSummary) foundSummary.parent.gameObject.SetActive(false);
             chests.Clear();
             lords.Clear();
-        }
-
-        RectTransform OwnedPlate(Transform parent, string name, float x, float y, float w, float h)
-        {
-            var node = Node(parent, name, x, y, w, h);
-            Layer(node, art.plateBack, Oak, true);
-            Layer(node, art.grain, new Color(.85f, .59f, .33f, .24f));
-            Layer(node, art.plate, Bronze, true);
-            return node;
         }
 
         RectTransform Stone(Transform parent, DomainRune rune, float x, float y, float size)
@@ -269,11 +269,5 @@ public sealed partial class GMRunesScreen
             return icon;
         }
 
-        void Text(Transform parent, string value, float x, float y, float w, float h, float size, bool centered = false)
-        {
-            var rect = Node(parent, "Label", x, y, w, h);
-            var label = GMDomainLedger.Label(rect, font, size, GMUIStyle.Parchment, value);
-            if (centered) label.alignment = TextAlignmentOptions.Center;
-        }
     }
 }

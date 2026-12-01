@@ -1,11 +1,12 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 /// Gravemarch UI: the province result, filled from GameEvents.RunEnded and played as a short reveal on unscaled time:
 /// crest, stamp, province name, the reward, stat count-ups, the damage-share bar, and embers on a win.
 /// A loss uses the same layout in a sombre tone: no embers, no reward, a dull stamp.
-public class GMResultScreen : MonoBehaviour
+public partial class GMResultScreen : MonoBehaviour
 {
     public RectTransform crest, stamp;
     public CanvasGroup crestGroup, stampGroup, nameGroup, rewardGroup, statsGroup, shareGroup, buttonsGroup;
@@ -23,8 +24,8 @@ public class GMResultScreen : MonoBehaviour
 
     static readonly Color32[] ShareColors =
     {
-        new Color32(0xF2, 0xC2, 0x5A, 255), new Color32(0xE0, 0x3A, 0x48, 255), new Color32(0xA8, 0x74, 0xFF, 255),
-        new Color32(0x58, 0xC8, 0xFF, 255), new Color32(0xFF, 0x8A, 0x2E, 255),
+        GMMenuStyle.Bronze, GMMenuStyle.DomainInk(Domain.Frost),
+        GMMenuStyle.DomainInk(Domain.Hex), GMMenuStyle.Positive, GMMenuStyle.PlateTrim,
     };
 
     // Scoped to the receipt's result on the loaded conquest map (including Continue).
@@ -104,7 +105,7 @@ public class GMResultScreen : MonoBehaviour
             TintBackdrop(ui.spoils.transform,"SPR_Vignette",.09f);
             ShadeEndingSpoils(ui.spoils);
         }
-        resultPanel=transform.Find("Panel_Result");
+        resultPanel=ironWindow ? ironWindow : transform.Find("Panel_Result");
         // Keep the frame, reward and controls readable on Done. The live map supplies the panel's field.
         var cloth=resultPanel ? resultPanel.Find("Cloth") : null;
         if (cloth)
@@ -125,6 +126,8 @@ public class GMResultScreen : MonoBehaviour
 
     void OnDisable()
     {
+        CloseQuit();
+        CloseRegentResult();
         if (!endingMap) return;
         EndingSpoilsVisible(false);
         endingMap=false;
@@ -160,7 +163,20 @@ public class GMResultScreen : MonoBehaviour
     public void Show(RunResult r)
     {
         if (r == null) return;
-        if (Gravemarch.Core.GM.ShowingEndingResult) ShowEndingMap();
+        if (Application.isPlaying) BuildIronResult();
+        bool ending = Gravemarch.Core.GM.ShowingEndingResult;
+        bool showRegent = ending && Application.isPlaying && GMUIRoot.Instance;
+        if (ironWindow)
+        {
+            resultShade.gameObject.SetActive(!showRegent);
+            ironWindow.parent.gameObject.SetActive(!showRegent);
+        }
+        if (ending) ShowEndingMap();
+        if (showRegent)
+        {
+            ShowRegentResult(r);
+            return;
+        }
         result = r;
         // round 39: on a real loss the carry rolls back, so the last tile reads the level the hero returns at
         bool rolledBack = !r.won && !Gravemarch.Core.GM.QuickPlayActive;
@@ -178,7 +194,8 @@ public class GMResultScreen : MonoBehaviour
             if (r.fieldLines != null) lines.AddRange(r.fieldLines);
             bool any = lines.Count > 0;
             fieldLabel.gameObject.SetActive(any);
-            if (any) fieldLabel.text = "<color=#D8C39A>THE FIELD</color>     " + string.Join("     ", lines);
+            if (any) fieldLabel.text = ironWindow ? string.Join("   ·   ", lines) :
+                "<color=#D8C39A>THE FIELD</color>     " + string.Join("     ", lines);
         }
         // headline and line come from the contract: the battle format and, when Core knows it, the site's name ("the Hex Shrine")
         bool march = r.battle == "March";
@@ -186,27 +203,30 @@ public class GMResultScreen : MonoBehaviour
         string siteCaps = site != null ? (site.StartsWith("the ", System.StringComparison.OrdinalIgnoreCase) ? site : "the " + site).ToUpperInvariant() : null;
         if (heading)
         {
-            if (r.won) heading.text = march ? (siteCaps != null ? siteCaps + " FALLS" : "THE ROAD IS OURS") : "PROVINCE TAKEN";
+            if (ironWindow) heading.text = r.won ? "VICTORY" : "DEFEAT";
+            else if (r.won) heading.text = march ? (siteCaps != null ? siteCaps + " FALLS" : "THE ROAD IS OURS") : "PROVINCE TAKEN";
             else heading.text = march ? "THE MARCH IS BROKEN" : "THE FIELD IS LOST";
         }
         if (stampPlate) stampPlate.color = r.won ? new Color32(0xA8, 0x1A, 0x2C, 255) : new Color32(0x3A, 0x22, 0x16, 255);
-        if (provinceLabel) { provinceLabel.text = r.provinceName ?? ""; provinceLabel.color = r.won ? new Color32(0xFF, 0xE2, 0x9C, 255) : new Color32(0xB8, 0xA8, 0xB4, 255); }
+        if (provinceLabel) { provinceLabel.text = r.provinceName ?? ""; provinceLabel.color = GMMenuStyle.Parchment; }
         if (verdictLabel)
         {
             if (r.won) verdictLabel.text = march ? (site != null ? "The road to " + site + " is ours." : "The road is ours. The banner is yours.") : "The field is held. The banner is yours.";
             else verdictLabel.text = march ? (site != null ? "The march broke on the road to " + site + "." : "The march broke on the road. The province stays with the enemy.") : "The field is lost. The province stays with the enemy.";
             if (!r.won && !Gravemarch.Core.GM.QuickPlayActive)
                 verdictLabel.text = $"The province stays with the enemy. You return at level {GameState.Level}.";
-            verdictLabel.color = r.won ? GMUIStyle.Gold : GMUIStyle.Parchment;
+            verdictLabel.color = GMMenuStyle.Muted;
         }
         if (sombreVeil) sombreVeil.SetActive(!r.won);
+        if (resultShade) resultShade.color = GMMenuStyle.WithAlpha(GMMenuStyle.Iron,
+            endingMap ? .31f : r.won ? .82f : .94f);
         foreach (var im in continuePlates) if (im) im.color = r.won ? new Color32(0xCC, 0x37, 0x14, 255) : new Color32(0x4A, 0x2A, 0x1A, 255);
 
         // the reward: the Domain this province grants while held (looked up from the map data by name)
         hasReward = false;
         if (r.won)
         {
-            var dc = GMUIStyle.DomainColor(r.domain);
+            var dc = GMMenuStyle.DomainInk(r.domain);
             if (rewardIcon) { rewardIcon.sprite = GMUIStyle.DomainIcon(r.domain); rewardIcon.color = dc; }
             if (rewardLabel) rewardLabel.text = "+1 <color=" + GMUIStyle.Hex(dc) + ">" + GMUIStyle.DomainName(r.domain) + "</color> rank while held";
             hasReward = true;
@@ -239,6 +259,11 @@ public class GMResultScreen : MonoBehaviour
 
     void Update()
     {
+        if (UpdateRegentResult()) return;
+        var root = GMUIRoot.Instance;
+        if (ironWindow && root) ironWindow.parent.localScale = Vector3.one * GMMenuStyle.Scale(root.canvas);
+        if (quitShade && (Keyboard.current?.escapeKey.wasPressedThisFrame == true ||
+            Gamepad.current?.buttonEast.wasPressedThisFrame == true)) CloseQuit();
         float dt=endingMap ? Gravemarch.Core.RegentEnding.Dt : Time.unscaledDeltaTime;
         if (endingMap && provinceTags)
         {
@@ -255,6 +280,11 @@ public class GMResultScreen : MonoBehaviour
     /// Sets the whole screen to time t of the reveal (the screenshot harness calls this directly).
     public void Evaluate(float time)
     {
+        if (regentView && regentView.gameObject.activeSelf)
+        {
+            EvaluateRegentResult(time);
+            return;
+        }
         t = time;
         if (result == null) return;
         float a = Ease(Seg(time, 0f, 0.4f));
@@ -269,7 +299,7 @@ public class GMResultScreen : MonoBehaviour
         if (nameGroup) { nameGroup.alpha = n; ((RectTransform)nameGroup.transform).localScale = Vector3.one * Mathf.Lerp(0.9f, 1f, n); }
 
         float rw = Ease(Seg(time, 0.9f, 1.25f));
-        if (rewardGroup && hasReward) { rewardGroup.alpha = rw; ((RectTransform)rewardGroup.transform).localScale = Vector3.one * (Mathf.Lerp(0.7f, 1f, rw) + 0.08f * Mathf.Sin(rw * Mathf.PI)); }
+        if (rewardGroup && hasReward) { rewardGroup.alpha = rw; if (!ironWindow) ((RectTransform)rewardGroup.transform).localScale = Vector3.one * (Mathf.Lerp(0.7f, 1f, rw) + 0.08f * Mathf.Sin(rw * Mathf.PI)); }
 
         float c = Ease(Seg(time, 1.1f, 2.1f));
         if (statsGroup) statsGroup.alpha = Seg(time, 1.0f, 1.25f);
@@ -291,7 +321,7 @@ public class GMResultScreen : MonoBehaviour
             rt.offsetMin = rt.offsetMax = Vector2.zero;
             x += w;
         }
-        if (buttonsGroup) { buttonsGroup.alpha = Seg(time, 1.9f, 2.3f); buttonsGroup.interactable = time > 1.0f; }
+        if (buttonsGroup) { buttonsGroup.alpha = Seg(time, 1.9f, 2.3f); buttonsGroup.interactable = time > 1.0f && !quitShade; }
 
         // embers: each one rises on its own loop, positioned from time alone
         for (int i = 0; i < embers.Length; i++)

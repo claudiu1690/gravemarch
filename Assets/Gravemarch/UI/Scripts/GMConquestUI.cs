@@ -115,17 +115,17 @@ public sealed partial class GMConquestUI : MonoBehaviour
         hits[id] = hit;
         return hit;
     }
-    GMMapHit Button(Transform p, string id, string caption, float x, float y, float width, float height, Func<MapTip> tip, Action action, int group = 3)
+    GMMapHit Button(Transform p, string id, string caption, float x, float y, float width, float height, Func<MapTip> tip,
+        Action action, int group = 3, bool primary = false)
     {
         var box = w.Box(p, caption, x, y, width, height);
-        bool padded = w.Classic && (id == "key" || id == "drawer-close" || id.StartsWith("sources/"));
-        w.ButtonPlate(box, padded);
-        float size = w.Classic && (id == "key") ? 26.25f : 22;
-        float inset = padded ? 16 : 7;
-        var label = w.Text(box, caption, inset, 2, width - 2 * inset, height - 4, size, Paper, true, TextAlignmentOptions.Center);
-        if (w.Classic) label.fontSharedMaterial = screen.armouryButton.GetComponentInChildren<TMP_Text>(true).fontSharedMaterial;
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        return Bind(box, id, tip, group, action);
+        var rim = w.ButtonPlate(box, primary);
+        var label = w.Style.Label(box, caption.ToUpperInvariant(), 22, 0, width - 44, height, primary ? 27 : 24, center: true);
+        var hit = Bind(box, id, tip, group, action);
+        hit.menuRim = rim;
+        hit.menuLabel = label;
+        hit.primary = primary;
+        return hit;
     }
     void DomainClick(Domain d)
     {
@@ -161,16 +161,8 @@ public sealed partial class GMConquestUI : MonoBehaviour
     }
     static void LightSourceRow(GMMapHit hit, bool lit)
     {
-        if (hit && hit.id.StartsWith("source/", StringComparison.Ordinal))
-        {
-            if (Option == MapUiOption.B)
-            {
-                var face = hit.transform.Find("Prefab art").GetComponent<Image>();
-                face.color = lit ? Color.Lerp(hit.owner.screen.rewardChips[0].GetComponent<Image>().color, Bronze, .48f)
-                    : hit.owner.screen.rewardChips[0].GetComponent<Image>().color;
-            }
-            else hit.targetGraphic.color = lit ? Hollow : Color.clear;
-        }
+        if (hit && hit.menuRim && hit.IsInteractable())
+            hit.menuRim.color = lit || hit.primary ? GMMenuStyle.Gold : GMMenuStyle.PlateTrim;
     }
     internal void Activate(GMMapHit hit)
     {
@@ -210,63 +202,34 @@ public sealed partial class GMConquestUI : MonoBehaviour
     {
         RemoveTip();
         var tip = target.tip(); shownTip = target;
-        float width = w.Classic ? 524 : 440;
-        const float margin = 24;
-        float titleTop = w.Classic ? 22 : 27;
-        tipPanel = w.Panel(surface, "Map tooltip", 0, 0, width, 100, !w.Classic);
-        if (w.Classic)
-        {
-            tipPanel.GetComponent<Image>().color = Oak;
-            var face = tipPanel.Find("Prefab art").GetComponent<Image>();
-            var ink = face.color;
-            ink.a = 1;
-            face.color = ink;
-            var rim = Instantiate(GMUIRoot.Instance.skillTip.rim, face.transform, false);
-            rim.color = Bronze; rim.raycastTarget = false;
-        }
-        // A full-page ledger sits on the root canvas, above the map.
+        const float width = 592, margin = 34, titleTop = 27;
+        tipPanel = w.Style.Panel(surface, "Map tooltip", 0, 0, width, 100);
         Overlay(tipPanel, 1);
-        tipPanel.GetComponent<Image>().raycastTarget = false;
-        float titleLeft = tip.icon ? 65 : margin;
+        float titleLeft = tip.icon ? 83 : margin;
         float titleWidth = width - titleLeft - margin;
-        var title = w.Text(tipPanel, tip.title, titleLeft, titleTop, titleWidth, 38, 27, tip.ink, true);
-        float titleHeight = Mathf.Max(38, Mathf.Ceil(title.GetPreferredValues(tip.title, titleWidth, 0).y) + 3);
-        title.rectTransform.sizeDelta = new Vector2(titleWidth, titleHeight);
-        if (tip.icon) w.Icon(tipPanel, tip.icon, margin, titleTop + 3, 30, tip.ink);
-        float bodyTop = titleTop + titleHeight + 3;
-        string body = tip.body;
-        var text = w.Text(tipPanel, body, margin, bodyTop, width - margin * 2, 100, 21, Paper);
-        text.enableAutoSizing = false; text.alignment = TextAlignmentOptions.TopLeft;
-        float h = Mathf.Ceil(text.GetPreferredValues(body, width - margin * 2, 0).y) + 5;
-        while (w.Classic && bodyTop + h + 53 > 1064 && width < 1880)
+        var title = w.Style.Label(tipPanel, tip.title.ToUpperInvariant(), titleLeft, titleTop, titleWidth, 44, 27, tip.ink);
+        float titleHeight = GMMenuStyle.TextHeight(title, titleWidth, 44);
+        if (tip.icon) w.Icon(tipPanel, tip.icon, margin, titleTop + 6, 32, tip.ink);
+        float bodyTop = titleTop + titleHeight + 8;
+        var text = w.Style.Label(tipPanel, tip.body, margin, bodyTop, width - margin * 2, 60, 24);
+        text.alignment = TextAlignmentOptions.TopLeft;
+        float h = GMMenuStyle.TextHeight(text, width - margin * 2, 35);
+        string action = !target.IsInteractable() ? "" :
+            pinned != null ? (controllerHints ? "B: close" : "Esc: close") : target.action != null
+            ? (controllerHints ? "A: select" : "Click to select.") : (controllerHints ? "A: pin" : "Click to pin.");
+        float foot = bodyTop + h + 8;
+        if (action.Length > 0)
         {
-            width = Mathf.Min(1880, width + 160);
-            h = Mathf.Ceil(text.GetPreferredValues(body, width - margin * 2, Mathf.Infinity).y) + 5;
+            w.Style.Rule(tipPanel, margin, foot, width - 2 * margin);
+            w.Style.Label(tipPanel, action, margin, foot + 8, width - 2 * margin, 37, 24, Dim);
         }
-        if (h > 900 && !w.Classic) { text.fontSize = 19; h = Mathf.Ceil(text.GetPreferredValues(body, width - margin * 2, 0).y) + 5; }
-        text.rectTransform.sizeDelta = new Vector2(width - margin * 2, h);
-        float foot = bodyTop + h + 5;
-        if (w.Classic) ClassicRule(tipPanel, 18, foot, width - 36);
-        else w.Prefab(tipPanel, GMMapArt.Break, 18, foot, width - 36, 6);
-        string clickIcon = controllerHints ? "ICON_Input_Xbox_Button_A_Clean" : "ICON_Input_PC_Mouse_Left_Clean";
-        string action = pinned != null ? "Pinned" : target.id.StartsWith("risk/") ? "Toggle" : target.action != null ? "Open" : "Pin";
-        float actionWidth = w.Classic ? (action == "Pin" ? 64 : 94) : 141;
-        w.Hint(tipPanel, clickIcon, action, margin, foot + 8, actionWidth);
-        float closeX = margin + actionWidth + 12;
-        if (controllerHints) w.Hint(tipPanel, "ICON_Input_Xbox_Button_B_Clean", "Close", closeX, foot + 8, w.Classic ? 100 : 123);
-        else w.Text(tipPanel, "Esc  Close", closeX, foot + 9, 112, 28, 17, Dim);
-        tipPanel.sizeDelta = new Vector2(width, foot + 48);
+        tipPanel.sizeDelta = new Vector2(width, foot + (action.Length > 0 ? 61 : 22));
         PositionTip(target);
         if (focus && hovered == target && !target.focusRing)
         {
             focusFrame = GMDomainLedger.Rect(target.transform, "Focus ring");
             if (target.GetComponent<LayoutGroup>()) focusFrame.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            if (w.Classic)
-            {
-                var rim = Instantiate(GMUIRoot.Instance.skillTip.rim, focusFrame, false);
-                rim.color = GMUIStyle.Gold; rim.raycastTarget = false;
-            }
-            else w.Image(focusFrame, GMMapArt.Current.Sprite(GMMapArt.Plaque), Paper, true);
+            w.Style.Edge(focusFrame, GMMenuStyle.Gold);
         }
         return tipPanel;
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Gravemarch.Core;
 using TMPro;
 using UnityEngine;
@@ -8,106 +9,69 @@ using static GMMapWidgets;
 
 public sealed partial class GMConquestUI
 {
-    // All layout measurements here are at 1080p. Native prefab subtrees keep their
-    // 2160p typography, materials and layout groups under one half-scale transform.
-    static void NativePosition(RectTransform rect, float x, float y, float width, float height, float scale = .5f)
-    {
-        GMBuildSheet.TL(rect, x, y, width / scale, height / scale);
-        rect.localScale = Vector3.one * scale;
-    }
-
-    GMMapHit Face(RectTransform rect, string id, Func<MapTip> tip, int group,
-        Action action = null, Domain? domain = null, string province = null)
-    {
-        var face = GMDomainLedger.Rect(rect, "Inspect");
-        if (rect.GetComponent<LayoutGroup>()) face.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-        return Bind(face, id, tip, group, action, domain, province);
-    }
-
-    void ClassicRule(RectTransform parent, float x, float y, float width)
-    {
-        var source = screen.pointsColumn.transform.Find("SPR_Rule").GetComponent<Image>();
-        var rule = Instantiate(source, parent, false);
-        NativePosition(rule.rectTransform, x, y, width, 3);
-        rule.raycastTarget = false;
-    }
+    void ClassicRule(RectTransform parent, float x, float y, float width) => w.Style.Rule(parent, x, y, width);
 
     Image SealArt(RectTransform slot, Color rim)
     {
-        var template = screen.sigilBlock.transform.Find("Icon_Frame");
-        Instantiate(template.Find("SPR_Background").GetComponent<Image>(), slot, false).raycastTarget = false;
-        var frame = Instantiate(template.Find("SPR_Frame").GetComponent<Image>(), slot, false);
-        frame.color = rim; frame.raycastTarget = false;
-        return frame;
+        GMMenuStyle.Layer(slot, w.Style.Art.recess, GMMenuStyle.Recess);
+        return GMMenuStyle.Layer(slot, w.Style.Art.socket, rim);
     }
 
     void ClassicTag(ProvinceView p)
     {
-        var root = w.Box(tags, p.name, 0, 0, 1, 1);
-        var tag = Instantiate(screen.tags[0], root, false);
-        tag.gameObject.SetActive(true);
-        tag.Set(p, false, inlineSkulls: false);
-        tag.button.enabled = false;
-        tag.kindIcon.sprite = KindIcon(p);
-        if (p.kind == "Lord") tag.kindIcon.color = GMMapWords.Red;
-        tag.nameLabel.textWrappingMode = TextWrappingModes.NoWrap;
-        tag.nameLabel.enableAutoSizing = false;
-        var nameSize = tag.nameLabel.GetPreferredValues(tag.nameLabel.text);
-        var nameSlot = tag.nameLabel.gameObject.AddComponent<LayoutElement>();
-        nameSlot.minWidth = Mathf.Ceil(nameSize.x) + 2;
-        nameSlot.minHeight = Mathf.Ceil(nameSize.y) + 2;
-        var native = (RectTransform)tag.transform;
-        native.pivot = native.anchorMin = native.anchorMax = new Vector2(0, 1);
-        native.anchoredPosition = Vector2.zero;
-        native.localScale = Vector3.one * .5f;
-        bool armyMark = SpecialArmy(p);
-        if (armyMark)
+        const float barHeight = 58, iconSize = 26;
+        bool army = SpecialArmy(p);
+        var rewards = p.held ? Array.Empty<Domain>() : GMMapWords.Pays(p).ToArray();
+        bool loot = GMMapWords.RuneRewards(p).Any();
+        var root = w.Box(tags, p.name, 0, 0, 300, barHeight);
+        root.gameObject.AddComponent<GMProvinceTag>();
+        var caption = w.Style.Label(root, GMMapWords.TagName(p), 56, 0, 240, barHeight, 24,
+            p.held || p.attackable ? Paper : Dim);
+        float captionWidth = Mathf.Ceil(caption.GetPreferredValues().x) + 10;
+        float width = Mathf.Max(155, 56 + captionWidth + (army ? 36 : 0) + 24);
+        if (loot || rewards.Length > 0) width = Mathf.Max(width, 44 + 108 * rewards.Length + (loot ? 52 : 0));
+        float height = loot || rewards.Length > 0 ? 108 : barHeight;
+        root.sizeDelta = new Vector2(width, height);
+        caption.rectTransform.sizeDelta = new Vector2(captionWidth, barHeight);
+        var plate = GMMenuStyle.Layer(root, w.Style.Art.plateBack, GMMenuStyle.Iron, true, GMMenuStyle.BarTrimScale);
+        plate.transform.SetAsFirstSibling();
+        w.Style.Edge(root, GMMenuStyle.IronTrim);
+        Bind(root, "tag/" + p.id, () => GMMapWords.Tag(p), 1, () => SelectProvince(p), province: p.id);
+
+        var kind = w.Box(root, "Kind", 16, 10, 34, 38);
+        w.Icon(kind, KindIcon(p), 4, 6, iconSize, GMMapWords.Ranked(p) ? GMMapWords.Red : Bronze);
+        Bind(kind, "kind/" + p.id, () => p.kind == "Lord" ? GMMapWords.Lord(p) : GMMapWords.Key(GMMapWords.Kind(p)), 1, province: p.id);
+        if (army)
         {
-            // Share the name line. The chips below already set the width of most tags.
-            var name = tag.nameLabel.rectTransform;
-            var line = GMDomainLedger.Rect(name.parent, "Province and army");
-            line.SetSiblingIndex(name.GetSiblingIndex());
-            var group = line.gameObject.AddComponent<HorizontalLayoutGroup>();
-            group.childAlignment = TextAnchor.MiddleLeft;
-            group.childForceExpandWidth = group.childForceExpandHeight = false;
-            group.spacing = 6;
-            name.SetParent(line, false);
-            var mark = Instantiate(tag.kindIcon, line, false);
-            mark.name = "Army mark";
-            mark.sprite = GMMapArt.Current.Sprite(GMMapArt.Swords);
-            mark.preserveAspect = true;
-            mark.color = GMProvinceTag.InkColor(p);
-            var slot = mark.GetComponent<LayoutElement>();
-            slot.minWidth = slot.preferredWidth = slot.minHeight = slot.preferredHeight = 42;
-            Bind(mark.rectTransform, "army-mark/" + p.id, () => ArmyTip(p), 1, province: p.id);
+            var mark = w.Box(root, "Army mark", 56 + captionWidth, 10, 34, 38);
+            w.Icon(mark, GMMapArt.Current.Sprite(GMMapArt.Swords), 4, 6, iconSize, Bronze);
+            Bind(mark, "army-mark/" + p.id, () => ArmyTip(p), 1, province: p.id);
         }
-        var face = Face(native, "tag/" + p.id, () => GMMapWords.Tag(p), 1, () => SelectProvince(p), province: p.id);
-        face.transform.SetAsFirstSibling(); // chips and kind own their smaller targets
-        Bind(tag.kindIcon.rectTransform, "kind/" + p.id,
-            () => p.kind == "Lord" ? GMMapWords.Lord(p) : GMMapWords.Key(GMMapWords.Kind(p)), 1, province: p.id);
-        if (!p.held)
+        for (int i = 0; i < rewards.Length; i++)
         {
-            Chip(tag.chipA, tag.chipAIcon, p.pointsA, p.amountA);
-            Chip(tag.chipB, tag.chipBIcon, p.pointsB, p.amountB);
-            if (tag.lootChip.activeSelf) Bind((RectTransform)tag.lootChip.transform, "loot/" + p.id,
-                () => GMMapWords.RuneRewardTip(p), 1, province: p.id);
+            var d = rewards[i];
+            var chip = w.Panel(root, d + " reward", 22 + 108 * i, 50, 100, 54, true);
+            var ink = GMMenuStyle.DomainInk(d);
+            w.Icon(chip, GMMapWords.DomainIcon(d), 12, 15, 24, ink);
+            w.Style.Label(chip, "+" + GMMapWords.Gain(p, d), 44, 0, 42, 54, 24, ink);
+            Bind(chip, $"chip/{p.id}/{d}", () => GMMapWords.Reward(p, d), 1, domain: d, province: p.id);
         }
-        LayoutRebuilder.ForceRebuildLayoutImmediate(native);
-        root.sizeDelta = native.rect.size * .5f;
-        float width = root.sizeDelta.x, height = root.sizeDelta.y;
-        tag.selectedRing.enabled = true;
-        var view = new TagView { province = p, root = root, plate = tag.plate, ring = tag.selectedRing.rectTransform, armyMark = armyMark };
+        if (loot)
+        {
+            var chest = w.Box(root, "Rune loot", width - 58, 52, 40, 50);
+            w.Icon(chest, GMUIStyle.KindIcon("Treasure"), 7, 12, 26, Bronze);
+            Bind(chest, "loot/" + p.id, () => GMMapWords.RuneRewardTip(p), 1, province: p.id);
+        }
+
+        var view = new TagView { province = p, root = root, plate = plate, armyMark = army };
+        view.ring = w.Style.Edge(root, GMMenuStyle.Gold).rectTransform;
         view.markerRoot = w.Box(groundMarks, p.name, 0, 0, width, height);
-        view.ring.SetParent(GMMapWidgets.NativeArt(view.markerRoot), false);
         var ground = w.Box(view.markerRoot, "Province ring", (width - 66) / 2, height + 2, 66, 23);
         view.landRing = w.Image(ground, Library.Icon("rules.rim"), Paper);
-        view.rowRing = Instantiate(tag.selectedRing, view.landRing.transform, false);
-        view.rowRing.enabled = true;
-        view.rowRing.rectTransform.offsetMin = new Vector2(-9, -6);
-        view.rowRing.rectTransform.offsetMax = new Vector2(9, 6);
-        view.amount = w.Panel(root, "Paying amount", width - 53, -33, 53, 27, true);
+        view.rowRing = w.Arc(GMDomainLedger.Rect(view.landRing.transform, "Hovered province"), 0, 360, 2, GMMenuStyle.Gold);
+        view.amount = w.Panel(root, "Paying amount", width - 75, -57, 75, 52, true);
         view.amount.GetComponent<Image>().raycastTarget = false;
-        view.value = w.Text(view.amount, "", 0, 0, 53, 27, 21, Paper, true, TextAlignmentOptions.Center);
+        view.value = w.Style.Label(view.amount, "", 16, 0, 43, 52, 24, center: true);
 
         if (p.attackable)
         {
@@ -115,7 +79,7 @@ public sealed partial class GMConquestUI
             var danger = w.Box(root, "Danger", (width - step * 5) / 2, height - 3, step * 5, 10);
             view.danger = danger;
             for (int i = 0; i < 5; i++)
-                w.Icon(danger, screen.dangerPips[i].sprite, step * i, 0, 10, i < p.danger ? GMMapWords.Ember : Hollow);
+                w.Icon(danger, w.Style.Art.pip, step * i, 0, 10, i < p.danger ? Bronze : Hollow);
             Bind(danger, "tag-danger/" + p.id, () => GMMapWords.Danger(p), 1, province: p.id);
         }
         int losses = GMMapWords.Skulls(p);
@@ -124,22 +88,61 @@ public sealed partial class GMConquestUI
         {
             var token = w.Box(view.tokens, "Loss skull", -(i + 1) * 45, 0, 45, 45);
             view.newestSkull = token;
-            w.Icon(token, Library.Icon("rules.socket"), 0, 0, 45, new Color32(39, 22, 18, 255));
-            w.Icon(token, Library.Icon("rules.rim"), 0, 0, 45, GMMapWords.Red);
-            w.Icon(token, Library.Icon("dead"), 3, 3, 39, GMMapWords.Red);
+            w.Style.Socket(token, 0, 0, 45, Library.Icon("dead"), GMMenuStyle.IronTrim, Bronze);
             Bind(token, $"skull/{p.id}/{i}", () => GMMapWords.Skull(p), 1, province: p.id);
         }
         tagViews.Add(view);
-
-        void Chip(GameObject chip, Image icon, Domain d, int amount)
-        {
-            if (amount <= 0) return;
-            icon.sprite = GMMapWords.DomainIcon(d);
-            Bind((RectTransform)chip.transform, $"chip/{p.id}/{d}", () => GMMapWords.Reward(p, d), 1, domain: d, province: p.id);
-        }
     }
 
     readonly List<Rect> occupiedTagRects = new();
+
+    void PlaceClassicTags()
+    {
+        occupiedTagRects.Clear();
+        foreach (var view in tagViews.OrderByDescending(v => v.province.id == GameState.SelectedProvinceId))
+        {
+            if (!view.projected) continue;
+            var tag = view.root;
+            Vector2 size = tag.rect.size * tag.localScale.x;
+            Vector2 origin = tag.anchoredPosition - Vector2.up * size.y;
+            var bounds = new Rect(origin, size);
+            const float edge = 16, gap = 8;
+            float left = edge, right = 1920 - edge - size.x, bottom = -1080 + edge, top = -edge - size.y;
+            bounds.position = new Vector2(Mathf.Clamp(origin.x, left, right), Mathf.Clamp(origin.y, bottom, top));
+            if (Blocked(bounds))
+            {
+                var xs = new List<float> { bounds.x, left, right };
+                var ys = new List<float> { bounds.y, bottom, top };
+                foreach (var other in occupiedTagRects)
+                {
+                    xs.Add(other.xMin - size.x - gap);
+                    xs.Add(other.xMax + gap);
+                    ys.Add(other.yMin - size.y - gap);
+                    ys.Add(other.yMax + gap);
+                }
+                float closest = float.PositiveInfinity;
+                foreach (float x in xs)
+                    foreach (float y in ys)
+                    {
+                        if (x < left || x > right || y < bottom || y > top) continue;
+                        var candidate = new Rect(x, y, size.x, size.y);
+                        float distance = (candidate.position - origin).sqrMagnitude;
+                        if (distance >= closest || Blocked(candidate)) continue;
+                        bounds = candidate;
+                        closest = distance;
+                    }
+            }
+            tag.anchoredPosition = new Vector2(bounds.x, bounds.yMax);
+            occupiedTagRects.Add(new Rect(bounds.x, bounds.y - gap, bounds.width, bounds.height + 2 * gap));
+        }
+
+        bool Blocked(Rect rect)
+        {
+            foreach (var other in occupiedTagRects)
+                if (rect.Overlaps(other)) return true;
+            return false;
+        }
+    }
 
     // Place badges after projection so the drawer never moves a province. All
     // bounds here use the tag layer's coordinates, including selected-tag scale.
@@ -219,14 +222,14 @@ public sealed partial class GMConquestUI
     void CacheClassicPanels()
     {
         openPanelRects.Clear();
-        tagTipLeft = MapRect((RectTransform)hits["key"].transform).xMax;
+        tagTipLeft = 16;
         tagTipRight = surface.rect.width;
-        foreach (string name in ClassicPanelNames)
+        foreach (Transform child in layout)
         {
-            if (!(layout.Find(name) is RectTransform panel)) continue;
+            if (!(child is RectTransform panel) || panel.rect.width <= 0 || panel.rect.height <= 0) continue;
             var rect = MapRect(panel);
             openPanelRects.Add(rect);
-            if (name == "Province card") tagTipRight = rect.xMin;
+            if (panel.name == "Province card") tagTipRight = rect.xMin;
         }
     }
 
@@ -273,7 +276,7 @@ public sealed partial class GMConquestUI
                     break;
                 }
 
-        const float gap = 12, inset = 8;
+        const float gap = 16, inset = 16;
         float minX = inset, maxX = surface.rect.width - size.x - inset;
         if (hit.group == 1 && size.x + 2 * gap <= tagTipRight - tagTipLeft)
         {
@@ -283,7 +286,7 @@ public sealed partial class GMConquestUI
         float right = target.xMax + gap, left = target.xMin - size.x - gap;
         float below = target.yMax + gap, above = target.yMin - size.y - gap;
         Rect best = default;
-        var bestScore = (coversTarget: true, tags: int.MaxValue, panels: int.MaxValue);
+        var bestScore = (coversTarget: true, panels: int.MaxValue, tags: int.MaxValue);
         Try(right, target.yMin);
         Try(left, target.yMin);
         Try(target.center.x - size.x / 2, below);
@@ -294,6 +297,11 @@ public sealed partial class GMConquestUI
         Try(target.xMin, above);
         Try(target.xMax - size.x, below);
         Try(target.xMax - size.x, above);
+        foreach (var panel in openPanelRects)
+        {
+            Try(panel.xMin - size.x - gap, target.yMin);
+            Try(panel.xMax + gap, target.yMin);
+        }
         if (bestScore.tags > 0)
         {
             // On a dense rank, sliding past a blocking plate can keep every label visible.
@@ -323,7 +331,7 @@ public sealed partial class GMConquestUI
                 if (view.projected && !view.behindPanel && view.Overlaps(candidate)) ++coveredTags;
             foreach (var panel in openPanelRects)
                 if (panel.Overlaps(candidate)) ++coveredPanels;
-            var score = (candidate.Overlaps(target), coveredTags, coveredPanels);
+            var score = (candidate.Overlaps(target), coveredPanels, coveredTags);
             if (score.CompareTo(bestScore) >= 0) return;
             bestScore = score;
             best = candidate;
@@ -332,24 +340,13 @@ public sealed partial class GMConquestUI
 
     void ClassicHero()
     {
-        var hero = Instantiate((RectTransform)screen.heroName.transform.parent, layout, false);
-        NativePosition(hero, 24, 18, 280, 75);
-        hero.gameObject.SetActive(true);
-        var name = hero.Find(screen.heroName.name).GetComponent<TMP_Text>();
-        string heroName = GM.I?.campaign?.look?.name ?? GameState.HeroDraft?.name;
-        name.text = string.IsNullOrWhiteSpace(heroName) ? "Marshal" : heroName;
-        name.enableAutoSizing = false;
-        name.textWrappingMode = TextWrappingModes.NoWrap;
-        float nameWidth = Mathf.Max(390, Mathf.Ceil(name.GetPreferredValues(name.text).x) + 4);
-        name.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, nameWidth);
-        hero.sizeDelta = new Vector2(170 + nameWidth, 150);
-        var level = hero.Find(screen.heroLevel.name).GetComponent<TMP_Text>();
-        level.text = "Level " + GameState.Level;
+        var hero = w.Panel(layout, "Hero summary", 24, 18, 330, 128);
+        string name = GM.I?.campaign?.look?.name ?? GameState.HeroDraft?.name;
+        w.Style.Title(hero, string.IsNullOrWhiteSpace(name) ? "MARSHAL" : name.ToUpperInvariant(), 24, 16, 282, 58, 30);
+        var level = w.Style.Label(hero, "Level " + GameState.Level, 26, 72, 105, 49, 24);
         Bind(level.rectTransform, "level", GMMapWords.Level, 3);
-        var held = Instantiate((RectTransform)screen.heldLabel.transform.parent, layout, false);
-        NativePosition(held, 24, 97, 280, 48);
-        held.gameObject.SetActive(true);
-        held.Find(screen.heldLabel.name).GetComponent<TMP_Text>().text = $"{GameState.MapProvincesHeld} / {GameState.MapProvincesTotal}";
-        Bind(held, "held", () => new("Provinces", $"You hold {GameState.MapProvincesHeld} of {GameState.MapProvincesTotal} provinces, including Home."), 3);
+        var held = w.Style.Label(hero, $"Provinces {GameState.MapProvincesHeld} / {GameState.MapProvincesTotal}", 140, 72, 164, 49, 24, Dim);
+        Bind(held.rectTransform, "held", () => new("Provinces",
+            $"You hold {GameState.MapProvincesHeld} of {GameState.MapProvincesTotal} provinces, including Home."), 3);
     }
 }

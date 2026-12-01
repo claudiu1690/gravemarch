@@ -4,12 +4,13 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using static GMMenuDressingArt;
 
 internal sealed partial class GMMenuStyle
 {
     internal GMMenuButton Button(RectTransform parent, string text, float x, float y, float width, Action action,
         float height = ButtonHeight, bool primary = false, bool tab = false, string disabledReason = "",
-        Action<string> showReason = null, bool compact = false)
+        Action<string> showReason = null, bool compact = false, Piece? icon = null, bool verticalMenu = false)
     {
         var rect = Node(parent, text, x, y, width, height);
         Hit(rect);
@@ -17,12 +18,26 @@ internal sealed partial class GMMenuStyle
         button.navigation = new Navigation { mode = Navigation.Mode.None };
         button.transition = Selectable.Transition.None;
         var back = Layer(rect, Art.plateBack, Iron, true, BarTrimScale);
+        Image wash = null, bloom = null, glyph = null;
+        if (icon.HasValue)
+        {
+            back.material = Dressing.MaterialFor(Finish.Neutral);
+            if (verticalMenu || tab || primary) wash = SelectionWash(rect, out bloom);
+        }
         var rim = Edge(rect, tab ? IronTrim : PlateTrim);
         var focus = Edge(rect, Gold);
+        if (icon.HasValue) rim.material = focus.material = Dressing.MaterialFor(Finish.Neutral);
         bool displayTitle = tab && !compact;
-        var label = Label(rect, text, 26, 0, width - 52, height, displayTitle ? PanelTitleSize : primary ? BodySize : CaptionSize,
+        float labelSize = displayTitle ? PanelTitleSize : primary && (!icon.HasValue || height >= 72) ? BodySize : CaptionSize;
+        var label = Label(rect, text, 26, 0, width - 52, height, labelSize,
             center: true, heading: displayTitle);
-        button.Bind(back, rim, focus, label, tab, primary);
+        if (icon.HasValue)
+        {
+            if (verticalMenu) label.fontSize = label.fontSizeMax = BodySize;
+            float size = height >= 72 ? 36 : 30;
+            glyph = Dress(rect, icon.Value, 0, 0, size, size, tab ? Muted : Bronze);
+        }
+        button.Bind(back, rim, focus, label, tab, primary, glyph, wash, bloom, verticalMenu, icon == Piece.Next);
         button.onClick.AddListener(() => action());
         if (showReason != null)
         {
@@ -136,12 +151,14 @@ internal sealed partial class GMMenuStyle
 
 internal sealed class GMMenuButton : Button
 {
-    Image back, rim, focus;
+    Image back, rim, focus, icon, wash, bloom;
     TMP_Text label;
-    bool tab, picked, primary;
+    bool tab, picked, primary, verticalMenu, iconAfterLabel;
+    float labelY;
     SelectionState state;
 
-    internal void Bind(Image surface, Image edge, Image hover, TMP_Text text, bool railCell, bool main)
+    internal void Bind(Image surface, Image edge, Image hover, TMP_Text text, bool railCell, bool main,
+        Image glyph, Image glow, Image flare, bool list, bool trailingIcon)
     {
         back = surface;
         rim = edge;
@@ -149,11 +166,30 @@ internal sealed class GMMenuButton : Button
         label = text;
         tab = railCell;
         primary = main;
+        icon = glyph;
+        wash = glow;
+        bloom = flare;
+        verticalMenu = list;
+        iconAfterLabel = trailingIcon;
+        LayoutCaption();
+        labelY = label.rectTransform.anchoredPosition.y;
         Paint();
     }
 
     internal void SetPicked(bool active) { picked = active; Paint(); }
-    internal void SetCaption(string text) => label.text = text;
+    internal void SetCaption(string text)
+    {
+        label.text = text;
+        LayoutCaption();
+        Paint();
+    }
+
+    void LayoutCaption()
+    {
+        if (icon)
+            GMMenuStyle.LayoutIconLabel((RectTransform)transform, label, icon.rectTransform, 12, iconAfterLabel);
+    }
+    internal void SetLabelTop(float y) { labelY = -y; Paint(); }
     protected override void DoStateTransition(SelectionState next, bool instant)
     {
         state = next;
@@ -167,15 +203,37 @@ internal sealed class GMMenuButton : Button
         bool pressed = state == SelectionState.Pressed;
         bool pointed = state is SelectionState.Highlighted or SelectionState.Selected;
         back.enabled = rim.enabled = !tab || picked || pointed || pressed;
-        back.color = disabled || pressed ? GMMenuStyle.InsetIron : GMMenuStyle.Iron;
+        back.color = disabled || pressed ? GMMenuStyle.InsetIron :
+            verticalMenu ? GMMenuStyle.WithAlpha(GMMenuStyle.Iron, .92f) : GMMenuStyle.Iron;
         rim.color = disabled ? GMMenuStyle.Disabled : pressed ? GMMenuStyle.Bronze :
             tab ? GMMenuStyle.IronTrim : GMMenuStyle.PlateTrim;
-        focus.enabled = !disabled && !pressed && (picked || primary || pointed && !tab);
+        focus.enabled = !disabled && !pressed && (picked || primary || pointed && !tab && !verticalMenu);
         label.color = disabled ? GMMenuStyle.WithAlpha(GMMenuStyle.Muted, .6f) :
             tab && !picked && !pointed && !pressed ? GMMenuStyle.Muted : GMMenuStyle.Parchment;
+        if (icon)
+            icon.color = disabled ? GMMenuStyle.WithAlpha(GMMenuStyle.Muted, .6f) :
+                picked || pointed && !tab && !verticalMenu || pressed ? GMMenuStyle.Gold :
+                tab ? GMMenuStyle.Muted : GMMenuStyle.Bronze;
+        if (wash)
+        {
+            float strength = disabled ? 0 : picked ? 1 : primary ? .5f : 0;
+            wash.enabled = strength > 0;
+            wash.color = GMMenuStyle.WithAlpha(GMMenuStyle.Ember, .22f * strength);
+            if (bloom)
+            {
+                bloom.enabled = wash.enabled;
+                bloom.color = GMMenuStyle.WithAlpha(GMMenuStyle.Ember, .1f * strength);
+            }
+        }
         var position = label.rectTransform.anchoredPosition;
-        position.y = pressed ? -2 : 0;
+        position.y = labelY - (pressed ? 2 : 0);
         label.rectTransform.anchoredPosition = position;
+        if (icon)
+        {
+            var glyph = icon.rectTransform;
+            glyph.anchoredPosition = new Vector2(glyph.anchoredPosition.x,
+                position.y - (label.rectTransform.rect.height - glyph.rect.height) / 2);
+        }
     }
 }
 

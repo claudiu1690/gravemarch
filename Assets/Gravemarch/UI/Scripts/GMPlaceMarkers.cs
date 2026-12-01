@@ -21,16 +21,19 @@ public class GMPlaceMarkers : MonoBehaviour
     const float SafeSide = 200f, SafeTop = 700f, SafeBottom = 780f;
     static readonly Color Gold = new Color32(0xF2, 0xC2, 0x5A, 255);
 
-    class Mark { public RectTransform rt; public Image disc, rim, icon; public RectTransform arrow; public TextMeshProUGUI label; public bool used; public int id; }
+    class Mark { public RectTransform rt, caption; public Image disc, rim, icon; public RectTransform arrow; public TextMeshProUGUI label; public bool used; public int id; }
     class Float { public TextMeshProUGUI t; public Vector3 pos; public float born; public bool live; }
     readonly List<Mark> marks = new List<Mark>();
     readonly List<Float> floats = new List<Float>();
     Camera cam;
+    GMMenuStyle menu;
     /// Harness only: a camera to use when there is no Camera.main, and time for the floating lines.
     public Camera camOverride; public float harnessTime = -1f;
 
     void OnEnable()
     {
+        var root = GetComponentInParent<GMUIRoot>();
+        if (Application.isPlaying && root) menu = new GMMenuStyle(root);
         GameEvents.PlaceEvent += OnPlaceEvent;
         GameEvents.CaptainCall += CaptainCall;
     }
@@ -169,9 +172,7 @@ public class GMPlaceMarkers : MonoBehaviour
             m.arrow.GetComponent<Image>().color = new Color(tint.r, tint.g, tint.b, a);
         }
         // the name and the distance under it, on screen or off
-        m.label.text = pack ? "" : name + (clamped ? "  " + Mathf.RoundToInt(metres) + " m" : ""); m.label.fontSize = 38;
-        m.label.color = new Color(0.95f, 0.89f, 0.76f, a);
-        m.label.rectTransform.anchoredPosition = new Vector2(0, -size * 0.5f - 26f);
+        PlaceCaption(m, pack ? "" : name + (clamped ? "  " + Mathf.RoundToInt(metres) + " m" : ""), pos, size, a);
     }
 
     /// Round 31 (spec section 5): every lit ground gets a marker with its kind and metres ("Shrine, 31 m"), on screen
@@ -213,10 +214,7 @@ public class GMPlaceMarkers : MonoBehaviour
                 m.arrow.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
                 m.arrow.GetComponent<Image>().color = new Color(tint.r, tint.g, tint.b, a);
             }
-            m.label.text = GMGrounds.MarkerText(g);
-            m.label.fontSize = g.main ? 46 : 34;
-            m.label.color = g.main ? new Color(1f, 0.93f, 0.72f, 1f) : new Color(0.95f, 0.89f, 0.76f, 0.9f);
-            m.label.rectTransform.anchoredPosition = new Vector2(0, -size * 0.5f - (g.main ? 30f : 24f));
+            PlaceCaption(m, GMGrounds.MarkerText(g), pos, size, g.main ? 1f : .9f);
         }
     }
 
@@ -244,12 +242,32 @@ public class GMPlaceMarkers : MonoBehaviour
         m.rim = Img("Rim", rt, rimSprite); m.rim.rectTransform.anchorMin = Vector2.zero; m.rim.rectTransform.anchorMax = Vector2.one; m.rim.rectTransform.offsetMin = new Vector2(-6, -6); m.rim.rectTransform.offsetMax = new Vector2(6, 6);
         m.icon = Img("Icon", rt, null); m.icon.rectTransform.anchorMin = new Vector2(0.2f, 0.2f); m.icon.rectTransform.anchorMax = new Vector2(0.8f, 0.8f); m.icon.rectTransform.offsetMin = m.icon.rectTransform.offsetMax = Vector2.zero;
         m.arrow = Img("Arrow", rt, arrow).rectTransform;
-        var lt = new GameObject("Label", typeof(RectTransform)); lt.transform.SetParent(rt, false);
+        m.caption = GMMenuStyle.Node(rt, "Place readout", 0, 0, 480, 96);
+        m.caption.anchorMin = m.caption.anchorMax = m.caption.pivot = Vector2.one * .5f;
+        var lt = new GameObject("Label", typeof(RectTransform)); lt.transform.SetParent(m.caption, false);
         m.label = lt.AddComponent<TextMeshProUGUI>(); m.label.font = font; if (fontMaterial) m.label.fontSharedMaterial = fontMaterial;
-        m.label.fontSize = 38; m.label.alignment = TextAlignmentOptions.Center; m.label.textWrappingMode = TextWrappingModes.NoWrap; m.label.raycastTarget = false;
-        ((RectTransform)lt.transform).sizeDelta = new Vector2(420, 46);
+        m.label.fontSize = 48; m.label.alignment = TextAlignmentOptions.Center; m.label.textWrappingMode = TextWrappingModes.NoWrap; m.label.raycastTarget = false;
+        menu?.Restyle(m.label, 48, GMMenuStyle.Parchment);
+        m.label.textWrappingMode = TextWrappingModes.NoWrap;
+        GMMenuStyle.Stretch(m.label.rectTransform);
+        m.label.rectTransform.offsetMin = new Vector2(38, 6);
+        m.label.rectTransform.offsetMax = new Vector2(-38, -6);
         marks.Add(m);
         return m;
+    }
+
+    void PlaceCaption(Mark mark, string text, Vector2 iconPosition, float size, float opacity)
+    {
+        mark.label.text = text;
+        mark.caption.gameObject.SetActive(!string.IsNullOrEmpty(text));
+        if (string.IsNullOrEmpty(text)) return;
+        float width = Mathf.Ceil(mark.label.GetPreferredValues().x) + 82;
+        mark.caption.sizeDelta = new Vector2(width, 116);
+        var r = area.rect;
+        float x = Mathf.Clamp(iconPosition.x, r.xMin + width / 2 + 32, r.xMax - width / 2 - 32);
+        float y = Mathf.Clamp(iconPosition.y - size / 2 - 32, r.yMin + 72, r.yMax - 72);
+        mark.caption.anchoredPosition = new Vector2(x, y) - iconPosition;
+        mark.label.color = GMMenuStyle.WithAlpha(GMMenuStyle.Parchment, opacity);
     }
 
     static Image Img(string n, RectTransform parent, Sprite s)

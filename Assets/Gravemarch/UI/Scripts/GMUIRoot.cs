@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// Gravemarch UI root: one prefab (Assets/Gravemarch/UI/GMUIRoot.prefab) that holds every screen and switches
 /// them on GameState.Flow / GameEvents.FlowChanged. The UI only READS GameState, listens to GameEvents and
 /// calls GameRequests. Core instantiates the prefab once in the Boot scene.
-public class GMUIRoot : MonoBehaviour
+public partial class GMUIRoot : MonoBehaviour
 {
     public Canvas canvas;
     [Header("Screens")]
@@ -83,7 +83,6 @@ public class GMUIRoot : MonoBehaviour
         if (Application.isPlaying) GMPauseAudit.Ensure();
 #endif
         if (wired) return;
-        if (Application.isPlaying) Gravemarch.Core.GMAudioButton.Bind(transform);
         wired = true;
         if (title) { title.root = this; title.Wire(); }
         if (pause) { pause.root = this; pause.Wire(); }
@@ -91,6 +90,11 @@ public class GMUIRoot : MonoBehaviour
         if (createHero) createHero.Wire();
         if (map) map.Wire();
         if (result) result.Wire();
+        if (Application.isPlaying)
+        {
+            BuildIronCredits();
+            Gravemarch.Core.GMAudioButton.Bind(transform);
+        }
         if (creditsBack) creditsBack.onClick.AddListener(CloseOverlays);
         ApplyOptions();
     }
@@ -133,6 +137,7 @@ public class GMUIRoot : MonoBehaviour
     void Update()
     {
         if (GameState.Flow != shown) Apply(GameState.Flow);
+        if (RegentMapNotice && shown == FlowState.ConquestMap) SetRegentMapNotice(!runesOpen);
         var kb = Keyboard.current;
         // F11 or Alt+Enter switches full screen / window (Unity's own Alt+Enter is off in Player Settings so it doesn't fire twice).
         if (kb != null && (kb.f11Key.wasPressedThisFrame || (kb.enterKey.wasPressedThisFrame && (kb.leftAltKey.isPressed || kb.rightAltKey.isPressed))))
@@ -147,9 +152,13 @@ public class GMUIRoot : MonoBehaviour
             CloseOverlays();
             return;
         }
-        if (GMSigilChoice.IsOpen) return;      // round 31: the Sigil choice is answered with its two buttons only
         bool escape = kb?.escapeKey.wasPressedThisFrame == true;
         var pad = Gamepad.current;
+        if (GMSigilChoice.IsOpen)
+        {
+            if (sigilChoice && (escape || pad?.buttonEast.wasPressedThisFrame == true)) sigilChoice.KeepFromCancel();
+            return;
+        }
         if (optionsOpen || creditsOpen)
         {
             if (escape || pad?.buttonEast.wasPressedThisFrame == true) CloseOverlays();
@@ -204,13 +213,14 @@ public class GMUIRoot : MonoBehaviour
         bool overlay = optionsOpen || creditsOpen || runesOpen;
         GMBattleHud.OverlayOpen = overlay;     // round 17: the War Belt sockets are not lifted over Options
         bool inBattle = f == FlowState.Battle || f == FlowState.LevelUp || f == FlowState.Paused;
-        bool menuBack = f == FlowState.Title || f == FlowState.CreateHero;
+        bool menuBack = f == FlowState.Title || f == FlowState.CreateHero && !Application.isPlaying;
         Set(menuBackdrop, menuBack);
         Set(titlePlate, f == FlowState.Title);
-        Set(heroPlate, f == FlowState.CreateHero);
+        Set(heroPlate, f == FlowState.CreateHero && !Application.isPlaying);
         Set(title, f == FlowState.Title && !overlay);
         Set(createHero, f == FlowState.CreateHero);
         Set(map, f == FlowState.ConquestMap && !runesOpen);
+        if (Application.isPlaying) SetRegentMapNotice(f == FlowState.ConquestMap && !overlay);
         Set(battle, inBattle);
         Set(damageNumbers, inBattle);
         Set(objectiveMarker, f == FlowState.Battle);
