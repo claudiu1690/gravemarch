@@ -92,7 +92,7 @@ public static class UILayoutAudit
             {
                 var c = info.characterInfo[i];
                 if (!c.isVisible || c.color.a == 0) continue;
-                var glyph = Project(rect, c.bottomLeft, c.topRight, camera);
+                var glyph = ScreenGlyph(rect, c, corners, camera);
                 outside |= !Contains(box, glyph, 1);
                 if (masked)
                 {
@@ -162,43 +162,141 @@ public static class UILayoutAudit
         void Fail(Component component, string reason) =>
             report.Add($"[{w}x{h} {state}] #{++violations} {PathOf(component.transform)}: {reason}");
         string PathOf(Transform item) => item == root || !item.parent ? item.name : PathOf(item.parent) + "/" + item.name;
-        Camera CameraFor(RectTransform rect)
-        {
-            var canvas = rect.GetComponentInParent<Canvas>();
-            return canvas && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
-                ? canvas.rootCanvas.worldCamera : null;
-        }
-        Rect Box(RectTransform rect)
-        {
-            rect.GetWorldCorners(corners);
-            return ProjectCorners(CameraFor(rect));
-        }
-        Rect Project(RectTransform rect, Vector3 min, Vector3 max, Camera camera)
-        {
-            corners[0] = rect.TransformPoint(min);
-            corners[1] = rect.TransformPoint(new Vector3(min.x, max.y, min.z));
-            corners[2] = rect.TransformPoint(max);
-            corners[3] = rect.TransformPoint(new Vector3(max.x, min.y, max.z));
-            return ProjectCorners(camera);
-        }
-        Rect ProjectCorners(Camera camera)
-        {
-            var first = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
-            var min = first;
-            var max = first;
-            for (int i = 1; i < corners.Length; i++)
-            {
-                var p = RectTransformUtility.WorldToScreenPoint(camera, corners[i]);
-                min = Vector2.Min(min, p);
-                max = Vector2.Max(max, p);
-            }
-            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
-        }
+        Rect Box(RectTransform rect) => ScreenBox(rect, corners, CameraFor(rect));
         Rect Padded(RectTransform rect, Rect box)
         {
             float pad = padding + (rails != null && rails.TryGetValue(rect, out float rail) ? rail * scale : 0);
             return Rect.MinMaxRect(box.xMin + pad, box.yMin + pad, box.xMax - pad, box.yMax - pad);
         }
+    }
+
+    internal static int RunModalLayers(IEnumerable<Transform> hud, IEnumerable<Transform> modals,
+        string state, int w, int h, ICollection<string> report)
+    {
+        var screen = new Rect(0, 0, w, h);
+        var corners = new Vector3[4];
+        var modalGraphics = Layers(modals).ToList();
+        if (modalGraphics.Count == 0) return 0;
+        int checkedGraphics = 0, violations = 0;
+        foreach (var hudLayer in Layers(hud))
+        {
+            checkedGraphics++;
+            foreach (var modal in modalGraphics)
+            {
+                if (!hudLayer.bounds.Overlaps(modal.bounds) || CompareDrawOrder(hudLayer, modal) <= 0) continue;
+                report.Add($"[{w}x{h} {state}] HUD {hudLayer.graphic.name} (canvas {hudLayer.canvas.name}, order " +
+                    $"{hudLayer.canvas.sortingOrder}, depth {hudLayer.graphic.depth}) overlaps and draws above " +
+                    $"{modal.graphic.name} (canvas {modal.canvas.name}, order {modal.canvas.sortingOrder}, depth {modal.graphic.depth}).");
+                violations++;
+                break;
+            }
+        }
+        report.Add($"[{w}x{h} {state}] Modal layering checked {checkedGraphics} HUD graphics, {violations} violations.");
+        return violations;
+
+        IEnumerable<(Graphic graphic, Canvas canvas, Rect bounds)> Layers(IEnumerable<Transform> roots)
+        {
+            foreach (var graphic in roots.Where(r => r && r.gameObject.activeInHierarchy)
+                         .SelectMany(r => r.GetComponentsInChildren<Graphic>()).Distinct())
+            {
+                if (!graphic.isActiveAndEnabled || !graphic.canvas || graphic.canvasRenderer.cull ||
+                    graphic.depth < 0 || graphic.color.a * graphic.canvasRenderer.GetInheritedAlpha() <= .001f ||
+                    graphic is TMP_Text label && string.IsNullOrWhiteSpace(label.text)) continue;
+                var canvas = graphic.canvas;
+                while (!canvas.isRootCanvas && !canvas.overrideSorting)
+                    canvas = canvas.transform.parent.GetComponentInParent<Canvas>();
+                var bounds = Intersect(screen, ScreenBox(graphic.rectTransform, corners, CameraFor(graphic.rectTransform)));
+                if (bounds.width > 0 && bounds.height > 0) yield return (graphic, canvas, bounds);
+            }
+        }
+    }
+
+    static int CompareDrawOrder((Graphic graphic, Canvas canvas, Rect bounds) a,
+        (Graphic graphic, Canvas canvas, Rect bounds) b)
+    {
+        var aRoot = a.canvas.rootCanvas;
+        var bRoot = b.canvas.rootCanvas;
+        int order = (aRoot.renderMode == RenderMode.ScreenSpaceOverlay)
+            .CompareTo(bRoot.renderMode == RenderMode.ScreenSpaceOverlay);
+        if (order != 0) return order;
+        order = SortingLayer.GetLayerValueFromID(a.canvas.sortingLayerID)
+            .CompareTo(SortingLayer.GetLayerValueFromID(b.canvas.sortingLayerID));
+        if (order != 0) return order;
+        order = a.canvas.sortingOrder.CompareTo(b.canvas.sortingOrder);
+        if (order != 0) return order;
+        return aRoot == bRoot ? a.graphic.depth.CompareTo(b.graphic.depth) : aRoot.renderOrder.CompareTo(bRoot.renderOrder);
+    }
+
+    internal static int RunLoadingCenter(Transform scope, string text, string state, int w, int h,
+        ICollection<string> report)
+    {
+        var label = scope.GetComponentsInChildren<TMP_Text>().FirstOrDefault(t => t.isActiveAndEnabled && t.text == text);
+        if (label)
+        {
+            label.ForceMeshUpdate();
+            var plate = (RectTransform)label.transform.parent;
+            var rect = label.rectTransform;
+            var camera = CameraFor(rect);
+            var corners = new Vector3[4];
+            Rect? glyphs = null;
+            for (int i = 0; i < label.textInfo.characterCount; i++)
+            {
+                var character = label.textInfo.characterInfo[i];
+                if (!character.isVisible || character.color.a == 0) continue;
+                var glyph = ScreenGlyph(rect, character, corners, camera);
+                glyphs = glyphs.HasValue ? Union(glyphs.Value, glyph) : glyph;
+            }
+            if (glyphs is Rect bounds)
+            {
+                var offset = bounds.center - ScreenBox(plate, corners, camera).center;
+                if (Mathf.Abs(offset.x) <= 1f && Mathf.Abs(offset.y) <= 1f)
+                {
+                    report.Add($"[{w}x{h} {state}] Loading text centered, offset {offset} px.");
+                    return 0;
+                }
+                report.Add($"[{w}x{h} {state}] Loading text is offset {offset} px from the plate center.");
+                return 1;
+            }
+        }
+        report.Add($"[{w}x{h} {state}] Expected visible loading text: {text}");
+        return 1;
+    }
+
+    static Camera CameraFor(RectTransform rect)
+    {
+        var canvas = rect.GetComponentInParent<Canvas>();
+        return canvas && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+            ? canvas.rootCanvas.worldCamera : null;
+    }
+
+    static Rect ScreenBox(RectTransform rect, Vector3[] corners, Camera camera)
+    {
+        rect.GetWorldCorners(corners);
+        return ProjectCorners(corners, camera);
+    }
+
+    static Rect ScreenGlyph(RectTransform rect, TMP_CharacterInfo character, Vector3[] corners, Camera camera)
+    {
+        var min = character.bottomLeft;
+        var max = character.topRight;
+        corners[0] = rect.TransformPoint(min);
+        corners[1] = rect.TransformPoint(new Vector3(min.x, max.y, min.z));
+        corners[2] = rect.TransformPoint(max);
+        corners[3] = rect.TransformPoint(new Vector3(max.x, min.y, max.z));
+        return ProjectCorners(corners, camera);
+    }
+
+    static Rect ProjectCorners(Vector3[] corners, Camera camera)
+    {
+        var min = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+        var max = min;
+        for (int i = 1; i < corners.Length; i++)
+        {
+            var p = RectTransformUtility.WorldToScreenPoint(camera, corners[i]);
+            min = Vector2.Min(min, p);
+            max = Vector2.Max(max, p);
+        }
+        return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
     }
 
     static Rect Union(Rect a, Rect b) => Rect.MinMaxRect(Mathf.Min(a.xMin, b.xMin), Mathf.Min(a.yMin, b.yMin),

@@ -42,10 +42,11 @@ public class GMLevelUpScreen : MonoBehaviour
         GMMenuStyle.HideChildren(transform);
         var shade = GMMenuStyle.Node(transform, "Picker shade", 0, 0, 0, 0);
         GMMenuStyle.Stretch(shade);
-        style.Shade(shade);
+        style.Shade(shade, block: false);
         var space = GMMenuStyle.Reference(transform, "Picker reference");
         // The six War Belt sockets stay at their battle positions and remain usable.
         ironWindow = style.DressedWindow(space, "Card picker", new Vector2(1800, 856));
+        GMMenuStyle.Hit(ironWindow);
         ironWindow.anchoredPosition = new Vector2(0, 68);
         style.FrameOrnaments(ironWindow, 88, 60, 44, 60, 180, crown: true, foot: false);
         caption = style.DressedTitle(ironWindow, "LEVEL UP", 54, 28, 330, 76, Piece.Star).GetComponentInChildren<TMP_Text>();

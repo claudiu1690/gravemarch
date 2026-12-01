@@ -273,8 +273,7 @@ public static partial class GMUIBuilder
         var dkp = PlateImg("Key_Plate", d, "#BE3030F6"); dkp.rectTransform.At(0.5f, 0f, 0.5f, 0.5f, 0, -22, 160, 62);
         hud.dodgeKey = Txt("Label_Key", dkp.transform, "SPACE", FLabel, 34, Parch); ((TextMeshProUGUI)hud.dodgeKey).Fit(20); hud.dodgeKey.rectTransform.Stretch(4, 0, 4, 0);
 
-        // ---- the automatic abilities, three each side. Round 17: they sit in their own nested canvas, lifted above the
-        // dim while paused or levelling up (GMBattleHud.Refresh) so the mouse can hover them for their numbers.
+        // ---- the automatic abilities, three each side. The nested canvas lets the picker enable socket hover.
         var sockets = Node("Sockets", belt); sockets.Stretch();
         hud.socketsCanvas = sockets.gameObject.AddComponent<Canvas>(); hud.socketsCanvas.overrideSorting = false;
         hud.socketsRaycaster = sockets.gameObject.AddComponent<GraphicRaycaster>(); hud.socketsRaycaster.enabled = false;

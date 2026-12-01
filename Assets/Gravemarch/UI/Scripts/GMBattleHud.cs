@@ -74,11 +74,10 @@ public partial class GMBattleHud : MonoBehaviour
     public Slider bossSlider;
     public TMP_Text bossPercent;
     public TMP_Text bossName;
-    [Header("Round 17: sockets over the level-up and pause screens")]
-    public Canvas socketsCanvas;                 // lifted above the dim while paused or levelling up, so the sockets can be hovered
+    [Header("War Belt sockets")]
+    public Canvas socketsCanvas;
     public GraphicRaycaster socketsRaycaster;    // on only then: in battle the mouse aims and the HUD takes no pointer
-    public int liftedSortingOrder = 105;
-    public static bool OverlayOpen;              // set by GMUIRoot.Apply: Options or Credits are open
+    [HideInInspector] public int liftedSortingOrder = 105; // Serialized by existing HUD prefabs and players.
     [Header("Round 17: three-act battles")]
     public RectTransform eventPips, objectiveBarRT, roadRT;
     public Image[] eventPipFills = new Image[0];
@@ -286,14 +285,7 @@ public partial class GMBattleHud : MonoBehaviour
 
     public void Refresh()
     {
-        bool lift = (GameState.Flow == FlowState.Paused || GameState.Flow == FlowState.LevelUp) && !OverlayOpen;
-        if (socketsCanvas && socketsCanvas.isActiveAndEnabled && socketsCanvas.overrideSorting != lift)
-        {
-            socketsCanvas.overrideSorting = lift;
-            if (lift) socketsCanvas.sortingOrder = liftedSortingOrder;
-            else if (GMSkillTip.Instance) GMSkillTip.Instance.Hide();
-        }
-        bool hover = GameState.Flow == FlowState.LevelUp && !OverlayOpen;
+        bool hover = GameState.Flow == FlowState.LevelUp && !GMSigilChoice.IsOpen;
         if (socketsRaycaster && socketsRaycaster.enabled != hover) socketsRaycaster.enabled = hover;
         float hp01 = GameState.HpMax > 0f ? Mathf.Clamp01(GameState.Hp / GameState.HpMax) : 0f;
         if (healthFill) healthFill.fillAmount = hp01;

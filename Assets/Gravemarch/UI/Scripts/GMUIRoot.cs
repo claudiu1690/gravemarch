@@ -49,6 +49,7 @@ public partial class GMUIRoot : MonoBehaviour
 
     FlowState shown = (FlowState)(-1);
     bool optionsOpen, creditsOpen, runesOpen, wired;
+    CanvasGroup dimInput;
     System.Delegate hookFound, hookSpoils;
 
     void Awake()
@@ -84,6 +85,8 @@ public partial class GMUIRoot : MonoBehaviour
 #endif
         if (wired) return;
         wired = true;
+        if (battle && battle.socketsCanvas) battle.socketsCanvas.overrideSorting = false;
+        if (dim) dimInput = dim.GetComponent<CanvasGroup>() ?? dim.AddComponent<CanvasGroup>();
         if (title) { title.root = this; title.Wire(); }
         if (pause) { pause.root = this; pause.Wire(); }
         if (options) { options.root = this; options.Wire(); }
@@ -200,6 +203,7 @@ public partial class GMUIRoot : MonoBehaviour
     {
         if (f != shown)
         {
+            if (skillTip) skillTip.Hide();
             // overlays only live on the screens that opened them
             if (!(f == FlowState.ConquestMap || f == FlowState.Paused || f == FlowState.Result)) runesOpen = false;
             if (!(f == FlowState.Title || f == FlowState.Paused)) optionsOpen = creditsOpen = false;
@@ -211,7 +215,6 @@ public partial class GMUIRoot : MonoBehaviour
         }
         shown = f;
         bool overlay = optionsOpen || creditsOpen || runesOpen;
-        GMBattleHud.OverlayOpen = overlay;     // round 17: the War Belt sockets are not lifted over Options
         bool inBattle = f == FlowState.Battle || f == FlowState.LevelUp || f == FlowState.Paused;
         bool menuBack = f == FlowState.Title || f == FlowState.CreateHero && !Application.isPlaying;
         Set(menuBackdrop, menuBack);
@@ -224,6 +227,7 @@ public partial class GMUIRoot : MonoBehaviour
         Set(battle, inBattle);
         Set(damageNumbers, inBattle);
         Set(objectiveMarker, f == FlowState.Battle);
+        if (dimInput) dimInput.blocksRaycasts = f != FlowState.LevelUp || overlay;
         Set(dim, f == FlowState.LevelUp || f == FlowState.Result || (overlay && f != FlowState.Title && f != FlowState.Paused));
         Set(levelUp, f == FlowState.LevelUp);
         Set(pause, f == FlowState.Paused && !runesOpen);

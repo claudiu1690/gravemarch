@@ -106,16 +106,20 @@ internal sealed partial class GMMenuStyle
         DressedLayer(plate, Art.plate, IronTrim, true, BarTrimScale);
         var crown = Dress(plate, Piece.Crown, (width - 180) / 2, -crownHeight / 2, 180, crownHeight, IronTrim);
         Mark(crown.rectTransform, GMMenuOrnament.Top);
-        var label = Label(plate, text, TextPadding, textTop, width - 2 * TextPadding, textHeight,
-            WindowTitleSize, center: true, heading: true);
         if (loading)
         {
-            var flag = Dress(plate, Piece.Flag, 0, 0, 34, 34, Brass);
-            LayoutIconLabel(plate, label, flag.rectTransform, IconGap);
-            GMBuildSheet.TL(label.rectTransform, label.rectTransform.anchoredPosition.x, textTop,
-                label.rectTransform.rect.width, textHeight);
-            flag.rectTransform.anchoredPosition += Vector2.down * (textTop + (textHeight - height) / 2);
+            const float flagSize = 34, inset = TextPadding + flagSize + IconGap;
+            var label = Label(plate, text, inset, (height - textHeight) / 2, width - 2 * inset, textHeight,
+                WindowTitleSize, center: true, heading: true);
+            label.alignment = TextAlignmentOptions.MidlineGeoAligned;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            float textWidth = Mathf.Min(label.GetPreferredValues(text).x, label.rectTransform.rect.width);
+            Dress(plate, Piece.Flag, (width - textWidth) / 2 - IconGap - flagSize,
+                (height - flagSize) / 2, flagSize, flagSize, Brass);
+            label.enableAutoSizing = true;
         }
+        else Label(plate, text, TextPadding, textTop, width - 2 * TextPadding, textHeight,
+            WindowTitleSize, center: true, heading: true);
         BrassRule(plate, width / 2, height + 14, width * .8f, 24);
         return plate;
     }
