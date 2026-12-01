@@ -93,8 +93,8 @@ namespace Gravemarch.Core
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             if (scene != MarchRun.Current.Scene)
                 StopMarchTest($"March loaded {scene}, expected {MarchRun.Current.Scene}.", 2);
-            else if (hero.Hp != hero.HpMax)
-                StopMarchTest("battle started without full health", 2);
+            else if (hero.Hp != (MarchRun.Stage == 0 ? hero.HpMax : Mathf.Clamp(GM.I.campaign.march.hp, 1f, hero.HpMax)))
+                StopMarchTest("battle started with incorrect carried health", 2);
             else if (previousBuild != null && (previousBuild != Battle.Build ||
                 previousCards != JsonUtility.ToJson(Carry.Capture(Battle.Build))))
                 StopMarchTest("build changed between battles", 2);

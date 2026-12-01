@@ -179,13 +179,15 @@ namespace Gravemarch.Core
                           (flow == FlowState.Battle || flow == FlowState.ConquestMap);
             previousFlow = flow;
             if (picked) return; // The picker already sounded the control that accepted the choice.
-            if (flow == FlowState.ConquestMap)
+            if (flow is FlowState.ConquestMap or FlowState.MarchRoute)
             {
                 CloseBattle("left for map");
                 StopBus(SoundBus.SFX);
                 Landscape("map");
                 Music(MusicSlot.ConquestMap);
             }
+            else if (flow == FlowState.MarchResult && GM.I && GM.I.LastResult != null)
+                Result(GM.I.LastResult);
             else if (flow == FlowState.Title || flow == FlowState.CreateHero)
             {
                 CloseBattle("left for menu");

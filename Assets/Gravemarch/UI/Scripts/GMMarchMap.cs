@@ -1,8 +1,9 @@
-#if GM_SANDBOX
 using System;
 using System.Collections;
 using System.Collections.Generic;
+#if GM_SANDBOX
 using System.IO;
+#endif
 using System.Linq;
 using Gravemarch.Core;
 using TMPro;
@@ -28,7 +29,7 @@ internal sealed class GMMarchMap : MonoBehaviour
     static readonly Vector2 Home = new(960, 560);
     static readonly Rect Header = new(560, 22, 800, 150), LeftCard = new(40, 160, 460, 684),
         RightCard = new(1420, 160, 460, 684), BuildPlate = new(40, 868, 460, 190),
-        Runes = new(1420, 880, 460, 64), Skills = new(1420, 962, 460, 64), HomeButton = new(780, 994, 360, 64);
+        MenuButton = new(40, 45, 320, 64), Runes = new(1420, 880, 460, 64), Skills = new(1420, 962, 460, 64), HomeButton = new(780, 994, 360, 64);
     const float Lens = .128f;
     const float LordLabelWidth = 304;
 
@@ -75,6 +76,7 @@ internal sealed class GMMarchMap : MonoBehaviour
     int focus, openedFrame;
     float drawnAt;
     bool viewingRunes;
+    internal RectTransform Page => page;
     internal bool TakenVisible { get; private set; }
 
     internal static GMMarchMap Install(GMUIRoot root)
@@ -185,7 +187,7 @@ internal sealed class GMMarchMap : MonoBehaviour
         {
             bool noSelection = !EventSystem.current || !EventSystem.current.currentSelectedGameObject;
             bool submit = kb?.enterKey.wasPressedThisFrame == true || Gamepad.current?.buttonSouth.wasPressedThisFrame == true;
-            if (kb?.rKey.wasPressedThisFrame == true || (noSelection && submit)) GM.I.StartMarchRun();
+            if (kb?.rKey.wasPressedThisFrame == true || (noSelection && submit)) GM.I.RestartMarch();
         }
         if (GameState.Flow != FlowState.MarchRoute) return;
         UpdateView();
@@ -196,14 +198,16 @@ internal sealed class GMMarchMap : MonoBehaviour
         else if (kb?.tabKey.wasPressedThisFrame == true) OpenSheet();
     }
 
+#if GM_SANDBOX
     internal void ShowMenu(Action march, Action training)
     {
         BeginPage();
         var panel = style.Window(page, "Sandbox menu", Small);
         style.Title(panel, "GRAVEMARCH", 160, 42, 440, 70, WindowTitleSize);
-        style.Button(panel, "MARCH TEST", 130, 156, 500, march, primary: true);
-        style.Button(panel, "KNIGHT SANDBOX", 130, 246, 500, () => { Hide(); training(); });
+        style.Button(panel, "THE MARCH", 130, 156, 500, march, primary: true, dressed: true);
+        style.Button(panel, "KNIGHT SANDBOX", 130, 246, 500, () => { Hide(); training(); }, dressed: true);
     }
+#endif
 
     RectTransform Plate(RectTransform parent, string name, float x, float y, float w, float h) =>
         style.Panel(parent, name, x, y, w, h, Iron, style.Art.oak);
@@ -284,8 +288,8 @@ internal sealed class GMMarchMap : MonoBehaviour
         DrawRoute(false, false);
         var header = Plate(page, "Next battle", Header.x, Header.y, Header.width, Header.height);
         Hit(header);
-        Text(header, choices[0].field.Keep ? "THE LAST BATTLE" : choices.Length == 1 ? "THE MARCH" :
-            "CHOOSE YOUR NEXT BATTLE", 40, 12, 720, 45, WindowTitleSize, heading: true, center: true);
+        style.PanelCap(header);
+        Text(header, "THE MARCH", 40, 12, 720, 45, WindowTitleSize, heading: true, center: true);
         for (int i = 0; i < Anchors.Length; i++)
         {
             int step = i;
@@ -316,6 +320,8 @@ internal sealed class GMMarchMap : MonoBehaviour
         int skills = GameState.Skills.Count(s => s != null);
         Text(build, $"Knight  ·  Level {GM.I.campaign.build.level}  ·  {skills} {(skills == 1 ? "skill" : "skills")}", Padding, 67, Inside, 37);
         buildPoints = Text(build, "", Padding, 110, Inside, 45, BodySize);
+        style.Button(page, "MAIN MENU", MenuButton.x, MenuButton.y, MenuButton.width,
+            GameRequests.QuitToTitle.Invoke, height: MenuButton.height, icon: GMMenuDressingArt.Piece.Flag);
         Button(page, "RUNES (G)", 1420, 880, 460, OpenRunes);
         Button(page, "SKILLS AND STATS (TAB)", 1420, 962, 460, OpenSheet);
         Button(page, "MY POSITION (SPACE)", HomeButton.x, HomeButton.y, HomeButton.width, () => LookAtStep(next));
@@ -463,7 +469,7 @@ internal sealed class GMMarchMap : MonoBehaviour
     bool Obscured(Rect r)
     {
         return Header.Overlaps(r) || RightCard.Overlaps(r) || (choices?.Length == 2 && LeftCard.Overlaps(r)) ||
-            BuildPlate.Overlaps(r) || Runes.Overlaps(r) || Skills.Overlaps(r) || HomeButton.Overlaps(r);
+            BuildPlate.Overlaps(r) || Runes.Overlaps(r) || Skills.Overlaps(r) || HomeButton.Overlaps(r) || MenuButton.Overlaps(r);
     }
 
     void DrawRoute(bool result, bool won)
@@ -560,15 +566,17 @@ internal sealed class GMMarchMap : MonoBehaviour
         string name = s.keep ? "THE PALE KEEP" : s.ahead ? "A Lord waits here" : (field.Lord ?? field.Name).ToUpperInvariant();
         string detail = fell ? "You fell here" : s.current ? "You stand here" : s.open ? field.Reward :
             s.keep ? "The Pale Regent" : "";
-        float width = s.open && lord ? LordLabelWidth : s.keep ? 230 : 235;
+        float width = s.open && lord ? LordLabelWidth : s.keep ? 270 : 260;
         float titleHeight = lord && !s.ahead ? 57 : 31;
-        var tag = s.label = Node(page,"Road label", 0, 0, width, titleHeight + (detail.Length > 0 ? 30 : 0));
-        var title = Text(tag, name, 0, 0, width, titleHeight, CaptionSize,
+        const float labelInset = 16, detailHeight = 30;
+        var tag = s.label = Node(page, "Road label", 0, 0, width, titleHeight + 2 * labelInset +
+            (detail.Length > 0 ? detailHeight : 0));
+        var title = Text(tag, name, labelInset, labelInset, width - 2 * labelInset, titleHeight, CaptionSize,
             taken ? Gold : s.ahead && !s.keep ? Muted : boss ? LordRed : Parchment, heading: !s.ahead || s.keep, center:true, wrap:lord);
         if (s.open) choices[s.side].forkArt.Add(title);
         if (detail.Length > 0)
         {
-            var sub = Text(tag, detail, 0, titleHeight, width, 30, CaptionSize, s.open ? DomainInk(field.Domain) : Muted, center:true);
+            var sub = Text(tag, detail, labelInset, labelInset + titleHeight, width - 2 * labelInset, detailHeight, CaptionSize, s.open ? DomainInk(field.Domain) : Muted, center:true);
             if (s.open) choices[s.side].forkArt.Add(sub);
         }
     }
@@ -679,6 +687,7 @@ internal sealed class GMMarchMap : MonoBehaviour
         }
     }
 
+#if GM_SANDBOX
     internal IEnumerator CaptureTestRoad(int step)
     {
         if (step != 0 && step != 3 && step != 6) yield break;
@@ -708,6 +717,8 @@ internal sealed class GMMarchMap : MonoBehaviour
             finally { if (frame) Destroy(frame); }
         }
     }
+
+#endif
 
     void Target(RectTransform target, int side)
     {
@@ -766,26 +777,22 @@ internal sealed class GMMarchMap : MonoBehaviour
             Text(card, value, Padding + 114, top, Inside - 114, 34);
         }
 
-        float rewardY = lord ? 456 : 440;
-        var reward = style.Inset(card, "Reward", Padding, rewardY, Inside, 576 - rewardY);
+        float rewardY = lord ? 456 : 442;
+        var reward = style.Inset(card, "Reward", Padding, rewardY, Inside, 587 - rewardY);
         var glyph = GMUIStyle.DomainIcon(field.Domain);
         var ink = DomainInk(field.Domain);
-        Picture(reward, glyph ? glyph : style.Art.pip, 12, 20, 42, 42, ink);
-        Text(reward, "If you win", 64, 0, Inside - 76, 30, CaptionSize, Muted);
-        Text(reward, field.Reward, 64, 27, Inside - 76, 38, PanelTitleSize, ink, heading: true);
-        if (field.Keep)
-            Text(reward, "The march is won.", 24, 66, Inside - 48, 36, CaptionSize);
-        else
-        {
-            int before = GMMapWords.Points(field.Domain), gain = field.Gain;
-            string change = gain == 0 ? "Rune goes to your pouch." : $"{field.Domain} goes from {before} to {before + gain}.";
-            var bonus = GMMapWords.Unlocks(field.Domain, gain).FirstOrDefault();
-            if (bonus != null) change += "\n" + bonus.name + " switches on.";
-            Text(reward, change, 12, 61, Inside - 24, 576 - rewardY - 61, CaptionSize, wrap: true);
-        }
+        Picture(reward, glyph ? glyph : style.Art.pip, 18, 19, 38, 38, ink);
+        Text(reward, field.Reward, 64, 15, Inside - 84, 36, PanelTitleSize, ink, heading: true);
+        int before = GMMapWords.Points(field.Domain), gain = field.Gain;
+        string change = field.Keep ? "The march is won." : gain == 0 ? "Rune goes to your pouch." :
+            $"{field.Domain} goes from {before} to {before + gain}.";
+        var bonus = !field.Keep ? GMMapWords.Unlocks(field.Domain, gain).FirstOrDefault() : null;
+        Text(reward, change, 18, 48, Inside - 36, 40, CaptionSize);
+        if (bonus != null)
+            Text(reward, bonus.name + " switches on.", 18, 78, Inside - 36, 40, CaptionSize);
         string action = field.Keep ? "STORM THE PALE KEEP" : lord ? "FIGHT " + field.Lord.Split(' ')[0].ToUpperInvariant() :
             "MARCH TO " + field.Name.ToUpperInvariant();
-        choice.button = Button(card, action, 28, 578, CardWidth - 56, () => GM.I.ChooseMarchNode(side));
+        choice.button = Button(card, action, 28, 604, CardWidth - 56, () => GM.I.ChooseMarchNode(side));
     }
 
     void FocusChoice(int side)
@@ -810,7 +817,7 @@ internal sealed class GMMarchMap : MonoBehaviour
             (field.Domain == d && field.Gain > 0 ? Ink($" +{field.Gain}", Gold) : "")));
     }
 
-    void OpenRunes()
+    internal void OpenRunes()
     {
         if (GameState.Flow != FlowState.MarchRoute) return;
         root.OpenRunes();
@@ -860,7 +867,8 @@ internal sealed class GMMarchMap : MonoBehaviour
         Backdrop();
         DrawRoute(true, result.won);
         var field = MarchRun.Current;
-        var panel = Plate(page, "March result", 535, 360, 850, 408);
+        var panel = Plate(page, "March result", Verdict.x, Verdict.y, Verdict.width, Verdict.height);
+        style.PanelCap(panel);
         string title = result.won ? "THE PALE KEEP HAS FALLEN" : "YOU FELL AT " + field.Name.ToUpperInvariant();
         Text(panel, title, 44, 44, 762, 62, WindowTitleSize, result.won ? Gold : Parchment, heading: true, center: true);
         string progress = $"Step {MarchRun.Stage + 1} of {MarchRun.Route.Length}";
@@ -875,8 +883,8 @@ internal sealed class GMMarchMap : MonoBehaviour
         style.Rule(panel, 90, 193, 670);
         Text(panel, $"Level {result.level}   ·   " + string.Join("   ·   ", Domains.Select(d =>
             Ink($"{d} {GMMapWords.Points(d)}", DomainInk(d)))), 44, 213, 762, 45, center: true);
-        var again = Button(panel, "MARCH AGAIN", 76, 294, 337, GM.I.StartMarchRun);
-        var menu = Button(panel, "MAIN MENU", 437, 294, 337, GameRequests.QuitToTitle.Invoke);
+        var again = style.Button(panel, "MARCH AGAIN", 76, 294, 337, GM.I.RestartMarch, primary: true, dressed: true);
+        var menu = style.Button(panel, "MAIN MENU", 437, 294, 337, GameRequests.QuitToTitle.Invoke, dressed: true);
         again.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = menu };
         menu.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = again };
         again.Select(); // InputSystemUIInputModule submits the selected button with Enter or gamepad A.
@@ -960,4 +968,3 @@ internal sealed class MarchRoad : MaskableGraphic
         }
     }
 }
-#endif

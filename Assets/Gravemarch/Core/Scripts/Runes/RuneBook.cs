@@ -39,7 +39,8 @@ namespace Gravemarch.Core
         {
             if (Current?.Runes.See(rune) != true) return;
 #if !GM_SANDBOX
-            Current.SaveRuneSockets();
+            if (GM.I.CanSaveCampaign && (!MarchRun.Active || GameState.Flow == FlowState.MarchRoute))
+                Current.SaveRuneSockets();
 #endif
             Changed?.Invoke();
         }
@@ -68,9 +69,9 @@ namespace Gravemarch.Core
         public static int Available(DomainRune rune) => Current?.Runes.Available(rune) ?? 0;
         public static DomainRune Socketed(int index) => Current?.Runes.Socketed(index);
         public static bool CanOpen => Current != null && (CanEdit || GameState.Flow is FlowState.Paused or FlowState.Result);
-        static bool CanEdit => Current != null && (GameState.Flow == FlowState.ConquestMap
+        static bool CanEdit => Current != null && (GameState.Flow is FlowState.ConquestMap or FlowState.MarchRoute
 #if GM_SANDBOX
-            || GameState.Flow is FlowState.Paused or FlowState.MarchRoute
+            || GameState.Flow == FlowState.Paused
 #endif
         );
 

@@ -205,7 +205,7 @@ public partial class GMUIRoot : MonoBehaviour
         {
             if (skillTip) skillTip.Hide();
             // overlays only live on the screens that opened them
-            if (!(f == FlowState.ConquestMap || f == FlowState.Paused || f == FlowState.Result)) runesOpen = false;
+            if (f is not (FlowState.ConquestMap or FlowState.MarchRoute or FlowState.Paused or FlowState.Result)) runesOpen = false;
             if (!(f == FlowState.Title || f == FlowState.Paused)) optionsOpen = creditsOpen = false;
             if (f != FlowState.Battle && f != FlowState.LevelUp && f != FlowState.Paused)
             {

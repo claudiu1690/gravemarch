@@ -13,8 +13,9 @@ public enum Form { Strike, Projectile, Zone, Summon, Ward }
 public enum CardKind { NewSkill, SkillLevel, Rune, Evolution, Keystone, Boon, Mastery, Passive }   // (Core, additive 2026-11-19, round 17) Mastery (and Capstone), Passive   // (lead, additive 2026-11-18) Boon = filler card such as Field Dressing
 public enum FlowState { Title, CreateHero, ConquestMap, Battle, LevelUp, Paused, Result, ChooseHero
 #if GM_SANDBOX
-    , SandboxMenu, MarchRoute, MarchResult, MarchTravel
+    , SandboxMenu
 #endif
+    , MarchRoute, MarchResult, MarchTravel
 }
 // (Core, additive 2026-11-20, round 19: gear and loot, brief r19_gear section 8)
 public enum GearSlot { Weapon, Armour, Helm, Gloves, Boots, Trinket }

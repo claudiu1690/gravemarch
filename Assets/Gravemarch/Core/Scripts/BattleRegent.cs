@@ -182,13 +182,11 @@ namespace Gravemarch.Core
                     proof.Queue(4,time);
             }
             // round 30: one bearer at a time: the first at 0:30, the next 10 s after the Regent is back on the dais
-#if GM_SANDBOX
             if (MarchRun.Active && !regentAlone && (MarchCourtInProgress || nextBearerAt >= 0f))
             {
                 TickMarchCourt(dt);
                 return;
             }
-#endif
             bool bearerUp = bearers.Any(x => x && x.Alive);
             if (!regentAlone && bearersSent < 3 && !bearerUp && duelStartAt < 0f && duelEndAt < 0f && nextBearerAt >= 0f && time >= nextBearerAt) SendBearer(bearersSent++);
             GameState.NextBearerIn = !regentAlone && bearersSent < 3 && nextBearerAt >= 0f && time < nextBearerAt ? nextBearerAt - time : 0f;

@@ -20,9 +20,7 @@ namespace Gravemarch.Core
         public Vector3[] stairs = new Vector3[0], archerSpots = new Vector3[0];
         public const int ArenaWaveCount = 20;
         internal int WaveCount =>
-#if GM_SANDBOX
             MarchRun.Active ? MarchWaves.Current.waves.Length :
-#endif
             ArenaWaveCount;
         public int wave;                     // the wave fighting now (or just cleared)
         float waveStart; bool waveCleared, breakOn, cardsPhase; float breakLeft = -1f; int multiUntil;
@@ -209,9 +207,7 @@ namespace Gravemarch.Core
             wave = w; waveStart = time; waveCleared = false; breakOn = false; cardsPhase = false; breakLeft = -1f;
             GameState.ArenaWave = w; GameState.ArenaBreak = false; GameState.ArenaBreakLeft = 0f;
             GameState.ObjectiveText = w == ArenaWaveCount ? "SLAY THE CHAMPION" : "CLEAR THE WAVE";
-            #if GM_SANDBOX
             if (MarchRun.Active) { BeginMarchWave(w); return; }
-#endif
             if (Curse(0)) Horde.SpeedMul = (1.15f + 0.04f * DK) * 1.2f;
             var groups = WaveDef(w).Select(g => (k: g.k, n: w == 1 || IsBig(g.k) ? g.n : Mathf.Max(1, Mathf.RoundToInt(g.n * HordeMul * Progression.ArenaBodies(taken))), at: g.at)).ToList();
             if (w == 12 || w == 16)
@@ -347,7 +343,6 @@ namespace Gravemarch.Core
 
         void ArenaDirector(float dt)
         {
-#if GM_SANDBOX
             if (MarchRun.Active)
             {
                 if (duelPhase > 0) DuelDirector();
@@ -356,7 +351,6 @@ namespace Gravemarch.Core
                 else TickMarchWave();
                 return;
             }
-#endif
             if (wave == 0)
             {
                 breakLeft = Mathf.Max(0f, 3f - time);
@@ -470,7 +464,6 @@ namespace Gravemarch.Core
             GameState.ArenaBreak = true; GameState.ArenaBreakLeft = MarchRun.Active ? 2f : 5f;
             if (MarchRun.Active) GameState.ArenaQueuedPicks = pendingLevels;
             GameState.ObjectiveText = regent ? "THE COURT FALLS BACK" : MarchRun.Active && wave == WaveCount ? "WAVE CLEARED" : "NEXT WAVE";
-#if GM_SANDBOX
             if (MarchRun.Active)
             {
                 if (regent) { StartCards(); return; } // Pay the court's earned levels before the Regent duel.
@@ -478,7 +471,6 @@ namespace Gravemarch.Core
                 GM.I.OfferCards(null, () => { MarchRun.BreakCard = false; StartCards(); });
                 return;
             }
-#endif
             if (WagerDue()) { OfferWager(StartCards); return; }
             StartCards();
         }

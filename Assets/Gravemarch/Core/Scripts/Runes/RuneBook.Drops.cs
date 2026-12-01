@@ -47,12 +47,14 @@ namespace Gravemarch.Core
             return rune;
         }
 
+        internal static DomainRune GrantMarchRune(Domain domain, RuneGrade grade) =>
+            Award(Current, Array.IndexOf(RuneDomains, domain), grade);
+
 #if GM_SANDBOX
         internal static DomainRune GrantSandboxRune() =>
             Award(Current, Random.Range(0, RuneDomains.Length), (RuneGrade)Random.Range(0, PointsByGrade.Length));
 
-        internal static DomainRune GrantSandboxRune(Domain domain, RuneGrade grade) =>
-            Award(Current, Array.IndexOf(RuneDomains, domain), grade);
+        internal static DomainRune GrantSandboxRune(Domain domain, RuneGrade grade) => GrantMarchRune(domain, grade);
 #endif
     }
 }

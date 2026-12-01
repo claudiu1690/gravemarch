@@ -70,10 +70,8 @@ namespace Gravemarch.Core
                 throw new InvalidOperationException("The audit save override is inactive.");
             GameRequests.StartNewGame();
             GameRequests.ConfirmHero(new HeroLook { name = "Aldren" });
-            while (GameState.Flow != FlowState.ConquestMap || GM.I.LoadingScene) yield return null;
-            string province = GameState.Provinces.First(p => p.attackable && p.id == "cold_harrow").id;
-            GameRequests.SelectProvince(province);
-            GameRequests.AttackProvince(province);
+            while (GameState.Flow != FlowState.MarchRoute || GM.I.LoadingScene) yield return null;
+            GM.I.ChooseMarchNode(0);
             while (GameState.Flow != FlowState.Battle || GM.I.LoadingScene || !Battle.I || !Hero.I) yield return null;
             yield return new WaitForSecondsRealtime(1.0f);
             GameRequests.Pause();

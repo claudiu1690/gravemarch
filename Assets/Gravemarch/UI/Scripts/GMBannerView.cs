@@ -210,7 +210,8 @@ public class GMBannerView : MonoBehaviour
         if (string.Equals(titleText, GameState.ProvinceName, System.StringComparison.OrdinalIgnoreCase))
         {
             if (subtitleText != null && subtitleText.Contains("banner-bearer")) subtitleText = "Break the three banners.";
-            else if (GameState.BattleKind == "Arena") subtitleText = "Clear twenty waves.";
+            else if (GameState.BattleKind == "Arena")
+                subtitleText = Gravemarch.Core.MarchRun.Active ? $"Clear {GMArena.Waves} waves." : "Clear twenty waves.";
             else if (GameState.BattleKind == "March") subtitleText = "Fight through the gates.";
             else if (GMBattleHud.PurgeActive) subtitleText = "Kill the captain and clear the field.";
             else if (subtitleText != null && subtitleText.StartsWith("Hold the field"))

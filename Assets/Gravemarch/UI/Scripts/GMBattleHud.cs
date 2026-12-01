@@ -92,7 +92,8 @@ public partial class GMBattleHud : MonoBehaviour
     public RectTransform goalPlate;
     public TMP_Text goalCountLabel;   // Optional trailing count on the goal row
     string shownProvince;
-    int shownAct, shownWave, shownLeft = -1;
+    int shownAct, shownWave;
+    string shownCount;
     string shownKindWord;
 
     // Core publishes a non-negative remainder for the entire Purge, including the empty field.
@@ -211,14 +212,17 @@ public partial class GMBattleHud : MonoBehaviour
             shownKindWord = kindWord;
             objectiveLabel.text = kindWord == null ? GoalLine(goal, wave) : kindWord.ToUpperInvariant() + " THE FIELD";
         }
-        int left = kindWord == null ? -1 : GameState.FieldLeft;
-        if (goalCountLabel && left != shownLeft)
+        var battle = Gravemarch.Core.Battle.I;
+        int target = Gravemarch.Core.MarchRun.Active && battle ? battle.MarchKillTarget : 0;
+        string count = target > 0 ? $"Kills: {battle.MarchWaveKills} / {target}" :
+            kindWord != null && GameState.FieldLeft >= 0 ? "Dead left: " + GameState.FieldLeft : null;
+        if (goalCountLabel && (count != shownCount || goalCountLabel.gameObject.activeSelf != (count != null)))
         {
-            shownLeft = left;
-            goalCountLabel.gameObject.SetActive(left >= 0);
-            if (left >= 0) goalCountLabel.text = "Dead left: " + left;
+            shownCount = count;
+            goalCountLabel.gameObject.SetActive(count != null);
+            if (count != null) goalCountLabel.text = count;
             if (ironHud && objectiveLabel)
-                objectiveLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, left >= 0 ? 402 : 680);
+                objectiveLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, count != null ? 402 : 680);
         }
         if (holdBar.activeSelf != (progress >= 0)) holdBar.SetActive(progress >= 0);
         objectiveFill.fillAmount = Mathf.Clamp01(progress);

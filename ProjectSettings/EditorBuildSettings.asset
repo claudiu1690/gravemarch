@@ -39,6 +39,9 @@ EditorBuildSettings:
     path: Assets/Gravemarch/World/Scenes/Battle_Rimewatch.unity
     guid: 81da0cba1f347dd49bbb71dbb48d9fac
   - enabled: 1
+    path: Assets/Gravemarch/World/Scenes/Battle_Scorchmoor.unity
+    guid: da5bca4c9021ab743a600a8d0b195c02
+  - enabled: 1
     path: Assets/Gravemarch/World/Scenes/Battle_VesperAbbey.unity
     guid: 72391d575457f6a43968af6b3f79714b
   - enabled: 1

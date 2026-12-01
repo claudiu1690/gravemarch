@@ -87,7 +87,8 @@ namespace Gravemarch.Core
 
         // ---------------------------------------------------------------- save (JSON in persistentDataPath)
 
-        public const int SaveVersion = 4;
+        public const int SaveVersion = 5;
+        const string PreMarchSuffix = ".old_before_march";
         internal const string OldSaveSuffix = ".old_before_fixed_gear";
 
         [System.Serializable] class SaveHeader { public int version; }
@@ -96,6 +97,8 @@ namespace Gravemarch.Core
         {
             public int version; public string hero; public Carry carry; public HeroLook look; public int taken; public bool regionTaken; public string lastProvince;
             public int lordWins, knightLookIndex;
+            public bool isMarch;
+            public MarchRun.Checkpoint march;
             public List<string> held = new(), claimedChests = new(), claimedReliquaries = new();
             public List<string> sigils = new(), rolls = new(); public string carried = ""; public int mapSeed = 12345;
             public List<string> battleDomains = new();   // round 27: the last "Domains for this battle" choice
@@ -119,7 +122,8 @@ namespace Gravemarch.Core
 #else
         public static string SavePath => SavePathOverride ?? System.IO.Path.Combine(Application.persistentDataPath, "gravemarch_save.json");
 #endif
-        public static bool HasSave => IsCurrentCheckpoint(SavePath);
+        public static bool HasSave => Load()?.CanContinue == true;
+        internal bool CanContinue => march != null ? !march.finished : GM.I && GM.I.AuditConquest;
 
         internal static bool IsCurrentCheckpoint(string path)
         {
@@ -141,13 +145,13 @@ namespace Gravemarch.Core
                 // Also archive pre-v4 endings whose conquest checkpoint is missing.
                 if (oldCampaign || File.Exists(receipt) && CheckpointVersion(receipt) < SaveVersion)
                 {
-                    ArchiveOldFile(receipt + ".tmp");
-                    ArchiveOldFile(receipt);
+                    ArchiveOldFile(receipt + ".tmp", PreMarchSuffix);
+                    ArchiveOldFile(receipt, PreMarchSuffix);
                 }
                 if (oldCampaign)
                 {
-                    ArchiveOldFile(path + ".tmp");
-                    ArchiveOldFile(path);
+                    ArchiveOldFile(path + ".tmp", PreMarchSuffix);
+                    ArchiveOldFile(path, PreMarchSuffix);
                     archivedCampaign = true;
                 }
             }
@@ -157,12 +161,12 @@ namespace Gravemarch.Core
             return archivedCampaign;
         }
 
-        static void ArchiveOldFile(string path)
+        static void ArchiveOldFile(string path, string suffix = OldSaveSuffix)
         {
             if (!File.Exists(path)) return;
-            string archived = path + OldSaveSuffix;
+            string archived = path + suffix;
             for (int copy = 2; File.Exists(archived); copy++)
-                archived = $"{path}.{copy}{OldSaveSuffix}";
+                archived = $"{path}.{copy}{suffix}";
             File.Move(path, archived);
         }
 
@@ -170,7 +174,7 @@ namespace Gravemarch.Core
         {
             bool replacing = File.Exists(path);
             if (replacing && !IsCurrentCheckpoint(path))
-                throw new IOException("The existing conquest must be archived before this checkpoint can be written.");
+                throw new IOException("The existing save must be archived before this checkpoint can be written.");
 
             string temp = path + ".tmp";
             File.WriteAllText(temp, json);
@@ -207,7 +211,7 @@ namespace Gravemarch.Core
         public string ToJson()
         {
             {
-                var d = new SaveData { version = SaveVersion, lordWins = lordWins, knightLookIndex = KnightLookIndex, hero = HeroKit.Current.id, carry = battleEntry ?? Carry.Capture(build), look = look, taken = taken, regionTaken = regionTaken, lastProvince = lastProvince };
+                var d = new SaveData { version = SaveVersion, isMarch = march != null, march = march, lordWins = lordWins, knightLookIndex = KnightLookIndex, hero = HeroKit.Current.id, carry = battleEntry ?? Carry.Capture(build), look = look, taken = taken, regionTaken = regionTaken, lastProvince = lastProvince };
                 d.held = provinces.Count > 0 ? provinces.Where(p => p.held).Select(p => p.id).ToList() : (pendingHeld?.ToList() ?? new List<string>());
                 d.sigils = sigils.ToList(); d.carried = carried; d.mapSeed = mapSeed; d.battleDomains = battleDomains.ToList();
                 d.rolls = provinces.Count > 0 ? provinces.Select(p => $"{p.id}|{p.kind}|{p.pointsA}|{p.pointsB}|{p.amountA}|{p.amountB}").ToList() : (pendingRolls ?? new List<string>());
@@ -231,18 +235,26 @@ namespace Gravemarch.Core
         {
             var d = JsonUtility.FromJson<SaveData>(json);
             if (d == null || d.version != SaveVersion)
-                throw new InvalidDataException("Unsupported conquest version");
+                throw new InvalidDataException("Unsupported checkpoint version");
             if (d.hero != HeroKit.Current.id || d.carry == null)
-                throw new InvalidDataException("Invalid conquest hero or carry");
+                throw new InvalidDataException("Invalid checkpoint hero or carry");
+            // JsonUtility serializes null inline classes as default instances.
+            if (!d.isMarch) d.march = null;
+            else if (d.march?.Valid() != true)
+                throw new InvalidDataException("Invalid march state");
             return d;
         }
 
-        public static Campaign Load() => HasSave ? ReadCampaign(null, SavePath) : null;
+        public static Campaign Load() => IsCurrentCheckpoint(SavePath) ? ReadCampaign(null, SavePath) : null;
         internal static string TitleSaveSummary()
         {
             var saved = Load();
             if (saved == null || string.IsNullOrWhiteSpace(saved.look?.name)) return "";
-            return $"{saved.look.name} · {saved.pendingHeld.Count} held";
+            if (saved.march == null) return $"{saved.look.name} · {saved.pendingHeld.Count} held";
+            var state = saved.march;
+            return state.InBattle
+                ? $"{saved.look.name} · Retry step {state.path.Count} of {MarchRun.Route.Length}"
+                : $"{saved.look.name} · Step {state.cleared + 1} of {MarchRun.Route.Length}";
         }
         public static Campaign FromJson(string json) => ReadCampaign(json, null);
 
@@ -256,6 +268,8 @@ namespace Gravemarch.Core
                 c.KnightLookIndex = Mathf.Clamp(d.knightLookIndex, 0, KnightLooks.LastIndex);
                 d.carry.Restore(c.build);
                 c.ReadRunes(d);
+                c.march = d.march;
+                if (c.march != null) c.RestoreMarchRoad();
                 // r37 domains: old saves derive their thresholds on the first real map sync.
                 if (d.earnedDomains != null)
                     foreach (var domain in BuildData.Domains)
@@ -654,9 +668,7 @@ namespace Gravemarch.Core
             foreach (var domain in BuildData.Domains)
             {
                 int points = Runes.Points(domain);
-#if GM_SANDBOX
                 if (marchPoints.TryGetValue(domain, out int paid)) points += paid;
-#endif
                 if (points > 0) d[domain] = points;
             }
             if (observe) build.ObservePoints(d);

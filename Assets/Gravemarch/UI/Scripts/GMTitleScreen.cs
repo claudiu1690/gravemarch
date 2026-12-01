@@ -58,7 +58,7 @@ public class GMTitleScreen : MonoBehaviour
         options = main[2];
         credits = main[3];
         quit = main[4];
-        saveSummary = style.Label(continueGame.transform, "", TextPadding, 33, MainWidth - 2 * TextPadding, 30,
+        saveSummary = style.Label(continueGame.transform, "", TextPadding, 29, MainWidth - 2 * TextPadding, 30,
             CaptionSize, Muted, center: true, name: "Checkpoint summary");
         saveSummary.textWrappingMode = TextWrappingModes.NoWrap;
         marker = style.SelectionMark(ironPanel, MainWidth, 72, arrows: true);

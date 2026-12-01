@@ -1,4 +1,3 @@
-#if GM_SANDBOX
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -62,7 +61,24 @@ namespace Gravemarch.Core
             (Role.Fast, 4), (Role.Ranged, 4), (Role.Armour, 4), (Role.Second, 4),
             (Role.Caster, 7), (Role.Giant, 7), (Role.Brute, 7)
         };
-        internal static void Reset() => met.Clear();
+        internal static int Capture(bool host)
+        {
+            int mask = 0;
+            foreach (var seen in met)
+                if (seen.host == host) mask |= 1 << (int)seen.role;
+            return mask;
+        }
+
+        internal static void Restore(int pale, int host)
+        {
+            met.Clear();
+            foreach (Role role in Enum.GetValues(typeof(Role)))
+            {
+                int bit = 1 << (int)role;
+                if ((pale & bit) != 0) met.Add((false, role));
+                if ((host & bit) != 0) met.Add((true, role));
+            }
+        }
         internal static bool Met(bool host, Role role) => met.Contains((host, role));
         internal static bool Meet(bool host, Role role) => met.Add((host, role));
 
@@ -297,6 +313,10 @@ namespace Gravemarch.Core
             ArenaWaveStarted?.Invoke(number, Array.Empty<Vector3>());
             if (marchWave.kills >= marchWave.killTarget) EndMarchWave("kill target");
         }
+
+        internal int MarchKillTarget => marchWave != null && !breakOn && duelPhase == 0 && !regentAlone
+            ? marchWave.killTarget : 0;
+        internal int MarchWaveKills => marchWave?.kills ?? 0;
 
         string MarchKillObjective() => $"WAVE {wave}   KILLS {marchWave.kills} / {marchWave.killTarget}";
 
@@ -1042,4 +1062,3 @@ namespace Gravemarch.Core
         }
     }
 }
-#endif

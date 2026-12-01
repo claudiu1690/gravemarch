@@ -55,7 +55,7 @@ public sealed partial class GMRunesScreen
             if (GMUIRoot.Instance != current) Attach(GMUIRoot.Instance);
             if (!current) return;
             bool result = GameState.Flow == FlowState.Result;
-            if (!result && (inResult || GameState.Flow is FlowState.Title or FlowState.ConquestMap) &&
+            if (!result && (inResult || GameState.Flow is FlowState.Title or FlowState.ConquestMap or FlowState.MarchRoute or FlowState.MarchResult) &&
                 (chests.Count > 0 || lords.Count > 0 || (resultCard && resultCard.gameObject.activeSelf)))
                 ClearResult();
             inResult = result;

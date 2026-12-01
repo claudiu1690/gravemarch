@@ -95,7 +95,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     void OnEnable()
     {
         openedOn = Time.frameCount;
-        lookOnly = !standalone || GameState.Flow != FlowState.ConquestMap;
+        lookOnly = !standalone || GameState.Flow is not (FlowState.ConquestMap or FlowState.MarchRoute);
 #if GM_SANDBOX
         if (standalone) lookOnly = false; // J/U can edit while the arena is frozen.
 #endif

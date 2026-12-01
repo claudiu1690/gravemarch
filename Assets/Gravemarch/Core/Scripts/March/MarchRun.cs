@@ -8,11 +8,12 @@ namespace Gravemarch.Core
     internal static class MarchRun
     {
         internal static int Waves(bool lord) => lord ? 2 : 4;
+        internal static bool Active => checkpoint != null;
 #if GM_SANDBOX
-        internal static bool Active { get; private set; }
         internal static readonly bool TestRequested = HasFlag("-marchtest");
         internal static bool HasFlag(string name) =>
             Array.Exists(Environment.GetCommandLineArgs(), a => string.Equals(a, name, StringComparison.OrdinalIgnoreCase));
+#endif
 
         internal enum StepKind { Battle, Lord, Keep }
         internal sealed class Node
@@ -50,9 +51,9 @@ namespace Gravemarch.Core
                 "Battle_PaleKeep" => "The Regent's dais",
                 _ => Name
             };
-            internal Campaign.Province Province() => new Campaign.Province
+            internal Campaign.Province Province(int step) => new Campaign.Province
             {
-                id = Scene + "_" + Stage, name = Name, battleScene = Scene, faction = Faction,
+                id = Scene + "_" + step, name = Name, battleScene = Scene, faction = Faction,
                 battle = Keep ? "Boss" : "Arena", kind = Keep ? "Boss" : Lord != null ? "Lord" : "Elite",
                 stronghold = Keep, lordName = Keep ? "The Pale Regent" : Lord ?? "", domain = Domain,
                 // Open the field's Domain in the card pool before the reward is earned.
@@ -81,48 +82,97 @@ namespace Gravemarch.Core
         // One gate on step eight. The approach taken on step seven determines its defender.
         static readonly Node AlternateGateLord = new("The Pale Causeway", "KeepTerrace", false,
             Domain.Hex, rune: true, lord: "Malachar Gravecant");
-        internal static Node NodeAt(int step, int side) =>
-            step == 7 && Path.Count > 6 && Path[6] == 1 ? AlternateGateLord : Route[step][side];
+        internal static Node NodeAt(int step, int side) => NodeAt(Path, step, side);
 
-        internal static readonly List<int> Path = new();
-        internal static int Stage => Path.Count - 1;
+        internal static Node NodeAt(List<int> path, int step, int side) =>
+            step == 7 && path.Count > 6 && path[6] == 1 ? AlternateGateLord : Route[step][side];
+
+        [Serializable]
+        internal sealed class Checkpoint
+        {
+            public List<int> path = new();
+            public int cleared, bankedPicks, paleRoster, hostRoster;
+            public float hp, battleSeconds;
+            public bool finished;
+
+            internal bool InBattle => !finished && cleared < path.Count;
+            internal bool Valid()
+            {
+                if (path == null || path.Count > Route.Length || cleared < 0 ||
+                    path.Count - cleared is < 0 or > 1 || (!finished && cleared == Route.Length) ||
+                    bankedPicks < 0 || !float.IsFinite(hp) || hp < 0 || !float.IsFinite(battleSeconds) || battleSeconds < 0)
+                    return false;
+                for (int step = 0; step < path.Count; step++)
+                    if (path[step] < 0 || path[step] >= Route[step].Length) return false;
+                return true;
+            }
+        }
+
+        static Checkpoint checkpoint;
+        internal static List<int> Path => checkpoint.path;
+        internal static int Stage => (checkpoint?.path.Count ?? 0) - 1;
         internal static Node Current => NodeAt(Stage, Path[Stage]);
         internal static bool BreakCard;
         internal static int Picks;
         internal static int BankedPicks;
-        internal static float BattleSeconds;
+        internal static float BattleSeconds => checkpoint.battleSeconds;
         internal static int LastWave;
-        internal static void Reset(bool active)
+
+        internal static void Attach(Checkpoint state)
         {
-            Active = active;
-            Path.Clear();
-            MarchRoster.Reset();
+            checkpoint = state;
+            MarchRoster.Restore(state?.paleRoster ?? 0, state?.hostRoster ?? 0);
             BreakCard = false;
             Picks = 0;
-            BankedPicks = 0;
-            BattleSeconds = 0f;
+            BankedPicks = state?.bankedPicks ?? 0;
             LastWave = 0;
         }
-#else
-        internal static bool Active => false;
-#endif
     }
 
-#if GM_SANDBOX
     public partial class Campaign
     {
+        internal MarchRun.Checkpoint march;
         internal readonly Dictionary<Domain, int> marchPoints = new();
+
+        internal void InheritMarchLooks(Campaign previous)
+        {
+            if (previous?.march == null) return;
+            lordWins = previous.lordWins;
+            KnightLookIndex = previous.KnightLookIndex;
+        }
+
+        internal void RestoreMarchRoad()
+        {
+            for (int step = 0; step < march.path.Count; step++)
+            {
+                var node = MarchRun.NodeAt(march.path, step, march.path[step]);
+                var province = node.Province(step);
+                province.held = step < march.cleared;
+                provinces.Add(province);
+                if (province.held) CreditMarchPoints(node);
+            }
+        }
+
+        internal void CreditMarchPoints(MarchRun.Node node)
+        {
+            if (node.Rune) return;
+            marchPoints.TryGetValue(node.Domain, out int points);
+            marchPoints[node.Domain] = points + node.Points;
+        }
     }
 
     public partial class GM
     {
+        const string MarchRoadScene = "Conquest_Harrowmark_Wide";
         GMMarchMap marchMap;
+        internal Transform MarchPage => marchMap ? marchMap.Page : null;
+
+#if GM_SANDBOX
         internal bool MarchTakenVisible => marchMap && marchMap.TakenVisible;
 
         void EnterSandbox()
         {
-            marchMap = GMMarchMap.Install(GMUIRoot.Instance);
-            if (MarchRun.TestRequested || MarchRun.HasFlag("-march")) { StartMarchRun(); return; }
+            if (MarchRun.TestRequested || MarchRun.HasFlag("-march")) { RestartMarch(); return; }
             // Existing sandbox audition / capture commands still boot directly into the training field.
             if (Array.Exists(Environment.GetCommandLineArgs(), a => a.StartsWith("-sandbox", StringComparison.OrdinalIgnoreCase)))
                 StartSandbox();
@@ -131,85 +181,127 @@ namespace Gravemarch.Core
 
         void ShowSandboxMenu()
         {
-            MarchRun.Reset(false);
+            MarchRun.Attach(null);
             attacking = null; campaign = null; Battle.Build = null;
-            StartCoroutine(Load("Conquest_Harrowmark_Wide", () =>
+            StartCoroutine(Load(MarchRoadScene, () =>
             {
                 UseMapCamera(true);
                 SetFlow(FlowState.SandboxMenu);
-                marchMap.ShowMenu(StartMarchRun, StartSandbox);
+                marchMap.ShowMenu(RestartMarch, StartSandbox);
             }));
         }
+#endif
 
-        internal void StartMarchRun()
+        internal void RestartMarch()
         {
             if (loading) return;
-            MarchRun.Reset(true);
+#if GM_SANDBOX
             HeroKit.Configure(Array.Empty<string>());
-            Hero.ClipInvulnerable = false; Battle.Quiet = false;
+            Hero.ClipInvulnerable = false;
+            Hero.LegacyAnim = false;
+#endif
+            StartMarch(campaign?.look ?? new HeroLook());
+        }
+
+        void StartMarch(HeroLook look)
+        {
+            var previous = campaign;
+            if (previous == null && CanSaveCampaign) previous = Campaign.Load();
+            campaign = new Campaign { look = look, march = new MarchRun.Checkpoint() };
+            campaign.InheritMarchLooks(previous);
+            if (AutoPilot.I && AutoPilot.Seed >= 0) campaign.mapSeed = AutoPilot.Seed;
+            BeginMarchFlow();
+            SaveMarch();
+            LoadMarchRoad();
+        }
+
+        void ContinueMarch()
+        {
+            BeginMarchFlow();
+            if (campaign.march.InBattle) EnterMarchBattle(campaign.provinces[MarchRun.Stage]);
+            else LoadMarchRoad();
+        }
+
+        void BeginMarchFlow()
+        {
+            MarchRun.Attach(campaign.march);
+            Battle.Quiet = false;
             CameraRig.BossArena = CameraRig.Duel = Hero.RingActive = false;
             GameState.SigilChoiceOpen = false; GameState.ChoiceKind = "";
-            Hero.LegacyAnim = false;
-            campaign = new Campaign();
-            attacking = null;
-            Battle.Build = campaign.build;
+            attacking = null; Battle.Build = campaign.build;
             GameState.SelectedProvinceId = null;
-            PublishMap();
+            GameState.Provinces.Clear();
             LastResult = null;
             offers = null; choiceViews = null; choicePick = null; afterCards = null;
-            GameState.Skills.Clear();
+            Stats.PublishPassives();
+            PublishSkills();
+            PublishMap();
             SetFlow(FlowState.MarchTravel);
-            StartCoroutine(Load("Conquest_Harrowmark_Wide", () =>
-            {
-                UseMapCamera(true);
-                SetFlow(FlowState.MarchRoute);
-                marchMap.ShowRoute();
-                marchMap.Reveal();
-            }));
+        }
+
+        void SaveMarch()
+        {
+            if (!CanSaveCampaign) return;
+            campaign.Save();
+            GameState.HasSave = Campaign.HasSave;
+        }
+
+        void LoadMarchRoad() => StartCoroutine(Load(MarchRoadScene, ShowMarchRoad));
+
+        void ShowMarchRoad()
+        {
+            UseMapCamera(true);
+            SetFlow(FlowState.MarchRoute);
+            marchMap.ShowRoute();
+            marchMap.Reveal();
         }
 
         internal void ChooseMarchNode(int index)
         {
             if (loading || !MarchRun.Active || GameState.Flow != FlowState.MarchRoute) return;
             int next = MarchRun.Stage + 1;
+#if GM_SANDBOX
             if (MarchRun.TestRequested && next < MarchRun.Route.Length)
             {
-                // The autopilot also visits the fixed starting node before its first battle.
                 string route = GMMapUi.Argument("-marchroute");
                 if (MarchRun.Route[next].Length == 1) index = 0;
                 else if (route == "0" || route == "1") index = route == "1" ? 1 : 0;
-                // Six fork choices in road order (steps 2-7). 000001 first meets the Host on step 7.
                 else if (route?.Length == 6 && route[next - 1] is '0' or '1') index = route[next - 1] - '0';
             }
-            if (next < MarchRun.Route.Length && index >= 0 && index < MarchRun.Route[next].Length)
-            {
-                SetFlow(FlowState.MarchTravel);
-                StartCoroutine(Depart(index));
-            }
+#endif
+            if (next >= MarchRun.Route.Length || index < 0 || index >= MarchRun.Route[next].Length) return;
+            SetFlow(FlowState.MarchTravel);
+            StartCoroutine(Depart(index));
         }
 
         IEnumerator Depart(int index)
         {
+#if GM_SANDBOX
             if (MarchRun.TestRequested)
                 yield return marchMap.CaptureTestRoad(MarchRun.Stage + 1);
+#endif
             yield return marchMap.FadeOut(index);
-            BeginMarchNode(index);
+            MarchRun.Path.Add(index);
+            var province = MarchRun.Current.Province(MarchRun.Stage);
+            campaign.provinces.Add(province);
+            SaveMarch();
+            EnterMarchBattle(province);
         }
 
-        void BeginMarchNode(int index)
+        void EnterMarchBattle(Campaign.Province province)
         {
             marchMap.Hide();
-            MarchRun.Path.Add(index);
             MarchRun.Picks = 0;
-            attacking = MarchRun.Current.Province();
-            campaign.provinces.Add(attacking);
-            GameState.SelectedProvinceId = attacking.id;
+            attacking = province;
+            GameState.SelectedProvinceId = province.id;
             PublishMap();
-            StartCoroutine(Load(attacking.battleScene, () =>
+            StartCoroutine(Load(province.battleScene, () =>
             {
                 StartBattle();
                 battle.RestoreMarchPicks();
+#if GM_SANDBOX
                 AutoPilot.I?.CheckMarchEntry(hero);
+#endif
                 marchMap.Reveal();
             }));
         }
@@ -217,27 +309,41 @@ namespace Gravemarch.Core
         void FinishMarchBattle(RunResult result)
         {
             var node = MarchRun.Current;
+            var state = campaign.march;
             LastResult = result;
-            MarchRun.BattleSeconds += result.time;
+            state.battleSeconds += result.time;
             MarchRun.LastWave = battle.MarchWavesReached;
             campaign.CommitBattleCarry();
+#if GM_SANDBOX
             AutoPilot.I?.RecordMarchBattle(battle, result);
-            bool terminal = !result.won || node.Keep;
+#endif
+            state.finished = !result.won || node.Keep;
             SetFlow(FlowState.MarchTravel);
-            if (result.won && node.Rune)
+            if (result.won)
             {
-                var rune = RuneBook.GrantSandboxRune(node.Domain, RuneGrade.Greater);
-                int socket = node.FirstEmptySocket();
-                if (socket >= 0) campaign.Runes.Socket(rune, socket);
-            }
-            else if (result.won)
-            {
-                campaign.marchPoints.TryGetValue(node.Domain, out int points);
-                campaign.marchPoints[node.Domain] = points + node.Points;
+                state.cleared++;
+                state.hp = hero.Hp;
+                state.bankedPicks = MarchRun.BankedPicks;
+                state.paleRoster = MarchRoster.Capture(false);
+                state.hostRoster = MarchRoster.Capture(true);
+                if (node.Lord != null)
+                {
+                    RuneBook.GrantFromLord(attacking.id, RuneRewardTier);
+                    campaign.RecordLordWin();
+                }
+                if (node.Rune)
+                {
+                    var rune = RuneBook.GrantMarchRune(node.Domain, RuneGrade.Greater);
+                    int socket = node.FirstEmptySocket();
+                    if (socket >= 0) campaign.Runes.Socket(rune, socket);
+                }
+                campaign.CreditMarchPoints(node);
             }
             attacking.held = result.won;
+            PublishSkills();
             PublishMap();
-            StartCoroutine(ReturnToHide(result, terminal));
+            SaveMarch();
+            StartCoroutine(ReturnToHide(result, state.finished));
         }
 
         IEnumerator ReturnToHide(RunResult result, bool terminal)
@@ -248,24 +354,28 @@ namespace Gravemarch.Core
                 yield return new WaitForSecondsRealtime(1.2f);
             }
             yield return marchMap.FadeOut();
-            yield return Load("Conquest_Harrowmark_Wide", () =>
+            yield return Load(MarchRoadScene, () =>
             {
+                if (!terminal) { ShowMarchRoad(); return; }
                 UseMapCamera(true);
-                SetFlow(terminal ? FlowState.MarchResult : FlowState.MarchRoute);
-                if (terminal) marchMap.ShowResult(result);
-                else marchMap.ShowRoute();
+                SetFlow(FlowState.MarchResult);
+                marchMap.ShowResult(result);
                 marchMap.Reveal();
             });
         }
 
         void LeaveMarch()
         {
-            if (loading) return;
-            if (battle) { battle.over = true; battle.enabled = false; }
+            if (loading || GameState.Flow == FlowState.MarchTravel) return;
+            AbandonBattleCarry();
             Hero.RingActive = CameraRig.BossArena = CameraRig.Duel = false;
             GameState.SigilChoiceOpen = false;
             marchMap.Hide();
+#if GM_SANDBOX
             ShowSandboxMenu();
+#else
+            Title();
+#endif
         }
     }
 
@@ -279,5 +389,4 @@ namespace Gravemarch.Core
             MarchRun.BankedPicks = 0;
         }
     }
-#endif
 }

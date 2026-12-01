@@ -16,7 +16,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     const string ReportFile = "layout_audit_current.txt";
     const string MenusAReportFile = "menusA_layout_audit.txt";
     static string save, output, reportDirectory;
-    static bool menusAOnly;
+    static bool menusAOnly, marchOnly;
     internal static Action<string> EndingCue;
     GMUIRoot root;
     int width, height, pictures;
@@ -24,7 +24,9 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     string MenusAReport => Path.Combine(output, "after", MenusAReportFile);
     static readonly HashSet<string> MenusA = new(StringComparer.Ordinal)
     {
-        "title", "title_continue", "options_title", "options_pause", "credits",
+        "title", "title_continue", "title_continue_battle", "options_title", "options_pause", "credits",
+        "march_road", "march_continue_road", "march_continue_battle", "march_runes", "march_result",
+        "march_level_up", "march_keep", "march_victory",
         "hero_creation", "hero_preview_loading", "hero_name_empty",
         "conquest_runes", "conquest_runes_empty",
         "confirm_title_quit", "confirm_pause_quit", "confirm_sigil", "confirm_defeat_report", "confirm_regent_quit",
@@ -47,7 +49,8 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     {
         var args = Environment.GetCommandLineArgs();
         if (!args.Contains("-uiaudit", StringComparer.OrdinalIgnoreCase)) return;
-        menusAOnly = args.Contains("-uiaudit-menusA", StringComparer.OrdinalIgnoreCase);
+        marchOnly = args.Contains("-uiaudit-march", StringComparer.OrdinalIgnoreCase);
+        menusAOnly = marchOnly || args.Contains("-uiaudit-menusA", StringComparer.OrdinalIgnoreCase);
 #if !GM_DEBUG
         if (!Debug.isDebugBuild) return;
 #endif
@@ -194,7 +197,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             states.Clear();
             unavailable.Clear();
             yield return CampaignPass();
-            foreach (string screen in MenusA.OrderBy(s => s, StringComparer.Ordinal))
+            foreach (string screen in MenusA.Where(s => !marchOnly || IsMarchAuditState(s)).OrderBy(s => s, StringComparer.Ordinal))
                 if (!states.Contains(screen))
                 {
                     menusAMissing++;
@@ -224,6 +227,10 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         Debug.Log("[UI audit] " + done);
     }
 
+    static bool IsMarchAuditState(string state) => state.StartsWith("march_", StringComparison.Ordinal) ||
+        state is "title" or "title_continue" or "title_continue_battle" or "options_title" or "credits" or
+            "confirm_title_quit" or "hero_creation" or "hero_preview_loading" or "hero_name_empty";
+
     IEnumerator CampaignPass()
     {
         UnityEngine.Random.InitState(10);
@@ -235,10 +242,18 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         Unavailable("alternative_map_layouts", "requires a review flag or the missing-UI fallback");
         Unavailable("editor_mockups", "available only in the Unity Editor");
 
-        yield return Attempt(CreateCampaign(), "hero_creation", "hero_preview_loading", "hero_name_empty");
+        yield return MarchPass();
+        if (marchOnly) yield break;
+
+        // The retired conquest screens are still covered by the existing isolated fixture.
+        GM.I.AuditConquest = true;
+        GameRequests.StartNewGame();
+        GameRequests.ConfirmHero(GameState.HeroDraft);
+        GM.I.campaign.mapSeed = 10;
+        yield return Until(() => Is(FlowState.ConquestMap), "legacy audit fixture");
         yield return Attempt(PlayFixture());
         yield return Attempt(StageFrontier());
-        yield return Attempt(ContinueFixture(), "title_continue");
+        yield return Attempt(ContinueFixture());
         if (menusAOnly)
         {
             yield return Attempt(DressedMapRunes(), "conquest_runes", "conquest_runes_empty");
@@ -260,6 +275,109 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             "regent_loading_cloud", "regent_keep_fallen", "regent_keep_lightning", "regent_result", "confirm_regent_quit", "regent_conquered_map");
 
         yield return Attempt(ReturnToTitle());
+        GM.I.AuditConquest = false;
+    }
+
+    IEnumerator MarchPass()
+    {
+        GameRequests.StartNewGame();
+        yield return Until(() => Is(FlowState.CreateHero), "hero creation");
+        yield return Attempt(HeroCreationShot(), "hero_creation");
+        GameRequests.ConfirmHero(new HeroLook { name = "Aldren" });
+        yield return Until(() => Is(FlowState.MarchRoute) && GM.I.MarchPage, "starting road");
+        yield return new WaitForSecondsRealtime(.55f);
+        yield return Shot("march_road", GM.I.MarchPage);
+
+        GM.I.ChooseMarchNode(0);
+        yield return Until(() => Is(FlowState.Battle) && Battle.I && Hero.I, "opening march battle");
+        GM.I.OfferCards(CardKind.NewSkill, null);
+        yield return Until(() => Is(FlowState.LevelUp) && GM.I.CurrentCards?.Count > 0, "march level-up");
+        yield return new WaitForSecondsRealtime(.65f);
+        yield return Shot("march_level_up", root.levelUp.transform);
+        GameRequests.ChooseCard(0);
+        string skill = GM.I.campaign.build.skills.Single().def.id;
+        Hero.I.Hp = Hero.I.HpMax - 23;
+        float carryHp = Hero.I.Hp;
+        Battle.I.DebugFinish(true);
+        yield return Until(() => Is(FlowState.MarchRoute) && GM.I.MarchPage, "first fork");
+
+        GameRequests.QuitToTitle();
+        yield return Until(() => Is(FlowState.Title), "title with road checkpoint");
+        yield return ContinueShot();
+        GameRequests.ContinueGame();
+        yield return Until(() => Is(FlowState.MarchRoute) && GM.I.MarchPage, "continued march road");
+        Require(MarchRun.Stage == 0 && GMDomainLedger.Points(Domain.Bone) == 3 &&
+            GM.I.campaign.build.Owned(skill) != null, "Continue lost Domain points or a level-up pick");
+        yield return new WaitForSecondsRealtime(.55f);
+        yield return Shot("march_continue_road", GM.I.MarchPage);
+
+        Click(GM.I.MarchPage.GetComponentsInChildren<Button>().Single(button => button.name == "RUNES (G)"));
+        yield return Until(() => root.RunesOpen, "march runes");
+        var runes = root.GetComponentInChildren<GMRunesScreen>();
+        yield return new WaitForSecondsRealtime(.25f);
+        yield return Shot("march_runes", runes: runes);
+        root.CloseOverlays();
+        yield return Until(() => GM.I.MarchPage && GM.I.MarchPage.gameObject.activeInHierarchy, "road after runes");
+
+        GM.I.ChooseMarchNode(1);
+        yield return Until(() => Is(FlowState.Battle) && Battle.I && Hero.I, "second march battle");
+        Require(Mathf.Approximately(Hero.I.Hp, carryHp), "the next battle lost the hero's carried HP");
+        GameRequests.Pause();
+        GameRequests.QuitToTitle();
+        yield return Until(() => Is(FlowState.Title), "title with battle checkpoint");
+        yield return ContinueShot("title_continue_battle");
+        GameRequests.ContinueGame();
+        yield return Until(() => Is(FlowState.Battle) && Battle.I && Hero.I && Battle.I.MarchKillTarget > 0,
+            "continued march battle");
+        Require(MarchRun.Stage == 1 && MarchRun.Path[1] == 1 && Mathf.Approximately(Hero.I.Hp, carryHp),
+            "Continue lost the chosen fork or the entry HP");
+        yield return Until(() => root.battle.goalCountLabel && root.battle.goalCountLabel.gameObject.activeInHierarchy &&
+            root.battle.goalCountLabel.text.StartsWith("Kills: ", StringComparison.Ordinal), "march wave kill counter");
+        yield return Until(() => root.banner.subtitle.text == $"Clear {GMArena.Waves} waves.", "march opening banner");
+        yield return new WaitForSecondsRealtime(.25f);
+        yield return Shot("march_continue_battle", root.battle.transform);
+
+        Battle.I.DebugFinish(false);
+        yield return Until(() => Is(FlowState.MarchResult) && GM.I.MarchPage, "march result");
+        yield return new WaitForSecondsRealtime(.25f);
+        yield return Shot("march_result", GM.I.MarchPage);
+        GameRequests.QuitToTitle();
+        yield return Until(() => Is(FlowState.Title), "title after march");
+        Require(!GameState.HasSave, "a finished march still offers Continue");
+
+        // Stage a late checkpoint and cross the last Lord and the Pale Keep through the real result path.
+        var late = new Campaign { look = new HeroLook { name = "Aldren" }, march = new MarchRun.Checkpoint() };
+        late.march.path.AddRange(new[] { 0, 1, 0, 0, 0, 0, 1 });
+        Require(late.RecordLordWin() && late.KnightLookIndex == 1, "the first Lord did not unlock a look");
+        Require(!late.RecordLordWin() && late.RecordLordWin() && late.KnightLookIndex == 2 && !late.RecordLordWin(),
+            "the second look did not unlock on the third Lord");
+        late.march.cleared = late.march.path.Count;
+        late.march.hp = HeroKit.Current.life;
+        late.RestoreMarchRoad();
+        late.Save();
+        GameRequests.QuitToTitle();
+        yield return Until(() => Is(FlowState.Title) && GameState.HasSave, "title with Pale Keep checkpoint");
+        GameRequests.ContinueGame();
+        yield return Until(() => Is(FlowState.MarchRoute) && GM.I.MarchPage, "the last Lord on the road");
+        GM.I.ChooseMarchNode(0);
+        yield return Until(() => Is(FlowState.Battle) && Battle.I && Hero.I, "last Lord battle");
+        Require(MarchRun.Current.Lord == "Malachar Gravecant", "the gate forgot the prior fork");
+        Battle.I.DebugFinish(true);
+        yield return Until(() => Is(FlowState.MarchRoute) && GM.I.MarchPage, "the Pale Keep on the road");
+        Require(GM.I.campaign.KnightLookIndex == 3 && RuneBook.Socketed(0)?.Domain == Domain.Hex &&
+            RuneBook.Catalog.Any(rune => rune.Domain == Domain.Hex && RuneBook.Available(rune) > 0),
+            "the fifth Lord did not pay both runes and unlock the last look");
+        yield return new WaitForSecondsRealtime(.55f);
+        yield return Shot("march_keep", GM.I.MarchPage);
+        GM.I.ChooseMarchNode(0);
+        yield return Until(() => Is(FlowState.Battle) && Battle.I && Battle.I.regent && Hero.I, "Pale Keep battle");
+        Battle.I.DebugFinish(true);
+        yield return Until(() => Is(FlowState.MarchResult) && GM.I.MarchPage, "Pale Keep victory");
+        yield return new WaitForSecondsRealtime(.25f);
+        yield return Shot("march_victory", GM.I.MarchPage);
+        Click(GM.I.MarchPage.GetComponentsInChildren<Button>().Single(button => button.name == "MAIN MENU"));
+        yield return Until(() => Is(FlowState.Title), "title after Pale Keep");
+        Require(!GameState.HasSave, "a victorious march still offers Continue");
     }
 
     IEnumerator TitleShots()
@@ -307,16 +425,6 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             yield return Shot(state, panel());
         }
         finally { root.CloseOverlays(); }
-    }
-
-    IEnumerator CreateCampaign()
-    {
-        GameRequests.StartNewGame();
-        yield return Until(() => Is(FlowState.CreateHero), "hero creation");
-        yield return Attempt(HeroCreationShot(), "hero_creation");
-        GameRequests.ConfirmHero(GameState.HeroDraft);
-        GM.I.campaign.mapSeed = 10; // Set before the asynchronous conquest load rolls its provinces.
-        yield return Until(() => Is(FlowState.ConquestMap), "new conquest");
     }
 
     IEnumerator HeroCreationShot()
@@ -443,16 +551,15 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return MapReady();
         GameRequests.QuitToTitle();
         yield return Until(() => Is(FlowState.Title), "title with staged save");
-        yield return Attempt(ContinueShot(), "title_continue");
         GameRequests.ContinueGame();
         yield return Until(() => Is(FlowState.ConquestMap), "continued conquest");
     }
 
-    IEnumerator ContinueShot()
+    IEnumerator ContinueShot(string state = "title_continue")
     {
         yield return Until(() => GameState.HasSave && root.title.continueGame.gameObject.activeInHierarchy,
             "Continue is missing from the title", 5);
-        yield return Shot("title_continue");
+        yield return Shot(state);
     }
 
     IEnumerator Hold()
@@ -1092,7 +1199,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             File.WriteAllBytes(Path.Combine(directory, file), frame.EncodeToPNG());
             Transform dressingScope = state switch
             {
-                "title" or "title_continue" => root.title.transform,
+                "title" or "title_continue" or "title_continue_battle" => root.title.transform,
                 "confirm_title_quit" => root.title.QuitDialog,
                 "hero_creation" or "hero_preview_loading" or "hero_name_empty" => root.createHero.transform,
                 "conquest_runes" or "conquest_runes_empty" => runes ? runes.transform : null,

@@ -53,9 +53,7 @@ namespace Gravemarch.Core
         {
             if (!e || e.kind == null) return;
             spawnTotal++;
-#if GM_SANDBOX
             if (MarchRun.Active) RecordMarchSpawn(e);
-#endif
             spawnedByKind.TryGetValue(e.kind.name, out var n); spawnedByKind[e.kind.name] = n + 1;
             AutoPilot.I?.PlanSpawn(this, e);
             if (!MarchRun.Active && (march || arena) && !broughtGuard && e.kind == kCaptain && BattlePlan.Current.Event == BattlePlan.CaptainsGuard)
@@ -113,9 +111,7 @@ namespace Gravemarch.Core
         void Awake() { I = this; }
         void OnDestroy()
         {
-#if GM_SANDBOX
             ReleaseMarchNavigation();
-#endif
             if (I == this) I = null;
             if (NavGrid.I == nav) NavGrid.I = null;
             ZoneFx.Clear();
@@ -142,9 +138,7 @@ namespace Gravemarch.Core
                 horde.nav = nav; horde.clampToDisc = nav == null;
                 FindSources();
             }
-#if GM_SANDBOX
             if (MarchRun.Active) PrepareMarchNavigation();
-#endif
             // round 9 test: -holdtime N shortens the hold (to reach the lord duel quickly)
             var av = Environment.GetCommandLineArgs(); int hi = Array.IndexOf(av, "-holdtime");
             if (hi >= 0 && hi < av.Length - 1 && float.TryParse(av[hi + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ht)) duration = ht;
@@ -1043,9 +1037,7 @@ namespace Gravemarch.Core
         /// Necromancer's summon: n skeletons claw out of the ground round a point.
         public void Raise(Vector3 at, int n, float r)
         {
-#if GM_SANDBOX
             if (MarchRun.Active) { RequestMarchSummons(n); return; }
-#endif
             if (purge || PackRules != null) return;
             if (!OldThreat) n = Mathf.Min(n, Mathf.Max(0, PlannedLimit - LiveBodies()));
             Raise(at, n, r, false);
@@ -1105,9 +1097,7 @@ namespace Gravemarch.Core
         public static void OnEnemyKilled(Enemy e)
         {
             var b = I;
-#if GM_SANDBOX
             if (MarchRun.Active && b && !b.over && !b.sweeping) b.CreditMarchWaveKill(e);
-#endif
             if (b && b.purge && !b.over && !b.sweeping) b.PurgeDeath(e);
             if (b && !b.over && !b.sweeping && !Quiet && e.pack != null) b.FieldBodyKilled(e);
             if (b && !b.over && !b.sweeping) { Abilities.OnKill(e); Hero.I?.KillCredit(e); Relics.OnKill(e); }   // round 19: relics   // round 11 (also in clip capture)
@@ -1183,9 +1173,7 @@ namespace Gravemarch.Core
             if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
             if (Hero.I && Hero.I.Dead) return;
             if (Time.time < cardHoldUntil) return;   // Let the Warden’s chest open before blocking the field with cards.
-#if GM_SANDBOX
             if (MarchRun.Active && regent && MarchCourtInProgress && !cardsPhase) return;
-#endif
             if (arena && !cardsPhase) return;        // round 26: no card during a wave; banked levels are paid in the break
             levelUpAt = -1f;
             OfferPendingLevel();
@@ -1197,13 +1185,11 @@ namespace Gravemarch.Core
         {
             if (pendingLevels <= 0 || !GM.I) return false;
             pendingLevels--;
-#if GM_SANDBOX
             if (MarchRun.Active)
             {
                 GM.I.OfferCards(null, () => { if (pendingLevels > 0) levelUpAt = Time.time + 0.25f; });
                 return true;
             }
-#endif
             if (GM.I.OfferCards(null, null, banked: true)) return true;
             if (pendingLevels > 0) levelUpAt = Time.time + .25f;
             return false;

@@ -125,10 +125,8 @@ public class GMLevelUpScreen : MonoBehaviour
         SetLevel(GameState.Level);
         Choice();
         Queued();
-#if GM_SANDBOX
         if (caption && MarchRun.Active && MarchRun.BreakCard)
             caption.text = "WAVE PICK";
-#endif
         if (legend && !ironWindow) legend.text = BuildLegend(offered);
         Evaluate(0);
     }
@@ -214,9 +212,7 @@ public class GMLevelUpScreen : MonoBehaviour
     {
         if (!string.IsNullOrEmpty(GameState.ChoiceKind)) return 0;
         int pending = GM.I ? GM.I.MoreLevelPicks : 0;
-#if GM_SANDBOX
         if (MarchRun.Active && GMArena.IsArena) return GMArena.QueuedPicks;
-#endif
         return pending;
     }
 

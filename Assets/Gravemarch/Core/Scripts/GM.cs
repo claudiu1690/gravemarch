@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 namespace Gravemarch.Core
 {
-    /// Gravemarch's game flow (Title -> CreateHero -> ConquestMap -> Battle -> Result -> ConquestMap), the
+    /// Gravemarch's game flow (Title -> CreateHero -> MarchRoute -> Battle), the
     /// GameRequests the UI calls, and the in-memory campaign. Lives in the Boot scene and persists.
     public partial class GM : MonoBehaviour // round 35 (Ending): result and recovery bridge in RegentEndingFlow
     {
@@ -119,6 +119,7 @@ namespace Gravemarch.Core
         internal bool LoadingScene => loading;
         void Start()
         {
+            if (GMUIRoot.Instance) marchMap = GMMarchMap.Install(GMUIRoot.Instance);
 #if GM_SANDBOX
             EnterSandbox();
 #else
@@ -194,7 +195,9 @@ namespace Gravemarch.Core
 
         void Title()
         {
+            MarchRun.Attach(null);
             campaign = null;
+            GameState.HasSave = Campaign.HasSave;
             Battle.Build = null;
             if (preview) Destroy(preview.gameObject);
             GameState.Skills.Clear(); GameState.Ranks = new Dictionary<Domain, int>(); GameState.Boss01 = -1;
@@ -230,30 +233,39 @@ namespace Gravemarch.Core
             SetFlow(FlowState.CreateHero);
         }
 
-        /// Title -> ConquestMap with the saved march (JSON in Application.persistentDataPath).
         void ContinueGame()
         {
             if (GameState.Flow != FlowState.Title) return;
             var c = Campaign.Load();
-            if (c == null) { GameState.HasSave = false; return; }
+            if (c?.CanContinue != true) { GameState.HasSave = false; return; }
             campaign = c;
             GameState.Skills.Clear();
-            ToMap();
+            if (c.march != null) ContinueMarch();
+            else if (AuditConquest) ToMap();
         }
 
         void ConfirmHero(HeroLook look)
         {
             if (GameState.Flow != FlowState.CreateHero) return;
-            campaign = new Campaign { look = look ?? GameState.HeroDraft ?? new HeroLook() };
+            var chosen = look ?? GameState.HeroDraft ?? new HeroLook();
+            if (preview) { Destroy(preview.gameObject); preview = null; }
+            GameState.Skills.Clear();
+            if (!AuditConquest) { StartMarch(chosen); return; }
+            campaign = new Campaign { look = chosen };
             if (AutoPilot.I && AutoPilot.Seed >= 0) campaign.mapSeed = AutoPilot.Seed;
             Stats.PublishPassives();   // r37 carry: a new campaign has a fresh build (passives live on it)
             freshEndingCampaign = true; // round 35 (Ending)
-            if (preview) { Destroy(preview.gameObject); preview = null; }
-            GameState.Skills.Clear();
             ToMap();
         }
 
-        bool CanSaveCampaign =>
+#if (GM_DEBUG || DEBUG) && !UNITY_EDITOR && !GM_SANDBOX
+        // Disposable conquest fixture used by the legacy half of the UI audit.
+        internal bool AuditConquest { get; set; }
+#else
+        internal bool AuditConquest => false;
+#endif
+
+        internal bool CanSaveCampaign =>
 #if GM_SANDBOX
             !MarchRun.Active &&
 #endif
@@ -274,6 +286,7 @@ namespace Gravemarch.Core
 
         void LoadConquestMap(string selection, bool save)
         {
+            if (!AuditConquest) return;
             StartCoroutine(Load(MapSceneName(), () =>
             {
                 var map = FindAnyObjectByType<ConquestMap>();
@@ -482,7 +495,7 @@ namespace Gravemarch.Core
         {
             if (campaign == null || string.IsNullOrEmpty(id) || !campaign.sigils.Contains(id)) return;
             campaign.carried = id; PublishMap();
-            if (CanSaveCampaign) campaign.Save();
+            if (CanSaveCampaign && !MarchRun.Active) campaign.Save();
         }
 
         void AttackProvince(string id)
@@ -553,13 +566,11 @@ namespace Gravemarch.Core
             battle.depth = Mathf.Max(1, depth); GameState.ProvinceDepth = battle.depth;
             battle.threat = battle.depth;
             battle.taken = ProgressionDebug.Held(campaign.provinces.Count(p => p.held && !p.start));   // round 17 (owner approved): threat follows provinces taken too
-#if GM_SANDBOX
             if (MarchRun.Active)
             {
                 battle.depth = battle.threat = GameState.ProvinceDepth = MarchRun.Stage + 1;
                 battle.taken = MarchRun.Stage;
             }
-#endif
             GameState.ProvinceDanger = Mathf.RoundToInt(battle.ThreatStep) + 1;
             GameState.EventTimes.Clear(); GameState.EventNames.Clear(); GameState.ActIndex = 1; GameState.ShrineActive = false;
             Hero.LordSigilOwned = AutoPilot.ForceSigil || !string.IsNullOrEmpty(campaign.carried);
@@ -678,6 +689,8 @@ namespace Gravemarch.Core
             DressBody(body);
             hero.Init(body);
             hero.ResetForBattle(campaign.build.level);
+            if (MarchRun.Active && campaign.march.cleared > 0)
+                GameState.Hp = hero.Hp = Mathf.Clamp(campaign.march.hp, 1f, hero.HpMax);
             hero.autopilot = AutoPilot.I;
             rig.target = hgo.transform; rig.lockTarget = null;
             rig.SetMode(CameraRig.Mode.Follow, 0f);
@@ -801,9 +814,7 @@ namespace Gravemarch.Core
 
         void OnBattleFinished(RunResult r)
         {
-#if GM_SANDBOX
             if (MarchRun.Active) { FinishMarchBattle(r); return; }
-#endif
             if (!r.won || QuickPlayActive || ClipCapture.Active)
             {
                 campaign.RevertBattleCarry();
@@ -860,9 +871,7 @@ namespace Gravemarch.Core
 
         void ReturnToMap()
         {
-#if GM_SANDBOX
             if (MarchRun.Active) { LeaveMarch(); return; }
-#endif
             if (GameState.Flow != FlowState.Result && GameState.Flow != FlowState.Paused) return;
             if (!SettlePausedExit()) return;
             if (QuickPlayActive) { EndQuickPlay(); return; }
@@ -901,11 +910,7 @@ namespace Gravemarch.Core
         IEnumerator QuickGo(string provinceId, string scene, string mode, string faction)
         {
             if (GameState.Flow != FlowState.ConquestMap)
-            {
-                GameState.Skills.Clear(); ToMap();
-                float end = Time.realtimeSinceStartup + 30f;
-                while (GameState.Flow != FlowState.ConquestMap && Time.realtimeSinceStartup < end) yield return null;
-            }
+                yield return Load(MapSceneName(), () => campaign.SyncFromMap(FindAnyObjectByType<ConquestMap>()));
             while (loading) yield return null;
             var real = campaign.Find(provinceId) ?? campaign.provinces.FirstOrDefault(p => !p.start);
             if (real == null) { Debug.LogWarning("[GM] quick play: no province " + provinceId); EndQuickPlay(); yield break; }
@@ -1018,9 +1023,7 @@ namespace Gravemarch.Core
 
         void QuitToTitle()
         {
-#if GM_SANDBOX
             if (MarchRun.Active) { LeaveMarch(); return; }
-#endif
             if (QuickPlayActive) { EndQuickPlay(true); return; }
             AbandonBattleCarry();
             Time.timeScale = 1f;
@@ -1077,9 +1080,7 @@ namespace Gravemarch.Core
             if (GameState.Flow != FlowState.LevelUp || offers == null || i < 0 || i >= offers.Count) return;
             var o = offers[i]; offers = null;
             campaign.build.Apply(o);
-#if GM_SANDBOX
             if (MarchRun.Active) MarchRun.Picks++;
-#endif
             PublishSkills();
             var after = afterCards;
             afterCards = null;
