@@ -371,7 +371,7 @@ public partial class GMCard : MonoBehaviour
         if (group) { group.alpha = Mathf.Clamp01(t / 0.2f); group.interactable = k >= 1f; group.blocksRaycasts = k >= 1f; }
         if (ironStyle != null)
         {
-            rt.anchoredPosition = home + Vector2.up * ((ironHovered || ironFocused ? 8f : 0f) - 48f * (1f - e));
+            rt.anchoredPosition = home - Vector2.up * (48f * (1f - e));
             return;
         }
         rt.anchoredPosition = home + new Vector2(0f, -240f * (1f - e));

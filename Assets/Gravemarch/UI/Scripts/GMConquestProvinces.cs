@@ -12,9 +12,9 @@ public sealed partial class GMConquestUI
     sealed class TagView
     {
         internal ProvinceView province;
-        internal RectTransform root, markerRoot, amount, ring, tokens, newestSkull, pennant, danger;
+        internal RectTransform root, markerRoot, amount, ring, tokens, newestSkull, pennant;
         internal Graphic rowRing;
-        internal Image plate, landRing;
+        internal Image plate, landRing, wash;
         internal TMP_Text value;
         internal RewardChip[] chips;
         internal bool projected, behindPanel, armyMark;
@@ -218,6 +218,7 @@ public sealed partial class GMConquestUI
             bool pays = !p.held && paying.HasValue && GMMapWords.Gain(p, paying.Value) > 0;
             bool row = hovered && hovered.group == 0 && hovered.province == p.id;
             bool highlight = (!w.Classic && pays) || row || p.id == GameState.SelectedProvinceId;
+            if (view.wash) view.wash.enabled = p.id == GameState.SelectedProvinceId;
             if (view.ring.gameObject.activeSelf != highlight) view.ring.gameObject.SetActive(highlight);
             if (view.landRing.gameObject.activeSelf != highlight) view.landRing.gameObject.SetActive(highlight);
             if (view.rowRing.gameObject.activeSelf != row) view.rowRing.gameObject.SetActive(row);

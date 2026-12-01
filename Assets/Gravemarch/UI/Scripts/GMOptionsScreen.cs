@@ -2,6 +2,7 @@ using Gravemarch.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static GMMenuDressingArt;
 using static GMMenuStyle;
 
 /// Gravemarch UI: Options (shared by Title and Pause). Settings are kept in PlayerPrefs under "gm.*".
@@ -13,6 +14,8 @@ public class GMOptionsScreen : MonoBehaviour
     public Button back;
     public GMUIRoot root;
     bool wired, loading;
+    Image volumeIcon;
+    Sprite soundOn, soundOff;
     readonly (GMMenuButton on, GMMenuButton off)[] ironToggles = new (GMMenuButton, GMMenuButton)[3];
 
     void BuildIronOptions()
@@ -21,30 +24,45 @@ public class GMOptionsScreen : MonoBehaviour
         float volumeStep = legacySlider ? legacySlider.sliderStep : .05f;
         HidePrefabChildren(transform);
         var style = new GMMenuStyle(root);
-        var window = style.MenuWindow(transform, root.canvas, "OPTIONS", 222, Medium);
-        var panel = style.Panel(window, "Settings", 54, 112, 992, 522);
-        style.Title(panel, "SETTINGS", 28, 16, 222, 69, PanelTitleSize);
-        var volumeRow = style.OptionRow(panel, "Master volume", 42, 114, 908, out var controlGroup, out volumeValue);
-        SkinLabel(volumeRow);
-        volumeValue.margin = new Vector4(0, 0, 18, 0);
-        var rail = Node(controlGroup, "Master volume slider", 66, 0, 288, 58);
-        volume = style.MenuSlider(rail, Volume);
-        var less = style.PickerArrow(controlGroup, "Lower master volume", 0, 0, false);
-        var more = style.PickerArrow(controlGroup, "Raise master volume", 362, 0, true);
-        less.onClick.AddListener(() => volume.value -= volumeStep);
-        more.onClick.AddListener(() => volume.value += volumeStep);
+        const float rowWidth = 908, firstRow = 74, rowHeight = 60, rowStep = 76;
         var toggles = new[] { fullscreen, vsync, damageNumbers };
-        var captions = new[] { "Fullscreen", "Vertical sync", "Damage numbers" };
+        var settings = new[] { ("Fullscreen", Piece.Fullscreen), ("Vertical sync", Piece.Sync),
+            ("Damage numbers", Piece.Target) };
+        float panelHeight = firstRow + toggles.Length * rowStep + rowHeight + 40;
+        float height = DressedBodyTop + panelHeight + DressedFooterHeight;
+        var window = style.DressedMedium(transform, root.canvas, "OPTIONS", 222, height, Piece.Settings);
+        var panel = style.Panel(window, "Settings", LeftColumn, DressedBodyTop, Medium.x - 2 * LeftColumn, panelHeight);
+        style.Neutralize(panel);
+        style.CaptionPip(panel, "SETTINGS", 42, 22, rowWidth);
+        soundOn = style.DressingSprite(Piece.SoundOn);
+        soundOff = style.DressingSprite(Piece.SoundOff);
+        const float arrowWidth = 74, arrowGap = 8, controlsWidth = 420;
+        Row("Master volume", firstRow, soundOn ? soundOn : soundOff, out var controlGroup, out volumeValue, out volumeIcon);
+        var rail = Node(controlGroup, "Master volume slider", arrowWidth + arrowGap, 0,
+            controlsWidth - 2 * (arrowWidth + arrowGap), ButtonHeight);
+        volume = style.MenuSlider(rail, Volume);
+        style.Neutralize(rail);
+        var less = style.DressedAction(controlGroup, "", 0, 0, arrowWidth, () => volume.value -= volumeStep, Piece.Back);
+        var more = style.DressedAction(controlGroup, "", controlsWidth - arrowWidth, 0, arrowWidth,
+            () => volume.value += volumeStep, Piece.Next);
+        less.name = "Lower master volume";
+        more.name = "Raise master volume";
         for (int i = 0; i < toggles.Length; i++)
         {
             var setting = toggles[i];
-            var row = style.OptionRow(panel, captions[i], 42, 194 + 80 * i, 908, out var control, out _);
-            SkinLabel(row);
+            float y = firstRow + rowStep * (i + 1);
+            style.Rule(panel, 42, y - 11, rowWidth);
+            var (caption, icon) = settings[i];
+            Row(caption, y, style.DressingSprite(icon), out var control, out _, out _);
             ironToggles[i] = (
-                style.Button(control, "ON", 0, 0, 206, () => { SetPair(setting, true); PaintToggles(); }, tab: true, compact: true),
-                style.Button(control, "OFF", 214, 0, 206, () => { SetPair(setting, false); PaintToggles(); }, tab: true, compact: true));
+                style.DressedAction(control, "ON", 0, 0, 206, () => { SetPair(setting, true); PaintToggles(); },
+                    null, toggle: true),
+                style.DressedAction(control, "OFF", 214, 0, 206, () => { SetPair(setting, false); PaintToggles(); },
+                    null, toggle: true));
         }
-        back = style.Button(window, "BACK", 54, 680, 204, () => { });
+        var backButton = style.DressedAction(window, "BACK", LeftColumn, height - 80, 204, () => { }, Piece.Back);
+        style.FitDressedAction(backButton);
+        back = backButton;
         Navigate(volume, null, null, back, ironToggles[0].on);
         Navigate(less, null, volume, back, ironToggles[0].on);
         Navigate(more, volume, null, back, ironToggles[0].off);
@@ -58,11 +76,19 @@ public class GMOptionsScreen : MonoBehaviour
         }
         Navigate(back, null, null, ironToggles[2].on, volume);
 
-        static void SkinLabel(RectTransform row)
+        void Row(string caption, float y, Sprite icon, out RectTransform control, out TMP_Text value,
+            out Image wellIcon)
         {
-            var label = row.GetComponentInChildren<TMP_Text>(true);
-            label.color = Muted;
-            label.margin = new Vector4(18, 0, 0, 0);
+            // Budget the icon column separately so it never takes width from the label.
+            const float iconColumn = 58, valueWidth = 120;
+            float controlX = rowWidth - controlsWidth - valueWidth - ColumnGap;
+            var row = Node(panel, caption, 42, y, rowWidth, rowHeight);
+            wellIcon = style.DressedWell(row, icon, 0, (rowHeight - 44) / 2, 44, Bronze);
+            float labelLeft = wellIcon ? iconColumn : TextPadding + 2;
+            style.Label(row, caption, labelLeft, 0, controlX - labelLeft - TextPadding, rowHeight);
+            control = Node(row, "Control", controlX, 1, controlsWidth, ButtonHeight);
+            value = style.Label(row, "", rowWidth - valueWidth, 0, valueWidth - TextPadding, rowHeight, name: "Value");
+            value.alignment = TextAlignmentOptions.MidlineRight;
         }
     }
 
@@ -125,7 +151,7 @@ public class GMOptionsScreen : MonoBehaviour
         wired = true;
         if (volume) volume.onValueChanged.AddListener(v =>
         {
-            if (volumeValue) volumeValue.text = Mathf.RoundToInt(v * 100f) + "%";
+            PaintVolume(v);
             if (loading || !Application.isPlaying) return;
             GMAudio.SetVolume(SoundBus.Master, v);
         });
@@ -146,12 +172,23 @@ public class GMOptionsScreen : MonoBehaviour
     {
         loading = true;
         if (volume) volume.value = Volume;
-        if (volumeValue) volumeValue.text = Mathf.RoundToInt(Volume * 100f) + "%";
+        PaintVolume(Volume);
         SetPair(fullscreen, Application.isEditor ? Screen.fullScreen : Fullscreen);
         SetPair(vsync, PlayerPrefs.GetInt("gm.vsync", 1) != 0);
         SetPair(damageNumbers, ShowDamageNumbers);
         loading = false;
         PaintToggles();
+    }
+
+    void PaintVolume(float value)
+    {
+        int percent = Mathf.RoundToInt(value * 100f);
+        if (volumeValue) volumeValue.text = percent + "%";
+        if (volumeIcon)
+        {
+            var sprite = percent == 0 ? soundOff : soundOn;
+            volumeIcon.sprite = sprite ? sprite : percent == 0 ? soundOn : soundOff;
+        }
     }
 
     /// Synty's On / Off toggles sit in a ToggleGroup that keeps one of them on, so "off" means switching the other one on.

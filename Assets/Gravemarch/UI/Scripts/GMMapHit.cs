@@ -7,9 +7,22 @@ using UnityEngine.UI;
 public sealed class GMMapHit : Button
 {
     internal GMConquestUI owner;
-    internal Image menuRim;
+    internal Image menuRim, menuIcon, menuWash, menuBloom;
     internal TMP_Text menuLabel;
     internal bool primary;
+    bool picked, pointerLit;
+
+    internal void SetPicked(bool value)
+    {
+        picked = value;
+        PaintMenu(currentSelectionState);
+    }
+
+    internal void SetPointer(bool value)
+    {
+        pointerLit = value;
+        PaintMenu(currentSelectionState);
+    }
     internal Func<MapTip> tip;
     internal Action action;
     internal string id, province;
@@ -19,15 +32,31 @@ public sealed class GMMapHit : Button
     protected override void DoStateTransition(SelectionState state, bool instant)
     {
         base.DoStateTransition(state, instant);
+        PaintMenu(state);
+    }
+
+    void PaintMenu(SelectionState state)
+    {
         if (!menuRim) return;
         menuRim.color = state switch
         {
             SelectionState.Disabled => GMMenuStyle.Disabled,
             SelectionState.Pressed => GMMenuStyle.Bronze,
             SelectionState.Highlighted or SelectionState.Selected => GMMenuStyle.Gold,
-            _ => primary ? GMMenuStyle.Gold : GMMenuStyle.PlateTrim
+            _ => primary || picked || pointerLit ? GMMenuStyle.Gold : GMMenuStyle.PlateTrim
         };
-        if (menuLabel) menuLabel.color = state == SelectionState.Disabled ? GMMenuStyle.Muted : GMMenuStyle.Parchment;
+        if (menuLabel) menuLabel.color = state == SelectionState.Disabled
+            ? GMMenuStyle.WithAlpha(GMMenuStyle.Muted, .6f) : GMMenuStyle.Parchment;
+        if (menuIcon) menuIcon.color = state == SelectionState.Disabled
+            ? GMMenuStyle.WithAlpha(GMMenuStyle.Muted, .6f)
+            : state == SelectionState.Normal && !primary && !picked && !pointerLit ? GMMenuStyle.Bronze : GMMenuStyle.Gold;
+        float strength = !interactable ? 0 : picked ? 1f : primary ? .5f : 0;
+        if (menuWash)
+        {
+            menuWash.enabled = menuBloom.enabled = strength > 0;
+            menuWash.color = GMMenuStyle.WithAlpha(GMMenuStyle.Ember, .22f * strength);
+            menuBloom.color = GMMenuStyle.WithAlpha(GMMenuStyle.Ember, .10f * strength);
+        }
     }
     public override void OnPointerEnter(PointerEventData e)
     {

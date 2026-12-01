@@ -573,150 +573,6 @@ MonoBehaviour:
     slashRoll: 0
     sideways: 0
     stab: 0
-  - key: t_shatter
-    clip: {fileID: 7400000, guid: f0f98e6a65d99a54fa2bc41f02242503, type: 2}
-    hit: 0.94999975
-    strikeEnd: 1.6500001
-    naturalSpeed: 0
-    slashRoll: -135.10715
-    sideways: -0.10340672
-    stab: 0
-  - key: t_leap
-    clip: {fileID: 7400000, guid: e65bcf6361621674db97842cacd5bf03, type: 2}
-    hit: 1.0999997
-    strikeEnd: 1.6166668
-    naturalSpeed: 0
-    slashRoll: 33.656353
-    sideways: 0.7745889
-    stab: 0
-  - key: t_flurry_gs
-    clip: {fileID: 7400000, guid: 469279f34c13d1141b550ea513f443ec, type: 2}
-    hit: 0.84999985
-    strikeEnd: 1.7166669
-    naturalSpeed: 0
-    slashRoll: 129.97282
-    sideways: -0.2765092
-    stab: 1
-  - key: t_kick
-    clip: {fileID: 936647226563093748, guid: 235e406cef14178429ac3b733394b3aa, type: 3}
-    hit: 0.083333336
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: -70.652054
-    sideways: 0.07362357
-    stab: 1
-  - key: t_barge
-    clip: {fileID: 3094330708855449807, guid: 39df77266a31a2547b7cc6c67a54a62c, type: 3}
-    hit: 0.06666667
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: 137.89897
-    sideways: -0.22155918
-    stab: 1
-  - key: k_c_bolt
-    clip: {fileID: 3094330708855449807, guid: 0ec27b2ee6dda6d459311de3c0df0adb, type: 3}
-    hit: 0.38333344
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: 164.29807
-    sideways: -0.42582917
-    stab: 0
-  - key: k_c_ray_load
-    clip: {fileID: 3094330708855449807, guid: 87be09935c99d144e869e2f4db162593, type: 3}
-    hit: 0.84999985
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: 0
-    sideways: 0
-    stab: 0
-  - key: k_c_ray_cast
-    clip: {fileID: 3094330708855449807, guid: bc8cbcd09bf81b646b58bf68f9f55d95, type: 3}
-    hit: 0.15
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: 0
-    sideways: 0
-    stab: 0
-  - key: s_idle_cast
-    clip: {fileID: 3094330708855449807, guid: e3e6bf58062e7b142a3ac6cda8eda124, type: 3}
-    hit: -1
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: 0
-    sideways: 0
-    stab: 0
-  - key: s_idle_pole
-    clip: {fileID: 3094330708855449807, guid: ba910604ba8bc7941bbd1905f1dcc09e, type: 3}
-    hit: -1
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: 0
-    sideways: 0
-    stab: 0
-  - key: t_stomp
-    clip: {fileID: 4033456048983509219, guid: 611e1980d126af2448d8a9393a523705, type: 3}
-    hit: 0.38333344
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: 5.272157
-    sideways: 1.0904067
-    stab: 0
-  - key: t_stomp_hop
-    clip: {fileID: 7400000, guid: 226452eebc970774e93871093bfa8706, type: 2}
-    hit: 0.016666668
-    strikeEnd: 0.4833334
-    naturalSpeed: 0
-    slashRoll: 100.22985
-    sideways: -0.09850916
-    stab: 0
-  - key: t_pommel
-    clip: {fileID: 1142437413453084443, guid: 8d9cedbb1e4cdb247a844fe05ea35359, type: 3}
-    hit: 0.35000008
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: 116.22458
-    sideways: -0.112474054
-    stab: 1
-  - key: t_punch
-    clip: {fileID: 3703251632547715004, guid: d91203751b0bd8448a0090d39fbc0a0a, type: 3}
-    hit: 0.26666668
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: -21.830647
-    sideways: -0.039390862
-    stab: 0
-  - key: t_cry
-    clip: {fileID: 3094330708855449807, guid: 752e273b7999f7e4eaa4390978480df9, type: 3}
-    hit: -1
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: 0
-    sideways: 0
-    stab: 0
-  - key: t_cry_b
-    clip: {fileID: 3094330708855449807, guid: 3896161f581ae2142b00aace91cc37ed, type: 3}
-    hit: -1
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: 0
-    sideways: 0
-    stab: 0
-  - key: t_cry_c
-    clip: {fileID: 7400000, guid: 9c3380cc8b595484c9ec9c9c96376857, type: 2}
-    hit: 0.31666672
-    strikeEnd: 1.3833334
-    naturalSpeed: 0
-    slashRoll: 71.04185
-    sideways: 0.16073722
-    stab: 0
-  - key: t_shove
-    clip: {fileID: 394972946217154531, guid: 4f7ce7add9502f54f956753391afb5ff, type: 3}
-    hit: 0.18333334
-    strikeEnd: -1
-    naturalSpeed: 0
-    slashRoll: 84.376976
-    sideways: -0.012150362
-    stab: 1
   - key: r36_aggressive
     clip: {fileID: 7400000, guid: 33a9a04286d1fa742b89a31c6fd26039, type: 2}
     hit: -1
@@ -715155,6 +715011,8 @@ MonoBehaviour:
     prefab: {fileID: 7558884361025800328, guid: 69957531666e1d34281078d444f7348e, type: 3}
   - key: k_frost_field
     prefab: {fileID: 2091789754262469890, guid: ade7bc6cbbaea374e9dd4610b58c2c27, type: 3}
+  - key: k_slash_blood
+    prefab: {fileID: 3563164576863337332, guid: 372fbb6db9b8bed46bc19d836c9f3658, type: 3}
   - key: e_tell_glint
     prefab: {fileID: 6152017410070648575, guid: a9972467c55aa3a41ae1318cbfee2387, type: 3}
   - key: altar_awake
@@ -715173,6 +715031,8 @@ MonoBehaviour:
     prefab: {fileID: 8654272037850252303, guid: 1b9fd5e3ce398d742abc365c9b965b38, type: 3}
   - key: bleed_drip
     prefab: {fileID: 1731551802541732049, guid: e8f97b7bd7eed7546b92a7ad23c3451e, type: 3}
+  - key: blood_cast
+    prefab: {fileID: 2002628781741957715, guid: f9df388ba363d58419208fb6f42c4c33, type: 3}
   - key: bone_burst
     prefab: {fileID: 763906937741050807, guid: 0f02e711a638b9c40ae65dcf205a1ff9, type: 3}
   - key: bone_burst_t2
@@ -715187,6 +715047,8 @@ MonoBehaviour:
     prefab: {fileID: 3850028509689748889, guid: affe443c2b1856b45b8f60b63996e72e, type: 3}
   - key: burst
     prefab: {fileID: 657772190870456823, guid: c4edc8fc1ba9bc440bc6a87b6bc7dcde, type: 3}
+  - key: burst_blood
+    prefab: {fileID: 5555131470479249996, guid: ce76dd3a0cb17ea43bfe66fc6f87f940, type: 3}
   - key: burst_frost
     prefab: {fileID: 4848519535592125628, guid: 86780e8ab97a479449cced4519f8221a, type: 3}
   - key: burst_hex
@@ -715243,6 +715105,12 @@ MonoBehaviour:
     prefab: {fileID: 4739950155164956324, guid: 488d440cfe4f6854aa5ca8a79ca494d9, type: 3}
   - key: gs_dust_wave
     prefab: {fileID: 43462308634959659, guid: 12d5446931595f14c9058890947ed07e, type: 3}
+  - key: harvest
+    prefab: {fileID: 4292332797748289624, guid: 0ca5268eb1a435e4ab6f6238e41b3c35, type: 3}
+  - key: harvest_t2
+    prefab: {fileID: 2201325060159587282, guid: 5240b0d57eec3fa499220cdd004ee4cb, type: 3}
+  - key: harvest_t3
+    prefab: {fileID: 5907456594395850404, guid: 9b95080f821ecb84081d772d98e7ac87, type: 3}
   - key: hex_cast
     prefab: {fileID: 7256814602354514439, guid: 6ee099f66a2368e46b8d8d33775be8b7, type: 3}
   - key: hit_axe_blood
@@ -715401,6 +715269,12 @@ MonoBehaviour:
     prefab: {fileID: 2855970197066067689, guid: 17aa24ceeb4704540b378536a3dc54e7, type: 3}
   - key: urn_break
     prefab: {fileID: 1817011449458181818, guid: 355b40a2b7de5da489ea23b046326f14, type: 3}
+  - key: ward_blood
+    prefab: {fileID: 5984300726086335431, guid: 26551fbb6e80c1e43b6428d0dbe259d0, type: 3}
+  - key: ward_blood_t2
+    prefab: {fileID: 7141747947090345506, guid: b9184fee25da00942b9069a69e675d33, type: 3}
+  - key: ward_blood_t3
+    prefab: {fileID: 5224712797093606426, guid: 384b97c968a387944851fea56304c32c, type: 3}
   - key: ward_iron
     prefab: {fileID: 2901061013397970210, guid: 4979a8f58cdc1424f8c286dccac81f60, type: 3}
   - key: ward_iron_end
@@ -715431,78 +715305,6 @@ MonoBehaviour:
     prefab: {fileID: 6239873720073945471, guid: da38033e3fde62940a77b480e2702e15, type: 3}
   - key: zone_hex_tick
     prefab: {fileID: 9159156535918892205, guid: ded4b1dbb9f063c41a75aca65512b1f0, type: 3}
-  - key: t_rime_arc
-    prefab: {fileID: 5475096976293479376, guid: 8c7e0f14a2c177441b89d3b319c31f4d, type: 3}
-  - key: t_shatter_chop
-    prefab: {fileID: 7012372657795287707, guid: 56f1ff9dd28e0f549a94c28b5e7bb4bf, type: 3}
-  - key: t_shatter_ice
-    prefab: {fileID: 4046650912959175213, guid: 6ebcc84ca6065c64aaf13dc75415148c, type: 3}
-  - key: t_mark_prick
-    prefab: {fileID: 2095473454038008528, guid: e1ed488375d42b549abfcb2ce920a605, type: 3}
-  - key: t_leap_dash
-    prefab: {fileID: 9050372076631874982, guid: 012ef32cb85de6a4c80b9e43416ac031, type: 3}
-  - key: t_leap_slash
-    prefab: {fileID: 9092409589460801325, guid: 015abbd5d45891945b05700eb1243230, type: 3}
-  - key: t_bone_kick
-    prefab: {fileID: 4713699283660393726, guid: 208fc05d9bf5b7841aeead2293457dc8, type: 3}
-  - key: t_quake_ring
-    prefab: {fileID: 7437861483651784615, guid: 4e5de9c41ca5eef4f8b07cbbf9ffebc3, type: 3}
-  - key: t_stomp_ring
-    prefab: {fileID: 6054082681383986276, guid: 84d2ae175b1eeb545b1799cd6e3f10d3, type: 3}
-  - key: t_doom_hit
-    prefab: {fileID: 6648850234975619200, guid: 5dda9e5878ee05e478689e5c8c224a5d, type: 3}
-  - key: t_cry_ring
-    prefab: {fileID: 3398121225777185954, guid: b6dbc3c491b10014bbc9f1a3b3e423fc, type: 3}
-  - key: t_cry_aura
-    prefab: {fileID: 9059099782084805494, guid: f5854ecaf7845c943810531206d798ae, type: 3}
-  - key: bolt_cast
-    prefab: {fileID: 4816459362759044648, guid: 42d82615f6a413a459d09b93f47bed75, type: 3}
-  - key: bolt
-    prefab: {fileID: 1704540218208006615, guid: 7c24ddc485e7ad140b8a556675c452e0, type: 3}
-  - key: bolt_hit
-    prefab: {fileID: 147120933863040433, guid: 06673bfe5de46ff4b9c9797653761c7f, type: 3}
-  - key: bolt_burst
-    prefab: {fileID: 6796627036830131799, guid: 6e77154c44c478645b6c483f0d15881b, type: 3}
-  - key: glyph_set
-    prefab: {fileID: 2476080297312536389, guid: 876d5482568f9e24e90c3998b42b2045, type: 3}
-  - key: glyph_go
-    prefab: {fileID: 970818575453780950, guid: 51d527db6669fdb4e9a1ce309ee5e67d, type: 3}
-  - key: ray_blood
-    prefab: {fileID: 6471042501854552890, guid: 981a171dbf77b534db45deb464c20ac6, type: 3}
-  - key: tide_push
-    prefab: {fileID: 3228281556338716894, guid: 3b5ce681cd3865e4eba5a7204ca57130, type: 3}
-  - key: tide_pull
-    prefab: {fileID: 5760804098323550665, guid: 8373b24ec9455384db09286ea851c983, type: 3}
-  - key: k_slash_blood
-    prefab: {fileID: 7791230695501984059, guid: 1d54603fad03c924783c731773b6b03c, type: 3}
-  - key: blood_cast
-    prefab: {fileID: 7761425839632915882, guid: 439b75d2148c9c34ab014a21e4f9db37, type: 3}
-  - key: burst_blood
-    prefab: {fileID: 3278307136077189822, guid: 4049e2722e6f1e94692d60fc5995460d, type: 3}
-  - key: harvest
-    prefab: {fileID: 4823376367766155815, guid: 7af86e20cfacf5d498f549745d800212, type: 3}
-  - key: harvest_t2
-    prefab: {fileID: 678719661833862745, guid: 2cc928291fc31fd428071ddfc831bf61, type: 3}
-  - key: harvest_t3
-    prefab: {fileID: 4946663890384700413, guid: 97f8399d663f531429e7ffa55d4ae86e, type: 3}
-  - key: ward_blood
-    prefab: {fileID: 3477132504455591607, guid: aea67e2951b8baa4f954761a37b6683e, type: 3}
-  - key: ward_blood_t2
-    prefab: {fileID: 1314683511339835420, guid: 3fd2a44904065f0418aa1890dff4fe29, type: 3}
-  - key: ward_blood_t3
-    prefab: {fileID: 7693551687704411767, guid: 0e038d2bfb85b964da444b0d679ed66a, type: 3}
-  - key: t_rime_arc_primary
-    prefab: {fileID: 5475096976293479376, guid: 8c7e0f14a2c177441b89d3b319c31f4d, type: 3}
-  - key: t_shatter_chop_primary
-    prefab: {fileID: 7012372657795287707, guid: 56f1ff9dd28e0f549a94c28b5e7bb4bf, type: 3}
-  - key: t_shatter_ice_primary
-    prefab: {fileID: 734428619397085692, guid: 6e471349ffc87e8498ba0530ca0e2928, type: 3}
-  - key: t_mark_prick_prick2
-    prefab: {fileID: 2095473454038008528, guid: e1ed488375d42b549abfcb2ce920a605, type: 3}
-  - key: t_quake_ring_fallback
-    prefab: {fileID: 1798720279867688597, guid: ef58e08434b0c3346bb8cc3dc61d504d, type: 3}
-  - key: t_quake_ring_primary
-    prefab: {fileID: 7437861483651784615, guid: 4e5de9c41ca5eef4f8b07cbbf9ffebc3, type: 3}
   frostSkin: {fileID: 2100000, guid: 0a35ab9c751874c4d959199ebc14e7b1, type: 2}
   icons:
   - key: attack
@@ -715553,28 +715355,6 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 3a18bf55139e0f449924671c91e3f521, type: 3}
   - key: rules.rim
     sprite: {fileID: 21300000, guid: 2bf3f51d216dcfd4198dcd869338f829, type: 3}
-  - key: skill.bolt
-    sprite: {fileID: 21300000, guid: 835a2f9ecf831ce46b350629cef0845c, type: 3}
-  - key: skill.rimesweep
-    sprite: {fileID: 21300000, guid: b1a3234c7ef6cd54da952f6937fd3d30, type: 3}
-  - key: skill.shatterblow
-    sprite: {fileID: 21300000, guid: ff95fc34ff15738499f6e00876f0e764, type: 3}
-  - key: skill.markingthrust
-    sprite: {fileID: 21300000, guid: d2b23e507817810409a52b86b42f3ebc, type: 3}
-  - key: skill.headsmansleap
-    sprite: {fileID: 21300000, guid: 6b08b8c2b7b941947aec6c4c81e92278, type: 3}
-  - key: skill.rendingflurry
-    sprite: {fileID: 21300000, guid: a2b758014bb2b1f439e551977f0eb5b4, type: 3}
-  - key: skill.bonebreaker
-    sprite: {fileID: 21300000, guid: 603a0e50f370d7649ac6d2874f5ee9a6, type: 3}
-  - key: skill.gravequake
-    sprite: {fileID: 21300000, guid: eeb7d2999cc2e434da10c620d9d78065, type: 3}
-  - key: skill.glyph
-    sprite: {fileID: 21300000, guid: 998b1d5eb4518e84d978dc182fc9d400, type: 3}
-  - key: skill.bloodray
-    sprite: {fileID: 21300000, guid: f618261f668cafa4ea1aa336f966aaf2, type: 3}
-  - key: skill.redtide
-    sprite: {fileID: 21300000, guid: cbdcec3e698203b4a9f61473c9ecdeb2, type: 3}
   gear:
   - id: knight1_helm
     name: Squire's Kettle Helm

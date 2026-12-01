@@ -195,7 +195,10 @@ internal sealed partial class GMMenuStyle
         if (!Mark(group, GMMenuOrnament.Selection)) return null;
         var tint = WithAlpha(Gold, .9f);
         Dress(group, Piece.TopBracket, width * .125f, -13, width * .75f, 14, tint, stretch: true);
-        Dress(group, Piece.BottomBracket, width * .125f, height - 1, width * .75f, 14, tint, stretch: true, flip: true);
+        var bottom = Dress(group, Piece.BottomBracket, width * .125f, 0, width * .75f, 14, tint,
+            stretch: true, flip: true).rectTransform;
+        bottom.anchorMin = bottom.anchorMax = Vector2.zero;
+        bottom.anchoredPosition += Vector2.up;
         if (arrows)
         {
             Dress(group, Piece.RightArrow, -48, height / 2 - 10, 40, 20, Gold, stretch: true);

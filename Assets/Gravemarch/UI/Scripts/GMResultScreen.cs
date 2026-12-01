@@ -203,7 +203,7 @@ public partial class GMResultScreen : MonoBehaviour
         string siteCaps = site != null ? (site.StartsWith("the ", System.StringComparison.OrdinalIgnoreCase) ? site : "the " + site).ToUpperInvariant() : null;
         if (heading)
         {
-            if (ironWindow) heading.text = r.won ? "VICTORY" : "DEFEAT";
+            if (ironWindow) DressIronResult(r.won);
             else if (r.won) heading.text = march ? (siteCaps != null ? siteCaps + " FALLS" : "THE ROAD IS OURS") : "PROVINCE TAKEN";
             else heading.text = march ? "THE MARCH IS BROKEN" : "THE FIELD IS LOST";
         }
@@ -244,16 +244,31 @@ public partial class GMResultScreen : MonoBehaviour
             if (total > 0f) shares[i] /= total;
             Color c = ShareColors[i % ShareColors.Length];
             if (!r.won) c = Color.Lerp(c, new Color(0.45f, 0.42f, 0.5f), 0.55f);
-            if (i < shareSegments.Length && shareSegments[i]) shareSegments[i].color = c;
+            if (i < shareSegments.Length && shareSegments[i]) shareSegments[i].color = ironWindow ? GMMenuStyle.Bronze : c;
             if (i < shareLabels.Length && shareLabels[i])
             {
                 bool on = i < order.Count && order[i].share > 0f;
                 shareLabels[i].gameObject.SetActive(on);
-                if (on) shareLabels[i].text = "<color=" + GMUIStyle.Hex(c) + ">" + order[i].skill + "</color>  " + Mathf.RoundToInt(order[i].share * 100f) + "%";
+                if (ironWindow)
+                {
+                    shareLabels[i].transform.parent.gameObject.SetActive(on);
+                    if (on)
+                    {
+                        string skill = order[i].skill;
+                        string name = skill == "sword" ? "Sword" : skill;
+                        var definition = Gravemarch.Core.BuildData.Skills.Find(item => item.name == skill || item.id == skill);
+                        damageIcons[i].sprite = (definition != null ? Gravemarch.Core.Library.Icon(definition.icon) : null)
+                            ?? ironStyle.DressingSprite(GMMenuDressingArt.Piece.Attack);
+                        shareLabels[i].text = $"{name}  {Mathf.RoundToInt(order[i].share * 100f)}%";
+                    }
+                }
+                else if (on)
+                    shareLabels[i].text = "<color=" + GMUIStyle.Hex(c) + ">" + order[i].skill + "</color>  " + Mathf.RoundToInt(order[i].share * 100f) + "%";
             }
         }
         if (shareGroup) shareGroup.gameObject.SetActive(total > 0f);
         foreach (var e in embers) if (e) e.gameObject.SetActive(r.won);
+        LayoutIronResult();
         Evaluate(0f);
     }
 
@@ -317,7 +332,8 @@ public partial class GMResultScreen : MonoBehaviour
             if (!shareSegments[i]) continue;
             float w = i < shares.Length ? shares[i] : 0f;
             var rt = shareSegments[i].rectTransform;
-            rt.anchorMin = new Vector2(x * g, 0f); rt.anchorMax = new Vector2((x + w) * g, 1f);
+            float left = ironWindow ? 0 : x;
+            rt.anchorMin = new Vector2(left * g, 0f); rt.anchorMax = new Vector2((left + w) * g, 1f);
             rt.offsetMin = rt.offsetMax = Vector2.zero;
             x += w;
         }

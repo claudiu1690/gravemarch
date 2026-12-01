@@ -89,9 +89,9 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         hint = style.Label(window, "", 560, FooterButtonTop, 850, ButtonHeight, CaptionSize, Muted, center: true,
             name: "Pause keys");
 
-        dialog = style.Dialog(shade, "QUIT TO TITLE", QuitMessage, out dialogShade);
-        keepPlaying = style.Button(dialog, "KEEP PLAYING", 100, 269, 270, CloseQuit, icon: Piece.Resume);
-        confirmQuit = style.Button(dialog, "QUIT TO TITLE", 390, 269, 270, Quit, icon: Piece.Quit);
+        keepPlaying = style.DressedQuitDialog(shade, root.canvas, "QUIT TO TITLE", QuitMessage,
+            "KEEP PLAYING", Piece.Resume, CloseQuit, Quit, out dialogShade, out confirmQuit);
+        dialog = (RectTransform)keepPlaying.transform.parent;
         dialogShade.gameObject.SetActive(false);
     }
 
@@ -117,7 +117,7 @@ public sealed partial class GMPauseScreen : MonoBehaviour
     void OnDisable()
     {
         if (!window) return;
-        ClearFocus();
+        ClearHighlights();
         details = null;
         RestoreBelt();
         if (runes) runes.gameObject.SetActive(false);
@@ -173,7 +173,7 @@ public sealed partial class GMPauseScreen : MonoBehaviour
     {
         ClearFocus();
         currentTab = index;
-        for (int i = 0; i < tabs.Length; i++) tabs[i].SetPicked(i == index);
+        PaintActiveTab(!suspended && !resumeQueued);
         runes.gameObject.SetActive(false);
         entries.Clear();
         firstItem = 0;
@@ -190,7 +190,12 @@ public sealed partial class GMPauseScreen : MonoBehaviour
                 foreach (var item in runes.PauseItems) entries.Add(new Entry { rect = item.rect, rune = item.id });
                 break;
         }
-        FocusFirst();
+        if (!suspended && !resumeQueued) FocusFirst();
+    }
+
+    void PaintActiveTab(bool show)
+    {
+        for (int i = 0; i < tabs.Length; i++) tabs[i].SetPicked(show && i == currentTab);
     }
 
     static void ClearChildren(Transform parent)
@@ -215,15 +220,22 @@ public sealed partial class GMPauseScreen : MonoBehaviour
                 if (slot) slot.ClearMenuHighlight();
     }
 
+    void ClearHighlights()
+    {
+        ClearFocus();
+        PaintActiveTab(false);
+    }
+
     internal void Suspend(bool active)
     {
         if (!window || suspended == active) return;
         suspended = active;
         interaction.blocksRaycasts = interaction.interactable = !active && !dialogOpen;
-        if (active) ClearFocus();
+        if (active) ClearHighlights();
         else
         {
             opened = Time.frameCount;
+            PaintActiveTab(true);
             FocusFirst();
         }
     }
@@ -262,7 +274,7 @@ public sealed partial class GMPauseScreen : MonoBehaviour
 
     void Resume()
     {
-        ClearFocus();
+        ClearHighlights();
         resumeQueued = true;
     }
 

@@ -183,7 +183,9 @@ public partial class GMBattleHud
             var outline = panel.GetComponent<Outline>();
             if (outline) outline.enabled = false;
             if (panel is RectTransform rect) KeepHeight(rect, Mathf.Max(92, rect.rect.height));
-            style.RestyleBar(panel.GetComponent<Image>(), 2);
+            var backing = panel.GetComponent<Image>();
+            style.RestyleBar(backing, 2);
+            if (backing) style.Neutralize(backing);
             foreach (var label in panel.GetComponentsInChildren<TMP_Text>(true))
             {
                 style.Restyle(label, 48, GMMenuStyle.Parchment);

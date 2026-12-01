@@ -3,6 +3,7 @@ using Gravemarch.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static GMMenuDressingArt;
 using static GMMenuStyle;
 
 public partial class GMUIRoot
@@ -20,21 +21,39 @@ public partial class GMUIRoot
 
         HidePrefabChildren(credits.transform);
         var style = new GMMenuStyle(this);
-        var window = style.MenuWindow(credits.transform, canvas, "CREDITS", 220, Medium);
-        var panel = style.Panel(window, "Credits list", 54, 112, 992, 522);
-        var scroll = Scroll(panel, 34, 29, 924, 464);
+        var window = style.DressedMedium(credits.transform, canvas, "CREDITS", 220, Medium.y, Piece.Scroll, foot: false);
+        var panel = style.Panel(window, "Credits list", LeftColumn, DressedBodyTop,
+            Medium.x - 2 * LeftColumn, Medium.y - DressedBodyTop - DressedFooterHeight);
+        style.Neutralize(panel);
+        const float inset = 28, textInset = 20;
+        float scrollWidth = panel.rect.width - 2 * inset, scrollHeight = panel.rect.height - 2 * inset;
+        float lineWidth = scrollWidth - 2 * textInset;
+        var scroll = Scroll(panel, inset, inset, scrollWidth, scrollHeight);
+        var skull = style.Dress(scroll.content, Piece.Skull, (scrollWidth - 72) / 2, 0, 72, 72, WithAlpha(Bone, .85f));
+        Mark(skull.rectTransform, GMMenuOrnament.Foot);
         if (oldText)
         {
-            string creditsText = oldText.text.Replace("\r\n", "\n").Replace("#F2C25A", "#B98C58");
-            float y = 20;
+            string creditsText = oldText.text.Replace("\r\n", "\n");
+            float y = 88;
             foreach (string entry in creditsText.Split(new[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries))
             {
-                style.Label(scroll.content, entry, 20, y, 884, 72, name: "Credits entry");
-                y += 84;
+                int lineBreak = entry.IndexOf('\n');
+                string heading = lineBreak < 0 ? entry : entry.Substring(0, lineBreak);
+                heading = System.Text.RegularExpressions.Regex.Replace(heading, "</?color[^>]*>", "");
+                style.CaptionPip(scroll.content, heading.ToUpperInvariant(), textInset, y, lineWidth);
+                y += 26;
+                if (lineBreak < 0) continue;
+                string copy = entry.Substring(lineBreak + 1);
+                var label = style.Label(scroll.content, copy, textInset, y, lineWidth, 48, name: "Credits entry");
+                float height = Mathf.Max(35, Mathf.Ceil(label.GetPreferredValues(copy, lineWidth, 0).y) + 7);
+                label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+                y += height + 7;
             }
-            scroll.content.sizeDelta = new Vector2(924, Mathf.Max(464, y + 20));
+            scroll.content.sizeDelta = new Vector2(scrollWidth, Mathf.Max(scrollHeight, y + 20));
         }
-        creditsBack = style.Button(window, "BACK", 54, 680, 204, () => { });
+        var back = style.DressedAction(window, "BACK", LeftColumn, Medium.y - 80, 204, () => { }, Piece.Back);
+        style.FitDressedAction(back);
+        creditsBack = back;
         creditsBack.navigation = new Navigation { mode = Navigation.Mode.Automatic };
     }
 
@@ -48,9 +67,10 @@ public partial class GMUIRoot
             var backdrop = style.Shade(LoadingMenu);
             backdrop.sprite = null;
             backdrop.color = InsetIron;
-            var window = style.Window(LoadingMenu, "Loading window", new Vector2(560, 220));
-            FitMenu(window, canvas);
-            style.Title(window, "LOADING", 54, 64, 452, 92, WindowTitleSize);
+            var plate = style.DressedStoryPlate(LoadingMenu, "LOADING", 460, loading: true);
+            plate.anchorMin = plate.anchorMax = plate.pivot = Vector2.one * .5f;
+            plate.anchoredPosition = Vector2.zero;
+            FitMenu(plate, canvas);
         }
         if (!LoadingMenu) return;
         if (showing) LoadingMenu.SetAsLastSibling();
@@ -67,7 +87,8 @@ public partial class GMUIRoot
             layout.anchorMin = layout.anchorMax = layout.pivot = Vector2.one * .5f;
             layout.anchoredPosition = Vector2.zero;
             FitMenu(layout, canvas);
-            style.Title(layout, "PALE KEEP HELD", 1558, 24, 328, 72, PanelTitleSize);
+            var plate = style.DressedStoryPlate(layout, "PALE KEEP HELD", 328);
+            GMBuildSheet.TL(plate, 1558, 48, plate.rect.width, plate.rect.height);
             RegentMapNotice = layout;
         }
         Set(RegentMapNotice, show && string.IsNullOrEmpty(GameState.SelectedProvinceId));

@@ -1,7 +1,7 @@
 {
   "title": "Gravemarch: road to Early Access",
-  "updated": "2026-11-30",
-  "now": "Build/ (30 Nov 20:32) has fixed gear: no items or Inventory, the Knight with the greatsword only, Fable's nine effect kits (approved \"perfect\"), polished animations, the one-foe skill rule, four looks unlocked after 1/3/5 Lord wins, 12 Domain runes in 2 sockets (hilt/tip glow), and the RUNES tab (Fable's design, 0 layout problems at 1920x1080 and 1280x720). Old saves are set aside and a fresh game starts. Build_previous/ holds the 19:20 build of the same day. Bot test: fresh start, won Cold Harrow, Blackfen March (first try) and Mirewake. Not yet checked in play: a rune drop and a look unlock (both need a Lord). Horde mode stays sandbox-only until you say.",
+  "updated": "2026-12-01",
+  "now": "Build/ (1 Dec 14:38): every menu redesigned in the RUNES tab's iron style and decorated: the March Standard crest, an icon on every button and tab, gold selection marks, ornaments, the umber display bay for the RUNES sword and the hero, compact province cards, level-up cards sized to their content, and a pause screen with SKILLS/STATS/DOMAINS/RUNES in one window with a quit confirmation. 0 layout problems on every checked screen (7,929 before), with colour and contrast checks. Also in: fixed gear, runes, the greatsword Knight with Fable's effects. Build_previous/ = 30 Nov 22:53.",
   "steps": [
     {
       "n": 0,
@@ -986,6 +986,10 @@
       "goal": "Everything a Steam player expects.",
       "items": [
         [
+          "done",
+          "Every menu redesigned in the iron style, then decorated: crest, icons, ornaments, display bay; Fable design, Codex build, layout audit at 0 (1 Dec)"
+        ],
+        [
           "todo",
           "Sound: Listed buy, about $59; replace the two itch picks with Asset Store ones (your yes first)"
         ],
@@ -994,7 +998,7 @@
           "Graphics, audio, key and camera settings; frame cap when vsync is off"
         ],
         [
-          "todo",
+          "done",
           "Pause tabs SKILLS / STATS / DOMAINS / RUNES with clear tooltips (your notes 5 and 7); the highlight clears on resume"
         ],
         [
@@ -1618,6 +1622,11 @@
     [
       "94",
       "RUNES tab: rune order changes the glow (hilt/tip, swap), spare runes stack, the sword alone; Fable designs and Codex builds (you, 2026-11-30)",
+      "decided"
+    ],
+    [
+      "95",
+      "Menus: the RUNES tab's iron style everywhere, decorated with the March Standard crest, icons and ornaments; umber display cloth; level-up cards shrink to fit; quit asks first; the title keeps its bright scene (you, 30 Nov to 1 Dec)",
       "decided"
     ]
   ],
