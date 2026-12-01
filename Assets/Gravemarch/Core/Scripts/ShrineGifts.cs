@@ -8,16 +8,16 @@ namespace Gravemarch.Core
 
     public sealed class ShrineGifts
     {
-        static readonly (string title, string line, string icon)[] gifts =
+        static readonly (string title, string line, string icon, string stat, string amount)[] gifts =
         {
-            ("Faster swings", "You swing 25% faster.", "attack"),
-            ("More damage", "You deal 25% more damage.", "gift.fist"),
-            ("Quicker skills", "Your skill cooldowns are 25% shorter.", "gift.hourglass"),
-            ("Wider reach", "Your area skills reach a third farther.", "gift.burst"),
-            ("One more flask", "Gain one flask charge and refill every flask now.", "gift.flask"),
-            ("Protection", "You take 20% less damage.", "gift.shield"),
-            ("Life steal", "Heal for 5% more of the damage you deal.", "vampiric"),
-            ("Faster steps", "You move 15% faster.", "gift.run"),
+            ("Faster swings", "You swing 25% faster.", "attack", "Attack speed", "+25%"),
+            ("More damage", "You deal 25% more damage.", "gift.fist", "Damage", "+25%"),
+            ("Quicker skills", "Your skill cooldowns are 25% shorter.", "gift.hourglass", "Cooldown time", "-25%"),
+            ("Wider reach", "Your area skills reach a third farther.", "gift.burst", "Area reach", "+1/3"),
+            ("One more flask", "Gain one flask charge and refill every flask now.", "gift.flask", "", ""),
+            ("Protection", "You take 20% less damage.", "gift.shield", "Damage taken", "-20%"),
+            ("Life steal", "Heal for 5% more of the damage you deal.", "vampiric", "Life steal", "+5%"),
+            ("Faster steps", "You move 15% faster.", "gift.run", "Movement speed", "+15%"),
         };
         readonly HashSet<Gift> offered = new();
         readonly List<Gift> held = new();
@@ -49,7 +49,9 @@ namespace Gravemarch.Core
             var choices = Draw(new System.Random(Random.Range(0, int.MaxValue)));
             if (choices.Length == 0) return;
             var cards = choices.Select(g => new CardView { kind = CardKind.Boon, noDomain = true,
-                title = Name(g), subtitle = "Shrine gift", effect = gifts[(int)g].line + " Until this battle ends.", icon = Icon(g) }).ToList();
+                title = Name(g), subtitle = "Until this battle ends", effect = gifts[(int)g].line + " Until this battle ends.", icon = Icon(g),
+                stats = string.IsNullOrEmpty(gifts[(int)g].stat) ? new List<StatRow>() :
+                    new List<StatRow> { new StatRow { label = gifts[(int)g].stat, next = gifts[(int)g].amount } } }).ToList();
             GameState.ChoiceKind = "gift";
             GM.I.OfferChoice(cards, index =>
             {

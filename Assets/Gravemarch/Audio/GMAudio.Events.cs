@@ -44,7 +44,6 @@ namespace Gravemarch.Core
             }
             GameEvents.Startled += Startle;
             GameEvents.SkillFired += Skill;
-            GameEvents.LevelUpOffered += Offer;
             GameEvents.RunEnded += Result;
             GameEvents.GearFound += GearFound;
             Battle.RegentRuneTell += RuneTell;
@@ -88,7 +87,6 @@ namespace Gravemarch.Core
             GameEvents.CaptainCall -= CaptainCall;
             GameEvents.Startled -= Startle;
             GameEvents.SkillFired -= Skill;
-            GameEvents.LevelUpOffered -= Offer;
             GameEvents.RunEnded -= Result;
             GameEvents.GearFound -= GearFound;
             Battle.RegentRuneTell -= RuneTell;
@@ -248,10 +246,6 @@ namespace Gravemarch.Core
         }
 
         static void Skill(string id) => Play(id);
-        static void Offer(List<CardView> cards)
-        {
-            if (cards != null && cards.Count > 0 && string.IsNullOrEmpty(GameState.ChoiceKind)) Play("level");
-        }
         static void GearFound(GearView piece, bool inBattle) { if (piece != null) Play("loot"); }
         // The ground line and queued title have different lifetimes. Each presenter calls
         // its hook when the message is displayed, after any replacement or queue delay.

@@ -1172,7 +1172,7 @@ namespace Gravemarch.Core
             foreach (var t in recentLands) if (t > now - 0.5f) { land = Mathf.Max(land, t + 0.1f); lastKillLand = Mathf.Max(lastKillLand, t); }
             land = Mathf.Min(land, now + 1.6f);
             if (levelUpAt < 0) levelUpAt = land;
-            FxPool.Play("levelup", Hero.I ? Hero.I.transform.position : centre, Quaternion.identity, 1f, 2f, default, Hero.I ? Hero.I.transform : null);
+            GMPickCardArt.SparkKnight(GMMenuStyle.Ember);
             if (Hero.I) { float gain = 12f * Mathf.Pow(1.12f, Stats.Pass("vigour")); Hero.I.HpMax += gain; Hero.I.Heal(gain); }
         }
 
@@ -1188,8 +1188,25 @@ namespace Gravemarch.Core
 #endif
             if (arena && !cardsPhase) return;        // round 26: no card during a wave; banked levels are paid in the break
             levelUpAt = -1f;
+            OfferPendingLevel();
+        }
+
+        internal int PendingLevelPicks => pendingLevels;
+
+        internal bool OfferPendingLevel()
+        {
+            if (pendingLevels <= 0 || !GM.I) return false;
             pendingLevels--;
-            GM.I?.OfferCards(null, () => { if (pendingLevels > 0) levelUpAt = Time.time + 0.25f; });
+#if GM_SANDBOX
+            if (MarchRun.Active)
+            {
+                GM.I.OfferCards(null, () => { if (pendingLevels > 0) levelUpAt = Time.time + 0.25f; });
+                return true;
+            }
+#endif
+            if (GM.I.OfferCards(null, null, banked: true)) return true;
+            if (pendingLevels > 0) levelUpAt = Time.time + .25f;
+            return false;
         }
 
         public static void ReportDamage(string source, float amount)

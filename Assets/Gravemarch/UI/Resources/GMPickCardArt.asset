@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b071821db2243ef8effa569477b9ca8, type: 3}
+  m_Name: GMPickCardArt
+  m_EditorClassIdentifier: Assembly-CSharp::GMPickCardArt
+  leather: {fileID: 21300000, guid: 5c07f77ee8b576544b9e91c0dd7ddbeb, type: 3}
+  goldFrame: {fileID: 21300000, guid: 5190468f75372b34c9ce4e588be76293, type: 3}
+  diamond: {fileID: 21300000, guid: f9d8b8c84ae62f94eabb54876b37da84, type: 3}
+  diamondBack: {fileID: 21300000, guid: 8920e68520d6bc6418770b547e948c57, type: 3}
+  vignette: {fileID: 21300000, guid: 8146e6870822b8f4387c6fa572918d5f, type: 3}
+  banner: {fileID: 21300000, guid: 14964e40dd634cb41a5a974df928a8d4, type: 3}
+  rune: {fileID: 21300000, guid: d6c67e267c2038241911a511b746715c, type: 3}
+  sweep: {fileID: 21300000, guid: f25ebe041cbdc8b4c9c00fe0ea4109e8, type: 3}
+  grain: {fileID: 21300000, guid: 5734beac6c8962f4b9d3292523f35b8d, type: 3}
+  scratches: {fileID: 21300000, guid: 68fcbe4d5e04bd34b82d9911c1861175, type: 3}
+  grainMultiply: {fileID: 2100000, guid: 296490d3998b5f24391add64c9b261e8, type: 2}
+  spark: {fileID: 2800000, guid: c5e4531dc78fafa4c9243d9dc3ecba1c, type: 3}
+  dust: {fileID: 2800000, guid: 7107f6404ee84f14d9f6eeefd1811aa5, type: 3}
+  knightSparks: {fileID: 1028970867693538119, guid: 62d08d809745aec44b0c9fa87327d70c, type: 3}
+  deal: {fileID: 8300000, guid: 7ed3a3936e1d4b909427f6db89a87ff3, type: 3}
+  rare: {fileID: 8300000, guid: bfde294886b7403a8560fd6bf7c8f91d, type: 3}
+  legendary: {fileID: 8300000, guid: c40551fbd2ce4bb58e65bfa8d40d1a5f, type: 3}
+  hover: {fileID: 8300000, guid: 49dde35d67c643bfbcfef6b725490ffa, type: 3}
+  impact: {fileID: 8300000, guid: 88ed2b0d078741fa8a4d51a7ecabaddc, type: 3}
+  frost: {fileID: 8300000, guid: f7d0ac1226afc5a4d802d58333e6c1e8, type: 3}
+  hex: {fileID: 8300000, guid: 68473f4783685ef09b000045a03b0ced, type: 3}
+  blood: {fileID: 8300000, guid: 39bd1628ce8f4840bc5fe92f0f919928, type: 3}
+  bone: {fileID: 8300000, guid: a6cd5c06c8e74d17aa7fe7c80d0da53c, type: 3}
+  ember: {fileID: 8300000, guid: adab481aaa23af04f9c328a17b0e6131, type: 3}
+  returnWhoosh: {fileID: 8300000, guid: 36257e907830415684fd1906a907ad2a, type: 3}

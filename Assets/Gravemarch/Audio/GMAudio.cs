@@ -49,6 +49,7 @@ namespace Gravemarch.Core
         sealed class Voice
         {
             public AudioSource source;
+            public AudioLowPassFilter lowPass;
             public CueState state;
             public Vector3 position;
             public float baseGain;
@@ -91,7 +92,9 @@ namespace Gravemarch.Core
             source.playOnAwake = false;
             source.dopplerLevel = 0;
             source.spatialBlend = 0;
-            return new Voice { source = source };
+            var lowPass = child.AddComponent<AudioLowPassFilter>();
+            lowPass.enabled = false;
+            return new Voice { source = source, lowPass = lowPass };
         }
 
         void Start()
@@ -297,6 +300,7 @@ namespace Gravemarch.Core
             if (cue.priority == 26 || cue.priority == 27 || cue.priority == 22 || cue.priority == 24)
                 hornDuckUntil = Now + .12f + delay;
             v.baseGain = Gain(db);
+            v.lowPass.enabled = false;
             v.source.outputAudioMixerGroup = groups[(int)cue.bus];
             v.source.loop = loop;
             v.source.clip = clip;
@@ -350,7 +354,7 @@ namespace Gravemarch.Core
                     duck = Mathf.Min(duck, Mathf.Lerp(Gain(-0.75f), 1f, Mathf.Clamp01((Now - sigilDuckUntil) / 0.6f)));
                 if (Now < pressedDuckUntil) duck = Mathf.Min(duck, Gain(-0.5f));
                 gain *= duck;
-                if (GameState.Flow == FlowState.Paused || GameState.Flow == FlowState.LevelUp || GameState.SigilChoiceOpen)
+                if (GameState.Flow == FlowState.Paused || GameState.SigilChoiceOpen)
                     gain *= Gain(-3f);
             }
             else
@@ -366,6 +370,7 @@ namespace Gravemarch.Core
                     gain *= Mathf.Min(sigil, Now < pressedDuckUntil ? 0.7079458f : 1f);
                 }
             }
+            gain *= PickerGain(v);
             v.source.panStereo = pan;
             v.source.volume = Mathf.Clamp01(v.baseGain * gain) * RegentEnding.BattleGain;
         }
@@ -391,6 +396,7 @@ namespace Gravemarch.Core
 
         void LateUpdate()
         {
+            TickPickerMix();
             if (sigilDuckUntil > 0f && Now >= sigilDuckUntil + 0.6f) sigilDuckUntil = 0f;
             if (!RegentEnding.Active) { FlushContacts(); TickBattleAudio(); }
             foreach (var v in voices) UpdateVoice(v);

@@ -156,7 +156,8 @@ public partial class GMBattleHud
             var label = autoAimLabel.rectTransform;
             label.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 274);
             KeepHeight(label, 84);
-            style.Restyle(autoAimLabel, 48, GMMenuStyle.Parchment);
+            style.Restyle(autoAimLabel, 38, GMMenuStyle.Parchment);
+            autoAimLabel.textWrappingMode = TextWrappingModes.NoWrap;
             style.RestyleBar(plate.GetComponent<Image>(), 2);
             var key = plate.Find("Key_Plate");
             if (key) KeyPlate(key.GetComponentInChildren<TMP_Text>(true), 102, 110);

@@ -11,7 +11,7 @@ internal sealed partial class GMMenuStyle
     internal static readonly Color TitleShade = new Color32(8, 10, 14, 255);
     internal const float TitleSkullOverhang = 79;
     GMMenuDressingArt dressing;
-    GMMenuDressingArt Dressing => dressing ? dressing : dressing = GMMenuDressingArt.Load();
+    internal GMMenuDressingArt Dressing => dressing ? dressing : dressing = GMMenuDressingArt.Load();
 
     internal Image Dress(Transform parent, Piece piece, float x, float y, float w, float h, Color tint,
         bool stretch = false, bool flip = false, Finish finish = Finish.Neutral)

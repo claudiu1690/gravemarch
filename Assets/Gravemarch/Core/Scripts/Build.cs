@@ -226,7 +226,7 @@ namespace Gravemarch.Core
         CardView View(Offer o)
         {
             if (Abilities.On && !Battle.OldThreat && o.kind != CardKind.Rune && o.kind != CardKind.Keystone) return View17(o);
-            var v = new CardView { kind = o.kind };
+            var v = new CardView { kind = o.kind, skillId = o.skill?.id };
             Domain dom = o.skill != null ? o.skill.domain : Domain.Blood;
             v.noDomain = o.skill?.noDomain == true; // r37 domains: shared and Marshal cards use the neutral frame.
             v.domain = dom; v.form = o.skill != null ? o.skill.form : Form.Ward;
@@ -269,7 +269,7 @@ namespace Gravemarch.Core
         CardView View17(Offer o)
         {
             var h = Hero.I;
-            var v = new CardView { kind = o.kind, footer = "" };
+            var v = new CardView { kind = o.kind, skillId = o.skill?.id, footer = "" };
             Domain dom = o.skill != null ? o.skill.domain : o.passive != null && o.passive.domain.HasValue ? o.passive.domain.Value : Domain.Iron;
             v.noDomain = o.skill?.noDomain == true; // r37 domains: shared and Marshal cards use the neutral frame.
             v.domain = dom; v.form = o.skill != null ? o.skill.form : Form.Ward;

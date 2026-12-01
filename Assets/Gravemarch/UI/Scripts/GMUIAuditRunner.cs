@@ -34,7 +34,12 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     readonly HashSet<string> states = new(StringComparer.Ordinal);
     readonly Dictionary<string, string> unavailable = new(StringComparer.Ordinal);
     readonly List<string> menusB = new();
-    int menusBViolations, menusBCaptures, modalViolations;
+    int menusBViolations, menusBCaptures, modalViolations, pickerMissing;
+    static readonly string[] PickerProofs =
+    {
+        "battle_auto_aim_on", "level_up", "level_up_mid_deal", "level_up_hover", "level_up_burst", "level_up_fly",
+        "level_up_tiers", "shrine_gift", "altar_pact", "arena_wager"
+    };
     readonly WaitForEndOfFrame endOfFrame = new();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -105,11 +110,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         if (!menusAOnly)
         {
             menusB.Insert(0, $"Gravemarch menusB layout audit. Captured {menusBCaptures} frames. Rendered TMP bounds, 16 px reference padding.");
-            menusB.Add(failed ? $"INCOMPLETE: {menusBViolations} violations across the frames reached." : $"VIOLATIONS: {menusBViolations}");
+            menusB.Add(failed || pickerMissing > 0
+                ? $"INCOMPLETE: {menusBViolations} violations across the frames reached, {pickerMissing} required captures missing."
+                : $"VIOLATIONS: {menusBViolations}");
             File.WriteAllLines(Path.Combine(reportDirectory, "menusB_layout_audit.txt"), menusB);
         }
         Application.Quit(failed || menusAMissing > 0 || menusAViolations > 0 ? 2 :
-            menusBViolations > 0 || modalViolations > 0 ? 1 : 0);
+            menusBViolations > 0 || modalViolations > 0 || pickerMissing > 0 ? 1 : 0);
     }
 
     // Unity schedules nested enumerators separately. Drive them here so a failed screen can
@@ -201,6 +208,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
                     Record(message);
                     if (!menusAOnly && MenusBState(screen)) menusB.Add($"[{width}x{height}] {message}");
                 }
+            if (!menusAOnly)
+                foreach (string screen in PickerProofs)
+                    if (!states.Contains(screen))
+                    {
+                        pickerMissing++;
+                        menusB.Add($"[{width}x{height}] REQUIRED CAPTURE MISSING: {screen}");
+                    }
             // Card pagination and the available hover targets can change with the layout.
             Record("Captured " + states.Count + " frames at this resolution.");
         }
@@ -461,6 +475,17 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         }
         root.banner.ShowNow(GameState.ProvinceName, "Clear the field.");
         yield return Shot("battle_opening_notice");
+        if (!menusAOnly)
+        {
+            bool autoAim = GameState.AutoAim;
+            try
+            {
+                GameState.AutoAim = true;
+                yield return null;
+                yield return Shot("battle_auto_aim_on", root.battle.transform);
+            }
+            finally { GameState.AutoAim = autoAim; }
+        }
         yield return Attempt(HoldHud(), "battle_hold");
         yield return Attempt(DamageNumbers(), "battle_damage_numbers");
         yield return Attempt(RuneNotice(), "battle_rune_notice");
@@ -1039,6 +1064,18 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             int violations = 0;
             if (runes) violations = runes.AuditLayout(width, height, state, audit);
             else violations = UILayoutAudit.Run(scope ? scope : root.canvas.transform, state, width, height, audit);
+            if (state == "battle_auto_aim_on")
+            {
+                var label = root.battle.autoAimLabel;
+                label.ForceMeshUpdate();
+                if (label.text != "AUTO-AIM ON" || label.textInfo.lineCount != 1)
+                {
+                    audit.Insert(audit.Count - 1, $"[{width}x{height}] {state}: AUTO-AIM ON did not render on one line");
+                    violations++;
+                }
+            }
+            if (state is "level_up" or "level_up_tiers" or "shrine_gift" or "altar_pact" or "arena_wager")
+                violations += AuditPickerGeometry(state, audit);
             int layering = AuditModalLayers(state, scope, audit);
             modalViolations += layering;
             violations += layering;
@@ -1083,6 +1120,27 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             Debug.Log($"[UI audit] {file}: {audit.Last()}");
         }
         finally { if (frame) Destroy(frame); }
+    }
+
+    int AuditPickerGeometry(string state, ICollection<string> report)
+    {
+        var window = root.levelUp.PickerWindow;
+        var cards = root.levelUp.cards.Where(card => card && card.gameObject.activeInHierarchy).ToArray();
+        var camera = root.canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : root.canvas.worldCamera;
+        float scale = Mathf.Min(width / 1920f, height / 1080f);
+        var corners = new Vector3[4];
+        bool Matches(RectTransform rect, Vector2 size)
+        {
+            rect.GetWorldCorners(corners);
+            var extent = RectTransformUtility.WorldToScreenPoint(camera, corners[2]) -
+                RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+            return (extent - size * scale).sqrMagnitude <= 1;
+        }
+
+        bool correct = window && Matches(window, new Vector2(1400, 720)) && cards.Length == GM.I.CurrentCards.Count &&
+            cards.All(card => Matches((RectTransform)card.transform, new Vector2(GMCard.FaceWidth, GMCard.FaceHeight)));
+        report.Add($"[{width}x{height} {state}] {(correct ? "PASS" : "FAIL")} 1400 ? 720 window, {cards.Length} equal 400 ? 540 cards.");
+        return correct ? 0 : 1;
     }
 
     int AuditModalLayers(string state, Transform scope, ICollection<string> report)
@@ -1182,9 +1240,11 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
 
     static void ResolveCards()
     {
-        if (GameState.Flow != FlowState.LevelUp || !(GM.I.CurrentCards?.Count > 0)) return;
-        int pick = GameState.ChoiceKind is "altar" or "wager" ? GM.I.CurrentCards.Count - 1 : 0;
-        GameRequests.ChooseCard(pick);
+        while (GameState.Flow == FlowState.LevelUp && GM.I.CurrentCards?.Count > 0)
+        {
+            int pick = GameState.ChoiceKind is "altar" or "wager" ? GM.I.CurrentCards.Count - 1 : 0;
+            GameRequests.ChooseCard(pick);
+        }
     }
 
     IEnumerator OfferCards(string state, string choice, Action offer, int pick)
@@ -1194,16 +1254,88 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         offer();
         yield return Until(() => GameState.Flow == FlowState.LevelUp && GM.I.CurrentCards?.Count > 0 &&
             (GameState.ChoiceKind ?? "") == choice, "picker " + state, 5);
-        yield return new WaitForSecondsRealtime(.85f);
-        yield return Shot(state, root.levelUp.transform);
-        if (state == "level_up")
+        var picker = root.levelUp;
+        int choiceIndex = pick < 0 ? GM.I.CurrentCards.Count - 1 : pick;
+        if (state == "level_up" && !menusAOnly)
         {
-            var socket = root.battle.slots.FirstOrDefault(s => s && s.gameObject.activeInHierarchy && s.Current != null);
+            Require(picker.cards.Take(GM.I.CurrentCards.Count).All(card => card.button.IsInteractable()),
+                "card input is unavailable during the deal");
+            picker.Evaluate(.20f);
+            yield return Shot("level_up_mid_deal", picker.transform);
+        }
+
+        yield return new WaitForSecondsRealtime(.65f);
+        yield return Shot(state, picker.transform);
+        var common = state == "level_up" && !menusAOnly
+            ? GM.I.CurrentCards.FirstOrDefault(card => card.rarity == 0) : null;
+        GameRequests.ChooseCard(choiceIndex);
+        yield return Until(() => Is(FlowState.Battle), "close " + state, 5);
+        if (state == "level_up" && !menusAOnly)
+            yield return Attempt(TierChoiceProof(common), "level_up_tiers", "level_up_hover", "level_up_burst", "level_up_fly");
+    }
+
+    IEnumerator TierChoiceProof(CardView common)
+    {
+        var build = GM.I.campaign.build;
+        var socket = root.battle.slots.Where(slot => slot && slot.gameObject.activeInHierarchy &&
+            slot.Current != null && SkillTracks.Get(build.Owned(slot.Current.id)) != null)
+            .OrderBy(slot => build.Owned(slot.Current.id).def.noDomain).FirstOrDefault();
+        Require(socket, "the War Belt has no visible skill socket for the Legendary mastery");
+        var skill = build.Owned(socket.Current.id);
+        var mastery = SkillTracks.Get(skill);
+        var passive = SkillTracks.Passives.First(p => p.id == "secondwind");
+        var (label, _) = SkillTracks.PassiveRow(passive.id, 0);
+        var (_, next) = SkillTracks.PassiveRow(passive.id, 1);
+
+        // Stage fixed tiers with live skill art and copy. The callback keeps this preview out of the audit build's progression.
+        var tiers = new List<CardView>
+        {
+            common ?? new CardView { kind = CardKind.Boon, title = "Field Dressing", subtitle = "A breather",
+                effect = "Heal 35% of your life and fill half a flask charge.", icon = Library.Icon("vampiric"), noDomain = true },
+            new CardView { kind = CardKind.Passive, rarity = passive.rarity, title = passive.name, subtitle = passive.sub,
+                noDomain = true, icon = Library.Icon(SkillTracks.PassiveIcon(passive.id)),
+                stats = new List<StatRow> { new StatRow { label = label, next = next } } },
+            new CardView { kind = CardKind.Mastery, rarity = 2, skillId = skill.def.id, title = skill.def.name,
+                subtitle = mastery.mastery, effect = mastery.masteryLine, icon = socket.Current.icon,
+                domain = skill.def.domain, form = skill.def.form, noDomain = skill.def.noDomain }
+        };
+        var picker = root.levelUp;
+        int picked = -1;
+        GM.I.OfferChoice(tiers, index => picked = index);
+        try
+        {
+            yield return Until(() => Is(FlowState.LevelUp) && GM.I.CurrentCards == tiers, "tier picker", 5);
+            yield return new WaitForSecondsRealtime(.65f);
+            Require(picker.cards.Take(tiers.Count).Select(card => card.Rarity).SequenceEqual(new[] { 0, 1, 2 }),
+                "the picker did not render all three rarities");
+            yield return Shot("level_up_tiers", picker.transform);
             yield return Attempt(SkillTip(socket, "war_belt_skill_tooltip", "the War Belt has no visible occupied socket"),
                 "war_belt_skill_tooltip");
+            const int legendary = 2;
+            var card = picker.cards[legendary];
+            Pointer(card, ExecuteEvents.pointerEnterHandler);
+            yield return new WaitForSecondsRealtime(.13f);
+            yield return Shot("level_up_hover", picker.transform);
+            Pointer(card, ExecuteEvents.pointerExitHandler);
+            Click(card.button);
+            try
+            {
+                var target = (RectTransform)socket.transform;
+                Require(picker.ShowChoiceAuditFrame(.075f), "the flash, motes or unchosen card exits did not activate");
+                yield return Shot("level_up_burst", picker.transform);
+                Require(picker.ShowChoiceAuditFrame(.45f, target), "the chosen icon did not end on its own War Belt socket");
+                Require(picker.ShowChoiceAuditFrame(.35f, target), "the icon and streak did not fly with the picker hidden");
+                yield return Shot("level_up_fly", picker.transform);
+            }
+            finally { picker.ResumeChoiceAfterAudit(); }
+            yield return Until(() => Is(FlowState.Battle), "close tier picker", 5);
+            Require(picked == legendary && socket.transform.Find(GMPickBeltPulse.GlintName),
+                "the Legendary choice did not complete with a glint on its socket");
         }
-        GameRequests.ChooseCard(pick < 0 ? GM.I.CurrentCards.Count - 1 : pick);
-        yield return Until(() => Is(FlowState.Battle), "close " + state, 5);
+        finally
+        {
+            if (Is(FlowState.LevelUp) && GM.I.CurrentCards == tiers) GameRequests.ChooseCard(0);
+        }
     }
 
     IEnumerator Result(string state, bool won)
@@ -1225,10 +1357,10 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
 
     static bool MenusBState(string state) => state.StartsWith("province_", StringComparison.Ordinal) ||
         (state.StartsWith("conquest_", StringComparison.Ordinal) && !state.StartsWith("conquest_runes", StringComparison.Ordinal)) ||
-        state.StartsWith("result_", StringComparison.Ordinal) ||
+        state.StartsWith("result_", StringComparison.Ordinal) || PickerProofs.Contains(state) ||
         state is "battle_opening_notice" or "battle_hold" or "battle_march" or "battle_arena" or
             "battle_damage_numbers" or "battle_rune_notice" or "battle_regent_boss_bar" or "war_belt_skill_tooltip" or
-            "level_up" or "shrine_gift" or "altar_pact" or "arena_wager" or "confirm_defeat_report" or
+            "confirm_defeat_report" or
             "regent_result" or "regent_conquered_map";
 
     IEnumerator ReturnToMap()

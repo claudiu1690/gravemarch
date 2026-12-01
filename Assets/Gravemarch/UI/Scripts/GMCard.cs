@@ -300,7 +300,7 @@ public partial class GMCard : MonoBehaviour
 
     void Update()
     {
-        if (rarity == 0) return;
+        if (ironStyle != null || rarity == 0) return;
         animT += Time.unscaledDeltaTime;
         Animate(animT);
     }
@@ -366,14 +366,14 @@ public partial class GMCard : MonoBehaviour
         var rt = (RectTransform)transform;
         if (hasLayoutHome) { home = layoutHome; homeSet = true; }
         else if (!homeSet) { home = rt.anchoredPosition; homeSet = true; }
+        if (ironStyle != null)
+        {
+            rt.anchoredPosition = home;
+            return;
+        }
         float k = Mathf.Clamp01(t / 0.38f);
         float e = 1f - (1f - k) * (1f - k) * (1f - k);
         if (group) { group.alpha = Mathf.Clamp01(t / 0.2f); group.interactable = k >= 1f; group.blocksRaycasts = k >= 1f; }
-        if (ironStyle != null)
-        {
-            rt.anchoredPosition = home - Vector2.up * (48f * (1f - e));
-            return;
-        }
         rt.anchoredPosition = home + new Vector2(0f, -240f * (1f - e));
         float scale = Mathf.Lerp(0.82f, 1f, e) + 0.05f * Mathf.Sin(k * Mathf.PI);
         float land = Mathf.Clamp01((t - 0.38f) / 0.35f);

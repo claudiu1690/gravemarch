@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Gravemarch.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -30,96 +31,132 @@ public class GMLevelUpScreen : MonoBehaviour
     float t;
     RectTransform ironWindow;
     GMMenuStyle ironStyle;
-    GMSelectMark cardMark;
-    bool initialFocus;
+    const float DealGap = .08f;
+    const float ChoiceTime = .45f;
+    const float FoldStart = .15f, FlightStart = .27f;
+    const string HintSeparator = "    |    "; // U+007C is in the Markazi TMP character table.
+    const float CardCenterY = -26;
+    RectTransform space, headerRule;
+    internal RectTransform PickerWindow => ironWindow;
+    CanvasGroup windowGroup;
+    GMPickCardArt art;
+    Image shadeImage, beltFocus, flyingIcon, flightStreak;
+    List<CardView> offer;
+    GMCard focus;
+    float lastHover = -10, choiceTime;
+    int chosen = -1;
+    bool keyboardFocus, continuousWindow;
+    RectTransform choiceTarget;
+    float? auditChoiceFrame;
 
     void BuildIronPicker()
     {
         var root = GMUIRoot.Instance;
         if (ironWindow || !root) return;
         var style = ironStyle = new GMMenuStyle(root);
+        art = GMPickCardArt.Load();
         var templates = cards;
         GMMenuStyle.HideChildren(transform);
         var shade = GMMenuStyle.Node(transform, "Picker shade", 0, 0, 0, 0);
         GMMenuStyle.Stretch(shade);
-        style.Shade(shade, block: false);
-        var space = GMMenuStyle.Reference(transform, "Picker reference");
-        // The six War Belt sockets stay at their battle positions and remain usable.
-        ironWindow = style.DressedWindow(space, "Card picker", new Vector2(1800, 856));
+        shadeImage = shade.gameObject.AddComponent<Image>();
+        shadeImage.raycastTarget = false;
+        space = GMMenuStyle.Reference(transform, "Picker reference");
+        ironWindow = style.DressedWindow(space, "Card picker", new Vector2(1400, 720));
+        windowGroup = ironWindow.gameObject.AddComponent<CanvasGroup>();
         GMMenuStyle.Hit(ironWindow);
-        ironWindow.anchoredPosition = new Vector2(0, 68);
-        style.FrameOrnaments(ironWindow, 88, 60, 44, 60, 180, crown: true, foot: false);
-        caption = style.DressedTitle(ironWindow, "LEVEL UP", 54, 28, 330, 76, Piece.Star).GetComponentInChildren<TMP_Text>();
+        ironWindow.anchoredPosition = new Vector2(0, 60);
+        style.FrameOrnaments(ironWindow, 72, 64, 32, 64, 44, crown: true, foot: false);
+        caption = style.DressedTitle(ironWindow, "LEVEL UP", 52, 16, 300, 76, Piece.Star).GetComponentInChildren<TMP_Text>();
         choicePlate = null;
         badge = null;
         choiceTitle = caption;
-        heading = style.Label(ironWindow, "", 456, 28, 200, 76, 27);
-        choiceLine = style.Label(ironWindow, "", 1052, 26, 674, 82);
-        queuedLabel = style.Label(ironWindow, "", 1052, 28, 220, 76, 24, GMMenuStyle.Muted);
-        queuedPlate = queuedLabel.gameObject;
-        style.Rule(ironWindow, 54, 113, 1692);
-        legend = null;
-        cardMark = style.SelectionMark(ironWindow, GMCard.IronWidth, 0, arrows: false);
-        var mark = (RectTransform)cardMark.transform;
-        mark.anchorMin = mark.anchorMax = mark.pivot = Vector2.one * .5f;
+        heading = style.Label(ironWindow, "", 440, 16, 710, 76, 27, name: "Level");
+        choiceLine = style.Label(ironWindow, "", 440, 16, 870, 76, name: "Choice instructions");
+        queuedPlate = null;
+        queuedLabel = null;
+
+        headerRule = GMMenuStyle.Node(ironWindow, "Header rule", 60, 90, 1280, 20);
+        headerRule.anchorMin = headerRule.anchorMax = new Vector2(.5f, 1);
+        headerRule.pivot = Vector2.one * .5f;
+        headerRule.anchoredPosition = new Vector2(0, -100);
+        style.BrassRule(headerRule, 640, 10, 1280, 16);
+        legend = style.Label(ironWindow, "",
+            135, 668, 1130, 34, 24, GMMenuStyle.Muted, center: true, name: "Picker controls");
         cards = new GMCard[templates.Length];
         for (int i = 0; i < cards.Length; i++)
-        {
-            if (!templates[i]) continue;
-            cards[i] = GMCard.CreateIron(ironWindow, style, templates[i]);
-        }
+            if (templates[i]) cards[i] = GMCard.CreateFace(ironWindow, style, templates[i], i, index => Take(index));
+
+        beltFocus = OverlayImage("War Belt focus", style.Art.socket, new Vector2(84, 84));
+        flightStreak = OverlayImage("Flying icon streak", style.DressingSprite(Piece.Glow), Vector2.zero);
+        flightStreak.preserveAspect = false;
+        flightStreak.material = style.Dressing.MaterialFor(Finish.Additive);
+        flyingIcon = OverlayImage("Flying card icon", null, Vector2.zero);
+    }
+
+    Image OverlayImage(string name, Sprite sprite, Vector2 size)
+    {
+        var image = GMMenuStyle.Picture(space, sprite, 0, 0, size.x, size.y, Color.white);
+        image.name = name;
+        image.preserveAspect = true;
+        var r = image.rectTransform;
+        r.anchorMin = r.anchorMax = r.pivot = Vector2.one * .5f;
+        image.enabled = false;
+        return image;
     }
 
     public void Show(List<CardView> offered)
     {
         if (Application.isPlaying) BuildIronPicker();
+        continuousWindow = chosen >= 0;
+        offer = offered;
         count = offered != null ? Mathf.Min(offered.Count, cards.Length) : 0;
         for (int i = 0; i < cards.Length; i++)
         {
             if (!cards[i]) continue;
             cards[i].Set(i < count ? offered[i] : null, i);
-            cards[i].PlaceX((i - (count - 1) * 0.5f) * (ironWindow ? 564f : 1130f));
+            cards[i].PlaceX((i - (count - 1) * .5f) * (ironWindow ? 436 : 1130));
         }
-        if (ironWindow) FitIronPicker();
-#if GM_SANDBOX
-        if (caption && Gravemarch.Core.MarchRun.Active)
-            caption.text = Gravemarch.Core.MarchRun.BreakCard ? "WAVE PICK" : "LEVEL UP";
-#endif
+
+        chosen = -1;
+        keyboardFocus = GameInput.UsingGamepad;
+        focus = null;
+        if (ironWindow) PlaceCards();
         SetLevel(GameState.Level);
         Choice();
         Queued();
-        if (legend) legend.text = BuildLegend(offered);
-        t = 0f;
-        Evaluate(0f);
+#if GM_SANDBOX
+        if (caption && MarchRun.Active && MarchRun.BreakCard)
+            caption.text = "WAVE PICK";
+#endif
+        if (legend && !ironWindow) legend.text = BuildLegend(offered);
+        Evaluate(0);
     }
 
-    void FitIronPicker()
+    void PlaceCards()
     {
-        const float bodyTop = 146, bottomGap = 44;
-        float tallestCard = 0;
-        for (int i = 0; i < count; i++)
-            if (cards[i] && cards[i].gameObject.activeSelf)
-                tallestCard = Mathf.Max(tallestCard, cards[i].IronHeight);
-        float windowHeight = bodyTop + tallestCard + bottomGap;
-        ironWindow.sizeDelta = new Vector2(ironWindow.rect.width, windowHeight);
-        ironWindow.anchoredPosition = Vector2.up * (496 - windowHeight / 2);
-        float cardBottom = bottomGap - windowHeight / 2;
-        initialFocus = true;
-        var selected = EventSystem.current?.currentSelectedGameObject;
-        if (selected && selected.transform.IsChildOf(ironWindow))
-            EventSystem.current.SetSelectedGameObject(null);
-        cardMark.Follow(null);
+        ironWindow.gameObject.SetActive(true);
+        beltFocus.enabled = false;
+        flightStreak.enabled = flyingIcon.enabled = false;
+        if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
         for (int i = 0; i < count; i++)
         {
-            if (!cards[i] || !cards[i].gameObject.activeSelf) continue;
-            cards[i].FitIronCard(cardBottom);
-            cards[i].button.navigation = new Navigation
+            var card = cards[i];
+            card.transform.SetAsLastSibling();
+            card.layoutHome.y = CardCenterY;
+            card.SetAnim(0);
+            card.group.interactable = card.group.blocksRaycasts = true;
+            card.button.navigation = new Navigation
             {
                 mode = Navigation.Mode.Explicit,
-                selectOnLeft = i > 0 && cards[i - 1] ? cards[i - 1].button : null,
-                selectOnRight = i + 1 < count && cards[i + 1] ? cards[i + 1].button : null
+                selectOnLeft = i > 0 ? cards[i - 1].button : null,
+                selectOnRight = i + 1 < count ? cards[i + 1].button : null
             };
         }
+        string keys = count == 1 ? "1" : count == 2 ? "1 / 2" : "1 / 2 / 3";
+        legend.text = keys + "  Choose" + HintSeparator +
+            (count > 1 ? "Arrows  Move" + HintSeparator : "") + "Enter  Take";
+        if (count > 0) cards[0].button.Select();
     }
 
     /// The altar's pacts and the lord's guard call come through the same cards; the header says which it is.
@@ -141,7 +178,6 @@ public class GMLevelUpScreen : MonoBehaviour
             ironStyle.UpdateDressedTitle(caption, title, piece, sprite: sprite);
             heading.gameObject.SetActive(!on);
             choiceLine.gameObject.SetActive(on);
-            choiceLine.rectTransform.anchoredPosition = new Vector2(k is "guard" or "wager" ? 1052 : 456, -26);
             choiceLine.text = k switch
             {
                 "gift" => "Choose one gift.",
@@ -166,17 +202,32 @@ public class GMLevelUpScreen : MonoBehaviour
     /// pickers wait after this one, a plain line beside the level diamond says how many ("2 more cards").
     void Queued()
     {
-        int n = GMArena.IsArena && string.IsNullOrEmpty(GameState.ChoiceKind) ? GMArena.QueuedPicks : 0;
+        int n = QueuedPicks();
         shownQueued = n;
         bool on = n > 0;
         if (queuedPlate && queuedPlate.activeSelf != on) queuedPlate.SetActive(on);
         if (on && queuedLabel) queuedLabel.text = GMArena.MoreCards(n);
+        if (ironWindow) SetLevel(GameState.Level);
+    }
+
+    static int QueuedPicks()
+    {
+        if (!string.IsNullOrEmpty(GameState.ChoiceKind)) return 0;
+        int pending = GM.I ? GM.I.MoreLevelPicks : 0;
+#if GM_SANDBOX
+        if (MarchRun.Active && GMArena.IsArena) return GMArena.QueuedPicks;
+#endif
+        return pending;
     }
 
     /// The level number in the diamond, centred by its glyphs (so 1, 9, 14 and 100 all sit in the middle).
     public void SetLevel(int level)
     {
-        if (ironWindow) { heading.text = "Level " + level; return; }
+        if (ironWindow)
+        {
+            heading.text = "Level " + level + (shownQueued > 0 ? "  |  " + shownQueued + " more to choose" : "");
+            return;
+        }
         if (heading) { heading.text = level.ToString(); GMUIStyle.CentreInk(heading, Vector2.zero); }
         if (caption) GMUIStyle.CentreInk(caption, captionHome);
     }
@@ -185,6 +236,12 @@ public class GMLevelUpScreen : MonoBehaviour
     public void Evaluate(float time)
     {
         t = time;
+        if (ironWindow)
+        {
+            UpdateWindow(0);
+            for (int i = 0; i < count; i++) cards[i].PresentFace(t - i * DealGap, false, 0);
+            return;
+        }
         for (int i = 0; i < cards.Length; i++)
             if (cards[i] && cards[i].gameObject.activeSelf) cards[i].SetAnim(time - i * stagger);
     }
@@ -209,49 +266,264 @@ public class GMLevelUpScreen : MonoBehaviour
         return sb.ToString();
     }
 
-    void OnEnable() { t = 0f; Evaluate(0f); }
+    void OnEnable() { t = 0f; }
+
+    void OnDisable()
+    {
+        chosen = -1;
+        auditChoiceFrame = null;
+        focus = null;
+        if (beltFocus) beltFocus.enabled = false;
+        var selected = EventSystem.current?.currentSelectedGameObject;
+        if (selected && selected.transform.IsChildOf(transform)) EventSystem.current.SetSelectedGameObject(null);
+    }
+
+    void UpdateWindow(float fade)
+    {
+        bool visible = fade < 1f;
+        if (ironWindow.gameObject.activeSelf != visible) ironWindow.gameObject.SetActive(visible);
+        shadeImage.enabled = visible;
+        float settle = continuousWindow ? 1f : Mathf.Clamp01(t / .15f);
+        float eased = 1 - (1 - settle) * (1 - settle);
+        windowGroup.alpha = settle * (1 - fade);
+        ironWindow.localScale = Vector3.one * Mathf.Lerp(.94f, 1f, eased);
+        shadeImage.color = new Color(0, 0, 0, .60f * (continuousWindow ? 1f : Mathf.Clamp01(t / .2f)) * (1 - fade));
+        headerRule.localScale = new Vector3(continuousWindow ? 1f : Mathf.Clamp01(t / .2f), 1, 1);
+    }
+
     void LateUpdate()
     {
         var root = GMUIRoot.Instance;
-        if (ironWindow && root) ironWindow.parent.localScale = Vector3.one * GMMenuStyle.Scale(root.canvas);
+        if (!ironWindow || !root || offer == null) return;
+        space.localScale = Vector3.one * GMMenuStyle.Scale(root.canvas);
+        if (chosen >= 0)
+        {
+            if (auditChoiceFrame is float frame) DrawChoice(frame);
+            else PresentChoice(Time.unscaledDeltaTime);
+            return;
+        }
         if ((GameState.ChoiceKind ?? "") != shownKind) Choice();
-        int q = GMArena.IsArena && string.IsNullOrEmpty(GameState.ChoiceKind) ? GMArena.QueuedPicks : 0;
+        int q = QueuedPicks();
         if (q != shownQueued) Queued();
-        if (!cardMark) return;
-        if (initialFocus && count > 0 && cards[0] && cards[0].group.interactable)
+
+        GMCard next = null;
+        for (int i = 0; i < count; i++)
         {
-            initialFocus = false;
-            if (EventSystem.current && !EventSystem.current.currentSelectedGameObject?.GetComponentInParent<GMCard>())
-                cards[0].button.Select();
+            var card = cards[i];
+            if (card.CardHovered) { next = card; break; }
+            if (keyboardFocus && card.CardFocused) next = card;
         }
-        GMCard target = null;
-        foreach (var card in cards)
+        if (next != focus && next && Time.unscaledTime - lastHover >= .08f)
         {
-            if (!card || !card.gameObject.activeSelf || !card.group.interactable) continue;
-            if (card.IronHovered) { target = card; break; }
-            if (card.IronFocused) target = card;
+            GMAudio.PlayPicker(art.hover, -20);
+            lastHover = Time.unscaledTime;
         }
-        foreach (var card in cards)
-            if (card && card.gameObject.activeSelf) card.SetIronHighlight(card == target);
-        if (target)
-            ((RectTransform)cardMark.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, target.IronHeight);
-        cardMark.Follow(target ? target.IronRect : null);
+        focus = next;
+        int focusIndex = System.Array.IndexOf(cards, focus);
+        RectTransform destination = focus ? BeltTarget(offer[focusIndex], hover: true) : null;
+        beltFocus.enabled = destination;
+        if (destination)
+        {
+            beltFocus.rectTransform.anchoredPosition = InPicker(destination);
+            beltFocus.color = GMMenuStyle.Gold;
+        }
+
+        t += Time.unscaledDeltaTime;
+        UpdateWindow(0);
+        for (int i = 0; i < count; i++)
+        {
+            var card = cards[i];
+            bool landed = card.IsLanded;
+            card.PresentFace(t - i * DealGap, card == focus, Time.unscaledDeltaTime);
+            if (landed || !card.IsLanded) continue;
+            GMAudio.PlayPicker(art.deal, -15, Mathf.Pow(2, i / 12f));
+            if (card.Rarity == 1) GMAudio.PlayPicker(art.rare, -23);
+            if (card.Rarity == 2)
+            {
+                GMAudio.PlayPicker(art.legendary, -13, maxSeconds: .85f);
+                GMAudio.PlayPicker(art.blood, -21);
+            }
+        }
     }
 
-    static void ChooseShortcut(int index)
+    RectTransform BeltTarget(CardView card, bool hover)
     {
-        Gravemarch.Core.GMAudioButton.Click();
+        var hud = GMUIRoot.Instance.battle;
+        if (!hud || !hud.gameObject.activeInHierarchy || !Hero.I) return null;
+        if (card.kind == CardKind.NewSkill)
+            foreach (var slot in hud.slots)
+                if (slot && slot.gameObject.activeInHierarchy && slot.Current == null) return (RectTransform)slot.transform;
+        if (!string.IsNullOrEmpty(card.skillId))
+        {
+            foreach (var slot in hud.slots)
+                if (slot && slot.gameObject.activeInHierarchy && slot.Current?.id == card.skillId) return (RectTransform)slot.transform;
+            if (GM.I?.campaign?.build?.attack?.def?.id != card.skillId) return null;
+        }
+        return hover || !hud.sigilLocked ? null : (RectTransform)hud.sigilLocked.transform.parent;
+    }
+
+    Vector2 InPicker(RectTransform target) => space.InverseTransformPoint(target.TransformPoint(target.rect.center));
+
+    internal bool Take(int index)
+    {
+        if (!isActiveAndEnabled || GameState.Flow != FlowState.LevelUp || chosen >= 0 || index < 0 || index >= count)
+            return false;
+        if (!ironWindow)
+        {
+            GameRequests.ChooseCard?.Invoke(index);
+            return true;
+        }
+
+        chosen = index;
+        choiceTime = 0;
+        auditChoiceFrame = null;
+        var card = cards[index];
+        choiceTarget = BeltTarget(offer[index], hover: false);
+        card.transform.SetAsLastSibling();
+        beltFocus.enabled = false;
+        foreach (var offered in cards)
+            if (offered && offered.gameObject.activeSelf)
+            {
+                offered.BeginFaceChoice();
+                offered.group.interactable = false;
+            }
+        GMAudio.PlayPicker(art.impact, -9);
+        GMAudio.PlayPicker(art.Accent(card.InkDomain), -19, maxSeconds: .55f);
+        flyingIcon.sprite = card.icon.sprite;
+        t = Mathf.Max(t, .2f);
+        return true;
+    }
+
+    void PresentChoice(float dt)
+    {
+        if (choiceTime >= ChoiceTime) return;
+        choiceTime += dt;
+        DrawChoice(choiceTime);
+        if (choiceTime < ChoiceTime) return;
+
+        bool anotherLevel = GM.I && GM.I.MoreLevelPicks > 0;
+        int index = chosen;
+        var picked = cards[index];
+        var target = choiceTarget;
+        var sprite = beltFocus.sprite;
+        if (target) GMPickBeltPulse.Play(target, sprite, flightStreak.sprite, flightStreak.material);
+        if (!anotherLevel && string.IsNullOrEmpty(shownKind) && Hero.I)
+        {
+            GMPickCardArt.SparkKnight(picked.InkDomain is Domain domain ? GMMenuStyle.DomainInk(domain) : GMMenuStyle.Ember,
+                picked.Rarity == 2);
+            GMAudio.PlayPicker(art.returnWhoosh, -19);
+        }
         GameRequests.ChooseCard?.Invoke(index);
+    }
+
+    void DrawChoice(float elapsed)
+    {
+        bool detachIcon = choiceTarget && elapsed >= FoldStart;
+        float fold = Mathf.InverseLerp(FoldStart, FlightStart, elapsed);
+        for (int i = 0; i < count; i++) cards[i].PresentChoice(elapsed, i == chosen, fold, detachIcon);
+        UpdateWindow(fold);
+        flyingIcon.enabled = detachIcon;
+        flightStreak.enabled = detachIcon && elapsed > FlightStart && elapsed < ChoiceTime;
+        if (!detachIcon) return;
+
+        var source = cards[chosen].icon.rectTransform;
+        Vector2 start = InPicker(source);
+        Vector2 end = InPicker(choiceTarget);
+        float progress = Mathf.InverseLerp(FlightStart, ChoiceTime, elapsed);
+        Vector2 head = FlightPosition(start, end, progress);
+        float iconSize = space.InverseTransformVector(source.TransformVector(Vector3.up * source.rect.height)).magnitude;
+        flyingIcon.rectTransform.anchoredPosition = head;
+        flyingIcon.rectTransform.sizeDelta = Vector2.one * Mathf.Lerp(iconSize, 34, progress);
+
+        // Stretch the painted falloff along the recent flight path so the icon has a single soft wake.
+        if (!flightStreak.enabled) return;
+        Vector2 tail = FlightPosition(start, end, Mathf.Max(0, progress - .27f));
+        Vector2 segment = head - tail;
+        var streak = flightStreak.rectTransform;
+        streak.anchoredPosition = (head + tail) * .5f;
+        streak.sizeDelta = new Vector2(segment.magnitude + 38, Mathf.Lerp(36, 20, progress));
+        streak.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(segment.y, segment.x) * Mathf.Rad2Deg);
+        flightStreak.color = GMMenuStyle.WithAlpha(cards[chosen].BurstInk, Mathf.Sin(Mathf.PI * progress) * .9f);
+    }
+
+    static Vector2 FlightPosition(Vector2 start, Vector2 end, float progress) =>
+        Vector2.Lerp(start, end, progress) + Vector2.right * (52 * Mathf.Sin(Mathf.PI * progress));
+
+    internal bool ShowChoiceAuditFrame(float elapsed, RectTransform expectedTarget = null)
+    {
+        if (chosen < 0) return false;
+        auditChoiceFrame = elapsed;
+        DrawChoice(elapsed);
+        if (elapsed < FoldStart)
+        {
+            if (!cards[chosen].BurstVisible) return false;
+            for (int i = 0; i < count; i++)
+                if (i != chosen && !cards[i].IsExiting) return false;
+            return true;
+        }
+        if (!choiceTarget || choiceTarget != expectedTarget || ironWindow.gameObject.activeSelf || shadeImage.enabled ||
+            !flyingIcon.enabled || !flyingIcon.sprite) return false;
+        var position = flyingIcon.rectTransform.anchoredPosition;
+        float toSocket = (position - InPicker(expectedTarget)).sqrMagnitude;
+        if (elapsed >= ChoiceTime) return !flightStreak.enabled && toSocket < 1;
+        return flightStreak.enabled && flightStreak.sprite && flightStreak.color.a > 0 && toSocket > 1 &&
+            (position - InPicker(cards[chosen].icon.rectTransform)).sqrMagnitude > 1;
+    }
+
+    internal void ResumeChoiceAfterAudit()
+    {
+        if (auditChoiceFrame is float elapsed) choiceTime = elapsed;
+        auditChoiceFrame = null;
     }
 
     void Update()
     {
-        if (t < 2f) Evaluate(t + Time.unscaledDeltaTime);
-        if (t < 0.4f) return;      // no accidental pick while the cards are still rising
+        if (!ironWindow && t < 2f) Evaluate(t + Time.unscaledDeltaTime);
         var kb = Keyboard.current;
         if (kb == null) return;
-        if (count > 0 && kb.digit1Key.wasPressedThisFrame) ChooseShortcut(0);
-        else if (count > 1 && kb.digit2Key.wasPressedThisFrame) ChooseShortcut(1);
-        else if (count > 2 && kb.digit3Key.wasPressedThisFrame) ChooseShortcut(2);
+        if (kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame || GameInput.UsingGamepad)
+            keyboardFocus = true;
+        if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) Take(0);
+        else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) Take(1);
+        else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) Take(2);
+    }
+}
+
+internal sealed class GMPickBeltPulse : MonoBehaviour
+{
+    internal const string GlintName = "Card lands in belt";
+    Image ring, glint;
+    float elapsed;
+
+    internal static void Play(RectTransform target, Sprite sprite, Sprite glow, Material additive)
+    {
+        var effect = GMMenuStyle.Node(target, GlintName, 0, 0, 0, 0);
+        GMMenuStyle.Stretch(effect);
+        effect.pivot = Vector2.one * .5f;
+        var pulse = effect.gameObject.AddComponent<GMPickBeltPulse>();
+        pulse.ring = GMMenuStyle.Layer(effect, sprite, GMMenuStyle.Gold);
+        pulse.ring.preserveAspect = true;
+        pulse.glint = GMMenuStyle.Layer(effect, glow, GMMenuStyle.Parchment);
+        pulse.glint.material = additive;
+        pulse.glint.rectTransform.pivot = Vector2.one * .5f;
+        pulse.glint.rectTransform.localRotation = Quaternion.Euler(0, 0, 18);
+        pulse.Draw(0);
+    }
+
+    void Update()
+    {
+        elapsed += Time.unscaledDeltaTime;
+        float k = Mathf.Clamp01(elapsed / .20f);
+        Draw(k);
+        if (k >= 1) Destroy(gameObject);
+    }
+
+    void Draw(float k)
+    {
+        float fade = (1 - k) * (1 - k);
+        ring.rectTransform.localScale = Vector3.one * Mathf.Lerp(1, 1.4f, k);
+        ring.color = GMMenuStyle.WithAlpha(GMMenuStyle.Gold, .8f * fade);
+        glint.rectTransform.localScale = new Vector3(Mathf.Lerp(1, 1.45f, k), .25f, 1);
+        glint.color = GMMenuStyle.WithAlpha(GMMenuStyle.Parchment, fade);
     }
 }

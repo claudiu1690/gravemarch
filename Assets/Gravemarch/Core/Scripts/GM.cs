@@ -1030,18 +1030,28 @@ namespace Gravemarch.Core
         // ------------------------------------------------------------------ cards
 
         /// Level-up (from Battle) or a province site's spoils (on the map): pause and offer three cards.
-        public void OfferCards(CardKind? only, Action after)
+        public void OfferCards(CardKind? only, Action after) => OfferCards(only, after, banked: false);
+
+        bool bankedLevelOffer;
+        internal int MoreLevelPicks => bankedLevelOffer && battle ? battle.PendingLevelPicks : 0;
+
+        internal bool OfferCards(CardKind? only, Action after, bool banked)
         {
-            var b = campaign?.build; if (b == null) { after?.Invoke(); return; }
+            var b = campaign?.build; if (b == null) { after?.Invoke(); return false; }
             int count = Battle.TwoCardPicks > 0 && only == null ? 2 : 3;   // round 26: the Arena's "Thin Hands" wager
             offers = b.RollOffers(rng, count, only);
             if (count == 2 && offers.Count > 0) Battle.TwoCardPicks--;
-            if (offers.Count == 0) { offers = null; after?.Invoke(); return; }
+            if (offers.Count == 0) { offers = null; after?.Invoke(); return false; }
             afterCards = after;
-            beforeCards = GameState.Flow == FlowState.LevelUp ? beforeCards : GameState.Flow;
-            GameState.Level = b.level; // The picker reads this synchronously when offered, including the final banked choice.
-            SetFlow(FlowState.LevelUp);
+            bankedLevelOffer = banked;
+            GameState.Level = b.level; // The picker reads this synchronously, including the final banked choice.
+            if (GameState.Flow != FlowState.LevelUp)
+            {
+                beforeCards = GameState.Flow;
+                SetFlow(FlowState.LevelUp);
+            }
             GameEvents.LevelUpOffered?.Invoke(offers.Select(o => o.view).ToList());
+            return true;
         }
 
         public List<CardView> CurrentCards => offers?.Select(o => o.view).ToList() ?? choiceViews;
@@ -1071,8 +1081,13 @@ namespace Gravemarch.Core
             if (MarchRun.Active) MarchRun.Picks++;
 #endif
             PublishSkills();
+            var after = afterCards;
+            afterCards = null;
+            bool banked = bankedLevelOffer;
+            bankedLevelOffer = false;
+            if (banked && battle && battle.OfferPendingLevel()) return;
             SetFlow(beforeCards);
-            var a = afterCards; afterCards = null; a?.Invoke();
+            after?.Invoke();
         }
 
         void SiteReward(string site)

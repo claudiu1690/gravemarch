@@ -94,7 +94,7 @@ Shader "Gravemarch/UI/Menu Dressing"
             float4 Frag(Varyings input) : SV_Target
             {
                 float2 uv = input.uv;
-                if (_Finish > 5.5 && _Finish < 6.5)
+                if (_Finish > 5.5)
                     uv.x = lerp(.55, 1, uv.x); // Full fade after the painted sprite's opaque lead-in.
                 float4 texel = tex2D(_MainTex, uv);
                 float alpha = texel.a * input.color.a;
@@ -156,7 +156,7 @@ Shader "Gravemarch/UI/Menu Dressing"
                     // Express the visible glow strength in display units before adding light.
                     return float4(WorkingSpace(DisplaySpace(tint) * alpha * .65), alpha);
                 if (_Finish > 6.5)
-                    alpha *= .55; // Leave label contrast headroom over the iron.
+                    alpha *= .4; // Leave label contrast headroom over the iron.
                 return float4(tint * alpha, alpha);
             }
             ENDCG

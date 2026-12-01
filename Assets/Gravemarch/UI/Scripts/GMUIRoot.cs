@@ -228,7 +228,8 @@ public partial class GMUIRoot : MonoBehaviour
         Set(damageNumbers, inBattle);
         Set(objectiveMarker, f == FlowState.Battle);
         if (dimInput) dimInput.blocksRaycasts = f != FlowState.LevelUp || overlay;
-        Set(dim, f == FlowState.LevelUp || f == FlowState.Result || (overlay && f != FlowState.Title && f != FlowState.Paused));
+        Set(dim, (f == FlowState.LevelUp && !Application.isPlaying) || f == FlowState.Result ||
+            (overlay && f != FlowState.Title && f != FlowState.Paused));
         Set(levelUp, f == FlowState.LevelUp);
         Set(pause, f == FlowState.Paused && !runesOpen);
         if (pause && f == FlowState.Paused) pause.Suspend(optionsOpen || creditsOpen);

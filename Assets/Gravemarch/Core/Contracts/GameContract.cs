@@ -84,6 +84,7 @@ public class SkillView
 public class CardView
 {
     public CardKind kind;
+    public string skillId;                // The skill awarded or changed by this offer, if any.
     public string title;                  // e.g. "Riving Arc", "Echo"
     public string subtitle;               // e.g. "Level 2 of 5", "Rune for Riving Arc"
     public string effect;                 // one plain line, <= 110 chars
