@@ -1,7 +1,7 @@
 {
   "title": "Gravemarch: road to Early Access",
   "updated": "2026-12-01",
-  "now": "Build/ (1 Dec 14:38): every menu redesigned in the RUNES tab's iron style and decorated: the March Standard crest, an icon on every button and tab, gold selection marks, ornaments, the umber display bay for the RUNES sword and the hero, compact province cards, level-up cards sized to their content, and a pause screen with SKILLS/STATS/DOMAINS/RUNES in one window with a quit confirmation. 0 layout problems on every checked screen (7,929 before), with colour and contrast checks. Also in: fixed gear, runes, the greatsword Knight with Fable's effects. Build_previous/ = 30 Nov 22:53.",
+  "now": "Build/ (1 Dec 17:54): new level-up cards. The frame shows rarity (iron Common, brass Rare, gold Legendary with a crest); dark Domain leather bodies; all cards one size in a smaller iron window; no CHOOSE button (click or 1/2/3). The same face on shrine gifts, altar pacts and arena wagers. The pick moment: cards dealt one by one with a light sweep, input open at once, the chosen card flares and its icon flies to its belt slot, sparks on the Knight. Also: loading text centred, pickers draw above the War Belt, AUTO-AIM ON on one line, the key hint fixed. 0 layout problems on the pickers and pause screen at 1920x1080 and 1280x720. Still in: the decorated iron menus, fixed gear, runes, the greatsword Knight with Fable's effects. The march is merged in the code but stays sandbox-only. Build_previous/ = 1 Dec 14:38.",
   "steps": [
     {
       "n": 0,
@@ -791,6 +791,10 @@
       "items": [
         [
           "done",
+          "Level-up cards redesigned: rarity frames, dealt cards, the chosen-card burst and icon flight, sparks on the Knight (1 Dec 17:54 build)"
+        ],
+        [
+          "done",
           "Seven weapon techniques plus Red Harvest (a real whirlwind), Weapon Attack with the Cleave, and the Kick"
         ],
         [
@@ -823,10 +827,6 @@
         ],
         [
           "todo",
-          "Your play review of the 30 Nov 20:32 build"
-        ],
-        [
-          "todo",
           "Check in play: a rune drop and a look unlock after a Lord"
         ],
         [
@@ -836,6 +836,10 @@
         [
           "todo",
           "The last three Knight skills (Rime Stomp, Dooming Blow, War Cry): sandbox first, Fable designs effects, Codex builds"
+        ],
+        [
+          "todo",
+          "Next (lead's suggestion): one play-through that checks a rune drop and a look unlock and measures battles 2 to 4, then the retune"
         ]
       ]
     },
@@ -1627,6 +1631,11 @@
     [
       "95",
       "Menus: the RUNES tab's iron style everywhere, decorated with the March Standard crest, icons and ornaments; umber display cloth; level-up cards shrink to fit; quit asks first; the title keeps its bright scene (you, 30 Nov to 1 Dec)",
+      "decided"
+    ],
+    [
+      "96",
+      "Level-up cards: frame by rarity (iron, brass, gold); no CHOOSE button; dealt one by one with a light sweep; no freeze, bell, input lock or face-down turn; the chosen card bursts and its icon flies to the belt; sparks only on the Knight (you, 2026-12-01)",
       "decided"
     ]
   ],
