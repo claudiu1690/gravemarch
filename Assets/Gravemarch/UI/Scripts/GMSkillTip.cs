@@ -16,6 +16,7 @@ public class GMSkillTip : MonoBehaviour
     void OnEnable() { Instance = this; }
 
     GMMenuStyle menu;
+    Image titlePip;
 
     void Skin()
     {
@@ -29,8 +30,10 @@ public class GMSkillTip : MonoBehaviour
         if (rim) rim.enabled = false;
         var art = GMMenuStyle.Node(panel, "Iron tooltip surface", 0, 0, 0, 0);
         GMMenuStyle.Stretch(art);
-        menu.Surface(art);
+        var surface = menu.Surface(art);
+        menu.Neutralize(surface);
         art.SetAsFirstSibling();
+        titlePip = menu.Dress(panel, GMMenuDressingArt.Piece.Pip, 0, 0, 24, 24, GMMenuStyle.Gold);
         menu.Restyle(title, 54, GMMenuStyle.Parchment);
         foreach (var text in new[] { effect, mastery, runes, body })
         {
@@ -62,13 +65,26 @@ public class GMSkillTip : MonoBehaviour
         r.anchoredPosition = new Vector2(x, -y); r.sizeDelta = new Vector2(w, height);
     }
 
+    float PutTitle(float y, string text)
+    {
+        const float gap = 48;
+        float next = Put(title, y, width + gap, pad + gap, text.Length > 0, text);
+        if (titlePip)
+        {
+            titlePip.enabled = text.Length > 0;
+            if (titlePip.enabled)
+                GMBuildSheet.TL(titlePip.rectTransform, pad, y + (title.rectTransform.rect.height - 24) / 2, 24, 24);
+        }
+        return next;
+    }
+
     float Fill(SkillView s)
     {
         var rows = GMSkillStats.For(s);
         bool neutral = Gravemarch.Core.BuildData.Skill(s.id)?.noDomain == true;
         var dc = neutral ? GMMenuStyle.Parchment : GMMenuStyle.DomainInk(s.domain);
         float y = pad;
-        y = Put(title, y, width, pad, true, (s.name ?? "").ToUpperInvariant());
+        y = PutTitle(y, (s.name ?? "").ToUpperInvariant());
         if (title) title.color = dc;
         string eff = GMUIStyle.NoRanks(GMUIStyle.Plain(s.effect));
         y = Put(effect, y, width, pad, eff.Length > 0, eff);
@@ -125,7 +141,7 @@ public class GMSkillTip : MonoBehaviour
         foreach (var v in values) if (v) v.gameObject.SetActive(false);
         Put(effect, 0, width, pad, false, ""); Put(mastery, 0, width, pad, false, ""); Put(runes, 0, width, pad, false, "");
         float y = pad;
-        y = Put(title, y, width, pad, head.Length > 0, head.ToUpperInvariant());
+        y = PutTitle(y, head.ToUpperInvariant());
         if (title) title.color = accent;
         y = Put(body, y, width, pad, text.Length > 0, text);
         Place(target, y + pad - 10f, true);

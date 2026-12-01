@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using static GMMenuDressingArt;
 
 /// Gravemarch UI: the level-up choice. Three cards from GameEvents.LevelUpOffered; answer with GameRequests.ChooseCard.
 /// The cards pop up one after another on UNSCALED time (the game sets timeScale to 0 here).
@@ -26,12 +29,15 @@ public class GMLevelUpScreen : MonoBehaviour
     int count;
     float t;
     RectTransform ironWindow;
+    GMMenuStyle ironStyle;
+    GMSelectMark cardMark;
+    bool initialFocus;
 
     void BuildIronPicker()
     {
         var root = GMUIRoot.Instance;
         if (ironWindow || !root) return;
-        var style = new GMMenuStyle(root);
+        var style = ironStyle = new GMMenuStyle(root);
         var templates = cards;
         GMMenuStyle.HideChildren(transform);
         var shade = GMMenuStyle.Node(transform, "Picker shade", 0, 0, 0, 0);
@@ -39,18 +45,22 @@ public class GMLevelUpScreen : MonoBehaviour
         style.Shade(shade);
         var space = GMMenuStyle.Reference(transform, "Picker reference");
         // The six War Belt sockets stay at their battle positions and remain usable.
-        ironWindow = style.Window(space, "Card picker", new Vector2(1800, 856));
-        ironWindow.anchoredPosition = new Vector2(0, 98);
-        caption = style.Title(ironWindow, "LEVEL UP", 54, 28, 330, 76, 37).GetComponentInChildren<TMP_Text>();
+        ironWindow = style.DressedWindow(space, "Card picker", new Vector2(1800, 856));
+        ironWindow.anchoredPosition = new Vector2(0, 68);
+        style.FrameOrnaments(ironWindow, 88, 60, 44, 60, 180, crown: true, foot: false);
+        caption = style.DressedTitle(ironWindow, "LEVEL UP", 54, 28, 330, 76, Piece.Star).GetComponentInChildren<TMP_Text>();
         choicePlate = null;
         badge = null;
         choiceTitle = caption;
-        heading = style.Label(ironWindow, "", 410, 28, 230, 76, 27);
-        choiceLine = style.Label(ironWindow, "", 416, 28, 1310, 76);
-        queuedLabel = style.Label(ironWindow, "", 670, 28, 220, 76, 24, GMMenuStyle.Muted);
+        heading = style.Label(ironWindow, "", 456, 28, 200, 76, 27);
+        choiceLine = style.Label(ironWindow, "", 1052, 26, 674, 82);
+        queuedLabel = style.Label(ironWindow, "", 1052, 28, 220, 76, 24, GMMenuStyle.Muted);
         queuedPlate = queuedLabel.gameObject;
         style.Rule(ironWindow, 54, 113, 1692);
         legend = null;
+        cardMark = style.SelectionMark(ironWindow, GMCard.IronWidth, 0, arrows: false);
+        var mark = (RectTransform)cardMark.transform;
+        mark.anchorMin = mark.anchorMax = mark.pivot = Vector2.one * .5f;
         cards = new GMCard[templates.Length];
         for (int i = 0; i < cards.Length; i++)
         {
@@ -67,15 +77,47 @@ public class GMLevelUpScreen : MonoBehaviour
         {
             if (!cards[i]) continue;
             cards[i].Set(i < count ? offered[i] : null, i);
-            // two cards (the guard call) or one sit centred; only x changes, the height is always the built one (round 22)
             cards[i].PlaceX((i - (count - 1) * 0.5f) * (ironWindow ? 564f : 1130f));
         }
+        if (ironWindow) FitIronPicker();
         SetLevel(GameState.Level);
         Choice();
         Queued();
         if (legend) legend.text = BuildLegend(offered);
         t = 0f;
         Evaluate(0f);
+    }
+
+    void FitIronPicker()
+    {
+        const float bodyTop = 146, bottomGap = 44;
+        float content = 0;
+        for (int i = 0; i < count; i++)
+            if (cards[i]) content = Mathf.Max(content, cards[i].IronContentHeight);
+        float cardHeight = content + 90;
+        float windowHeight = bodyTop + cardHeight + bottomGap;
+        ironWindow.sizeDelta = new Vector2(ironWindow.rect.width, windowHeight);
+        ironWindow.anchoredPosition = Vector2.up * (496 - windowHeight / 2);
+        initialFocus = true;
+        var selected = EventSystem.current?.currentSelectedGameObject;
+        if (selected && selected.transform.IsChildOf(ironWindow))
+            EventSystem.current.SetSelectedGameObject(null);
+        var mark = (RectTransform)cardMark.transform;
+        mark.sizeDelta = new Vector2(GMCard.IronWidth, cardHeight);
+        var bottom = (RectTransform)mark.GetChild(1);
+        bottom.anchoredPosition = new Vector2(bottom.anchoredPosition.x, 1 - cardHeight);
+        cardMark.Follow(null);
+        for (int i = 0; i < count; i++)
+        {
+            if (!cards[i]) continue;
+            cards[i].FitIronCard(cardHeight, (bottomGap - bodyTop) / 2);
+            cards[i].button.navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnLeft = i > 0 && cards[i - 1] ? cards[i - 1].button : null,
+                selectOnRight = i + 1 < count && cards[i + 1] ? cards[i + 1].button : null
+            };
+        }
     }
 
     /// The altar's pacts and the lord's guard call come through the same cards; the header says which it is.
@@ -86,13 +128,18 @@ public class GMLevelUpScreen : MonoBehaviour
         bool on = k == "gift" || k == "altar" || k == "guard" || k == "wager";
         if (ironWindow)
         {
-            caption.text = k switch
+            string title = k switch
             {
                 "gift" => "SHRINE GIFT", "altar" => "ALTAR PACT", "wager" => "ARENA WAGER",
                 "guard" => "THE GUARD", _ => "LEVEL UP"
             };
+            var piece = k is "wager" or "guard" ? Piece.Attack : Piece.Star;
+            var sprite = k == "gift" ? ironStyle.ExtraIcon(2, Piece.Skills) :
+                k == "altar" ? ironStyle.ExtraIcon(3, Piece.Sigil) : null;
+            ironStyle.UpdateDressedTitle(caption, title, piece, sprite: sprite);
             heading.gameObject.SetActive(!on);
             choiceLine.gameObject.SetActive(on);
+            choiceLine.rectTransform.anchoredPosition = new Vector2(k is "guard" or "wager" ? 1052 : 456, -26);
             choiceLine.text = k switch
             {
                 "gift" => "Choose one gift.",
@@ -168,6 +215,23 @@ public class GMLevelUpScreen : MonoBehaviour
         if ((GameState.ChoiceKind ?? "") != shownKind) Choice();
         int q = GMArena.IsArena && string.IsNullOrEmpty(GameState.ChoiceKind) ? GMArena.QueuedPicks : 0;
         if (q != shownQueued) Queued();
+        if (!cardMark) return;
+        if (initialFocus && count > 0 && cards[0] && cards[0].group.interactable)
+        {
+            initialFocus = false;
+            if (EventSystem.current && !EventSystem.current.currentSelectedGameObject?.GetComponentInParent<GMCard>())
+                cards[0].button.Select();
+        }
+        GMCard target = null;
+        foreach (var card in cards)
+        {
+            if (!card || !card.gameObject.activeSelf || !card.group.interactable) continue;
+            if (card.IronHovered) { target = card; break; }
+            if (card.IronFocused) target = card;
+        }
+        foreach (var card in cards)
+            if (card && card.gameObject.activeSelf) card.SetIronHighlight(card == target);
+        cardMark.Follow(target ? target.IronRect : null);
     }
 
     static void ChooseShortcut(int index)

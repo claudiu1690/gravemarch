@@ -6,6 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using static GMMapWidgets;
+using static GMMenuDressingArt;
 
 public sealed partial class GMConquestUI
 {
@@ -19,51 +20,81 @@ public sealed partial class GMConquestUI
 
     void ClassicTag(ProvinceView p)
     {
-        const float barHeight = 58, iconSize = 26;
+        const float barHeight = 50, iconSize = 26;
         bool army = SpecialArmy(p);
         var rewards = p.held ? Array.Empty<Domain>() : GMMapWords.Pays(p).ToArray();
         bool loot = GMMapWords.RuneRewards(p).Any();
+        bool danger = !p.held && p.danger > 0;
+        bool lord = !p.held && p.kind == "Lord";
+        bool full = (danger ? 1 : 0) + (loot ? 1 : 0) + (lord ? 1 : 0) + rewards.Length >= 2;
+        bool attack = p.attackable && !p.held;
         var root = w.Box(tags, p.name, 0, 0, 300, barHeight);
         root.gameObject.AddComponent<GMProvinceTag>();
         var caption = w.Style.Label(root, GMMapWords.TagName(p), 56, 0, 240, barHeight, 24,
             p.held || p.attackable ? Paper : Dim);
         float captionWidth = Mathf.Ceil(caption.GetPreferredValues().x) + 10;
-        float width = Mathf.Max(155, 56 + captionWidth + (army ? 36 : 0) + 24);
-        if (loot || rewards.Length > 0) width = Mathf.Max(width, 44 + 108 * rewards.Length + (loot ? 52 : 0));
-        float height = loot || rewards.Length > 0 ? 108 : barHeight;
+        float width = Mathf.Max(155, 56 + captionWidth + (attack ? 36 : 0) + 24);
+        if (full) width = Mathf.Max(width, 36 + (danger ? 98 : 0) + 70 * rewards.Length + (loot ? 40 : 0) + (lord ? 38 : 0));
+        float height = full ? 88 : barHeight;
         root.sizeDelta = new Vector2(width, height);
         caption.rectTransform.sizeDelta = new Vector2(captionWidth, barHeight);
         var plate = GMMenuStyle.Layer(root, w.Style.Art.plateBack, GMMenuStyle.Iron, true, GMMenuStyle.BarTrimScale);
+        w.Style.Neutralize(plate);
         plate.transform.SetAsFirstSibling();
-        w.Style.Edge(root, GMMenuStyle.IronTrim);
+        var wash = w.Style.SelectionWash(root, out _, .12f, withBloom: false);
+        wash.transform.SetSiblingIndex(1);
+        wash.enabled = false;
+        w.Style.Neutralize(w.Style.Edge(root, GMMenuStyle.IronTrim));
         Bind(root, "tag/" + p.id, () => GMMapWords.Tag(p), 1, () => SelectProvince(p), province: p.id);
 
-        var kind = w.Box(root, "Kind", 16, 10, 34, 38);
-        w.Icon(kind, KindIcon(p), 4, 6, iconSize, GMMapWords.Ranked(p) ? GMMapWords.Red : Bronze);
+        var kind = w.Box(root, "Kind", 16, 6, 34, 38);
+        w.Style.DressedIcon(kind, KindIcon(p), 4, 6, iconSize, GMMapWords.Ranked(p) ? GMMapWords.Red : Bronze);
         Bind(kind, "kind/" + p.id, () => p.kind == "Lord" ? GMMapWords.Lord(p) : GMMapWords.Key(GMMapWords.Kind(p)), 1, province: p.id);
-        if (army)
+        if (attack)
         {
-            var mark = w.Box(root, "Army mark", 56 + captionWidth, 10, 34, 38);
-            w.Icon(mark, GMMapArt.Current.Sprite(GMMapArt.Swords), 4, 6, iconSize, Bronze);
-            Bind(mark, "army-mark/" + p.id, () => ArmyTip(p), 1, province: p.id);
-        }
-        for (int i = 0; i < rewards.Length; i++)
-        {
-            var d = rewards[i];
-            var chip = w.Panel(root, d + " reward", 22 + 108 * i, 50, 100, 54, true);
-            var ink = GMMenuStyle.DomainInk(d);
-            w.Icon(chip, GMMapWords.DomainIcon(d), 12, 15, 24, ink);
-            w.Style.Label(chip, "+" + GMMapWords.Gain(p, d), 44, 0, 42, 54, 24, ink);
-            Bind(chip, $"chip/{p.id}/{d}", () => GMMapWords.Reward(p, d), 1, domain: d, province: p.id);
-        }
-        if (loot)
-        {
-            var chest = w.Box(root, "Rune loot", width - 58, 52, 40, 50);
-            w.Icon(chest, GMUIStyle.KindIcon("Treasure"), 7, 12, 26, Bronze);
-            Bind(chest, "loot/" + p.id, () => GMMapWords.RuneRewardTip(p), 1, province: p.id);
+            var mark = w.Box(root, "Attack mark", 56 + captionWidth, 6, 34, 38);
+            w.Style.Dress(mark, Piece.Attack, 4, 6, iconSize, iconSize, Bronze);
+            Bind(mark, "army-mark/" + p.id, () => army ? ArmyTip(p) : new("Open to attack", GMMapWords.BattleLine(p)),
+                1, () => SelectProvince(p), province: p.id);
         }
 
-        var view = new TagView { province = p, root = root, plate = plate, armyMark = army };
+        float factX = 22;
+        if (full && danger)
+        {
+            var pips = w.Box(root, "Danger", factX, 50, 84, 28);
+            for (int i = 0; i < 5; i++)
+                w.Style.Dress(pips, Piece.Pip, i * 17, 7, 14, 14, i < p.danger ? GMMenuStyle.Gold : Hollow);
+            Bind(pips, "tag-danger/" + p.id, () => GMMapWords.Danger(p), 1, province: p.id);
+            factX += 98;
+        }
+        if (full && loot)
+        {
+            var reward = w.Box(root, "Rune loot", factX, 50, 26, 28);
+            var rune = p.lootEnd == "lord" && !p.lootChest;
+            var sprite = rune ? RuneTabArt.Load().Stone(System.Array.IndexOf(GMMenuStyle.Domains, p.domain)) :
+                GMMapArt.Current.Sprite(GMMapArt.Mark + "Treasure_01_Clean");
+            w.Style.DressedIcon(reward, sprite, 0, 1, 26, rune ? GMMenuStyle.DomainInk(p.domain) : Bronze);
+            Bind(reward, "loot/" + p.id, () => GMMapWords.RuneRewardTip(p), 1, province: p.id);
+            factX += 40;
+        }
+        if (full)
+            foreach (var d in rewards)
+            {
+                var chip = w.Box(root, d + " reward", factX, 42, 64, 46);
+                var ink = GMMenuStyle.DomainInk(d);
+                w.Style.DressedIcon(chip, GMMapWords.DomainIcon(d), 0, 12, 22, ink);
+                w.Style.Label(chip, "+" + GMMapWords.Gain(p, d), 25, 0, 39, 46, 24, ink);
+                Bind(chip, $"chip/{p.id}/{d}", () => GMMapWords.Reward(p, d), 1, domain: d, province: p.id);
+                factX += 70;
+            }
+        if (full && lord)
+        {
+            var mark = w.Box(root, "Lord", factX, 50, 24, 28);
+            w.Style.Dress(mark, Piece.Helmet, 0, 2, 24, 24, GMMenuStyle.Brass);
+            Bind(mark, "lord/" + p.id, () => GMMapWords.Lord(p), 1, province: p.id);
+        }
+
+        var view = new TagView { province = p, root = root, plate = plate, armyMark = army, wash = wash };
         view.ring = w.Style.Edge(root, GMMenuStyle.Gold).rectTransform;
         view.markerRoot = w.Box(groundMarks, p.name, 0, 0, width, height);
         var ground = w.Box(view.markerRoot, "Province ring", (width - 66) / 2, height + 2, 66, 23);
@@ -73,15 +104,6 @@ public sealed partial class GMConquestUI
         view.amount.GetComponent<Image>().raycastTarget = false;
         view.value = w.Style.Label(view.amount, "", 16, 0, 43, 52, 24, center: true);
 
-        if (p.attackable)
-        {
-            const float step = 9;
-            var danger = w.Box(root, "Danger", (width - step * 5) / 2, height - 3, step * 5, 10);
-            view.danger = danger;
-            for (int i = 0; i < 5; i++)
-                w.Icon(danger, w.Style.Art.pip, step * i, 0, 10, i < p.danger ? Bronze : Hollow);
-            Bind(danger, "tag-danger/" + p.id, () => GMMapWords.Danger(p), 1, province: p.id);
-        }
         int losses = GMMapWords.Skulls(p);
         if (losses > 0) view.tokens = w.Box(root, "Loss tokens", width, height + 8, 0, 0);
         for (int i = 0; i < losses; i++)
@@ -229,6 +251,13 @@ public sealed partial class GMConquestUI
             if (!(child is RectTransform panel) || panel.rect.width <= 0 || panel.rect.height <= 0) continue;
             var rect = MapRect(panel);
             openPanelRects.Add(rect);
+            foreach (var mark in panel.GetComponentsInChildren<GMMenuOrnamentMark>())
+            {
+                if (mark.Kind is not (GMMenuOrnament.Corner or GMMenuOrnament.Top)) continue;
+                var art = MapRect((RectTransform)mark.transform);
+                const float pad = GMMenuStyle.TextPadding;
+                openPanelRects.Add(Rect.MinMaxRect(art.xMin - pad, art.yMin - pad, art.xMax + pad, art.yMax + pad));
+            }
             if (panel.name == "Province card") tagTipRight = rect.xMin;
         }
     }
@@ -242,7 +271,6 @@ public sealed partial class GMConquestUI
             // Read the parts even when the root was hidden last frame, so a closing or
             // moving panel restores the tag without briefly enabling its hit targets.
             view.parts.Add(MapRect(view.root)); // Sized to the rebuilt native plate in ClassicTag.
-            if (view.danger) view.parts.Add(MapRect(view.danger));
             if (view.amount.gameObject.activeSelf) view.parts.Add(MapRect(view.amount));
             if (view.tokens)
                 for (int i = 0; i < view.tokens.childCount; ++i)
@@ -340,13 +368,36 @@ public sealed partial class GMConquestUI
 
     void ClassicHero()
     {
-        var hero = w.Panel(layout, "Hero summary", 24, 18, 330, 128);
+        const float width = 400, height = 124;
+        var hero = w.Box(layout, "Hero summary", 32, 30, width, height);
+        w.Style.DressedFrame(hero, window: false);
+        GMMenuStyle.Hit(hero);
+        w.Style.FrameOrnaments(hero, 56, 32, 30, 0, 926, foot: false);
+        w.Style.InsetCrest(hero, 13, 14, 96);
         string name = GM.I?.campaign?.look?.name ?? GameState.HeroDraft?.name;
-        w.Style.Title(hero, string.IsNullOrWhiteSpace(name) ? "MARSHAL" : name.ToUpperInvariant(), 24, 16, 282, 58, 30);
-        var level = w.Style.Label(hero, "Level " + GameState.Level, 26, 72, 105, 49, 24);
+        var sigil = GameState.Sigils?.Find(s => s != null && s.id == GameState.CarriedSigilId);
+        float contentWidth = sigil != null ? 211 : 254;
+        var namePlate = w.Style.Title(hero, string.IsNullOrWhiteSpace(name) ? "MARSHAL" : name.ToUpperInvariant(),
+            125, 0, contentWidth, 57, 28);
+        var title = namePlate.GetComponentInChildren<TMP_Text>();
+        title.enableAutoSizing = true;
+        title.textWrappingMode = TextWrappingModes.NoWrap;
+        w.Style.Dress(hero, Piece.Star, 128, 52, 24, 24, Bronze);
+        var level = w.Style.Label(hero, "Level " + GameState.Level, 162, 47, contentWidth - 37, 34, 24);
         Bind(level.rectTransform, "level", GMMapWords.Level, 3);
-        var held = w.Style.Label(hero, $"Provinces {GameState.MapProvincesHeld} / {GameState.MapProvincesTotal}", 140, 72, 164, 49, 24, Dim);
+        w.Style.Dress(hero, Piece.Flag, 128, 86, 24, 24, GMMenuStyle.Gold);
+        var held = w.Style.Label(hero, $"Provinces {GameState.MapProvincesHeld} / {GameState.MapProvincesTotal}",
+            162, 81, contentWidth - 37, 34, 24);
         Bind(held.rectTransform, "held", () => new("Provinces",
             $"You hold {GameState.MapProvincesHeld} of {GameState.MapProvincesTotal} provinces, including Home."), 3);
+        var bar = w.Box(hero, "Province progress", 128, 107, contentWidth - 3, 11);
+        GMMenuStyle.Layer(bar, null, GMMenuStyle.Track);
+        int total = Mathf.Max(1, GameState.MapProvincesTotal);
+        float fill = bar.rect.width * Mathf.Clamp01((float)GameState.MapProvincesHeld / total);
+        GMMenuStyle.Picture(bar, null, 0, 0, fill, 11, GMMenuStyle.Gold);
+        for (int i = 1; i < total; i++)
+            GMMenuStyle.Picture(bar, null, bar.rect.width * i / total - .5f, 0, 1, 11, GMMenuStyle.InsetIron);
+        if (sigil != null)
+            w.Style.DressedWell(hero, sigil.icon, 342, 43, 44, GMMenuStyle.Bronze);
     }
 }

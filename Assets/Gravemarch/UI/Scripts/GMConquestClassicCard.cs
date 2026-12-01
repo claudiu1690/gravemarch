@@ -6,6 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using static GMMapWidgets;
+using static GMMenuDressingArt;
 
 public sealed partial class GMConquestUI
 {
@@ -13,7 +14,7 @@ public sealed partial class GMConquestUI
     ProvinceView cardProvince;
     RectTransform provinceCardFrame;
     string cardArmy, cardEvent;
-    readonly List<(string risk, Image off, Image on)> riskButtons = new();
+    readonly List<(string risk, GMMapHit off, GMMapHit on)> riskButtons = new();
 
     static bool SpecialArmy(ProvinceView p) => !string.IsNullOrEmpty(p.army) && p.army != "The Muster";
     static MapTip ArmyTip(ProvinceView p) => new("Army: " + p.army, p.armyLine);
@@ -33,8 +34,8 @@ public sealed partial class GMConquestUI
             var (risk, off, on) = riskButtons[i];
             if (p.risks[i] != risk) return false;
             bool selected = p.risksTaken?.Contains(risk) == true;
-            off.color = selected ? GMMenuStyle.PlateTrim : GMMenuStyle.Gold;
-            on.color = selected ? GMMenuStyle.Gold : GMMenuStyle.PlateTrim;
+            off.SetPicked(!selected);
+            on.SetPicked(selected);
         }
         return true;
     }
@@ -63,19 +64,24 @@ public sealed partial class GMConquestUI
     {
         const float width = 632, inset = 36, inner = width - 2 * inset;
         const float bodyTop = 179, rowGap = 8, pager = 66;
-        float top = Option == MapUiOption.C ? 72 : 20;
+        const float right = 32;
+        float top = Option == MapUiOption.C ? 72 : 40;
         float maxHeight = 1058 - top;
         screen.RefreshProvince(p);
         cardProvince = p;
         cardArmy = p.army;
         cardEvent = p.eventName;
-        var shell = w.Box(layout, "Province card", 1920 - width - 24, top, width, maxHeight);
+        var shell = w.Box(layout, "Province card", 1920 - width - right, top, width, maxHeight);
         provinceCardFrame = shell;
-        w.Style.Surface(shell, window: true);
+        w.Style.DressedFrame(shell, window: true);
         GMMenuStyle.Hit(shell);
-        w.Style.Title(shell, p.name.ToUpperInvariant(), inset, 25, inner, 76, GMMenuStyle.WindowTitleSize);
-        w.Style.Rule(shell, inset, 107, inner);
-        w.Style.Label(shell, GMProvinceTag.StateWords(p), inset, 119, inner, 43, 24, Dim);
+        w.Style.DressedWell(shell, KindIcon(p), inset, 33, 64, GMMapWords.Ranked(p) ? GMMapWords.Red : Bronze);
+        w.Style.Title(shell, p.name.ToUpperInvariant(), inset + 80, 25, inner - 80, 76, GMMenuStyle.WindowTitleSize);
+        w.Style.BrassRule(shell, width / 2, 112, inner - 16, 20);
+        if (p.attackable && !p.held)
+            w.Style.Dress(shell, Piece.Attack, inset + 2, 135, 24, 24, Bronze);
+        w.Style.Label(shell, GMProvinceTag.StateWords(p), inset + (p.attackable && !p.held ? 38 : 0), 127,
+            inner - 38, 42, 24, Dim);
 
         var body = w.Panel(shell, "Battle details", inset, bodyTop, inner, 120);
         var rows = new List<RectTransform>();
@@ -86,38 +92,39 @@ public sealed partial class GMConquestUI
             rows.Add(row);
             return row;
         }
-        void Detail(string label, string id, Func<MapTip> tip, Color ink, Sprite icon = null)
+        void Detail(string label, string id, Func<MapTip> tip, Color ink, Sprite icon = null, bool reward = false)
         {
-            var row = Row(id, 66);
-            float left = icon ? 66 : 22, available = rowWidth - left - 22;
-            var text = w.Style.Label(row, label, left, 16, available, 34, 24, ink);
-            float h = GMMenuStyle.TextHeight(text, available, 34) + 32;
+            var row = Row(id, 44);
+            float left = icon ? (reward ? 76 : 60) : 22, available = rowWidth - left - 22;
+            var text = w.Style.Label(row, label, left, 0, available, 36, 24, ink);
+            float h = Mathf.Max(58, GMMenuStyle.TextHeight(text, available, 36) + 22);
+            GMBuildSheet.TL(text.rectTransform, left, 0, available, h);
             row.sizeDelta = new Vector2(rowWidth, h);
-            if (icon) w.Icon(row, icon, 23, (h - 28) / 2, 28, ink);
+            if (icon && reward) w.Style.DressedWell(row, icon, 22, (h - 44) / 2, 44, ink);
+            else if (icon) w.Style.DressedIcon(row, icon, 22, (h - 26) / 2, 26, ink);
             Bind(row, id, tip, 2);
         }
         void Heading(string label, string id, Func<MapTip> tip)
         {
-            var row = Row(label, 60);
-            w.Style.Bar(row, GMMenuStyle.IronTrim);
-            w.Style.Label(row, label.ToUpperInvariant(), 24, 0, rowWidth - 48, 60, 30, heading: true).margin =
-                new Vector4(6, 0, 0, 0);
+            var row = Row(label, 56);
+            w.Style.CaptionPip(row, label.ToUpperInvariant(), 22, 10, rowWidth - 44);
             Bind(row, id, tip, 2);
         }
 
         var summary = Row("Battle and danger", 62);
         var kind = w.Box(summary, "Battle kind", 0, 0, 284, 62);
-        w.Icon(kind, KindIcon(p), 22, 18, 26, GMMapWords.Ranked(p) ? GMMapWords.Red : Bronze);
+        w.Style.DressedIcon(kind, w.Style.DressingSprite(Piece.Helmet), 22, 18, 26, GMMapWords.Ranked(p) ? GMMapWords.Red : Bronze);
         w.Style.Label(kind, GMMapWords.BattleWord(p) + " · " + GMMapWords.Kind(p), 60, 0, 205, 62, 24);
         Bind(kind, "card-kind", () => p.kind == "Lord" ? GMMapWords.Lord(p) : new(GMMapWords.Kind(p), GMMapWords.BattleLine(p)), 2);
         var danger = w.Box(summary, "Danger", 286, 0, rowWidth - 286, 62);
-        w.Style.Label(danger, "Danger " + p.danger, 24, 0, 100, 62, 24);
+        w.Style.Label(danger, "Danger", 24, 0, 88, 62, 24);
         for (int i = 0; i < screen.dangerPips.Length; i++)
-            w.Icon(danger, w.Style.Art.pip, 122 + i * 15, 25, 12, i < p.danger ? Bronze : Hollow);
+            w.Style.Dress(danger, Piece.Pip, 100 + i * 17, 24, 14, 14, i < p.danger ? GMMenuStyle.Gold : Hollow);
         Bind(danger, "card-danger/" + p.id, () => GMMapWords.Danger(p), 2);
-        Detail(GMMapWords.EnemyLabel(p), "card-enemy", () => GMMapWords.Enemy(p), Paper);
+        Detail(GMMapWords.EnemyLabel(p), "card-enemy", () => GMMapWords.Enemy(p), GMMenuStyle.Bone, GMMapArt.Current.Sprite(GMMapArt.Skull));
         if (!string.IsNullOrEmpty(p.lordName))
-            Detail(p.lordName, "card-lord", () => p.kind == "Lord" ? GMMapWords.Lord(p) : GMMapWords.Key("Regent"), GMMapWords.Red);
+            Detail(p.lordName, "card-lord", () => p.kind == "Lord" ? GMMapWords.Lord(p) : GMMapWords.Key("Regent"), GMMapWords.Red,
+                w.Style.DressingSprite(Piece.Helmet));
         if (p.held || !p.attackable)
             Detail(p.held ? (p.kind == "Home" ? "This is your home province." : "You hold this province.") :
                 "Take a bordering province to open this battle.", "card-state", () => GMMapWords.Tag(p), Paper);
@@ -132,7 +139,7 @@ public sealed partial class GMConquestUI
             {
                 int gain = GMMapWords.Gain(p, d);
                 Detail($"+{gain} {d}  ·  {GMMapWords.Points(d)} to {GMMapWords.Points(d) + gain}",
-                    "reward/" + d, () => GMMapWords.Reward(p, d), GMMenuStyle.DomainInk(d), GMMapWords.DomainIcon(d));
+                    "reward/" + d, () => GMMapWords.Reward(p, d), GMMenuStyle.DomainInk(d), GMMapWords.DomainIcon(d), reward: true);
             }
             foreach (var b in pays.SelectMany(d => GMMapWords.Unlocks(d, GMMapWords.Gain(p, d))))
             {
@@ -141,7 +148,13 @@ public sealed partial class GMConquestUI
             }
             int i = 0;
             foreach (var reward in loot)
-                Detail(reward.label, "card-loot/" + i++, () => reward.tip, Paper, reward.tip.icon);
+            {
+                bool lordRune = reward.tip.icon == w.Style.DressingSprite(Piece.Helmet);
+                var sprite = lordRune ? RuneTabArt.Load().Stone(Array.IndexOf(GMMenuStyle.Domains, p.domain)) :
+                    GMMapArt.Current.Sprite(GMMapArt.Mark + "Treasure_01_Clean");
+                Detail(reward.label, "card-loot/" + i++, () => reward.tip,
+                    lordRune ? GMMenuStyle.DomainInk(p.domain) : Paper, sprite, reward: true);
+            }
         }
         Heading("The fight", "card-battle", () => new(GMMapWords.BattleWord(p), GMMapWords.BattleLine(p)));
         Detail(GMMapWords.BattleLine(p), "card-battle-line", () => new(GMMapWords.BattleWord(p), GMMapWords.BattleLine(p)), Paper, KindIcon(p));
@@ -199,13 +212,15 @@ public sealed partial class GMConquestUI
         }
 
         int risks = RiskCount(p);
-        float riskHeight = risks > 0 ? 56 + risks * 60 : 0;
+        float riskHeight = risks > 0 ? 62 + risks * 60 : 0;
         float footer = 104 + riskHeight;
         float natural = rows.Sum(row => row.rect.height + rowGap) + 44;
         bool pages = natural > maxHeight - bodyTop - footer;
         float height = Mathf.Min(maxHeight, bodyTop + natural + footer);
         float bodyHeight = height - bodyTop - footer - (pages ? pager : 0);
         shell.sizeDelta = new Vector2(width, height);
+        w.Style.FrameOrnaments(shell, 56, 1920 - width - right, top, right, 1080 - top - height,
+            crown: true, foot: false);
         body.sizeDelta = new Vector2(inner, bodyHeight);
         var pageOf = new List<int>();
         int page = 0;
@@ -230,38 +245,42 @@ public sealed partial class GMConquestUI
         if (risks > 0)
         {
             var group = w.Panel(shell, "Risks", inset, height - footer, inner, riskHeight);
-            w.Style.Caption(group, "Risks", 29, 13, inner - 58);
+            w.Style.CaptionPip(group, "RISKS", 29, 13, inner - 58);
             for (int i = 0; i < risks; i++)
             {
                 string risk = p.risks[i];
-                float rowY = 44 + i * 60;
+                float rowY = 48 + i * 60;
                 w.Style.Label(group, GMMapWords.RiskLabel(risk), 29, rowY, 240, 56, 24);
-                var off = RiskChoice(false, 308);
-                var on = RiskChoice(true, 418);
+                var off = RiskChoice(false, 294);
+                var on = RiskChoice(true, 414);
                 riskButtons.Add((risk, off, on));
-                Image RiskChoice(bool active, float x)
+                GMMapHit RiskChoice(bool active, float x)
                 {
-                    var toggle = w.Box(group, active ? "On" : "Off", x, rowY, 106, 56);
-                    var frame = w.Style.Bar(toggle, GMMenuStyle.PlateTrim);
-                    w.Style.Label(toggle, active ? "ON" : "OFF", 23, 0, 60, 56, 24, center: true);
-                    Bind(toggle, (active ? "risk/" : "risk-off/") + risk, () => GMMapWords.Risk(p, risk), 2,
-                        () => SetRisk(p.id, risk, active));
-                    return frame;
+                    var toggle = w.Box(group, active ? "On" : "Off", x, rowY, 116, 56);
+                    return DressMapAction(toggle, (active ? "risk/" : "risk-off/") + risk,
+                        active ? "ON" : "OFF", () => GMMapWords.Risk(p, risk), 2,
+                        () => SetRisk(p.id, risk, active), false, active ? Piece.Hand : Piece.Lock, picked: false);
                 }
             }
             SyncBattleRows();
         }
         bool can = p.attackable && !p.held && !GMMapScreen.NoDomainOn;
-        var action = Button(shell, "attack", screen.attackLabel.text, (width - 300) / 2, height - 90, 300, 66,
+        var action = Button(shell, "attack", screen.attackLabel.text, (width - 300) / 2, height - 94, 300, 72,
             () => new(screen.attackLabel.text, can ? $"Fight at {p.name}." : p.held ? "You already hold this province." :
                 GMMapScreen.NoDomainOn ? "Choose a Domain first." : "Take a bordering province first."),
             () => screen.attack.onClick.Invoke(), 2, primary: can);
         action.interactable = can;
+        if (can)
+        {
+            var mark = w.Style.SelectionMark(shell, width - 80, 72, arrows: false);
+            var anchor = GMMenuStyle.Node(shell, "Attack selection", 40, height - 94, width - 80, 72);
+            mark.Follow(anchor);
+        }
     }
 
     void PageButtons(RectTransform parent, string id, float x, float y, float width, int page, int count, Action<int> show)
     {
-        const float buttonWidth = 150, height = 58;
+        const float buttonWidth = 190, height = 58;
         w.Style.Label(parent, $"Page {page + 1} of {count}", x + buttonWidth + 8, y, width - 2 * buttonWidth - 16,
             height, 24, center: true);
         Page("Previous", x, -1);
@@ -275,9 +294,7 @@ public sealed partial class GMConquestUI
                     ClearPin();
                     show(n);
                     focusAfterBuild = id + "/" + (n + step < 0 || n + step >= count ? (step > 0 ? "Previous" : "Next") : caption);
-                });
-            w.Style.Arrow((RectTransform)hit.transform, step < 0 ? 11 : buttonWidth - 32, 19, 20,
-                GMMenuStyle.PlateTrim, step < 0 ? 90 : -90);
+                }, icon: step < 0 ? Piece.Back : Piece.Next);
             hit.interactable = n >= 0 && n < count;
         }
     }

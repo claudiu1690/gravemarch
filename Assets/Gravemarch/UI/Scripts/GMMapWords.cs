@@ -45,7 +45,7 @@ internal static class GMMapWords
     {
         int pts = Points(d);
         return DomainText(d, $"{d} \u00b7 {pts} point{(pts == 1 ? "" : "s")}",
-            $"{RuneSource(d)}.\nEach point adds {Stats.Each(d)}.\n{Now(d)}");
+            $"{RuneSource(d)}.\nEach point adds {Stats.Each(d)}.\n{Now(d)}\nBonuses unlock at 3, 6, and 9 points.");
     }
     internal static MapTip DomainText(Domain d, string title, string body) => new(title, body, GMMenuStyle.DomainInk(d), DomainIcon(d));
     internal static string BonusState(DominionDef b) => GMDomainLedger.On(b.domain, b.rank) ? "On" : $"{b.rank - Points(b.domain)} more points";
@@ -137,7 +137,7 @@ internal static class GMMapWords
         string rewards = string.Join("\n", RuneRewards(p).Select(r => r.label));
         if (rewards.Length > 0) rewards += "\n";
         string loss = Skulls(p) > 0 ? "\n" + SkullDescription(p) : "";
-        return new(p.name, $"{BattleWord(p)} · {Kind(p)} · {state}\n{rewards}Danger {p.danger}{loss}\n");
+        return new(p.name, $"{BattleWord(p)} · {Kind(p)} · {state}\n{rewards}{DangerWords(p)}{loss}");
     }
     internal static string SkullEffect(ProvinceView p) => Reinforcements(p, Skulls(p) > 1);
     static string Reinforcements(ProvinceView p, bool twoSkulls)
@@ -176,12 +176,14 @@ internal static class GMMapWords
     }
     internal static MapTip Skull(ProvinceView p) => new(SkullTitle, SkullDescription(p), Bronze,
             GMMapUi.Option == MapUiOption.B ? Library.Icon("dead") : GMMapArt.Current.Sprite(GMMapArt.Skull));
+    static string DangerWords(ProvinceView p) => p.danger <= 5 ? $"Danger {p.danger} of 5" : $"Danger {p.danger}";
+
     internal static MapTip Danger(ProvinceView p)
     {
         float step = Battle.MapThreat(p.depth, Taken);
         int hp = Mathf.RoundToInt(100 * (Battle.ThreatHealth(step) / Battle.ThreatHealth(0) - 1));
         int dmg = Mathf.RoundToInt(100 * (Battle.ThreatDamage(step) / Battle.ThreatDamage(0) - 1));
-        return new($"Danger {p.danger}", $"At this threat, horde enemies have {hp}% more health than at Danger 1 and hit {dmg}% harder.\nDanger grows with distance from Home and with every province you take ({Taken} taken).", Ember);
+        return new(DangerWords(p), $"At this threat, horde enemies have {hp}% more health than at Danger 1 and hit {dmg}% harder.\nDanger grows with distance from Home and with every province you take ({Taken} taken).", Ember);
     }
     internal static MapTip Lord(ProvinceView p) => new("Lord: " + p.lordName,
         "Clear the field, then duel him. Win and you take a Lord’s Sigil and a rune.", Red, GMMapArt.Current.Sprite(GMMapArt.Helm));

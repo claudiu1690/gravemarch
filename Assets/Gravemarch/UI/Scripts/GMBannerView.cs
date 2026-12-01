@@ -42,6 +42,7 @@ public class GMBannerView : MonoBehaviour
         var plate = GMMenuStyle.Node(body, "Iron banner", 0, 0, 0, 0);
         GMMenuStyle.Stretch(plate);
         style.Bar(plate, GMMenuStyle.IronTrim);
+        foreach (var image in plate.GetComponentsInChildren<Image>(true)) style.Neutralize(image);
         plate.SetAsFirstSibling();
         style.Restyle(title, 62, GMMenuStyle.Parchment);
         style.Restyle(subtitle, 60, GMMenuStyle.Parchment);

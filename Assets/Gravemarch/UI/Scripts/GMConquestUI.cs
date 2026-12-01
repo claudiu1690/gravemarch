@@ -8,6 +8,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using static GMMapWidgets;
+using static GMMenuDressingArt;
 
 public sealed partial class GMConquestUI : MonoBehaviour
 {
@@ -116,15 +117,41 @@ public sealed partial class GMConquestUI : MonoBehaviour
         return hit;
     }
     GMMapHit Button(Transform p, string id, string caption, float x, float y, float width, float height, Func<MapTip> tip,
-        Action action, int group = 3, bool primary = false)
+        Action action, int group = 3, bool primary = false, Piece? icon = null)
     {
         var box = w.Box(p, caption, x, y, width, height);
-        var rim = w.ButtonPlate(box, primary);
-        var label = w.Style.Label(box, caption.ToUpperInvariant(), 22, 0, width - 44, height, primary ? 27 : 24, center: true);
+        return DressMapAction(box, id, caption, tip, group, action, primary, icon ?? (id switch
+        {
+            "runes" => Piece.Runes, "key" => Piece.Report, "attack" => Piece.Attack,
+            "ledger" => Piece.Domains, "clear-plan" => Piece.Refresh,
+            "sigil-next" => Piece.Next, "sigil-previous" => Piece.Back, _ => Piece.Back
+        }));
+    }
+
+    GMMapHit DressMapAction(RectTransform box, string id, string caption, Func<MapTip> tip, int group,
+        Action action, bool primary, Piece icon, bool? picked = null)
+    {
+        var rim = w.ButtonPlate(box, primary || picked == true);
+        foreach (var image in box.GetComponentsInChildren<Image>(true)) w.Style.Neutralize(image);
+        Image wash = null, bloom = null;
+        if (primary || picked.HasValue)
+        {
+            wash = w.Style.SelectionWash(box, out bloom);
+            wash.transform.SetSiblingIndex(rim.transform.GetSiblingIndex());
+        }
+        float height = box.rect.height, width = box.rect.width;
+        var label = w.Style.Label(box, caption.ToUpperInvariant(), 16, 0, width - 32, height, primary ? 27 : 24, center: true);
+        float size = Mathf.Min(height >= 72 ? 36 : 30, height - 16);
+        var glyph = w.Style.Dress(box, icon, 0, 0, size, size, Bronze);
+        GMMenuStyle.LayoutIconLabel(box, label, glyph.rectTransform, 12, icon == Piece.Next);
         var hit = Bind(box, id, tip, group, action);
         hit.menuRim = rim;
         hit.menuLabel = label;
+        hit.menuIcon = glyph;
+        hit.menuWash = wash;
+        hit.menuBloom = bloom;
         hit.primary = primary;
+        hit.SetPicked(picked == true);
         return hit;
     }
     void DomainClick(Domain d)
@@ -161,8 +188,7 @@ public sealed partial class GMConquestUI : MonoBehaviour
     }
     static void LightSourceRow(GMMapHit hit, bool lit)
     {
-        if (hit && hit.menuRim && hit.IsInteractable())
-            hit.menuRim.color = lit || hit.primary ? GMMenuStyle.Gold : GMMenuStyle.PlateTrim;
+        if (hit) hit.SetPointer(lit);
     }
     internal void Activate(GMMapHit hit)
     {
@@ -205,11 +231,12 @@ public sealed partial class GMConquestUI : MonoBehaviour
         const float width = 592, margin = 34, titleTop = 27;
         tipPanel = w.Style.Panel(surface, "Map tooltip", 0, 0, width, 100);
         Overlay(tipPanel, 1);
-        float titleLeft = tip.icon ? 83 : margin;
+        w.Style.Dress(tipPanel, Piece.Pip, margin, titleTop + 16, 12, 12, GMMenuStyle.Gold);
+        float titleLeft = tip.icon ? 102 : 60;
         float titleWidth = width - titleLeft - margin;
         var title = w.Style.Label(tipPanel, tip.title.ToUpperInvariant(), titleLeft, titleTop, titleWidth, 44, 27, tip.ink);
         float titleHeight = GMMenuStyle.TextHeight(title, titleWidth, 44);
-        if (tip.icon) w.Icon(tipPanel, tip.icon, margin, titleTop + 6, 32, tip.ink);
+        if (tip.icon) w.Style.DressedIcon(tipPanel, tip.icon, 56, titleTop + 6, 32, tip.ink);
         float bodyTop = titleTop + titleHeight + 8;
         var text = w.Style.Label(tipPanel, tip.body, margin, bodyTop, width - margin * 2, 60, 24);
         text.alignment = TextAlignmentOptions.TopLeft;
