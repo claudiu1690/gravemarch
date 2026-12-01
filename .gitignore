@@ -80,3 +80,7 @@
 
 # --- local agent settings ---
 /.claude/settings.local.json
+
+# March card/map art rendered from store packs (rebuilt by MarchCardArt.Render), never public
+/Assets/Gravemarch/UI/Resources/MarchFields.jpg
+/Assets/Gravemarch/UI/Resources/MarchHide.jpg

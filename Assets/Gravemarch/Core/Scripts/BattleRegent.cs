@@ -190,7 +190,7 @@ namespace Gravemarch.Core
             }
 #endif
             bool bearerUp = bearers.Any(x => x && x.Alive);
-            if (!regentAlone && bearersSent < 3 && !bearerUp && duelStartAt < 0f && duelEndAt < 0f && nextBearerAt >= 0f && time >= nextBearerAt) SendBearer();
+            if (!regentAlone && bearersSent < 3 && !bearerUp && duelStartAt < 0f && duelEndAt < 0f && nextBearerAt >= 0f && time >= nextBearerAt) SendBearer(bearersSent++);
             GameState.NextBearerIn = !regentAlone && bearersSent < 3 && nextBearerAt >= 0f && time < nextBearerAt ? nextBearerAt - time : 0f;
             var live = bearers.FirstOrDefault(x => x && x.Alive);
             GameState.BearerAlive = live; GameState.BearerPos = live ? live.Pos : Vector3.zero;
@@ -404,9 +404,8 @@ namespace Gravemarch.Core
         }
 
         /// Round 30: a banner-bearer comes up a stair (in turn) with his four armoured guards, and walks to the hero.
-        void SendBearer()
+        void SendBearer(int i)
         {
-            int i = bearersSent++;
             var st = stairs.Length > 0 ? stairs[i % stairs.Length] : centre + Vector3.back * 10f;
             Vector3 into = centre - st; into.y = 0; into = into.sqrMagnitude > 0.01f ? into.normalized : Vector3.forward;
             var spot = st + into * 2f; if (nav != null && nav.Snap(spot, 4f, out var sp0)) spot = sp0; spot.y = Horde.GroundY(spot, st.y);

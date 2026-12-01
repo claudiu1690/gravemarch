@@ -231,7 +231,8 @@ internal sealed class GMMarchMap : MonoBehaviour
         var edge = Layer(rect, style.Art.button, PlateTrim, true, BarTrimScale);
         var gold = Layer(rect, style.Art.button, Gold, true, BarTrimScale);
         var label = Text(rect, caption, 37, 0, w - 74, 64, 26, heading: true, center: true);
-        button.Bind(back, edge, gold, label, false, false);
+        button.Bind(back, edge, gold, label, railCell: false, main: false,
+            glyph: null, glow: null, flare: null, list: false, trailingIcon: false);
         button.onClick.AddListener(() => action());
         return button;
     }
@@ -530,9 +531,9 @@ internal sealed class GMMarchMap : MonoBehaviour
         }
         Color accent = taken ? Gold : boss ? LordRed : Parchment;
         Image glow = null;
-        if (s.keep || s.open || s.current)
+        if (s.keep || s.open || taken || s.current)
         {
-            float halo = s.keep ? 260 : s.current ? 200 : 220;
+            float halo = s.keep ? 260 : s.current ? 200 : taken ? 152 : 220;
             glow = Picture(token, root.battle.sigilReadyGlow.sprite, (size - halo)/2, (size - halo)/2, halo, halo, WithAlpha(accent, .48f));
         }
         Picture(token, style.Art.recess, 4, 4, size - 8, size - 8, InsetIron);
@@ -590,12 +591,17 @@ internal sealed class GMMarchMap : MonoBehaviour
             float half = s.size * k / 2;
             s.token.localScale = Vector3.one * k;
             s.token.anchoredPosition = new Vector2(p.x - half, half - p.y);
+            // Keep the road attached to its actual hide point; only the endpoint marker docks.
+            var bounds = new Rect(p.x - half, p.y - half, half * 2, half * 2);
+            if (s.keep && (bounds.xMin < 8 || bounds.xMax > 1912 || bounds.yMin < 8 ||
+                bounds.yMax > 1072 || Obscured(bounds) || (resultView && bounds.Overlaps(Verdict))))
+                PinKeep(s, half);
             if (s.incoming) s.incoming.Place(Join(s.step - 1), p, k);
             if (s.outgoing) s.outgoing.Place(Join(s.step), p, k);
             if (s.tie)
             {
                 bool left = choices.Length == 2 && s.side == 0;
-                bool visible = p.x >= 520 && p.x <= 1400 && p.y >= 180 && p.y <= 1060;
+                bool visible = s.p == p && p.x >= 520 && p.x <= 1400 && p.y >= 180 && p.y <= 1060;
                 s.tie.enabled = visible;
                 if (visible) s.tie.Place(new Vector2(left ? 500 : 1420, Mathf.Clamp(p.y, 180, 830)),
                     p + Vector2.right * (left ? -half : half), 1);
@@ -603,9 +609,17 @@ internal sealed class GMMarchMap : MonoBehaviour
         }
         usedLabels.Clear();
         // Reserve the available label space for actionable nodes first, including on the overview.
-        for (int priority = 0; priority <= 2; priority++)
+        for (int priority = -1; priority <= 2; priority++)
             foreach (var s in sites)
-                if (s.label && (s.open ? 0 : s.current || s.keep ? 1 : 2) == priority) PlaceLabel(s, k);
+                if (s.label && (s.keep ? -1 : s.open ? 0 : s.current ? 1 : 2) == priority) PlaceLabel(s, k);
+    }
+
+    static readonly Rect Verdict = new(535, 360, 850, 408);
+    static readonly Vector2 KeepPin = new(1490, 80);
+    static void PinKeep(Site s, float half)
+    {
+        s.p = KeepPin;
+        s.token.anchoredPosition = new Vector2(s.p.x - half, half - s.p.y);
     }
 
     void PlaceLabel(Site s, float k)
@@ -635,13 +649,23 @@ internal sealed class GMMarchMap : MonoBehaviour
             if (!shown) shown = Stacked(middle - shift, below) || Stacked(middle + shift, below) ||
                                 Stacked(middle - shift, above) || Stacked(middle + shift, above);
         }
+        if (s.keep && (!shown || s.p == KeepPin))
+        {
+            if (shown) usedLabels.RemoveAt(usedLabels.Count - 1);
+            PinKeep(s, s.size * k / 2);
+            var dock = new Rect(KeepPin.x + half, KeepPin.y - size.y / 2, size.x, size.y);
+            s.label.anchoredPosition = new Vector2(dock.x, -dock.y);
+            usedLabels.Add(dock);
+            if (s.tie) s.tie.enabled = false;
+            shown = true;
+        }
         if (s.label.gameObject.activeSelf != shown) s.label.gameObject.SetActive(shown);
 
         bool TryPlace(float x, float y)
         {
             var rect = new Rect(x, y, size.x, size.y);
             if (rect.xMin < 8 || rect.xMax > 1912 || rect.yMin < 8 || rect.yMax > 1072 ||
-                (!resultView && Obscured(rect)) || (resultView && rect.Overlaps(new Rect(535, 360, 850, 408)))) return false;
+                (!resultView && Obscured(rect)) || (resultView && rect.Overlaps(Verdict))) return false;
             foreach (var other in sites)
             {
                 if (other == s) continue;
@@ -707,14 +731,14 @@ internal sealed class GMMarchMap : MonoBehaviour
         choice.frame = Layer(card, style.Art.plate, Gold, true, PanelTrimScale);
         bool lord = field.Lord != null;
         Text(card, field.Keep ? "FINAL BATTLE" : lord ? "LORD BATTLE" : "BATTLE",
-            Padding, 59, Inside - 65, 32, CaptionSize, lord || field.Keep ? LordRed : Muted);
+            Padding, 33, Inside - 65, 32, CaptionSize, lord || field.Keep ? LordRed : Muted);
         if (!field.Keep)
         {
-            Picture(card, style.Art.pip, CardWidth - Padding - 42, 54, 42, 42, Bronze);
-            Text(card, (side + 1).ToString(), CardWidth - Padding - 42, 59, 42, 32, center: true);
+            Picture(card, style.Art.pip, CardWidth - Padding - 42, 28, 42, 42, Bronze);
+            Text(card, (side + 1).ToString(), CardWidth - Padding - 42, 33, 42, 32, center: true);
         }
-        // Rows from the top: Cold Harrow / Keep Terrace, Gallows Heath / Pale Keep, Cinder Seat.
-        var photo = Node(card, field.Scene, 28, 96, 404, 176).gameObject.AddComponent<RawImage>();
+        // Rows from the top: Cold Harrow / Keep Terrace, Gallows Heath / Pale Keep, Cinder Seat / Scorchmoor.
+        var photo = Node(card, field.Scene, 28, 70, 404, 176).gameObject.AddComponent<RawImage>();
         photo.texture = fields;
         photo.raycastTarget = false;
         photo.uvRect = field.Scene switch
@@ -724,15 +748,18 @@ internal sealed class GMMarchMap : MonoBehaviour
             "Battle_GallowsHeath" => new Rect(0, 1f/3, .5f, 1f/3),
             "Battle_PaleKeep" => new Rect(.5f, 1f/3, .5f, 1f/3),
             "Battle_CinderSeat" => new Rect(0, 0, .5f, 1f/3),
+            "Battle_Scorchmoor" => new Rect(.5f, 0, .5f, 1f/3),
             _ => throw new ArgumentException("Missing march field portrait: " + field.Scene)
         };
         Layer(photo.rectTransform, style.Art.vignette, WithAlpha(Color.black, .52f));
-        Text(card, field.Name.ToUpperInvariant(), Padding, 273, Inside, 43, WindowTitleSize, heading: true);
-        style.Rule(card, Padding, 316, Inside, 6);
-        Row("Battlefield", field.Landmark, 323);
-        Row("Enemy", field.Faction, 356);
-        Row("Length", field.Length, 389);
-        if (lord) Row("Lord", field.Lord, 422);
+        Text(card, field.Name.ToUpperInvariant(), Padding, 247, Inside, 43, WindowTitleSize, heading: true);
+        style.Rule(card, Padding, 290, Inside, 6);
+        Row("Battlefield", field.Landmark, 297);
+        Row("Enemy", field.Faction, 328);
+        var preview = MarchRoster.Preview(MarchRun.Stage + 2, field);
+        if (preview != null) Text(card, "New enemy: " + preview, Padding, 359, Inside, 32, CaptionSize);
+        Row("Length", field.Length, 390);
+        if (lord) Row("Lord", field.Lord, 421);
         void Row(string key, string value, float top)
         {
             Text(card, key, Padding, top, 111, 34, CaptionSize, Muted);

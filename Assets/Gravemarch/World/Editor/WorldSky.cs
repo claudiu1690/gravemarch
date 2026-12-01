@@ -15,11 +15,13 @@ public static class WorldSky
         return Mathf.PerlinNoise(x, y) * 0.55f + Mathf.PerlinNoise(x * 2.1f + 13.7f, y * 2.1f + 4.1f) * 0.30f + Mathf.PerlinNoise(x * 4.3f + 71.3f, y * 4.3f + 9.9f) * 0.15f;
     }
 
-    public static Color SkyColor(Vector3 d, Vector3 moon)
+    public static Color SkyColor(Vector3 d, Vector3 moon) => SkyColor(d, moon, MidN, HorN, HorS);
+
+    static Color SkyColor(Vector3 d, Vector3 moon, Color northMid, Color northHorizon, Color southHorizon)
     {
         float y = d.y; float flat = Mathf.Sqrt(d.x * d.x + d.z * d.z) + 1e-5f;
         float nf = Mathf.SmoothStep(0, 1, 0.5f + 0.5f * (d.x * moon.x + d.z * moon.z) / (flat * Mathf.Sqrt(moon.x * moon.x + moon.z * moon.z)));   // 1 toward the moon's side
-        Color mid = Color.Lerp(MidS, MidN, nf), hor = Color.Lerp(HorS, HorN, nf);
+        Color mid = Color.Lerp(MidS, northMid, nf), hor = Color.Lerp(southHorizon, northHorizon, nf);
         float t = Mathf.Clamp01(y);
         Color c = Color.Lerp(hor, mid, SS(0.0f, 0.13f, t));
         c = Color.Lerp(c, High, SS(0.10f, 0.42f, t));
@@ -54,7 +56,7 @@ public static class WorldSky
         c.a = 1; return c;
     }
 
-    public static Material Build(string name, Vector3 moonDir, int seed)
+    public static Material Build(string name, Vector3 moonDir, int seed, Color? northMid = null, Color? northHorizon = null, Color? southHorizon = null)
     {
         const int W = 4096, H = 2048; var px = new Color[W * H]; moonDir.Normalize();
         for (int v = 0; v < H; v++)
@@ -63,7 +65,8 @@ public static class WorldSky
             for (int u = 0; u < W; u++)
             {
                 float lon = (0.5f - (u + 0.5f) / W) * Mathf.PI * 2f;
-                px[v * W + u] = SkyColor(new Vector3(sy * Mathf.Cos(lon), cy, sy * Mathf.Sin(lon)), moonDir);
+                px[v * W + u] = SkyColor(new Vector3(sy * Mathf.Cos(lon), cy, sy * Mathf.Sin(lon)), moonDir,
+                    northMid ?? MidN, northHorizon ?? HorN, southHorizon ?? HorS);
             }
         }
         // stars: more of them high up, none on the moon
@@ -80,11 +83,39 @@ public static class WorldSky
             px[v * W + u] += sc;
             px[v * W + (u + 1) % W] += sc * 0.7f; if (v + 1 < H) { px[(v + 1) * W + u] += sc * 0.7f; px[(v + 1) * W + (u + 1) % W] += sc * 0.5f; }
         }
-        var tex = new Texture2D(W, H, TextureFormat.RGB24, false); tex.SetPixels(px); tex.Apply();
-        var saved = SaveTexture(name, tex, false, false, 4096);
+        return Panorama(name, W, H, px);
+    }
+
+    public static Material BuildSmoke(string name)
+    {
+        const int width = 2048, height = width / 2;
+        var pixels = new Color[width * height];
+        Color soot = Hex("1A1412"), smoke = Hex("4F3026"), fire = Hex("A94E26");
+        for (int v = 0; v < height; v++)
+        {
+            float elevation = ((v + .5f) / height - .5f) * Mathf.PI;
+            float y = Mathf.Sin(elevation), radius = Mathf.Cos(elevation);
+            float horizon = 1 - SS(.01f, .34f, Mathf.Abs(y));
+            for (int u = 0; u < width; u++)
+            {
+                float azimuth = (.5f - (u + .5f) / width) * Mathf.PI * 2;
+                // Sample on the sphere so the smoke banks meet across the panorama seam.
+                float x = radius * Mathf.Cos(azimuth), z = radius * Mathf.Sin(azimuth);
+                float cloud = Fbm(13 + x * 3 + y * 8, 29 + z * 3 - y * 12);
+                var bank = Color.Lerp(soot, smoke, SS(.31f, .70f, cloud) * (.28f + .72f * horizon));
+                pixels[v * width + u] = Color.Lerp(bank, fire, horizon * SS(.39f, .74f, cloud));
+            }
+        }
+        return Panorama(name, width, height, pixels);
+    }
+
+    static Material Panorama(string name, int width, int height, Color[] pixels)
+    {
+        var tex = new Texture2D(width, height, TextureFormat.RGB24, false); tex.SetPixels(pixels); tex.Apply();
+        var saved = SaveTexture(name, tex, false, false, width);
         string path = AssetDatabase.GetAssetPath(saved);
         var ti = (TextureImporter)AssetImporter.GetAtPath(path);
-        ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; ti.mipmapEnabled = false; ti.maxTextureSize = 4096; ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.SaveAndReimport();
+        ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; ti.mipmapEnabled = false; ti.maxTextureSize = width; ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.SaveAndReimport();
         saved = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         return Mat(name, "Skybox/Panoramic", m =>
         {

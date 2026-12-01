@@ -748,7 +748,9 @@ namespace Gravemarch.Core
         void Prewarm(bool stronghold)
         {
             float t0 = Time.realtimeSinceStartup;
-            horde.Prewarm(battle ? battle.kHorde : EnemyKind.Skeleton, 240);   // round 16: per model (random picks drained one model at 190)   // round 15: 110 alive + ~40 dying reached 150 (a pool miss at depth 4)
+            int enemiesBefore = Horde.Instantiated, effectsBefore = FxPool.Instantiated;
+            int basicReserve = MarchRun.Active && battle ? Mathf.Min(240, battle.crowdCap) : 240;
+            horde.Prewarm(battle ? battle.kHorde : EnemyKind.Skeleton, basicReserve);
             if (battle && battle.kHeavy != null) horde.Prewarm(battle.kHeavy, 24);
             if (battle && battle.kArcher != null) horde.Prewarm(battle.kArcher, 24);   // round 17
             if (battle && battle.kRunner != null) horde.Prewarm(battle.kRunner, 40);   // round 18: own faction only (the round-17 other-faction mix is gone)
@@ -792,7 +794,7 @@ namespace Gravemarch.Core
             if (battle && battle.arena) FxPool.Prewarm("arena_wave_cue", 4);   // round 26 (VFX): the wave-start cue
             // round 20 (docs/vfx_state_r20.md): the worn weapon type's effects
             if (Hero.UseTypes) PrewarmType(Weapons.Current);
-            Debug.Log($"[GM] pre-warmed {Horde.Instantiated} enemies and {FxPool.Instantiated} effects in {(Time.realtimeSinceStartup - t0) * 1000f:0} ms");
+            Debug.Log($"[GM] pre-warmed {Horde.Instantiated - enemiesBefore} enemies and {FxPool.Instantiated - effectsBefore} effects in {(Time.realtimeSinceStartup - t0) * 1000f:0} ms");
         }
 
         static Vector3[] FindAll(string prefix) => FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name.StartsWith(prefix)).Select(t => t.position).ToArray();

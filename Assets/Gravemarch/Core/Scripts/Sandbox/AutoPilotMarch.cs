@@ -13,7 +13,7 @@ namespace Gravemarch.Core
         {
             public int battle, stepIndex, entryLevel, entryXp, level, xp, wavesReached, picksMade;
             public float seconds, damageTaken, duelSeconds;
-            public string battlefield, faction, stepKind, outcome;
+            public string battlefield, scene, faction, stepKind, outcome;
             public string[] waveLog;
             public MarchWaveResult[] waves;
         }
@@ -64,6 +64,15 @@ namespace Gravemarch.Core
                 Application.runInBackground = true;
                 Application.logMessageReceived += OnLog;
                 marchTesting = true;
+                foreach (var step in MarchRun.Route)
+                    foreach (var node in step)
+                    {
+                        if (node.Faction != "Cinder Host") continue;
+                        if (node.Scene is not ("Battle_Scorchmoor" or "Battle_CinderSeat"))
+                            throw new InvalidOperationException($"Cinder Host node {node.Name} uses a non-Host field, {node.Scene}.");
+                        if (!Application.CanStreamedLevelBeLoaded(node.Scene))
+                            throw new InvalidOperationException($"Missing march battlefield {node.Scene} for {node.Name} (Cinder Host).");
+                    }
                 WriteMarchReport();
             }
             catch (Exception ex) { StopMarchTest(ex.Message, 2); }
@@ -81,7 +90,10 @@ namespace Gravemarch.Core
         internal void CheckMarchEntry(Hero hero)
         {
             if (!marchTesting) return;
-            if (hero.Hp != hero.HpMax)
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if (scene != MarchRun.Current.Scene)
+                StopMarchTest($"March loaded {scene}, expected {MarchRun.Current.Scene}.", 2);
+            else if (hero.Hp != hero.HpMax)
                 StopMarchTest("battle started without full health", 2);
             else if (previousBuild != null && (previousBuild != Battle.Build ||
                 previousCards != JsonUtility.ToJson(Carry.Capture(Battle.Build))))
@@ -99,19 +111,47 @@ namespace Gravemarch.Core
             marchReport.battles.Add(new MarchBattleRecord
             {
                 battle = MarchRun.Stage + 1, stepIndex = MarchRun.Stage, stepKind = MarchRun.Current.Kind.ToString(),
-                battlefield = result.provinceName, faction = battle.faction,
+                battlefield = result.provinceName, scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name,
+                faction = battle.faction,
                 entryLevel = battle.entryLevel, entryXp = battle.entryXp, level = result.level, xp = Battle.Build.xp,
                 wavesReached = battle.MarchWavesReached, seconds = result.time, damageTaken = result.damageTaken,
                 waves = waves, duelSeconds = battle.MarchDuelSeconds,
                 waveLog = battle.regent ? Battle.RegentLog.ToArray() : Battle.ArenaLog.ToArray(),
                 picksMade = MarchRun.Picks, outcome = result.won ? "win" : "loss"
             });
+            if (MarchRun.Stage == 0)
+                foreach (var kind in battle.spawnedByKind.Keys)
+                    if (kind != "Risen Soldier" && kind != "Grave Runner")
+                        errors.Add($"Battle 1 spawned forbidden {kind}.");
+            if (MarchRun.Stage == 0 && result.won && waves.Length != 4)
+                errors.Add($"Battle 1 ended with {waves.Length} waves (expected 4).");
             foreach (var w in waves)
             {
+                string label = $"Step {MarchRun.Stage + 1}, wave {w.wave}";
+                bool clearedBySurvivors = w.spawns == 0 && w.kills >= w.killTarget &&
+                    w.leftoversCarriedIn >= w.killTarget;
+                if (MarchRun.Stage == 0)
+                {
+                    bool soldier = false, runner = false;
+                    foreach (var entry in w.kinds)
+                    {
+                        if (entry.kind == "Risen Soldier") soldier = true;
+                        else if (w.wave >= 3 && entry.kind == "Grave Runner") runner = true;
+                        else errors.Add($"{label} spawned {entry.count} forbidden {entry.kind}.");
+                    }
+                    if (w.endReason != "hero died" && !clearedBySurvivors && (!soldier || (w.wave >= 3 && !runner)))
+                        errors.Add(label + " missed a required battle 1 kind.");
+                }
+                if (w.wave < MarchWaves.Current.waves.Length && w.wiped != 0)
+                    errors.Add($"{label} wiped {w.wiped} survivors before the final wave.");
+                if (w.aliveAfterBreak + w.killsDuringBreak != w.leftoversCarriedIn)
+                    errors.Add($"{label} carried {w.leftoversCarriedIn} enemies, credited {w.killsDuringBreak} break kills " +
+                        $"and found {w.aliveAfterBreak} survivors at the first mark.");
                 if (w.endReason == "hero died") continue;
-                string label = $"Step {MarchRun.Stage}, wave {w.wave}";
-                if (w.spawns == 0 || w.minSpawnDistance < 6f)
+                if (!clearedBySurvivors && (w.spawns == 0 || w.minSpawnDistance < 6f))
                     errors.Add(label + " had no valid spawn stream or breached the 6 m minimum distance.");
+                if (MarchRun.Current.Keep && w.wave == 3 && w.seconds > 75f)
+                    marchReport.RecordWarning(label + " exceeded the 75 s Champion playtest threshold.");
                 if (w.secondsWithZeroWithin10m >= .1f * w.seconds)
                     marchReport.RecordWarning(label + " spent at least 10% of combat time without an enemy within 10 m.");
                 if (w.firstReachableWithin10mAt < 0f || w.firstReachableWithin10mAt > 3f || w.longestReachableGapAfterContact > 2f)
@@ -124,18 +164,53 @@ namespace Gravemarch.Core
         void StopMarchTest(string outcome, int code)
         {
             marchTesting = false;
+            if (code == 0 && errors.Count > 0) { code = 2; outcome = errors[0]; }
             marchReport.outcome = outcome;
             try { if (!string.IsNullOrEmpty(dir)) WriteMarchReport(); }
             catch (Exception ex) { Debug.LogError("[March test] " + ex.Message); code = 2; }
-            Debug.Log("[March test] " + outcome);
+            if (code == 2) Debug.LogError("[March test] " + outcome);
+            else Debug.Log("[March test] " + outcome);
             Application.Quit(code);
         }
 
         IEnumerator MarchWatchdog()
         {
+            int stage = -1;
+            float nextLine = 0f, changedAt = 0f;
+            bool reportedStall = false;
+            var previous = (progress: Battle.I ? Battle.I.MarchProgress : default, flow: GameState.Flow,
+                picks: MarchRun.Picks, paused: false, sigil: false);
             while (marchTesting)
             {
-                if (errors.Count != 0 || Time.realtimeSinceStartup > marchDeadline)
+                float now = Time.realtimeSinceStartup;
+                var flow = GameState.Flow;
+                if (flow is FlowState.Battle or FlowState.LevelUp or FlowState.Paused)
+                {
+                    var battle = Battle.I;
+                    var current = (battle ? battle.MarchProgress : default, flow, MarchRun.Picks,
+                        Time.timeScale <= 0f, GameState.SigilChoiceOpen);
+                    if (stage != MarchRun.Stage)
+                    {
+                        stage = MarchRun.Stage;
+                        changedAt = now;
+                        nextLine = now + 10f;
+                        reportedStall = false;
+                    }
+                    if (current != previous) { changedAt = now; reportedStall = false; }
+                    previous = current;
+                    bool stalled = now - changedAt >= 30f;
+                    if (now >= nextLine || (stalled && !reportedStall))
+                    {
+                        nextLine = now + 10f;
+                        var details = battle ? battle.MarchWatchDetails() :
+                            $"phase=missing-battle wave=? kills=?/? alive=? cap=? spawnHold=missing-battle pendingPicks=? timerPaused={Time.timeScale <= 0f}";
+                        reportedStall = stalled;
+                        string tag = stalled ? "[March stall]" : "[March test]";
+                        Debug.Log($"{tag} battle={stage + 1} flow={flow} {details} picksMade={MarchRun.Picks} unchanged={now - changedAt:F1}s");
+                    }
+                }
+                else stage = -1;
+                if (errors.Count != 0 || now > marchDeadline)
                 {
                     StopMarchTest(errors.Count != 0 ? errors[0] : $"timeout in {GameState.Flow}, battle {MarchRun.Stage + 1}", 2);
                     yield break;

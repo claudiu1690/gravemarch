@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using Random = UnityEngine.Random;
+using Role = Gravemarch.Core.MarchRole;
 using StepKind = Gravemarch.Core.MarchRun.StepKind;
 
 namespace Gravemarch.Core
@@ -48,6 +49,89 @@ namespace Gravemarch.Core
         }
     }
 
+    internal enum MarchRole { Basic, Fast, Ranged, Armour, Second, Brute, Captain, Caster, Giant, Warden, Bearer, Champion }
+
+    internal static class MarchRoster
+    {
+        static readonly HashSet<(bool host, Role role)> met = new();
+        static readonly (Role role, int step)[] Pale = {
+            (Role.Fast, 1), (Role.Ranged, 2), (Role.Armour, 4), (Role.Second, 4),
+            (Role.Brute, 5), (Role.Captain, 7), (Role.Caster, 7), (Role.Giant, 7)
+        };
+        static readonly (Role role, int step)[] Host = {
+            (Role.Fast, 4), (Role.Ranged, 4), (Role.Armour, 4), (Role.Second, 4),
+            (Role.Caster, 7), (Role.Giant, 7), (Role.Brute, 7)
+        };
+        internal static void Reset() => met.Clear();
+        internal static bool Met(bool host, Role role) => met.Contains((host, role));
+        internal static bool Meet(bool host, Role role) => met.Add((host, role));
+
+        internal static string Name(bool host, Role role) => role switch
+        {
+            Role.Basic => host ? "Cinder Thrall" : "Risen Soldier",
+            Role.Fast => host ? "Ember Runner" : "Grave Runner",
+            Role.Ranged => host ? "Cinder Hurler" : "Grave Ranger",
+            Role.Armour => host ? "Cinder Legionary" : "Grave Guard",
+            Role.Second => host ? "Gargoyle" : "Grave Wraith",
+            Role.Brute => host ? "Cinder Fiend" : "Grave Behemoth",
+            Role.Captain => host ? "Ember Captain" : "Bone Captain",
+            Role.Caster => host ? "Ash Witch" : "Necromancer",
+            Role.Giant => host ? "Slag Golem" : "Tomb-bearer",
+            Role.Warden => "The Warden",
+            Role.Bearer => "Banner-bearer",
+            Role.Champion => "The Champion",
+            _ => throw new ArgumentOutOfRangeException(nameof(role))
+        };
+
+        // Step and wave numbers here match the printed road. Courts are fixed even on a first visit.
+        internal static Role[] Opening(int step, int wave, MarchRun.Node node)
+        {
+            bool host = node.Faction == "Cinder Host";
+            if (node.Keep)
+                return wave == 3
+                    ? new[] { Role.Bearer, Role.Armour, Role.Armour, Role.Armour, Role.Armour, Role.Champion }
+                    : new[] { Role.Bearer, Role.Armour, Role.Armour, Role.Armour, Role.Armour };
+            if (wave == 1) return Array.Empty<Role>();
+            if (node.Kind == StepKind.Lord)
+            {
+                if (step == 3) return new[] { Role.Armour, Role.Armour, Role.Armour, Role.Armour };
+                if (step == 8) return new[] { Role.Warden, Role.Captain, Role.Captain };
+                return host ? new[] { Role.Captain, Role.Brute, Role.Brute }
+                    : new[] { Role.Captain, Role.Armour, Role.Armour, Role.Armour, Role.Armour };
+            }
+            if (step == 1 && wave != 3) return Array.Empty<Role>();
+            foreach (var (role, earliest) in host ? Host : Pale)
+            {
+                if (step < earliest || Met(host, role) || (role == Role.Giant && wave != 4)) continue;
+                if (role == Role.Captain) return new[] { role, Role.Basic, Role.Basic, Role.Basic, Role.Basic };
+                int count = role switch { Role.Fast => 5, Role.Ranged or Role.Armour => 4,
+                    Role.Second => 3, Role.Brute => 2, _ => 1 };
+                var group = new Role[count];
+                Array.Fill(group, role);
+                return group;
+            }
+            return Array.Empty<Role>();
+        }
+
+        internal static string Preview(int step, MarchRun.Node node)
+        {
+            bool host = node.Faction == "Cinder Host";
+            if (host && !Met(true, Role.Basic)) return Name(true, Role.Basic);
+            int waves = node.Keep ? 3 : MarchRun.Waves(node.Kind == StepKind.Lord);
+            for (int w = 1; w <= waves; w++)
+                foreach (var role in Opening(step, w, node))
+                    if (!Met(host, role)) return Name(host, role);
+            return null;
+        }
+    }
+
+    [Serializable]
+    internal sealed class MarchKindCount
+    {
+        public string kind;
+        public int count;
+    }
+
     [Serializable]
     internal sealed class MarchWaveResult
     {
@@ -55,6 +139,8 @@ namespace Gravemarch.Core
         public float targetSeconds, seconds, averageAliveWithin20m, secondsWithZeroWithin10m;
         public float minSpawnDistance, averageSpawnDistance;
         public float firstReachableWithin10mAt = -1f, longestReachableGapAfterContact;
+        public int leftoversCarriedIn, killsDuringBreak, aliveAfterBreak;
+        public List<MarchKindCount> kinds = new();
         public string endReason = "in progress";
     }
 
@@ -73,9 +159,54 @@ namespace Gravemarch.Core
             }
         }
         bool MarchCourtInProgress => regent && marchWave != null;
-        float lastMarchGroup, nextMarchGroup, nextMarchMark, nextMarchReveal, marchAliveSeconds, marchSpawnMetres, marchGap, lastMarchKill;
+        float lastMarchGroup, nextMarchGroup, nextMarchMark, nextMarchReveal, marchAliveSeconds, marchSpawnMetres, marchGap;
         int marchGroupLeft, marchGroupSlot, marchSummons;
-        long marchWaveXp;
+        long marchWaveXp, nextMarchWaveXp;
+        int carriedAtBoundary, killsAcrossBreak, mixBodies, mixBasics;
+        int BasicFloor => wave == 1 && MarchRun.Stage > 0 ? 70 : regent ? 40 : 50;
+        bool firstHostCourt;
+        Role[] marchOpening;
+        Vector3[] openingSpots;
+        GameObject[] openingMarks;
+        float openingRevealAt, mixStartsAt, nextSingleOpeningAttempt;
+        const float FormationAttemptSeconds = 5f;
+        int singleOpeningIndex;
+        string marchSpawnHold;
+        int MarchCap => marchWave == null ? crowdCap : Mathf.Min(Mathf.CeilToInt(marchWave.densityTarget * 1.3f), crowdCap);
+        string MarchPhase => over ? "ending" : regentAlone ? "regent duel" : duelPhase > 0 ? "lord duel" :
+            breakOn ? "break" : marchWave == null ? "entering" :
+            regent && MarchWaveAge < 0f && !bearerDown[courtWave - 1] ? "await bearer" : marchWave.endReason;
+
+        int MarchObjectiveHp
+        {
+            get
+            {
+                var foe = regentAlone ? regentE : regent && courtWave > 0 ? bearers[courtWave - 1] : lord;
+                return foe && foe.Alive ? Mathf.CeilToInt(foe.hp) : 0;
+            }
+        }
+
+        // Exclude ticking clocks, mark retries and short spawn cadence from the progress comparison.
+        internal (string phase, int wave, int kills, int spawns, int alive, int pending, int breakKills, int bossHp, int banners)
+            MarchProgress => (MarchPhase, wave, marchWave?.kills ?? 0, marchWave?.spawns ?? 0, horde ? horde.Alive : 0,
+                pendingLevels, killsAcrossBreak, MarchObjectiveHp, bannersBroken);
+
+        internal string MarchWatchDetails()
+        {
+            string hold = GameState.Flow == FlowState.LevelUp ? "picker" : GameState.SigilChoiceOpen ? "sigil choice" :
+                Time.timeScale <= 0f ? "paused" : breakOn ? "break" : MarchWaveAge < 0f ? MarchPhase : marchSpawnHold;
+            return $"phase={MarchPhase} wave={wave} kills={marchWave?.kills ?? 0}/{marchWave?.killTarget ?? 0} " +
+                $"alive={(horde ? horde.Alive : 0)} cap={MarchCap} spawnHold='{hold}' pendingPicks={pendingLevels} " +
+                $"breakCard={MarchRun.BreakCard} cardsPhase={cardsPhase} pickDue={levelUpAt:F1} sigil={GameState.SigilChoiceOpen} " +
+                $"timerPaused={Time.timeScale <= 0f} scale={Time.timeScale:F2} battleTime={time:F1} waveAge={MarchWaveAge:F1} " +
+                $"safetyLeft={(marchWave == null ? 0f : Mathf.Max(0f, waveStart + marchWave.targetSeconds * 1.5f - time)):F1} " +
+                $"breakLeft={breakLeft:F1} breakKills={killsAcrossBreak} mixIn={Mathf.Max(0f, mixStartsAt - time):F1} " +
+                $"opening={marchOpening?.Length ?? 0} singleIndex={singleOpeningIndex} warnings={marchWarnings.Count} " +
+                $"duel={duelPhase} objectiveHp={MarchObjectiveHp} banners={bannersBroken}";
+        }
+        Role? marchDebut;
+        readonly Dictionary<Role, EnemyKind> marchKinds = new();
+        readonly List<(Role role, float share)> marchShares = new();
         const float MarchWarningSeconds = 1f;
         readonly List<(float at, Vector3 spot, EnemyKind kind, bool unpaid, GameObject mark)> marchWarnings = new();
         readonly Stack<GameObject> marchMarks = new();
@@ -136,41 +267,50 @@ namespace Gravemarch.Core
         {
             marchStep = MarchWaves.Current;
             var spec = marchStep.waves[number - 1];
+            if (number == 1) PrepareMarchRoster();
             marchWave = new MarchWaveResult
             {
                 wave = number, killTarget = spec.kills, densityTarget = spec.density,
-                targetSeconds = MarchWaves.Seconds[number - 1]
+                targetSeconds = MarchWaves.Seconds[number - 1],
+                leftoversCarriedIn = carriedAtBoundary, killsDuringBreak = killsAcrossBreak,
+                aliveAfterBreak = MarchSurvivorCount(), kills = Mathf.Min(spec.kills, killsAcrossBreak)
             };
             MarchWaveResults.Add(marchWave);
-            marchWaveXp = (long)Math.Round(RemainingBudget(number / (double)marchStep.waves.Length));
+            marchWaveXp = number == 1 ? MarchBudget(number) : nextMarchWaveXp;
+            carriedAtBoundary = killsAcrossBreak = mixBodies = mixBasics = 0;
+            marchOpening = MarchRoster.Opening(MarchRun.Stage + 1, number, MarchRun.Current);
+            marchDebut = marchOpening.Length > 0 && !lordDuel && !regent ? marchOpening[0] : (Role?)null;
+            openingSpots = new Vector3[marchOpening.Length];
+            openingMarks = new GameObject[marchOpening.Length];
+            openingRevealAt = -1f;
+            singleOpeningIndex = -1;
+            nextSingleOpeningAttempt = time;
+            marchSpawnHold = "wave start";
+            mixStartsAt = time;
+            SetMarchShares();
             marchAliveSeconds = marchSpawnMetres = marchGap = 0f;
             marchGroupLeft = marchSummons = 0;
             lastMarchGroup = time - 1.5f;
-            lastMarchKill = time;
             nextMarchGroup = nextMarchMark = nextMarchReveal = time;
             GameState.ArenaWaves = marchStep.waves.Length;
             GameState.ObjectiveText = MarchKillObjective();
             ArenaWaveStarted?.Invoke(number, Array.Empty<Vector3>());
+            if (marchWave.kills >= marchWave.killTarget) EndMarchWave("kill target");
         }
 
         string MarchKillObjective() => $"WAVE {wave}   KILLS {marchWave.kills} / {marchWave.killTarget}";
 
         void TickMarchCourt(float dt)
         {
-            if (!MarchCourtInProgress)
-            {
-                SendBearer();
-                StartWave(++courtWave);
-            }
+            if (!MarchCourtInProgress) StartWave(++courtWave);
             int index = courtWave - 1;
             var bearer = bearers[index];
             bool alive = bearer && bearer.Alive && bearer.kind == kBearer;
             GameState.BearerAlive = alive;
             GameState.BearerPos = alive ? bearer.Pos : Vector3.zero;
             GameState.NextBearerIn = 0f;
-            if (!alive && !bearerDown[index])
+            if (bearerOpen[index] && !alive && !bearerDown[index])
             {
-                // A pooled captain model can return to this same wave as ordinary infantry.
                 bearers[index] = null;
                 RecordBrokenBanner(index);
             }
@@ -182,6 +322,9 @@ namespace Gravemarch.Core
 
         void TickMarchWave()
         {
+            // A hit/XP callback can open a modal earlier in the same frame.
+            if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
+            bool expired = time - waveStart >= marchWave.targetSeconds * 1.5f;
             if (marchWave.endReason == "in progress")
             {
                 var hero = Hero.I.transform.position;
@@ -198,24 +341,10 @@ namespace Gravemarch.Core
                     if (!e.inTell && !e.warded && !(e.state == Enemy.State.Rising && e.timer < .25f) &&
                         (nav == null || nav.PathDist(e.Pos) <= 12f)) reachable++;
                 }
-                // Keep one group of slots free when the hero has left a crowd behind. Despawn only
-                // distant bodies, in reverse order because returning one to the pool removes its list entry.
-                int cap = Mathf.Min(Mathf.CeilToInt(marchWave.densityTarget * 1.3f), crowdCap - objectives);
-                if (all + marchWarnings.Count >= cap && near < marchWave.densityTarget)
-                {
-                    for (int i = Enemy.All.Count - 1; i >= 0 && all + marchWarnings.Count > cap - 8; i--)
-                    {
-                        var e = Enemy.All[i];
-                        if (!e.Alive || IsMarchObjective(e) || Flat2(e.Pos - hero).sqrMagnitude <= 400f) continue;
-                        horde.Despawn(e);
-                        all--;
-                    }
-                }
+                int cap = MarchCap - objectives;
                 SampleMarchCrowd(near, close, reachable);
-                // Give a still-progressing court its kills. Keep the bailout for a genuinely stalled fight.
-                float grace = marchWave.targetSeconds * .5f;
-                if (marchWave.seconds >= marchWave.targetSeconds + grace && (!regent || time - lastMarchKill >= grace))
-                    WipeMarchWave("safety timer");
+                if (expired)
+                    EndMarchWave("safety timer");
                 else
                 {
                     MarchStream(hero, near, reachable, all, cap);
@@ -223,10 +352,23 @@ namespace Gravemarch.Core
                 }
             }
 
-            if (regent && GameState.BearerAlive)
+            if (regent && !bearerDown[courtWave - 1])
             {
-                GameState.ObjectiveText = "KILL THE BANNER-BEARER";
-                return;
+                int index = courtWave - 1;
+                if (!expired)
+                {
+                    // Carried kills can finish the quota before its bearer has entered.
+                    if (!bearerOpen[index]) SendBearer(index);
+                    GameState.ObjectiveText = "KILL THE BANNER-BEARER";
+                    return;
+                }
+                // The court retreats on the hard deadline, including an unplaced or unreachable bearer.
+                var bearer = bearers[index];
+                if (bearer && bearer.Alive && bearer.kind == kBearer) horde.Despawn(bearer);
+                bearers[index] = null;
+                GameState.BearerAlive = false;
+                RecordBrokenBanner(index);
+                RegentLog.Add($"court {courtWave}: banner forfeited at the safety deadline");
             }
             // Pay the last field's card and banked levels on the next field, as in the original march.
             waveCleared = true;
@@ -262,6 +404,23 @@ namespace Gravemarch.Core
 
         void MarchStream(Vector3 hero, int near, int reachable, int all, int cap)
         {
+            if (marchOpening.Length > 0)
+            {
+                if (marchWave.seconds < FormationAttemptSeconds)
+                {
+                    TickMarchOpening(hero, cap - all);
+                    return;
+                }
+                // At a wall or a crowded boundary, warn each required body independently.
+                // Once the formation window expires a missing slot or spot cannot lock the mix.
+                if (singleOpeningIndex < 0)
+                {
+                    ClearOpeningMarks();
+                    singleOpeningIndex = 0;
+                }
+                if (TickSingleMarchOpening(hero, cap - all - marchWarnings.Count)) return;
+            }
+            if (time < mixStartsAt) { marchSpawnHold = "debut alone"; return; }
             // Reserve capacity for every warning. Even after a long frame only one body may emerge per tick.
             if (marchWarnings.Count > 0 && time >= marchWarnings[0].at && time >= nextMarchReveal)
             {
@@ -282,11 +441,6 @@ namespace Gravemarch.Core
                         all++;
                         near++;
                         nextMarchReveal = time + .075f;
-                        float distance = Flat2(e.Pos - hero).magnitude;
-                        marchSpawnMetres += distance;
-                        marchWave.spawns++;
-                        if (marchWave.spawns == 1 || distance < marchWave.minSpawnDistance) marchWave.minSpawnDistance = distance;
-                        marchWave.averageSpawnDistance = marchSpawnMetres / marchWave.spawns;
                     }
                 }
             }
@@ -307,32 +461,81 @@ namespace Gravemarch.Core
                 }
                 nextMarchGroup = time + Mathf.Lerp(2.5f, 1.5f, pressure);
             }
-            if (marchGroupLeft <= 0 || time < nextMarchMark || all + marchWarnings.Count >= cap) return;
+            if (all + marchWarnings.Count >= cap) { marchSpawnHold = "density cap"; return; }
+            if (marchGroupLeft <= 0 || time < nextMarchMark) { marchSpawnHold = "group cadence"; return; }
             nextMarchMark = time + Random.Range(.09f, .14f);
             bool closeSpot = marchGroupSlot < 2 || reachable < 3;
-            if (!FindMarchSpot(hero, closeSpot, out var spot)) return;
+            if (!FindMarchSpot(hero, closeSpot, out var spot)) { marchSpawnHold = "no safe mark"; return; }
+            marchSpawnHold = "none";
             bool unpaid = marchSummons > 0;
-            var kind = unpaid ? kHorde : MarchEnemyKind();
+            var kind = unpaid ? kHorde : PickMarchKind(Random.value);
             if (unpaid) marchSummons--;
-            var mark = TakeMarchMark(spot);
-            marchWarnings.Add((time + MarchWarningSeconds, spot, kind, unpaid, mark));
-            marchGroupLeft--;
-            marchGroupSlot++;
+            int bodies = Host && kind == marchKinds[Role.Second] ? 3 : 1;
+            if (kind != kHorde && !EnoughMarchBasics(bodies)) kind = kHorde;
+            int sizeMarked = 1;
+            if (Host && kind == marchKinds[Role.Second])
+            {
+                if (cap - all - marchWarnings.Count >= 3 && MarkGargoyleFlanks(hero, spot, kind)) sizeMarked = 3;
+                else kind = kHorde;
+            }
+            MarkMarchEnemy(spot, kind, unpaid);
+            marchGroupLeft = Mathf.Max(0, marchGroupLeft - sizeMarked);
+            marchGroupSlot += sizeMarked;
         }
 
-        bool FindMarchSpot(Vector3 hero, bool close, out Vector3 spot)
+        bool EnoughMarchBasics(int incoming)
+        {
+            // Reserve the floor against the paid stream, including telegraphed bodies. A compulsory
+            // opening can start below the floor; basics then fill the shortfall. Summons have no share.
+            int basics = mixBasics, total = mixBodies + incoming;
+            foreach (var warning in marchWarnings)
+            {
+                if (warning.unpaid) continue;
+                total++;
+                if (warning.kind == kHorde) basics++;
+            }
+            return basics * 100 >= total * BasicFloor;
+        }
+
+        void MarkMarchEnemy(Vector3 spot, EnemyKind kind, bool unpaid) =>
+            marchWarnings.Add((time + MarchWarningSeconds, spot, kind, unpaid, TakeMarchMark(spot)));
+
+        bool MarkGargoyleFlanks(Vector3 hero, Vector3 centreSpot, EnemyKind kind)
+        {
+            Vector3 side = Vector3.Cross(Vector3.up, Flat2(centreSpot - hero).normalized) * 1.8f;
+            bool Flank(Vector3 p, out Vector3 flank)
+            {
+                flank = default;
+                if ((nav != null && !nav.Snap(p, 1f, out p)) ||
+                    !NavMesh.SamplePosition(p, out var hit, 1f, NavMesh.AllAreas)) return false;
+                flank = hit.position;
+                if (!MarchSpotSafe(flank, hero, 7f) || Flat2(flank - centreSpot).sqrMagnitude < 1.5f) return false;
+                foreach (var warning in marchWarnings)
+                    if (Flat2(warning.spot - flank).sqrMagnitude < 1.5f) return false;
+                return true;
+            }
+            if (!Flank(centreSpot - side, out var left) || !Flank(centreSpot + side, out var right) ||
+                Flat2(left - right).sqrMagnitude < 1.5f) return false;
+            MarkMarchEnemy(left, kind, false);
+            MarkMarchEnemy(right, kind, false);
+            return true;
+        }
+
+        bool FindMarchSpot(Vector3 hero, bool close, out Vector3 spot, bool rangedOpening = false)
         {
             for (int attempt = 0; attempt < 18; attempt++)
             {
                 float angle = Random.value * 2f * Mathf.PI;
                 bool opening = marchWave.spawns == 0 && marchWarnings.Count < 2;
-                float radius = close ? Random.Range(7f, opening ? 7.8f : 9.3f) : Random.Range(8f, 18f);
+                float radius = rangedOpening ? Random.Range(11f, 14f) :
+                    close ? Random.Range(7f, opening ? 7.8f : 9.3f) : Random.Range(8f, 18f);
                 var p = hero + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
                 if (nav != null && !nav.Snap(p, 1.5f, out p)) continue;
                 if (!NavMesh.SamplePosition(p, out var hit, 1.5f, NavMesh.AllAreas)) continue;
                 p = hit.position;
+                if (rangedOpening && Flat2(p - hero).sqrMagnitude is < 121f or > 196f) continue;
                 if (!MarchSpotSafe(p, hero, 7f) || close && Flat2(p - hero).sqrMagnitude > 100f) continue;
-                // Prefer a visible first runner. At a wall, try the other safe flanks too.
+                // Prefer a visible first mark. At a wall, try the other safe flanks too.
                 if (opening && attempt < 10 && GM.I.cam)
                 {
                     var view = GM.I.cam.WorldToViewportPoint(p + Vector3.up);
@@ -388,27 +591,298 @@ namespace Gravemarch.Core
             marchMarks.Push(mark);
         }
 
-        EnemyKind MarchEnemyKind()
+        void PrepareMarchRoster()
         {
-            int index = marchWave.spawns + marchWarnings.Count;
-            if (index == 0) return Runner;
-            if (index == 2) return Archer;
-            if (index == 4) return aArmoured;
-            if (index == 11) return kCaptain;
-            if (index == 15 && (wave >= 3 || lordDuel || regent)) return kElite;
-            float roll = Random.value;
-            float strength = Mathf.Clamp01((MarchRun.Stage + wave - 1) / 10f);
-            if (roll < .004f + .015f * strength) return Random.value < .25f ? kWarden : kElite;
-            if (roll < .025f + .045f * strength) return kCaptain;
-            if (roll < .075f + .09f * strength)
+            // Clone only the march variants. The campaign can still use its pooled variant and fallback bodies.
+            void Add(Role role, EnemyKind source)
             {
-                int heavy = Random.Range(0, 4);
-                return heavy == 0 ? aBigBrute : heavy == 1 ? aBehemoth : kHeavy;
+                var name = MarchRoster.Name(Host, role);
+                marchKinds[role] = source.With(source.id, name, new[] { source.models[0] }, source.scale);
             }
-            if (roll < .16f + .13f * strength) return aArmoured;
-            if (roll < .26f + .14f * strength) return Random.value < .7f ? Archer : aWraith;
-            if (roll < .44f + .12f * strength) return Runner;
+            Add(Role.Basic, kHorde);
+            Add(Role.Fast, Host ? EnemyKind.CinderRunner : EnemyKind.PaleRunner);
+            Add(Role.Ranged, Host ? EnemyKind.CinderHurler : EnemyKind.SkeletonArcher);
+            Add(Role.Armour, aArmoured);
+            Add(Role.Second, aWraith);
+            if (Host)
+            {
+                var fiend = EnemyKind.CinderBrute.With("fiend", "Cinder Fiend", new[] { "CH_Fiend" }, 1.2f);
+                fiend.hp *= 1.5f;
+                Add(Role.Brute, fiend);
+            }
+            else Add(Role.Brute, kHeavy);
+            Add(Role.Captain, kCaptain);
+            Add(Role.Caster, kElite);
+            Add(Role.Giant, aBigBrute);
+            if (!Host)
+            {
+                Add(Role.Warden, kWarden);
+                Add(Role.Champion, kChampion);
+                if (regent)
+                {
+                    Add(Role.Bearer, kBearer);
+                    kBearer = marchKinds[Role.Bearer];
+                }
+            }
+            firstHostCourt = Host && lordDuel && !MarchRoster.Met(true, Role.Basic);
+            kHorde = marchKinds[Role.Basic];
+        }
+
+        // Shares after the opening group. The route examples refine the general weights.
+        void SetMarchShares()
+        {
+            marchShares.Clear();
+            int step = MarchRun.Stage + 1;
+            bool Available(Role r) => regent || MarchRoster.Met(Host, r) || Array.IndexOf(marchOpening, r) >= 0;
+            void Add(Role r, float weight)
+            {
+                if (Available(r)) marchShares.Add((r, weight));
+            }
+            if (firstHostCourt) return;
+            float fast = wave == 4 ? (step == 1 ? 30 : 25) : 20;
+            float ranged = 12, armour = 12, second = Host ? 8 : 4, brute = 6;
+            if (Host && marchDebut == Role.Armour) fast = 20;
+            if (wave == 1 && step == 2 && !Host) fast = 25;
+            if (wave == 1 && !Host && step == 4)
+            {
+                fast = 15; ranged = 8; armour = 7;
+            }
+            if (marchDebut == Role.Ranged && !Host) ranged = 10;
+            // Catch-up debuts without an explicit road example get a stronger first showing.
+            if (marchDebut == Role.Brute && step != 5) brute = 20;
+            if (marchDebut == Role.Armour && !Host && !lordDuel) armour = 20;
+            Add(Role.Fast, fast);
+            if (!Host && Available(Role.Second))
+            {
+                second = ranged / 3;
+                ranged -= second;
+            }
+            Add(Role.Ranged, ranged);
+            Add(Role.Armour, armour);
+            Add(Role.Second, second);
+            Add(Role.Brute, brute);
+
+            float total = 0;
+            foreach (var entry in marchShares) total += entry.share;
+            float max = 100 - BasicFloor;
+            if (total > max)
+                for (int i = 0; i < marchShares.Count; i++)
+                    marchShares[i] = (marchShares[i].role, marchShares[i].share * max / total);
+        }
+
+        int MarchPopulation(Role role)
+        {
+            var kind = marchKinds[role];
+            int count = 0;
+            foreach (var e in Enemy.All)
+                if (e.Alive && e.kind == kind) count++;
+            foreach (var warning in marchWarnings)
+                if (warning.kind == kind) count++;
+            return count;
+        }
+
+        bool CanAddMarchRole(Role role, int count)
+        {
+            if (role == Role.Ranged || (!Host && role == Role.Second))
+                return count + MarchPopulation(Role.Ranged) + (Host ? 0 : MarchPopulation(Role.Second)) <= 6;
+            if (role == Role.Brute) return count + MarchPopulation(role) <= 3;
+            if (role == Role.Captain) return count + MarchPopulation(role) <= (MarchRun.Stage >= 7 ? 2 : 1);
+            if (role == Role.Caster) return count + MarchPopulation(role) <= (regent ? 2 : 1);
+            return true;
+        }
+
+        bool MarchSpecialDue(Role role)
+        {
+            if (!(regent || MarchRoster.Met(Host, role)) || !CanAddMarchRole(role, 1)) return false;
+            var kind = marchKinds[role];
+            foreach (var entry in marchWave.kinds)
+                if (entry.kind == kind.name) return false;
+            foreach (var warning in marchWarnings)
+                if (warning.kind == kind) return false;
+            return true;
+        }
+
+        EnemyKind PickMarchKind(float draw)
+        {
+            if ((wave >= 3 || (regent && wave == 2)) && MarchSpecialDue(Role.Captain))
+                return marchKinds[Role.Captain];
+            if ((wave >= 3 || (wave == 2 && (regent || MarchRun.Stage == 7))) && MarchSpecialDue(Role.Caster))
+                return marchKinds[Role.Caster];
+
+            // A gargoyle draw places three bodies. Weight the draw by one third so the share counts bodies.
+            float drawTotal = 100;
+            foreach (var entry in marchShares)
+                if (Host && entry.role == Role.Second) drawTotal -= entry.share * 2 / 3;
+            float roll = draw * drawTotal;
+            foreach (var (role, share) in marchShares)
+            {
+                bool trio = Host && role == Role.Second;
+                roll -= trio ? share / 3 : share;
+                if (roll >= 0) continue;
+                if (!CanAddMarchRole(role, 1)) break;
+                return marchKinds[role];
+            }
             return kHorde;
+        }
+
+        static bool MarchVisible(Vector3 p)
+        {
+            if (!GM.I.cam) return false;
+            var view = GM.I.cam.WorldToViewportPoint(p + Vector3.up);
+            return view.z > 0 && view.x >= .04f && view.x <= .96f && view.y >= .04f && view.y <= .96f;
+        }
+
+        bool OpeningSpotSafe(int i, Vector3 hero, float minimum)
+        {
+            Vector3 p = openingSpots[i];
+            if (!MarchSpotSafe(p, hero, minimum) || !MarchVisible(p)) return false;
+            if (marchKinds[marchOpening[i]].behaviour != "archer") return true;
+            float range = Flat2(p - hero).magnitude;
+            return range >= 11 && range <= 14;
+        }
+
+        bool PlaceMarchOpening(Vector3 hero)
+        {
+            // Face the formation towards the hero. Ranks use one shared axis even on a visible flank.
+            Vector3 forward = Flat2(Hero.I.transform.forward).normalized;
+            bool ranged = marchKinds[marchOpening[0]].behaviour == "archer";
+            bool escort = marchOpening.Length > 1 && marchOpening[0] != marchOpening[1];
+            for (int attempt = 0; attempt < 30; attempt++)
+            {
+                float angle = Random.Range(-110f, 110f);
+                Vector3 away = Quaternion.Euler(0, angle, 0) * forward;
+                Vector3 right = Vector3.Cross(Vector3.up, away);
+                Vector3 anchor = hero + away * (ranged ? 12.4f : Random.Range(8.5f, 11f));
+                bool valid = true;
+                for (int i = 0; i < marchOpening.Length; i++)
+                {
+                    Vector3 p = anchor;
+                    if (!escort) p += right * ((i - (marchOpening.Length - 1) * .5f) * 1.6f);
+                    else if (i > 0)
+                    {
+                        int guards = regent ? 4 : marchOpening.Length - 1;
+                        if (i > guards) p += away * 3.8f;
+                        else p += right * ((i - (guards + 1) * .5f) * 2.4f) + away * (guards == 2 ? .4f : 1.9f);
+                    }
+                    if ((nav != null && !nav.Snap(p, 1f, out p)) ||
+                        !NavMesh.SamplePosition(p, out var hit, 1f, NavMesh.AllAreas)) { valid = false; break; }
+                    openingSpots[i] = hit.position;
+                    if (!OpeningSpotSafe(i, hero, 7f)) { valid = false; break; }
+                    for (int j = 0; j < i; j++)
+                        if (Flat2(openingSpots[j] - hit.position).sqrMagnitude < 1f) { valid = false; break; }
+                    if (!valid) break;
+                }
+                if (valid) return true;
+            }
+            return false;
+        }
+
+        void ClearOpeningMarks()
+        {
+            for (int i = 0; i < openingMarks.Length; i++)
+                if (openingMarks[i]) { ReturnMarchMark(openingMarks[i]); openingMarks[i] = null; }
+            openingRevealAt = -1f;
+        }
+
+        int OpeningCount(Role role)
+        {
+            int count = 0;
+            foreach (var member in marchOpening) if (member == role) count++;
+            return count;
+        }
+
+        void TickMarchOpening(Vector3 hero, int room)
+        {
+            if (room < marchOpening.Length) { marchSpawnHold = "formation capacity"; return; }
+            if (openingRevealAt < 0f)
+            {
+                for (int i = 0; i < marchOpening.Length; i++)
+                {
+                    var role = marchOpening[i];
+                    if (Array.IndexOf(marchOpening, role) == i && !CanAddMarchRole(role, OpeningCount(role)))
+                    { marchSpawnHold = "formation role cap"; return; }
+                }
+                if (!PlaceMarchOpening(hero)) { marchSpawnHold = "no formation site"; return; }
+                for (int i = 0; i < openingSpots.Length; i++) openingMarks[i] = TakeMarchMark(openingSpots[i]);
+                openingRevealAt = time + MarchWarningSeconds;
+                marchSpawnHold = "formation warning";
+                return;
+            }
+            if (time < openingRevealAt) return;
+            ClearOpeningMarks();
+            for (int i = 0; i < marchOpening.Length; i++)
+                if (!OpeningSpotSafe(i, hero, 6f)) { marchSpawnHold = "formation site moved"; return; }
+            var names = new List<string>();
+            for (int i = 0; i < marchOpening.Length; i++)
+                RevealMarchRole(i, names);
+            if (names.Count > 0) StartCoroutine(ShowMarchNames(names));
+            mixStartsAt = time + 3f;
+            marchOpening = Array.Empty<Role>();
+        }
+
+        bool TickSingleMarchOpening(Vector3 hero, int room)
+        {
+            int i = singleOpeningIndex;
+            if (openingRevealAt < 0f)
+            {
+                if (time < nextSingleOpeningAttempt || room <= 0 || !CanAddMarchRole(marchOpening[i], 1)) return false;
+                bool ranged = marchKinds[marchOpening[i]].behaviour == "archer";
+                if (!FindMarchSpot(hero, false, out openingSpots[i], ranged)) return false;
+                openingMarks[i] = TakeMarchMark(openingSpots[i]);
+                openingRevealAt = time + MarchWarningSeconds;
+                marchSpawnHold = "single opening warning";
+                return true;
+            }
+            if (time < openingRevealAt) return true;
+            ClearOpeningMarks();
+            if (room <= 0 || !MarchSpotSafe(openingSpots[i], hero, 6f))
+            {
+                // Give the ordinary stream enough time to mark and reveal between failed retries.
+                nextSingleOpeningAttempt = time + MarchWarningSeconds + 1.5f;
+                return false;
+            }
+            var names = new List<string>();
+            RevealMarchRole(i, names);
+            if (names.Count > 0) StartCoroutine(ShowMarchNames(names));
+            if (++singleOpeningIndex == marchOpening.Length)
+            {
+                if (marchWarnings.Count == 0 && mixBodies == marchOpening.Length) mixStartsAt = time + 3f;
+                marchOpening = Array.Empty<Role>();
+            }
+            return true;
+        }
+
+        void RevealMarchRole(int i, List<string> names)
+        {
+            var role = marchOpening[i];
+            var e = SpawnMarchEnemy(marchKinds[role], openingSpots[i], false);
+            if (!e) throw new InvalidOperationException("Missing march showcase body: " + marchKinds[role].models[0]);
+            if (role == Role.Bearer)
+            {
+                bearers[courtWave - 1] = e;
+                bearerOpen[courtWave - 1] = true;
+                GameState.BearerAlive = true;
+                GMAudio.Play("bell");
+            }
+            if (MarchRoster.Meet(Host, role))
+            {
+                string name = MarchRoster.Name(Host, role);
+                if (OpeningCount(role) > 1)
+                    name = name.EndsWith("Legionary") ? "Cinder Legionaries" : name + "s";
+                names.Add(name.ToUpperInvariant());
+            }
+        }
+
+        System.Collections.IEnumerator ShowMarchNames(List<string> names)
+        {
+            var banner = GMUIRoot.Instance ? GMUIRoot.Instance.banner : null;
+            if (!banner) yield break;
+            foreach (var name in names)
+            {
+                banner.ShowNow(name, "");
+                yield return new WaitForSecondsRealtime(1.5f);
+                if (banner && banner.title && banner.title.text == name) banner.Hide();
+            }
         }
 
         Enemy SpawnMarchEnemy(EnemyKind kind, Vector3 spot, bool unpaid)
@@ -418,10 +892,21 @@ namespace Gravemarch.Core
             {
                 // The full warning has played. Start the faction's actual rise/step-out immediately.
                 Horde.NextTell = .1f;
-                var e = horde.Spawn(kind, spot, Look(spot), true,
-                    marchStep.health * (1f + .08f * (wave - 1)) * TierHp,
-                    marchStep.damage * (1f + .06f * (wave - 1)) * TierDmg);
-                if (e) { e.noXp = unpaid; e.xpWorth = 0; }
+                float hp = marchStep.health * (1f + .08f * (wave - 1)) * TierHp;
+                float blows = marchStep.damage * (1f + .06f * (wave - 1)) * TierDmg;
+                if (kind == kBearer) { hp = HpMulR(time); blows = DmgMulR(time); }
+                if (regent && kind == marchKinds[Role.Champion]) hp = .4f * regentE.maxHp / kind.hp;
+                var e = horde.Spawn(kind, spot, Look(spot), true, hp, blows);
+                if (e)
+                {
+                    e.noXp = unpaid;
+                    e.xpWorth = 0;
+                    if (!unpaid)
+                    {
+                        mixBodies++;
+                        if (kind == kHorde) mixBasics++;
+                    }
+                }
                 return e;
             }
             finally { Horde.NextTell = previousTell; }
@@ -433,23 +918,77 @@ namespace Gravemarch.Core
             if (MarchWaveAge >= 0f) marchSummons = Mathf.Min(4, marchSummons + count);
         }
 
+        void RecordMarchSpawn(Enemy e)
+        {
+            if (MarchWaveAge < 0f) return;
+            var count = marchWave.kinds.Find(entry => entry.kind == e.kind.name);
+            if (count == null)
+            {
+                count = new MarchKindCount { kind = e.kind.name };
+                marchWave.kinds.Add(count);
+            }
+            count.count++;
+            if (e.kind == kHorde) MarchRoster.Meet(Host, Role.Basic);
+            float distance = Flat2(e.Pos - Hero.I.transform.position).magnitude;
+            marchSpawnMetres += distance;
+            marchWave.spawns++;
+            if (marchWave.spawns == 1 || distance < marchWave.minSpawnDistance) marchWave.minSpawnDistance = distance;
+            marchWave.averageSpawnDistance = marchSpawnMetres / marchWave.spawns;
+        }
+
+        long MarchBudget(int number) => (long)Math.Round(RemainingBudget(number / (double)marchStep.waves.Length));
+        static int MarchKillXp(long budget, int k, int target) =>
+            (int)(budget * k / target - budget * (k - 1) / target);
+
         void CreditMarchWaveKill(Enemy e)
         {
-            if (MarchWaveAge < 0f || IsMarchObjective(e)) return;
-            lastMarchKill = time;
-            int k = ++marchWave.kills, target = marchWave.killTarget;
-            if (!e.noXp) e.xpWorth = (int)(marchWaveXp * k / target - marchWaveXp * (k - 1) / target);
-            if (k == target) WipeMarchWave("kill target");
+            if (marchWave == null || IsMarchObjective(e)) return;
+            if (MarchWaveAge < 0f)
+            {
+                // A single swing can cross the boundary. Credit the remaining hits and combat
+                // during the picker break to the next target, before its first mark is placed.
+                if (wave < WaveCount)
+                {
+                    int k = ++killsAcrossBreak;
+                    int nextTarget = marchStep.waves[wave].kills;
+                    if (!e.noXp) e.xpWorth = k <= nextTarget ? MarchKillXp(nextMarchWaveXp, k, nextTarget) : 0;
+                }
+                return;
+            }
+            int killsThisWave = ++marchWave.kills, target = marchWave.killTarget;
+            if (!e.noXp) e.xpWorth = MarchKillXp(marchWaveXp, killsThisWave, target);
+            if (killsThisWave >= target) EndMarchWave("kill target", e.noXp ? 0 : e.xpWorth);
             else GameState.ObjectiveText = MarchKillObjective();
         }
 
-        void WipeMarchWave(string reason)
+        void EndMarchWave(string reason, int xpBeingAwarded = 0)
         {
             marchWave.endReason = reason;
             marchWave.seconds = time - waveStart;
+            ClearOpeningMarks();
             foreach (var warning in marchWarnings) ReturnMarchMark(warning.mark);
             marchWarnings.Clear();
             marchGroupLeft = marchSummons = 0;
+            if (wave < WaveCount)
+            {
+                carriedAtBoundary = MarchSurvivorCount();
+                nextMarchWaveXp = Math.Max(0, MarchBudget(wave + 1) - xpBeingAwarded);
+            }
+            else if (!lordDuel && !regent) ClearMarchSurvivors();
+            var log = regent ? RegentLog : ArenaLog;
+            log.Add($"wave {wave}: {reason} at {marchWave.seconds:F1}s, {marchWave.kills} killed");
+        }
+
+        int MarchSurvivorCount()
+        {
+            int alive = 0;
+            foreach (var e in Enemy.All)
+                if (e.Alive && !IsMarchObjective(e)) alive++;
+            return alive;
+        }
+
+        void ClearMarchSurvivors()
+        {
             bool previousSweep = sweeping;
             sweeping = true;
             try
@@ -458,17 +997,26 @@ namespace Gravemarch.Core
                 {
                     if (!e.Alive || IsMarchObjective(e)) continue;
                     marchWave.wiped++;
+                    e.noXp = true;
+                    e.xpWorth = 0;
                     e.Die(e.Pos + e.transform.forward);
                 }
             }
             finally { sweeping = previousSweep; }
-            ArenaLog.Add($"wave {wave}: {reason} at {marchWave.seconds:F1}s, {marchWave.kills} killed, {marchWave.wiped} wiped");
         }
 
         void TickMarchBreak(float dt)
         {
             GameState.ArenaQueuedPicks = Mathf.Max(0, pendingLevels);
-            if (!cardsPhase || pendingLevels > 0 || levelUpAt >= 0f || GameState.Flow != FlowState.Battle) return;
+            if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
+            // The picker has returned (including an empty offer). Only owed picks can hold the break.
+            if (!cardsPhase) { MarchRun.BreakCard = false; StartCards(); }
+            if (pendingLevels > 0)
+            {
+                if (levelUpAt < 0f) levelUpAt = Time.time;
+                return;
+            }
+            levelUpAt = -1f;
             if (breakLeft < 0f) breakLeft = 2f;
             breakLeft -= dt;
             GameState.ArenaBreakLeft = Mathf.Max(0f, breakLeft);
@@ -476,11 +1024,17 @@ namespace Gravemarch.Core
             GameState.ArenaBreak = breakOn = cardsPhase = false;
             if (regent)
             {
-                marchWave = null;
-                BeginBannerDuel();
+                if (wave < WaveCount) StartWave(++courtWave);
+                else
+                {
+                    ClearMarchSurvivors();
+                    marchWave = null;
+                    StandAlone();
+                }
             }
             else if (lordDuel && wave == WaveCount)
             {
+                ClearMarchSurvivors();
                 GameState.BattleKind = "Lord";
                 DuelDirector();
             }

@@ -161,6 +161,7 @@ namespace Gravemarch.Core
             "Battle_RedwaterGate" => new Color32(0xE1, 0xD5, 0xFA, 0xFF),
             "Battle_VesperAbbey" => new Color32(0xE6, 0xDC, 0xF2, 0xFF),
             "Battle_GallowsHeath" => new Color32(0xFF, 0xE6, 0xBE, 0xFF),
+            "Battle_Scorchmoor" => new Color32(0xFF, 0xDC, 0xC8, 0xFF),
             "Battle_Cinderwick" or "Battle_CinderSeat" => new Color32(0xFF, 0xDC, 0xC0, 0xFF),
             _ => new Color32(0xE2, 0xE0, 0xF0, 0xFF),
         };

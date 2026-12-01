@@ -73,7 +73,8 @@ namespace Gravemarch.CoreEditor
                     "Assets/Gravemarch/World/Scenes/Battle_GallowsHeath.unity",
                     "Assets/Gravemarch/World/Scenes/Battle_KeepTerrace.unity",
                     "Assets/Gravemarch/World/Scenes/Battle_PaleKeep.unity",
-                    "Assets/Gravemarch/World/Scenes/Battle_CinderSeat.unity"
+                    "Assets/Gravemarch/World/Scenes/Battle_CinderSeat.unity",
+                    "Assets/Gravemarch/World/Scenes/Battle_Scorchmoor.unity"
                 },
                 locationPathName = path,
                 target = BuildTarget.StandaloneWindows64,

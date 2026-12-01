@@ -11,6 +11,8 @@ namespace Gravemarch.Core
     {
         class Live { public GameObject go; public string key, poolKey; public float until; public ParticleSystem[] ps; }
         static readonly Dictionary<string, Stack<GameObject>> free = new();
+        const int MarchIdleLimit = 640;
+        static int idleCount;
         static readonly List<Live> live = new();
         /// Round 21 (card audit): the effects playing now, oldest first.
         public static IEnumerable<(string key, GameObject go)> LiveFrom(int i) { for (int k = Mathf.Max(0, i); k < live.Count; k++) yield return (live[k].key, live[k].go); }
@@ -373,7 +375,8 @@ namespace Gravemarch.Core
         {
             if (live.Count >= Budget) Recycle(0);
             GameObject go = null;
-            if (free.TryGetValue(key, out var st)) while (st.Count > 0 && !go) go = st.Pop();
+            if (free.TryGetValue(key, out var st))
+                while (st.Count > 0 && !go) { go = st.Pop(); idleCount--; }
             if (!go)
             {
                 go = Make(key, prefab, configure, effectName, prepare);
@@ -469,7 +472,13 @@ namespace Gravemarch.Core
         {
             var prefab = Library.Fx(key); if (!prefab) return;
             if (!free.TryGetValue(key, out var st)) free[key] = st = new Stack<GameObject>();
-            for (int i = st.Count; i < n; i++) { var go = Make(key, prefab); go.SetActive(false); st.Push(go); }
+            while (st.Count < n && (!MarchRun.Active || idleCount < MarchIdleLimit))
+            {
+                var go = Make(key, prefab);
+                go.SetActive(false);
+                st.Push(go);
+                idleCount++;
+            }
         }
 
         /// Stops an effect early (zones, wards): it fades out naturally, then recycles.
@@ -491,10 +500,17 @@ namespace Gravemarch.Core
             var l = live[i]; live.RemoveAt(i);
             if (!l.go) return;
             l.go.SetActive(false);
+            if (MarchRun.Active && idleCount >= MarchIdleLimit)
+            {
+                contactMarks.Remove(l.go);
+                Object.Destroy(l.go);
+                return;
+            }
             var ff = l.go.GetComponent<FxFollow>(); if (ff) { ff.target = null; ff.enabled = false; }
             l.go.transform.SetParent(Root, false);
             if (!free.TryGetValue(l.poolKey, out var st)) free[l.poolKey] = st = new Stack<GameObject>();
             st.Push(l.go);
+            idleCount++;
         }
 
         /// Scene change: drop everything (the pool root is not persistent).
@@ -504,6 +520,7 @@ namespace Gravemarch.Core
             live.Clear();
             foreach (var st in free.Values) foreach (var g in st) if (g) Object.Destroy(g);
             free.Clear();
+            idleCount = 0;
             contactMarks.Clear();
             foreach (var material in groundMaterials.Values) Object.Destroy(material);
             groundMaterials.Clear();

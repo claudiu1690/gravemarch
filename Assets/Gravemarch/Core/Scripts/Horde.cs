@@ -22,6 +22,8 @@ namespace Gravemarch.Core
         public static int GroundMask = 1 << 0;
 
         readonly Dictionary<string, Stack<Enemy>> pool = new();
+        const int MarchIdleLimit = 256;
+        int idleCount;
         readonly List<Enemy> scratch = new();
         readonly Dictionary<long, List<Enemy>> grid = new();
         readonly Stack<List<Enemy>> listPool = new();
@@ -51,7 +53,8 @@ namespace Gravemarch.Core
                 foreach (var fk in kind.fallback) { var fm = Library.GetModel(fk); if (fm != null && fm.prefab) { key = fk; m = fm; break; } }
             if (m == null || !m.prefab) { Debug.LogWarning("[Horde] no model " + key); return null; }
             Enemy e = null;
-            if (pool.TryGetValue(key, out var st)) while (st.Count > 0 && !e) e = st.Pop();
+            if (pool.TryGetValue(key, out var st))
+                while (st.Count > 0 && !e) { e = st.Pop(); idleCount--; }
             if (!e) e = Make(key, m, kind);
             var set = kind.AnimationFor(key);
             if (e.moves != set && !(e.moves.legacy && set.legacy))
@@ -237,16 +240,24 @@ namespace Gravemarch.Core
             {
                 var m = Library.GetModel(key); if (m == null || !m.prefab) continue;
                 if (!pool.TryGetValue(key, out var st)) pool[key] = st = new Stack<Enemy>();
-                for (int i = st.Count; i < per; i++) { var e = Make(key, m, kind); e.gameObject.SetActive(false); st.Push(e); }
+                while (st.Count < per && (!MarchRun.Active || idleCount < MarchIdleLimit))
+                {
+                    var e = Make(key, m, kind);
+                    e.gameObject.SetActive(false);
+                    st.Push(e);
+                    idleCount++;
+                }
             }
         }
 
         void Return(Enemy e)
         {
             e.gameObject.SetActive(false);
+            if (MarchRun.Active && idleCount >= MarchIdleLimit) { Destroy(e.gameObject); return; }
             string key = e.model != null ? e.model.key : e.name;
             if (!pool.TryGetValue(key, out var st)) pool[key] = st = new Stack<Enemy>();
             st.Push(e);
+            idleCount++;
         }
 
         /// Removes a living enemy without a death (no kill, no XP): used to drop the dead left far behind on a march.

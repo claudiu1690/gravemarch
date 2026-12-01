@@ -16,7 +16,7 @@ using static WorldKit;
 /// to indigo above, a warm low key from the west, a lantern on each gibbet, crows (Synty's bat flock tinted black: no
 /// crow asset is owned). Three start corners (south-west, south-east, north) and 8 seeded place slots.
 /// Run: Tools\RunUnity.ps1 -Method HeathBuilder.BuildAndRender. Scene: World/Scenes/Battle_GallowsHeath.unity.
-public static class HeathBuilder
+public static partial class HeathBuilder
 {
     public const string ScenePath = SceneDir + "Battle_GallowsHeath.unity";
     const string ShotDir = "docs/shots/round27/core_c/editor";
@@ -134,8 +134,18 @@ public static class HeathBuilder
         return true;
     }
 
-    public static void Build()
+    public static void Build() => BuildField(false);
+
+    [MenuItem("Gravemarch/March/Build Scorchmoor")]
+    public static void Scorchmoor() => BuildField(true);
+
+    static void BuildField(bool scorched)
     {
+        if (scorched)
+        {
+            Gravemarch.WorldEditor.MarchFieldCapture.InEditorScenes(BuildScorchedHeath);
+            return;
+        }
         rng = new System.Random(Seed); notes.Clear(); missing.Clear();
         Directory.CreateDirectory(GenDir); AssetDatabase.Refresh();
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

@@ -51,6 +51,7 @@ namespace Gravemarch.Core
             {
                 "Battle_ColdHarrow" => (Color.white * 1.07f, Color.white * 1.18f),
                 "Battle_GallowsHeath" => (new Color(.89f, 1.14f, .91f), new Color(1.18f, 1.045f, 1.84f)),
+                "Battle_Scorchmoor" => (new Color(1.07f, 1.03f, 1.08f), new Color(1.16f, 1.07f, 1.18f)),
                 "Battle_RedwaterGate" => (Color.white * 1.11f, Color.white * 1.35f),
                 _ => (Color.white, Color.white)
             };

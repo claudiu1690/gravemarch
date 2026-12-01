@@ -46,6 +46,7 @@ namespace Gravemarch.Core
                 "Battle_KeepTerrace" => "Keep battlements",
                 "Battle_GallowsHeath" => "The gallows tree",
                 "Battle_CinderSeat" => "Foundry court",
+                "Battle_Scorchmoor" => "The bone hands",
                 "Battle_PaleKeep" => "The Regent's dais",
                 _ => Name
             };
@@ -63,35 +64,26 @@ namespace Gravemarch.Core
         {
             new[] { new Node("Cold Harrow", "ColdHarrow", false, Domain.Bone, 3) },
             new[] { new Node("Keep Terrace", "KeepTerrace", false, Domain.Frost, 3),
-                    new Node("Gallows Heath", "GallowsHeath", true, Domain.Blood, rune: true) },
+                    new Node("Gallows Heath", "GallowsHeath", false, Domain.Blood, rune: true) },
             new[] { new Node("Mirewake", "ColdHarrow", false, Domain.Hex, rune: true, lord: "Ysolde of the Black Verdict"),
-                    new Node("Brandholt", "GallowsHeath", true, Domain.Blood, 3, lord: "Brand the Reeve") },
+                    new Node("Brandholt", "GallowsHeath", false, Domain.Blood, 3, lord: "Brand the Reeve") },
             new[] { new Node("Blackfen", "GallowsHeath", false, Domain.Hex, 3),
-                    new Node("Cinderwick", "CinderSeat", true, Domain.Blood, 3) },
+                    new Node("Scorchmoor", "Scorchmoor", true, Domain.Blood, 3) },
             new[] { new Node("Rimewatch", "KeepTerrace", false, Domain.Frost, 3),
                     new Node("Graven Hollow", "ColdHarrow", false, Domain.Bone, 3) },
             new[] { new Node("Hollowfane", "GallowsHeath", false, Domain.Frost, rune: true, lord: "Hrimgar the Pale Warden"),
                     new Node("The Cinder Seat", "CinderSeat", true, Domain.Blood, rune: true, lord: "Sanguis the Tithe-Taker") },
             new[] { new Node("Marrowgate", "ColdHarrow", false, Domain.Hex, 3),
-                    new Node("Scorchmoor", "GallowsHeath", true, Domain.Bone, rune: true) },
+                    new Node("Ironmaw", "Scorchmoor", true, Domain.Bone, rune: true) },
             new[] { new Node("The Pale Causeway", "KeepTerrace", false, Domain.Bone, 3, lord: "Osric the Ossuary King") },
             new[] { new Node("The Pale Keep", "PaleKeep", false, Domain.Bone, 3, keep: true) }
         };
         // One gate on step eight. The approach taken on step seven determines its defender.
         static readonly Node AlternateGateLord = new("The Pale Causeway", "KeepTerrace", false,
             Domain.Hex, rune: true, lord: "Malachar Gravecant");
-        // Campaign uses Keep Terrace for the Cinder Seat in players packaged without its court.
-        static readonly Node CinderSeatStandIn = new("Cinderwick", "KeepTerrace", true, Domain.Blood, 3);
-        static readonly Node CinderLordStandIn = new("The Cinder Seat", "KeepTerrace", true,
-            Domain.Blood, rune: true, lord: "Sanguis the Tithe-Taker");
-        internal static Node NodeAt(int step, int side)
-        {
-            if (step == 7 && Path.Count > 6 && Path[6] == 1) return AlternateGateLord;
-            var node = Route[step][side];
-            if (node.Scene == "Battle_CinderSeat" && !Application.CanStreamedLevelBeLoaded(node.Scene))
-                return node.Lord == null ? CinderSeatStandIn : CinderLordStandIn;
-            return node;
-        }
+        internal static Node NodeAt(int step, int side) =>
+            step == 7 && Path.Count > 6 && Path[6] == 1 ? AlternateGateLord : Route[step][side];
+
         internal static readonly List<int> Path = new();
         internal static int Stage => Path.Count - 1;
         internal static Node Current => NodeAt(Stage, Path[Stage]);
@@ -104,6 +96,7 @@ namespace Gravemarch.Core
         {
             Active = active;
             Path.Clear();
+            MarchRoster.Reset();
             BreakCard = false;
             Picks = 0;
             BankedPicks = 0;
@@ -185,6 +178,8 @@ namespace Gravemarch.Core
                 string route = GMMapUi.Argument("-marchroute");
                 if (MarchRun.Route[next].Length == 1) index = 0;
                 else if (route == "0" || route == "1") index = route == "1" ? 1 : 0;
+                // Six fork choices in road order (steps 2-7). 000001 first meets the Host on step 7.
+                else if (route?.Length == 6 && route[next - 1] is '0' or '1') index = route[next - 1] - '0';
             }
             if (next < MarchRun.Route.Length && index >= 0 && index < MarchRun.Route[next].Length)
             {
@@ -282,22 +277,6 @@ namespace Gravemarch.Core
         {
             pendingLevels += MarchRun.BankedPicks;
             MarchRun.BankedPicks = 0;
-        }
-
-        List<(EnemyKind k, int n, string at)> MarchWave(int number)
-        {
-            int total = lordDuel ? 24 + 6 * (number - 1) : 12 + 8 * taken + 4 * (number - 1);
-            int runners = number >= 2 ? total / 4 : 0;
-            int archers = taken > 0 && number >= 2 ? total / 6 : 0;
-            int guards = lordDuel || number == 4 ? total / 6 : 0;
-            var groups = new List<(EnemyKind, int, string)>
-            {
-                (kHorde, total - runners - archers - guards, "all")
-            };
-            if (runners > 0) groups.Add((Runner, runners, "all"));
-            if (archers > 0) groups.Add((Archer, archers, "all"));
-            if (guards > 0) groups.Add((aArmoured, guards, "all"));
-            return groups;
         }
     }
 #endif

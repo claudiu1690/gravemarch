@@ -53,6 +53,9 @@ namespace Gravemarch.Core
         {
             if (!e || e.kind == null) return;
             spawnTotal++;
+#if GM_SANDBOX
+            if (MarchRun.Active) RecordMarchSpawn(e);
+#endif
             spawnedByKind.TryGetValue(e.kind.name, out var n); spawnedByKind[e.kind.name] = n + 1;
             AutoPilot.I?.PlanSpawn(this, e);
             if (!MarchRun.Active && (march || arena) && !broughtGuard && e.kind == kCaptain && BattlePlan.Current.Event == BattlePlan.CaptainsGuard)
