@@ -19,6 +19,11 @@ namespace Gravemarch.Core
         /// until Keep Terrace's markers exist.
         public Vector3[] stairs = new Vector3[0], archerSpots = new Vector3[0];
         public const int ArenaWaveCount = 20;
+        internal int WaveCount =>
+#if GM_SANDBOX
+            MarchRun.Active ? MarchWaves.Current.waves.Length :
+#endif
+            ArenaWaveCount;
         public int wave;                     // the wave fighting now (or just cleared)
         float waveStart; bool waveCleared, breakOn, cardsPhase; float breakLeft = -1f; int multiUntil;
         readonly List<(float at, EnemyKind k, Vector3 p, int worth, float hpX, bool big, int portal, int wave)> spawnQueue = new();
@@ -95,12 +100,15 @@ namespace Gravemarch.Core
             ArenaKinds();
             PortalLog.Clear(); for (int i = 0; i < portalUntil.Length; i++) portalUntil[i] = 0f;
             wagers.Clear(); wagerOffered.Clear(); TwoCardPicks = 0; Hero.HealMul = 1f; ArenaLog.Clear();
-            wave = 0; breakOn = false; cardsPhase = false; breakLeft = 3f; waveCleared = true; multiUntil = 0;
-            GameState.BattleKind = "Arena"; GameState.ArenaWave = 0; GameState.ArenaWaves = ArenaWaveCount;
-            GameState.ArenaBreak = true; GameState.ArenaBreakLeft = breakLeft; GameState.ArenaQueuedPicks = 0;
+            wave = 0; breakOn = false; cardsPhase = false; breakLeft = MarchRun.Active ? 0f : 3f; waveCleared = true; multiUntil = 0;
+            GameState.BattleKind = "Arena"; GameState.ArenaWave = 0; GameState.ArenaWaves = WaveCount;
+            GameState.ArenaBreak = !MarchRun.Active; GameState.ArenaBreakLeft = breakLeft; GameState.ArenaQueuedPicks = 0;
             GameState.ArenaWagers = new List<string>();
-            GameState.ObjectiveText = "THE GAUNTLET";
-            GameEvents.Banner?.Invoke(provinceName.ToUpperInvariant(), "Twenty waves. Cards are dealt between them.");
+            GameState.ObjectiveText = MarchRun.Active ? "BREAK THE GUARD" : "THE GAUNTLET";
+            GameEvents.Banner?.Invoke(provinceName.ToUpperInvariant(), MarchRun.Active
+                ? (lordDuel ? "Break two waves of guards, then defeat the Lord." : "Clear four waves. Choose cards between waves.")
+                : "Twenty waves. Cards are dealt between them.");
+            if (MarchRun.Active) return;
             if (stairs.Length == 0) StandInStairs();
             Debug.Log($"[Arena] {stairs.Length} stairs, {archerSpots.Length} archer spots, {graves.Length} graves; faction {faction}");
         }
@@ -201,6 +209,9 @@ namespace Gravemarch.Core
             wave = w; waveStart = time; waveCleared = false; breakOn = false; cardsPhase = false; breakLeft = -1f;
             GameState.ArenaWave = w; GameState.ArenaBreak = false; GameState.ArenaBreakLeft = 0f;
             GameState.ObjectiveText = w == ArenaWaveCount ? "SLAY THE CHAMPION" : "CLEAR THE WAVE";
+            #if GM_SANDBOX
+            if (MarchRun.Active) { BeginMarchWave(w); return; }
+#endif
             if (Curse(0)) Horde.SpeedMul = (1.15f + 0.04f * DK) * 1.2f;
             var groups = WaveDef(w).Select(g => (k: g.k, n: w == 1 || IsBig(g.k) ? g.n : Mathf.Max(1, Mathf.RoundToInt(g.n * HordeMul * Progression.ArenaBodies(taken))), at: g.at)).ToList();
             if (w == 12 || w == 16)
@@ -225,10 +236,11 @@ namespace Gravemarch.Core
             long outstanding = spawnQueue.Sum(q => (long)q.worth);
             foreach (var e in Enemy.All)
                 if (e && e.Alive && !e.noXp && e.xpWorth > 0) outstanding += e.xpWorth;
-            double budget = Math.Max(0d, RemainingBudget((LevelAt(w) - 1f) / (LevelAt(ArenaWaveCount) - 1f)) - outstanding);
+            double fraction = (LevelAt(w) - 1f) / (LevelAt(ArenaWaveCount) - 1f);
+            double budget = Math.Max(0d, RemainingBudget(fraction) - outstanding);
             float wsum = groups.Sum(g => Weight(g.k) * g.n);
             long paid = 0; double acc = 0d;
-            float tt = (w - 1) / (float)(ArenaWaveCount - 1);
+            float tt = (w - 1) / (float)(WaveCount - 1);
             float hpX = Progression.ArenaHealth(taken, tt) * TierHp;
             // round 29 (owner: "the enemies should come from 4 directions"): every wave splits its bodies across all four
             // stairs, specials included, one side after another so each side gets its share; a single elite, captain, Warden or
@@ -335,6 +347,16 @@ namespace Gravemarch.Core
 
         void ArenaDirector(float dt)
         {
+#if GM_SANDBOX
+            if (MarchRun.Active)
+            {
+                if (duelPhase > 0) DuelDirector();
+                else if (wave == 0) StartWave(1);
+                else if (breakOn) TickMarchBreak(dt);
+                else TickMarchWave();
+                return;
+            }
+#endif
             if (wave == 0)
             {
                 breakLeft = Mathf.Max(0f, 3f - time);
@@ -358,7 +380,7 @@ namespace Gravemarch.Core
                 else
                 {
                     float hp = q.hpX * (q.k.warden ? 2.2f : 1f);
-                    float dmg = Progression.ArenaBlows(taken, (wave - 1f) / (ArenaWaveCount - 1f)) * TierDmg * (Curse(1) ? 1.25f : 1f);
+                    float dmg = Progression.ArenaBlows(taken, (wave - 1f) / (WaveCount - 1f)) * TierDmg * (Curse(1) ? 1.25f : 1f);
                     // round 29 (owner: "they should spawn like the others"): every body rises with its faction's spawn (the
                     // grave for the dead, the flame rift for demons), as in Holds and Marches; through a portal while it is open
                     // the demon steps out of the ring with no rift of its own
@@ -404,7 +426,7 @@ namespace Gravemarch.Core
                     OpenBreak();
                     return;
                 }
-                if (wave < ArenaWaveCount && time - waveStart >= 45f)
+                if (wave < WaveCount && time - waveStart >= 45f)
                 {
                     ArenaLog.Add($"wave {wave} not cleared after 45 s: wave {wave + 1} comes (cards stay banked)");
                     // (UI lane's test: a Cinder Arena never saw the Wagers after waves 10 and 15, both followed on the timer)
@@ -416,14 +438,19 @@ namespace Gravemarch.Core
             }
             // the break: the Wager (after 5, 10, 15), then the banked cards one after another, then 5 s
             GameState.ArenaQueuedPicks = Mathf.Max(0, pendingLevels);   // pickers still to come after the one on screen
-            if (cardsPhase && pendingLevels <= 0 && levelUpAt < 0 && GameState.Flow == FlowState.Battle && breakLeft < 0f) breakLeft = 5f;
+            if (cardsPhase && pendingLevels <= 0 && levelUpAt < 0 && GameState.Flow == FlowState.Battle && breakLeft < 0f)
+                breakLeft = 5f;
             if (float.IsPositiveInfinity(breakLeft)) return;
             if (breakLeft >= 0f)
             {
                 breakLeft -= dt; GameState.ArenaBreakLeft = Mathf.Max(0f, breakLeft);
                 if (breakLeft <= 0f)
                 {
-                    if (wave == ArenaWaveCount) { breakLeft = float.PositiveInfinity; ArenaWon(); }
+                    if (wave == WaveCount)
+                    {
+                        breakLeft = float.PositiveInfinity;
+                        ArenaWon();
+                    }
                     else StartWave(wave + 1);
                 }
             }
@@ -440,15 +467,25 @@ namespace Gravemarch.Core
         void OpenBreak()
         {
             breakOn = true; cardsPhase = false; breakLeft = -1f;
-            GameState.ArenaBreak = true; GameState.ArenaBreakLeft = 5f;
-            GameState.ObjectiveText = "NEXT WAVE";
+            GameState.ArenaBreak = true; GameState.ArenaBreakLeft = MarchRun.Active ? 2f : 5f;
+            if (MarchRun.Active) GameState.ArenaQueuedPicks = pendingLevels;
+            GameState.ObjectiveText = regent ? "THE COURT FALLS BACK" : MarchRun.Active && wave == WaveCount ? "WAVE CLEARED" : "NEXT WAVE";
+#if GM_SANDBOX
+            if (MarchRun.Active)
+            {
+                if (regent) { StartCards(); return; } // Pay the court's earned levels before the Regent duel.
+                MarchRun.BreakCard = true;
+                GM.I.OfferCards(null, () => { MarchRun.BreakCard = false; StartCards(); });
+                return;
+            }
+#endif
             if (WagerDue()) { OfferWager(StartCards); return; }
             StartCards();
         }
         void StartCards() { cardsPhase = true; if (pendingLevels > 0 && levelUpAt < 0) levelUpAt = Time.time + 0.3f; }
 
         readonly HashSet<int> wagerOffered = new();
-        bool WagerDue() => Gear.ItemsEnabled && (wave == 5 || wave == 10 || wave == 15) && wagers.Count < 3 && !wagerOffered.Contains(wave);
+        bool WagerDue() => !MarchRun.Active && Gear.ItemsEnabled && (wave == 5 || wave == 10 || wave == 15) && wagers.Count < 3 && !wagerOffered.Contains(wave);
 #if (GM_DEBUG || DEBUG) && !UNITY_EDITOR && !GM_SANDBOX
         internal void AuditOfferWager() => OfferWager(null);
 #endif

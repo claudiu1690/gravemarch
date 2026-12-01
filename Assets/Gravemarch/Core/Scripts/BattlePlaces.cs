@@ -96,7 +96,7 @@ namespace Gravemarch.Core
         {
             int level = Build?.level ?? 1;
             entryTotalXp = BuildData.CumXp(level) + (Build?.xp ?? 0);
-            int target = (int)System.Math.Min(int.MaxValue, (long)level + BuildData.BattlePicks(taken));
+            int target = (int)System.Math.Min(int.MaxValue, (long)level + (MarchRun.Active && arena ? WaveCount : BuildData.BattlePicks(taken)));
             holdTargetLevel = !OldThreat && !march && !arena && !regent ? target : 0;
             holdTargetXp = BuildData.CumXp(target);
             fixedXpBudget = holdTargetXp - BuildData.CumXp(level);

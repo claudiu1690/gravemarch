@@ -365,7 +365,7 @@ namespace Gravemarch.Core
                 B1Readout.SupplyMove(this);
             }
 #if GM_SANDBOX
-            bool allowAutomatic = SandboxArena.Auto;
+            bool allowAutomatic = MarchRun.Active || SandboxArena.Auto;
 #elif GM_DEBUG
             bool allowAutomatic = !autopilot || !AutoPilot.I || !AutoPilot.I.PassiveForLoss;
             if (!allowAutomatic) intent.Clear();
@@ -1440,6 +1440,9 @@ namespace Gravemarch.Core
             if (ward != null && ward.def.id == "bulwark") mult *= 0.6f;
             if (Time.time < HexedUntil) mult *= HexedTaken;   // round 30: Hexed
             dmg *= mult;
+#if GM_SANDBOX
+            dmg = MarchWaves.CapSpecialDamage(dmg, HpMax, src, projectileRank);
+#endif
             if (dmg >= HpMax * 0.1f && Gear.Relic("ironoath_bulwark") >= 0) ironoathReady = true;   // round 19: Ironoath Bulwark
             // round 17: damage taken by source, for the autotest (which part of the horde kills)
             string key = src == null ? (HitTag ?? "lord lane") : src.curAttack == "e_slam_elite" ? "elite slam" : src.kind.id + (src.curAttack == "e_slam" ? " slam" : "");

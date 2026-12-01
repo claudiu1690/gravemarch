@@ -456,7 +456,7 @@ namespace Gravemarch.Core
             if (s == null) return;
 #if GM_SANDBOX
             // TestFire supplies a null victim to trigger the same spin for the F8 audition.
-            if (e && !SandboxArena.Auto) return;
+            if (e && !MarchRun.Active && !SandboxArena.Auto) return;
 #endif
             harvestKills++;
             int need = SkillTracks.HarvestNeed(s);

@@ -67,11 +67,10 @@ namespace Gravemarch.Core
         public static int DomainPoints(Domain d) => Current?.Runes.Points(d) ?? 0;
         public static int Available(DomainRune rune) => Current?.Runes.Available(rune) ?? 0;
         public static DomainRune Socketed(int index) => Current?.Runes.Socketed(index);
-        public static bool CanOpen => Current != null &&
-            GameState.Flow is FlowState.ConquestMap or FlowState.Paused or FlowState.Result;
+        public static bool CanOpen => Current != null && (CanEdit || GameState.Flow is FlowState.Paused or FlowState.Result);
         static bool CanEdit => Current != null && (GameState.Flow == FlowState.ConquestMap
 #if GM_SANDBOX
-            || GameState.Flow == FlowState.Paused
+            || GameState.Flow is FlowState.Paused or FlowState.MarchRoute
 #endif
         );
 

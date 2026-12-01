@@ -147,7 +147,8 @@ public class GMBattleHud : MonoBehaviour
         if (order == "THE LORD IS FALLEN") return Goal.Sigil;
         if (GameState.RegentBanners > 0)
         {
-            if (order == "SLAY THE PALE REGENT" || GameState.RegentBannersBroken >= GameState.RegentBanners)
+            if (order == "SLAY THE PALE REGENT" ||
+                (!Gravemarch.Core.MarchRun.Active && GameState.RegentBannersBroken >= GameState.RegentBanners))
                 return Goal.Regent;
             progress = GameState.RegentBannersBroken / (float)GameState.RegentBanners;
             return GameState.BearerAlive ? Goal.Bearer : Goal.Court;

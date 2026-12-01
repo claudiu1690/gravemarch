@@ -12,7 +12,6 @@ namespace Gravemarch.CoreEditor
     public sealed class KnightLooksBuild : IProcessSceneWithReport
     {
         internal const string Boot = "Assets/Gravemarch/Core/Scenes/Boot.unity";
-        const string Arena = "Assets/Gravemarch/World/Scenes/Battle_ColdHarrow.unity";
         const string Outfits = "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/";
         const string Dungeon = "PolygonDungeonRealms";
 
@@ -75,9 +74,7 @@ namespace Gravemarch.CoreEditor
 
         public void OnProcessScene(Scene scene, BuildReport report)
         {
-            if (report == null) return;
-            bool sandbox = PlayerSettings.productName.EndsWith(" Knight Sandbox", StringComparison.Ordinal);
-            if (scene.path == (sandbox ? Arena : Boot)) Install(scene);
+            if (report != null && scene.path == Boot) Install(scene);
         }
 
         [InitializeOnLoadMethod]

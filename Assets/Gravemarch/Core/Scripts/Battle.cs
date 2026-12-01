@@ -55,7 +55,7 @@ namespace Gravemarch.Core
             spawnTotal++;
             spawnedByKind.TryGetValue(e.kind.name, out var n); spawnedByKind[e.kind.name] = n + 1;
             AutoPilot.I?.PlanSpawn(this, e);
-            if ((march || arena) && !broughtGuard && e.kind == kCaptain && BattlePlan.Current.Event == BattlePlan.CaptainsGuard)
+            if (!MarchRun.Active && (march || arena) && !broughtGuard && e.kind == kCaptain && BattlePlan.Current.Event == BattlePlan.CaptainsGuard)
             {
                 broughtGuard = true;
                 Vector3 p = e.Pos;
@@ -108,7 +108,17 @@ namespace Gravemarch.Core
         Vector3 duelCentre; GameObject ringFx, orbFx; Vector3 orbPos; bool orbFlying, sweeping;
 
         void Awake() { I = this; }
-        void OnDestroy() { if (I == this) I = null; if (NavGrid.I == nav) NavGrid.I = null; ZoneFx.Clear(); Missile.Clear(); foreach (var wb in wallBlock) if (wb) Destroy(wb); }
+        void OnDestroy()
+        {
+#if GM_SANDBOX
+            ReleaseMarchNavigation();
+#endif
+            if (I == this) I = null;
+            if (NavGrid.I == nav) NavGrid.I = null;
+            ZoneFx.Clear();
+            Missile.Clear();
+            foreach (var wb in wallBlock) if (wb) Destroy(wb);
+        }
 
         public void Begin(Horde h, Campaign.Province province = null)
         {
@@ -129,6 +139,9 @@ namespace Gravemarch.Core
                 horde.nav = nav; horde.clampToDisc = nav == null;
                 FindSources();
             }
+#if GM_SANDBOX
+            if (MarchRun.Active) PrepareMarchNavigation();
+#endif
             // round 9 test: -holdtime N shortens the hold (to reach the lord duel quickly)
             var av = Environment.GetCommandLineArgs(); int hi = Array.IndexOf(av, "-holdtime");
             if (hi >= 0 && hi < av.Length - 1 && float.TryParse(av[hi + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ht)) duration = ht;
@@ -151,7 +164,7 @@ namespace Gravemarch.Core
             GameState.BearerAlive = false; GameState.NextBearerIn = 0f; GameState.Hexed = false; GameState.HexedLeft = 0f; Hero.HexedUntil = 0f;   // round 30
             GameState.ShrineActive = false;
             if (Quiet) return;
-            if (arena) { BeginArena(); PublishPlan(); return; }   // round 26
+            if (arena) { BeginArena(); if (!MarchRun.Active) PublishPlan(); return; }   // round 26
             if (regent) { BeginRegent(); return; }   // round 27: the Pale Regent
             if (march) { BeginMarch(); PublishPlan(); return; }
             if (purge)
@@ -215,12 +228,13 @@ namespace Gravemarch.Core
             }
             if (over) { Publish(); return; }
 
+            if (MarchRun.Active && Hero.I && Hero.I.Dead) return; // Let the death timer finish before opening a picker.
             if (!OpeningTick(dt)) { Publish(); return; }   // round 39 seam: before wake the clock waits (BattleOpening.cs)
             time += dt;
             if (forcedLossAt >= 0 && time >= forcedLossAt) { End(false); return; }
-            if (PackRules == null && (march || regent || OldThreat)) SkullReinforcements();
+            if (!MarchRun.Active && PackRules == null && (march || regent || OldThreat)) SkullReinforcements();
             if (Quiet) { Publish(); return; }
-            if ((arena || march) && !regent)
+            if (!MarchRun.Active && (arena || march) && !regent)
             {
                 GameState.ActIndex = time < BattlePlan.Act2 ? 1 : time < BattlePlan.Act3 ? 2 : 3;
                 PlanEvents();
@@ -1026,6 +1040,9 @@ namespace Gravemarch.Core
         /// Necromancer's summon: n skeletons claw out of the ground round a point.
         public void Raise(Vector3 at, int n, float r)
         {
+#if GM_SANDBOX
+            if (MarchRun.Active) { RequestMarchSummons(n); return; }
+#endif
             if (purge || PackRules != null) return;
             if (!OldThreat) n = Mathf.Min(n, Mathf.Max(0, PlannedLimit - LiveBodies()));
             Raise(at, n, r, false);
@@ -1085,6 +1102,9 @@ namespace Gravemarch.Core
         public static void OnEnemyKilled(Enemy e)
         {
             var b = I;
+#if GM_SANDBOX
+            if (MarchRun.Active && b && !b.over && !b.sweeping) b.CreditMarchWaveKill(e);
+#endif
             if (b && b.purge && !b.over && !b.sweeping) b.PurgeDeath(e);
             if (b && !b.over && !b.sweeping && !Quiet && e.pack != null) b.FieldBodyKilled(e);
             if (b && !b.over && !b.sweeping) { Abilities.OnKill(e); Hero.I?.KillCredit(e); Relics.OnKill(e); }   // round 19: relics   // round 11 (also in clip capture)
@@ -1160,6 +1180,9 @@ namespace Gravemarch.Core
             if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
             if (Hero.I && Hero.I.Dead) return;
             if (Time.time < cardHoldUntil) return;   // Let the Warden’s chest open before blocking the field with cards.
+#if GM_SANDBOX
+            if (MarchRun.Active && regent && MarchCourtInProgress && !cardsPhase) return;
+#endif
             if (arena && !cardsPhase) return;        // round 26: no card during a wave; banked levels are paid in the break
             levelUpAt = -1f;
             pendingLevels--;
@@ -1221,8 +1244,18 @@ namespace Gravemarch.Core
                 Hero.RingActive = true; Hero.RingCentre = duelCentre;
                 var lk = endKind == "Boss" ? EnemyKind.Colossus : EnemyKind.LordFor(lordDomain, lordName);
                 if (endKind == "Boss" && !string.IsNullOrEmpty(lordName)) lk.name = lordName;
-                lord = horde.Spawn(lk, lp, Look(lp), true, LordHp() * (endKind == "Boss" ? 1.6f : 1f) / lk.hp, DuelDmg());
-                if (lord) { Debug.Log($"[Rules] Lord held {taken}, expected {Progression.ExpectedLevel(taken)}, hero {Build.level}, hp {lord.maxHp:F0}, blow {lk.damage * lord.dmgMult:F2}"); GMAudio.LordEntrance(); }
+                int duelLevel = Progression.ExpectedLevel(taken);
+                float lordHealth = LordHp() * (endKind == "Boss" ? 1.6f : 1f);
+                float lordBlows = DuelDmg();
+                if (MarchRun.Active)
+                {
+                    duelLevel = Build.level;
+                    // Seed 8 dealt 127 DPS to Ysolde. Brand also recovers 2% of his maximum per blood cast.
+                    lordHealth = (lk.lordSpecial == "blood" ? 780f : 950f) * duelLevel * TierHp;
+                    lordBlows = (1f + .034f * (duelLevel - 1)) * TierDmg * PactDmg;
+                }
+                lord = horde.Spawn(lk, lp, Look(lp), true, lordHealth / lk.hp, lordBlows);
+                if (lord) { Debug.Log($"[Rules] Lord held {taken}, expected {duelLevel}, hero {Build.level}, hp {lord.maxHp:F0}, blow {lk.damage * lord.dmgMult:F2}"); GMAudio.LordEntrance(); }
                 lordSpawnAt = time;
                 if (lordBeat != null) { lordBeat.complete = true; AutoPilot.I?.PlanEvent(this, lordBeat, lord ? 1 : 0); }
                 GameState.BossName = lk.name; GameState.Boss01 = 1f;
@@ -1403,7 +1436,7 @@ namespace Gravemarch.Core
             if (h) h.sigilCd = 0f;
             GameEvents.Banner?.Invoke(had ? "YOU ALREADY CARRY " + SigilName(sid).ToUpperInvariant() : SigilName(sid).ToUpperInvariant() + " IS YOURS", "R or right mouse casts it.");
             SigilLog.Add($"Lord's Sigil {sid}: {(had ? "already carried" : "taken (none carried)")}");
-            After2(2.2f, Win);
+            if (MarchRun.Active) Win(); else After2(2.2f, Win);
         }
 
         // ------------------------------------------------------------------ round 31: "Choose your Sigil" (owner note 17)
@@ -1443,7 +1476,7 @@ namespace Gravemarch.Core
             GameState.ObjectiveText = "THE LORD IS FALLEN";
             GameEvents.Banner?.Invoke(SigilName(keep).ToUpperInvariant() + " IS YOURS", "R or right mouse casts it.");
             SigilLog.Add($"choice: {(take ? "Take " + SigilName(sigilOffer) : "Keep " + SigilName(sigilCurrent))} after {Time.realtimeSinceStartup - sigilChoiceAt:0.0} s real time; carried now {Hero.CarriedSigil}");
-            After2(2.2f, Win);
+            if (MarchRun.Active) Win(); else After2(2.2f, Win);
         }
 
         /// Round 28 (debug panel test only): end the battle now, as a win or a loss, through the normal ending.
@@ -1452,10 +1485,13 @@ namespace Gravemarch.Core
         {
             var battle = I;
 #if GM_SANDBOX
-            if (battle) battle.After2(2.2f, () => { if (Hero.I && Hero.I.Dead) Hero.I.SandboxRevive(); });
-#else
-            if (battle && !battle.over) battle.After2(2.2f, () => { if (!battle.over) battle.End(false); });
+            if (!MarchRun.Active)
+            {
+                if (battle) battle.After2(2.2f, () => { if (Hero.I && Hero.I.Dead) Hero.I.SandboxRevive(); });
+                return;
+            }
 #endif
+            if (battle && !battle.over) battle.After2(2.2f, () => { if (!battle.over) battle.End(false); });
         }
         void After2(float s, Action a) { timers.Add((Time.time + s, a, false)); }
 
@@ -1463,10 +1499,11 @@ namespace Gravemarch.Core
         {
             if (over || (Hero.I && Hero.I.Dead)) return;
             over = true;
-            GameEvents.Banner?.Invoke(march ? "THE " + siteLabel + " IS TAKEN" : "THE FIELD IS YOURS", provinceName);
+            if (!MarchRun.Active)
+                GameEvents.Banner?.Invoke(march ? "THE " + siteLabel + " IS TAKEN" : "THE FIELD IS YOURS", provinceName);
             GameState.HasObjectivePoint = false;
             horde.KillAll(false);
-            After2(2.5f, () => End(true));
+            if (MarchRun.Active) End(true); else After2(2.5f, () => End(true));
         }
 
         bool resultSent;
@@ -1517,7 +1554,7 @@ namespace Gravemarch.Core
             else if (arena)
             {
                 GameState.ObjectiveTimeLeft = 0f;
-                GameState.Objective01 = wave <= 0 ? 0f : Mathf.Clamp01((wave - (breakOn || waveCleared ? 0f : 1f)) / ArenaWaveCount);
+                GameState.Objective01 = wave <= 0 ? 0f : Mathf.Clamp01((wave - (breakOn || waveCleared ? 0f : 1f)) / WaveCount);
                 GameState.HasObjectivePoint = false;
                 GameState.ArenaQueuedPicks = breakOn ? Mathf.Max(0, pendingLevels) : 0;
             }

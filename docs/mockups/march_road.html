@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gravemarch: march road, fork at step 4 (mockup)</title>
+<!-- Static 1920x1080 mockup. Every picture is an owned sprite or a project render, read from the lane's Assets folder. -->
+<base href="file:///E:/Projects/Gravemarch_lanes/quick/Assets/">
+<style>
+@font-face { font-family: "GMDisplay"; src: url("Synty/InterfaceDarkFantasyMenus/Fonts/LT Museum/LTMuseum-Bold.ttf"); }
+@font-face { font-family: "GMBody"; src: url("Synty/InterfaceDarkFantasyHUD/Fonts/Markazi/MarkaziText-SemiBold.ttf"); }
+:root {
+  --iron: #191B1E; --inset: #111316; --parch: #F1E3C2; --muted: #BDB7AA; --bronze: #B98C58; --gold: #F2C25A;
+  --red: #FF6E5D; --frost: #8FD7FF; --hex: #B18DF7; --blood: #DA8DA3; --bone: #F2E6C4;
+  --menus: "Synty/InterfaceDarkFantasyMenus/Sprites";
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #000; font-family: "GMBody", Georgia, serif; color: var(--parch); }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #07080B; }
+.abs { position: absolute; }
+
+/* the war-hide (project render), dimmed so only the march is lit */
+#hide { left: 134px; top: 151px; width: 1651px; height: 929px; filter: brightness(.62) saturate(.9); }
+#shade { inset: 0; background:
+  radial-gradient(ellipse 430px 520px at 958px 640px, rgba(7,8,11,0) 0%, rgba(7,8,11,.25) 60%, rgba(7,8,11,.72) 100%); }
+
+/* iron panel: parchment-edged plate tinted iron, grain, vignette, owned frame */
+.panel { position: absolute; }
+.panel > .fill { position: absolute; inset: 0; background: var(--iron);
+  -webkit-mask: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Box_Large_Parchment_01.png") center / 100% 100% no-repeat;
+          mask: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Box_Large_Parchment_01.png") center / 100% 100% no-repeat; }
+.panel > .fill::before { content: ""; position: absolute; inset: 0; opacity: .028;
+  background: url("Synty/InterfaceDarkFantasyHUD/Sprites/FX/SPR_FX_DarkFantasy_GlowPatches_01.png") 0 0 / 640px 640px; }
+.panel > .fill::after { content: ""; position: absolute; inset: 0; opacity: .55;
+  background: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Menu_Gradient_Vignette_01.png") center / 100% 100% no-repeat;
+  filter: brightness(0); }
+.panel > .frame { position: absolute; inset: -14px; border: 46px solid transparent;
+  border-image: url("Synty/InterfaceDarkFantasyMenus/Sprites/DarkFantasyMenus/SPR_DarkFantasyMenus_Frame_Box_Medium_02.png") 150 / 46px stretch;
+  filter: brightness(.78) saturate(.35); }
+.panel.focus > .frame { filter: sepia(1) saturate(2.1) hue-rotate(-12deg) brightness(1.02); }
+.panel > .in { position: absolute; inset: 0; padding: 26px 28px; }
+
+h1 { font-family: "GMDisplay", serif; font-weight: normal; font-size: 37px; letter-spacing: 2px; line-height: 1; }
+h2 { font-family: "GMDisplay", serif; font-weight: normal; font-size: 30px; letter-spacing: 1.5px; line-height: 1; }
+.body { font-size: 27px; line-height: 36px; }
+.cap { font-size: 24px; line-height: 30px; color: var(--muted); }
+.gold { color: var(--gold); } .red { color: var(--red); } .hexc { color: var(--hex); } .frostc { color: var(--frost); }
+.bloodc { color: var(--blood); } .bonec { color: var(--bone); }
+
+/* tinted single-colour icons (owned sprites used as masks) */
+.ico { position: absolute; background: var(--parch);
+  -webkit-mask: var(--s) center / contain no-repeat; mask: var(--s) center / contain no-repeat; }
+.rule { height: 14px; background: var(--bronze); opacity: .85;
+  -webkit-mask: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Line_Horizontal_02.png") center / 100% 100% no-repeat;
+          mask: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Line_Horizontal_02.png") center / 100% 100% no-repeat; }
+
+/* cards */
+.thumb { position: relative; width: 404px; height: 176px; margin-top: 12px; overflow: hidden; }
+.thumb img { position: absolute; left: 0; top: -26px; width: 404px; }
+.thumb::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px #75797F, inset 0 0 34px 6px rgba(7,8,11,.85); }
+.row { display: flex; font-size: 27px; line-height: 37px; }
+.row .k { width: 142px; color: var(--muted); }
+.win { position: relative; margin-top: 12px; padding: 12px 16px 12px 74px; background: var(--inset);
+  box-shadow: inset 0 0 0 2px #2A2C31, inset 0 0 22px rgba(0,0,0,.7); }
+.win .lab { font-size: 24px; line-height: 26px; color: var(--muted); }
+.win .big { font-family: "GMDisplay", serif; font-size: 34px; line-height: 40px; letter-spacing: 1px; }
+.pip { position: absolute; left: 16px; top: 22px; width: 44px; height: 44px; }
+.btn { position: absolute; left: 22px; right: 22px; bottom: 22px; height: 64px; }
+.btn .bk { position: absolute; inset: 8px 18px; background: #23262B; box-shadow: inset 0 0 18px rgba(0,0,0,.8); }
+.btn .fr { position: absolute; inset: -15px -6px; border-style: solid; border-color: transparent; border-width: 0 56px;
+  border-image: url("Synty/InterfaceDarkFantasyMenus/Sprites/DarkFantasyMenus/SPR_DarkFantasyMenus_Frame_Bar_Large_05.png") 0 300 fill / 0 56px stretch;
+  filter: brightness(.82) saturate(.35); }
+.btn.hot .fr { filter: sepia(1) saturate(2.1) hue-rotate(-12deg) brightness(1.02); }
+.btn .tx { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: "GMDisplay", serif; font-size: 25px; letter-spacing: 2px; }
+.key { position: absolute; right: 26px; top: 20px; width: 46px; height: 46px; }
+.key .d { position: absolute; inset: -8px; background: var(--bronze);
+  -webkit-mask: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png") center / contain no-repeat;
+          mask: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png") center / contain no-repeat; }
+.key span { position: absolute; inset: 0; text-align: center; line-height: 48px; font-size: 26px; }
+
+/* nodes on the hide */
+.node { position: absolute; transform: translate(-50%, -50%); }
+.node .bg { position: absolute; inset: 3%; background: var(--inset);
+  -webkit-mask: url("Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Background.png") center / contain no-repeat;
+          mask: url("Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Background.png") center / contain no-repeat; }
+.node img.ring { position: absolute; inset: 0; width: 100%; height: 100%; filter: brightness(.8) saturate(.3); }
+.node.goldring img.ring { filter: sepia(1) saturate(2.3) hue-rotate(-12deg) brightness(1.05); }
+.node.redring img.ring { filter: sepia(1) saturate(3.2) hue-rotate(-42deg) brightness(.78); }
+.node .ico { inset: 26%; }
+.glow { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; }
+.tag { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap;
+  text-shadow: 0 2px 0 #07080B, 0 0 10px #07080B, 0 0 18px #07080B; }
+.tag .n { font-family: "GMDisplay", serif; font-size: 24px; letter-spacing: 1.5px; }
+.tag .s { font-size: 24px; line-height: 26px; }
+.note { width: 1920px; padding: 14px 20px; font: 15px/22px Segoe UI, sans-serif; color: #9a958a; background: #000; }
+
+#win { left:0; top:0; width:1920px; height:1080px; overflow:hidden; cursor:grab; }
+#hide { filter: brightness(.95) saturate(1.5); max-width:none; left:0; top:0; width:auto; height:auto; }
+#shade { inset:0; pointer-events:none; background:
+  radial-gradient(ellipse 620px 640px at 960px 600px, rgba(7,8,11,0) 0%, rgba(7,8,11,.2) 60%, rgba(7,8,11,.7) 100%); }
+#layer, #ties { pointer-events:none; }
+.pips { display:flex; justify-content:center; gap:28px; height:48px; align-items:center; margin-top:8px; }
+.pip2 { -webkit-mask: var(--d) center/contain no-repeat; mask: var(--d) center/contain no-repeat; }
+.small .tx { font-size:22px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="win" class="abs">
+    <img id="hide" class="abs" src="Gravemarch/UI/Resources/MarchHide.jpg" alt="" draggable="false">
+    <div id="shade" class="abs"></div>
+    <svg id="roads" class="abs" width="1920" height="1080" style="left:0;top:0;pointer-events:none"></svg>
+    <div id="layer" class="abs" style="left:0;top:0;width:1920px;height:1080px"></div>
+  </div>
+  <svg id="ties" class="abs" width="1920" height="1080" style="left:0;top:0"></svg>
+
+  <div class="panel" style="left:560px;top:22px;width:800px;height:150px">
+    <div class="fill"></div><div class="frame"></div>
+    <div class="in" style="text-align:center;padding-top:18px">
+      <h1>CHOOSE YOUR NEXT BATTLE</h1>
+      <div class="pips" id="pips"></div>
+      <div class="cap" style="margin-top:2px">Step 4 of 9 &nbsp;·&nbsp; 2 battles to the next Lord</div>
+    </div>
+  </div>
+
+  <div class="panel focus" style="left:40px;top:160px;width:460px;height:684px">
+    <div class="fill"></div><div class="frame"></div>
+    <div class="in">
+      <div class="cap">BATTLE</div>
+      <div class="key"><div class="d"></div><span class="gold">1</span></div>
+      <div class="thumb"><img src="Gravemarch/UI/Art/march_03_mid_road.png" alt=""></div>
+      <h1 style="margin-top:18px">BLACKFEN</h1>
+      <div class="rule" style="margin:10px 0 8px"></div>
+      <div class="row"><span class="k">Battlefield</span><span>Marsh road</span></div><div class="row"><span class="k">Enemy</span><span>Pale Court</span></div><div class="row"><span class="k">Length</span><span>4 waves</span></div>
+      <div class="win">
+        <div class="pip" style="background:var(--hex);-webkit-mask:url('Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png') center/contain no-repeat;mask:url('Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png') center/contain no-repeat"></div>
+        <div class="lab">If you win</div>
+        <div class="big hexc">+3 Hex points</div>
+        <div class="lab" style="color:var(--parch)">Hex goes from 0 to 3.</div>
+      </div>
+      <div class="btn hot"><div class="bk"></div><div class="fr"></div><div class="tx gold">MARCH TO BLACKFEN</div></div>
+    </div>
+  </div>
+  <div class="panel" style="left:1420px;top:160px;width:460px;height:684px">
+    <div class="fill"></div><div class="frame"></div>
+    <div class="in">
+      <div class="cap">BATTLE</div>
+      <div class="key"><div class="d"></div><span>2</span></div>
+      <div class="thumb"><img src="Gravemarch/UI/Art/battle_04_gameplay_chapel.png" alt=""></div>
+      <h1 style="margin-top:18px">CINDERWICK</h1>
+      <div class="rule" style="margin:10px 0 8px"></div>
+      <div class="row"><span class="k">Battlefield</span><span>Forge town</span></div><div class="row"><span class="k">Enemy</span><span>Cinder Host</span></div><div class="row"><span class="k">Length</span><span>4 waves</span></div>
+      <div class="win">
+        <div class="pip" style="background:var(--blood);-webkit-mask:url('Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png') center/contain no-repeat;mask:url('Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png') center/contain no-repeat"></div>
+        <div class="lab">If you win</div>
+        <div class="big bloodc">+3 Blood points</div>
+        <div class="lab" style="color:var(--parch)">Blood goes from 3 to 6.</div>
+      </div>
+      <div class="btn"><div class="bk"></div><div class="fr"></div><div class="tx">MARCH TO CINDERWICK</div></div>
+    </div>
+  </div>
+  <div class="panel" style="left:40px;top:868px;width:460px;height:190px">
+    <div class="fill"></div><div class="frame"></div>
+    <div class="in" style="padding-top:22px">
+      <h2>YOUR BUILD</h2>
+      <div class="cap" style="margin-top:6px;color:var(--parch)">Knight &nbsp;·&nbsp; Level 9 &nbsp;·&nbsp; 6 skills</div>
+      <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:27px;line-height:34px">
+        <span class="frostc">Frost 0</span><span class="hexc">Hex 0 <span class="gold">+3</span></span><span class="bloodc">Blood 3</span><span class="bonec">Bone 3</span>
+      </div>
+    </div>
+  </div>
+  <div class="abs" style="left:1420px;top:880px;width:460px;height:64px"><div class="btn" style="left:0;right:0;bottom:0"><div class="bk"></div><div class="fr"></div><div class="tx">RUNES (G)</div></div></div>
+  <div class="abs" style="left:1420px;top:962px;width:460px;height:64px"><div class="btn" style="left:0;right:0;bottom:0"><div class="bk"></div><div class="fr"></div><div class="tx">SKILLS AND STATS (TAB)</div></div></div>
+  <div id="home" class="abs small" style="left:780px;top:994px;width:360px;height:64px;cursor:pointer"><div class="btn" style="left:0;right:0;bottom:0"><div class="bk"></div><div class="fr"></div><div class="tx">MY POSITION (SPACE)</div></div></div>
+</div>
+<div class="note">
+  Mockup notes (not part of the screen). State: steps 1 to 3 won (the Lord Ysolde was step 3), choosing step 4; card 1 has focus.
+  Drag the map with the mouse, wheel to zoom between the whole road (1.0) and the default (2.0), Space or the button recentres.
+  The backdrop is the hide's flat texture squashed to the camera's tilt; the build shows the lit 3D hide with its props. Names for
+  steps 4 to 8, rewards and wave counts are examples. Domain marks are tinted pips here; the build uses the game's own icons.
+</div>
+<script>
+const HUD = "Synty/InterfaceDarkFantasyHUD/Sprites/", MEN = "Synty/InterfaceDarkFantasyMenus/Sprites/";
+const RING = HUD + "DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Variant_01.png";
+const LORD = MEN + "DarkFantasyMenus/SPR_DarkFantasyMenus_Frame_Ring_03.png", KEEP = MEN + "DarkFantasyMenus/SPR_DarkFantasyMenus_Frame_Ring_07.png";
+const SW = MEN + "Icons_DarkFantasyMenus/SPR_DarkFantasyMenus_Icon_Swords_01.png", HELM = MEN + "Icons_DarkFantasyMenus/SPR_DarkFantasyMenus_Icon_Helmet_01.png";
+const FLAG = HUD + "Icons_Map/ICON_DarkFantasy_Map_Flag_01_Clean.png", HOME = HUD + "Icons_Map/ICON_DarkFantasy_Map_Home_01_Clean.png";
+const DIA = MEN + "General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png";
+// step: anchor u,v on the hide (0,0 = south-west); kind b/l/k; names (1 or 2); rewards
+const steps = [
+  {u:.44,v:.06,k:'b',n:['COLD HARROW']},
+  {u:.41,v:.17,k:'b',n:['KEEP TERRACE','GALLOWS HEATH']},
+  {u:.38,v:.28,k:'l',n:['YSOLDE','BRAND']},
+  {u:.34,v:.39,k:'b',n:['BLACKFEN','CINDERWICK'],r:['+3 Hex points','+3 Blood points'],c:['hexc','bloodc']},
+  {u:.36,v:.50,k:'b',n:['','']},
+  {u:.40,v:.61,k:'l',n:['','']},
+  {u:.44,v:.72,k:'b',n:['','']},
+  {u:.47,v:.83,k:'l',n:['']},
+  {u:.48,v:.94,k:'k',n:['THE PALE KEEP']}];
+const path = [0, 1, 0], at = 2, open = 3, focus = 0;
+const W1 = 1650, ASPECT = .5627, LENS = .036;
+let zoom = 2, cx = 0, cy = 0;            // cx, cy: hide point (u, v) at the screen centre (960, 560)
+const pos = (u, v) => [960 + (u - cx) * W1 * zoom, 560 - (v - cy) * W1 * ASPECT * zoom];
+const nodeUV = (i, s) => { const t = steps[i]; return [t.u + (t.n.length > 1 ? (s ? LENS : -LENS) : 0), t.v]; };
+function clamp() { cx = Math.min(.52, Math.max(.30, cx)); cy = Math.min(.98, Math.max(.02, cy)); }
+function img(src, inset, filter) { return `<img class="abs" style="inset:${inset}%;width:${100 - 2 * inset}%;height:${100 - 2 * inset}%;filter:${filter || 'none'}" src="${src}" alt="">`; }
+function mask(src, inset, color) { return `<div class="ico" style="inset:${inset}%;--s:url('${src}');background:${color}"></div>`; }
+const GOLD = 'sepia(1) saturate(2.3) hue-rotate(-12deg) brightness(1.05)', RED = 'sepia(1) saturate(3.2) hue-rotate(-42deg) brightness(.78)';
+function tag(p, size, side, inner) {
+  return side < 0 ? `<div class="tag" style="transform:none;left:auto;right:${1920 - p[0] + size / 2 + 12}px;top:${p[1] - 28}px;text-align:right">${inner}</div>`
+                  : `<div class="tag" style="transform:none;left:${p[0] + size / 2 + 12}px;top:${p[1] - 28}px;text-align:left">${inner}</div>`;
+}
+function render() {
+  clamp();
+  const k = .6 + .4 * (zoom - 1), far = zoom < 1.4;
+  const hide = document.getElementById('hide'), w = W1 * zoom, h = w * ASPECT, hp = pos(0, 1);
+  hide.style.left = hp[0] + 'px'; hide.style.top = hp[1] + 'px'; hide.style.width = w + 'px'; hide.style.height = h + 'px';
+  let html = '', roads = '', ties = '';
+  const line = (a, b, state) => {
+    const d = `M${a[0]},${a[1]} Q ${a[0]},${(a[1] + b[1]) / 2} ${b[0]},${b[1]}`;
+    if (state == 'gold') return `<path d="${d}" stroke="#F2C25A" stroke-opacity=".25" stroke-width="${14 * k}"/><path d="${d}" stroke="#07080B" stroke-width="${12 * k}"/><path d="${d}" stroke="#F2C25A" stroke-width="${6 * k}"/>`;
+    if (state == 'open' || state == 'hot') return `<path d="${d}" stroke="#07080B" stroke-width="${12 * k}"/><path d="${d}" stroke="${state == 'hot' ? '#F2C25A' : '#F1E3C2'}" stroke-opacity=".9" stroke-width="${6 * k}" stroke-dasharray="16 11"/>`;
+    return `<path d="${d}" stroke="#F1E3C2" stroke-opacity="${state == 'off' ? .18 : .45}" stroke-width="4" stroke-dasharray="3 13"/>`;
+  };
+  steps.forEach((t, i) => {
+    const next = steps[i + 1];
+    const join = next ? pos((t.u + next.u) / 2, (t.v + next.v) / 2) : null;
+    t.n.forEach((name, s) => {
+      const p = pos(...nodeUV(i, s)), chosen = i <= at && path[i] == s, isOpen = i == open;
+      // roads: out of this node to the join ahead, and from the join behind into this node
+      if (join) roads += line(join, p, i < at && chosen ? 'gold' : i == at && chosen ? 'open' : i <= at ? 'off' : 'dots');
+      if (i > 0) {
+        const prev = steps[i - 1], j = pos((t.u + prev.u) / 2, (t.v + prev.v) / 2);
+        roads += line(j, p, chosen ? 'gold' : isOpen ? (s == focus ? 'hot' : 'open') : i <= at ? 'off' : 'dots');
+      }
+      let size, inner, glow = null, label = '';
+      const side = t.n.length > 1 ? (s ? 1 : -1) : 1;
+      if (t.k == 'k') {
+        size = 136 * k; inner = `<div class="bg" style="inset:12%;background:#1B0E0E"></div>` + img(KEEP, 0, RED) + mask(HOME, 30, 'var(--red)');
+        glow = [260, '255,110,93', .34];
+        label = `<div class="tag" style="left:${p[0]}px;top:${p[1] + size / 2 + 4}px"><div class="n red">THE PALE KEEP</div>${far ? '' : '<div class="s" style="color:var(--muted)">The Pale Regent. The last battle.</div>'}</div>`;
+      } else if (i <= at && !chosen) {
+        size = 48 * k; inner = `<div class="bg" style="opacity:.6"></div>` + img(RING, 0, 'brightness(.45) saturate(.3)');
+      } else if (chosen) {
+        size = 92 * k; inner = `<div class="bg" style="background:#3A2A10"></div>` + img(RING, 0, GOLD) + mask(FLAG, 26, 'var(--gold)');
+        if (i == at) glow = [200, '242,194,90', .5];
+        if (!far || i == at) label = tag(p, size, side, `<div class="n gold">${name}</div>` + (i == at ? '<div class="s" style="color:var(--muted)">You stand here</div>' : ''));
+      } else if (isOpen) {
+        const hot = s == focus, lord = t.k == 'l';
+        size = (lord ? 104 : 108) * k;
+        inner = `<div class="bg"></div>` + img(lord ? LORD : RING, 0, hot ? GOLD : 'brightness(1.05) saturate(.3)') + img(lord ? HELM : SW, 22, lord ? RED : '');
+        glow = hot ? [230, '242,194,90', .55] : [190, '241,227,194', .32];
+        label = tag(p, size, side, `<div class="n">${name}</div><div class="s ${t.c[s]}">${t.r[s]}</div>`);
+        const edge = s == 0 ? 506 : 1414, x = p[0] + (s == 0 ? -size / 2 : size / 2);
+        if (p[0] > 520 && p[0] < 1400 && p[1] > 180 && p[1] < 1060)
+          ties += `<path d="M${edge},${Math.min(830, Math.max(180, p[1]))} L${x},${p[1]}" stroke="${hot ? '#B98C58' : '#75797F'}" stroke-width="3" fill="none"/>`;
+      } else if (t.k == 'l') {
+        size = 72 * k; inner = `<div class="bg" style="inset:14%"></div>` + img(LORD, 0, 'brightness(.55) saturate(.3)') + img(HELM, 27, RED + ' opacity(.8)');
+        if (!far && s == t.n.length - 1) label = tag(p, size, 1, '<div class="s" style="color:var(--muted)">A Lord waits here</div>');
+      } else {
+        size = 64 * k; inner = `<div class="bg"></div>` + img(RING, 0, 'brightness(.55) saturate(.3)') + img(SW, 26, 'brightness(.55)');
+      }
+      if (glow) html += `<div class="glow" style="left:${p[0]}px;top:${p[1]}px;width:${glow[0] * k}px;height:${glow[0] * k}px;background:radial-gradient(circle,rgba(${glow[1]},${glow[2]}) 0%,rgba(${glow[1]},${glow[2] / 3}) 45%,rgba(${glow[1]},0) 70%)"></div>`;
+      html += `<div class="node" style="left:${p[0]}px;top:${p[1]}px;width:${size}px;height:${size}px">${inner}</div>` + label;
+    });
+  });
+  document.getElementById('layer').innerHTML = html;
+  document.getElementById('roads').innerHTML = `<g fill="none" stroke-linecap="round">${roads}</g>`;
+  document.getElementById('ties').innerHTML = ties;
+}
+function home() { cx = steps[open].u; cy = steps[open].v; zoom = 2; render(); }
+document.getElementById('pips').innerHTML = steps.map((t, i) => {
+  const c = i <= at ? 'var(--gold)' : t.k != 'b' ? 'var(--red)' : 'var(--parch)', o = i <= at || i == open ? 1 : t.k != 'b' ? .6 : .35, z = i == 8 ? 48 : 36;
+  return `<div class="pip2" style="--d:url('${DIA}');background:${c};opacity:${o};width:${z}px;height:${z}px${i == open ? ';filter:drop-shadow(0 0 6px #F1E3C2)' : ''}"></div>`;
+}).join('');
+const win = document.getElementById('win'); let drag = null;
+win.addEventListener('mousedown', e => { drag = [e.clientX, e.clientY]; win.style.cursor = 'grabbing'; e.preventDefault(); });
+addEventListener('mouseup', () => { drag = null; win.style.cursor = 'grab'; });
+addEventListener('mousemove', e => { if (!drag) return;
+  cx -= (e.clientX - drag[0]) / (W1 * zoom); cy += (e.clientY - drag[1]) / (W1 * ASPECT * zoom); drag = [e.clientX, e.clientY]; render(); });
+win.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.min(2, Math.max(1, zoom + (e.deltaY < 0 ? .2 : -.2))); render(); }, { passive: false });
+addEventListener('keydown', e => { if (e.code == 'Space') { e.preventDefault(); home(); } });
+document.getElementById('home').addEventListener('click', home);
+home();
+</script>
+</body>
+</html>

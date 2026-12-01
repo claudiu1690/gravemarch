@@ -27,6 +27,9 @@ namespace Gravemarch.Core
         public Vector3 bossSeat, throne; public Vector3[] oathSpots = new Vector3[0];
         public static readonly float[] OathAt = { 45f, 150f, 255f };   // round 27's bells (unused since round 30)
         public const float FirstBearerAt = 30f, NextBearerAfter = 10f;
+        float FirstBearerDelay => MarchRun.Active ? 0f : FirstBearerAt;
+        float NextBearerDelay => MarchRun.Active ? 0f : NextBearerAfter;
+        float BannerDuelTime => MarchRun.Active ? 16f : DuelTime;
         float nextBearerAt = -1f; int bearersSent;
         Gravemarch.FX.GMFxRegentBlade regentBlade; Transform regentHand;
         public const float CourtEvery = 20f, DuelTime = 30f, DuelCap = 0.20f, CourtXpUntil = 190f;   // round 30: level 13 by about the third banner (was 5:15)
@@ -87,15 +90,15 @@ namespace Gravemarch.Core
             // round 30: the dressed body with the greatsword, on Kevin Iglesias' two-handed clips (the Lord's set)
             kRegent.models = new[] { "PaleRegent" }; kRegent.fallback = new[] { "PaleRegentColossus", "Colossus" }; kRegent.attackClip = "l_sweep";
             kBearer = EnemyKind.Captain.With("oathbearer", "Banner-bearer", EnemyKind.Captain.models, EnemyKind.Captain.scale * 1.2f, EnemyKind.Captain.fallback);
-            kBearer.hp = EnemyKind.Captain.hp * 1.5f; kBearer.xp = 0;
-            float hp = RegentHealth(Gear.EnemyTier, ProgressionDebug.Carried);
+            kBearer.hp = EnemyKind.Captain.hp * 1.5f * (MarchRun.Active ? .7f : 1f); kBearer.xp = 0;
+            float hp = MarchRun.Active ? 1800f * entryLevel * TierHp : RegentHealth(Gear.EnemyTier, ProgressionDebug.Carried);
             float blows = RegentBlows(Gear.EnemyTier);
             regentE = horde.Spawn(kRegent, bossSeat, Look(bossSeat), true, hp / kRegent.hp, blows);
             if (regentE) Debug.Log($"[Rules] Regent tier {Gear.EnemyTier}, held {taken}, hero {Build.level}, hp {regentE.maxHp:F0}, blow {kRegent.damage * blows:F2} (x{blows:F2})");
             if (regentE) { regentE.held = true; regentE.warded = true; regentE.xpWorth = 0; boss = regentE; regentWard = Gravemarch.FX.GMFxRegent.Ward(regentE, true); }
             // round 30: no bearers at the start; the first comes up a stair at 0:30 (SendBearer)
             for (int i = 0; i < 3; i++) { bearers[i] = null; bearerOpen[i] = bearerDown[i] = false; bearerWard[i] = null; }
-            nextBearerAt = FirstBearerAt; bearersSent = 0;
+            nextBearerAt = FirstBearerDelay; bearersSent = 0;
             SpellsReset();
             // the greatsword's violet flame (VFX), dim while he sits warded
             regentBlade = null; regentHand = null;
@@ -137,7 +140,9 @@ namespace Gravemarch.Core
             GameState.ObjectiveText = "KILL THE BANNER-BEARER";
             GameState.BossName = "The Pale Regent"; GameState.Boss01 = 1f;
             GameEvents.Banner?.Invoke(provinceName.ToUpperInvariant(), "The Pale Regent holds the Keep. Kill his three banner-bearers, then kill him.");
-            RegentLog.Add($"Regent {(regentE ? $"{regentE.maxHp:0} health" : "MISSING")}; bearer 1 at {FirstBearerAt:0} s, the next {NextBearerAfter:0} s after each duel");
+            if (MarchRun.Active)
+                RegentLog.Add("Each court wave guards a banner-bearer. The third banner opens the final duel.");
+            else RegentLog.Add($"Regent {(regentE ? $"{regentE.maxHp:0} health" : "MISSING")}; bearer 1 at {FirstBearerDelay:0} s, the next {NextBearerDelay:0} s after each duel");
         }
 
         float HpMulR(float t) => 2.2f * (1f + 0.6f * Mathf.Clamp01(t / 360f)) * TierHp;
@@ -177,6 +182,13 @@ namespace Gravemarch.Core
                     proof.Queue(4,time);
             }
             // round 30: one bearer at a time: the first at 0:30, the next 10 s after the Regent is back on the dais
+#if GM_SANDBOX
+            if (MarchRun.Active && !regentAlone && (MarchCourtInProgress || nextBearerAt >= 0f))
+            {
+                TickMarchCourt(dt);
+                return;
+            }
+#endif
             bool bearerUp = bearers.Any(x => x && x.Alive);
             if (!regentAlone && bearersSent < 3 && !bearerUp && duelStartAt < 0f && duelEndAt < 0f && nextBearerAt >= 0f && time >= nextBearerAt) SendBearer();
             GameState.NextBearerIn = !regentAlone && bearersSent < 3 && nextBearerAt >= 0f && time < nextBearerAt ? nextBearerAt - time : 0f;
@@ -186,11 +198,8 @@ namespace Gravemarch.Core
             for (int i = 0; i < 3; i++)
                 if (bearerOpen[i] && !bearerDown[i] && (!bearers[i] || !bearers[i].Alive))   // (bearerOpen: sent)
                 {
-                    bearerDown[i] = true; bannersBroken++;
-                    GameState.RegentBannersBroken = bannersBroken;
-                    RegentLog.Add($"banner {bannersBroken} fell at {time:0} s (level {Build?.level ?? 1})");
-                    if (bannersBroken >= 3) { StandAlone(); }
-                    else { duelsOwed++; nextBearerAt = -1f; GameEvents.Banner?.Invoke("THE REGENT COMES DOWN", ""); if (duelStartAt < 0f && duelEndAt < 0f) duelStartAt = time + 3f; }
+                    RecordBrokenBanner(i);
+                    BeginBannerDuel();
                 }
             // the duels: 3 s after a banner he steps down, 30 s, at most 20% of his health, then back to the dais
             if (!regentAlone && regentE && regentE.Alive)
@@ -199,7 +208,7 @@ namespace Gravemarch.Core
                 {
                     duelStartAt = -1f; duelsOwed = Mathf.Max(0, duelsOwed - 1);
                     regentE.held = false; regentE.warded = false; Gravemarch.FX.GMFxRegent.Unward(regentWard, regentE.Pos); regentWard = null;
-                    duelEndAt = time + DuelTime; duelFloorHp = regentE.hp - DuelCap * regentE.maxHp; duelDmgStart = regentE.hp;
+                    duelEndAt = time + BannerDuelTime; duelFloorHp = regentE.hp - DuelCap * regentE.maxHp; duelDmgStart = regentE.hp;
                     GameState.ObjectiveText = "SLAY THE PALE REGENT";
                     Gravemarch.FX.GMFxRegent.SwordBright(regentBlade, true);
                     SpellsDuel();
@@ -220,14 +229,21 @@ namespace Gravemarch.Core
                         Gravemarch.FX.GMFxRegent.SwordBright(regentBlade, false);
                         GameState.ObjectiveText = "KILL THE BANNER-BEARER";
                         if (duelsOwed > 0) duelStartAt = time + 3f;
-                        else { nextBearerAt = time + NextBearerAfter; RegentLog.Add($"the next bearer comes at {nextBearerAt:0} s"); }
+                        else
+                        {
+                            nextBearerAt = time + NextBearerDelay;
+                            RegentLog.Add(MarchRun.Active ? "The next court wave forms." : $"the next bearer comes at {nextBearerAt:0} s");
+                        }
                         SpellsDais();
                     }
                 }
             }
             // the court
-            if (time >= nextCourt && horde.Alive < crowdCap) { nextCourt = time + CourtEvery; CourtWave(); }
-            CourtTrickle();   // round 31: no gaps between the waves
+            if (!MarchRun.Active)
+            {
+                if (time >= nextCourt && horde.Alive < crowdCap) { nextCourt = time + CourtEvery; CourtWave(); }
+                CourtTrickle();
+            }
             // round 30: his Bone and Hex spells
             if (regentE && regentE.Alive) TickSpells();
             Hero.TickHexed();
@@ -272,6 +288,22 @@ namespace Gravemarch.Core
                 horde.KillAll(false);
                 After2(2.5f, Win);
             }
+        }
+
+        void RecordBrokenBanner(int index)
+        {
+            bearerDown[index] = true;
+            GameState.RegentBannersBroken = ++bannersBroken;
+            RegentLog.Add($"banner {bannersBroken} fell at {time:0} s (level {Build?.level ?? 1})");
+        }
+
+        void BeginBannerDuel()
+        {
+            if (bannersBroken >= 3) { StandAlone(); return; }
+            duelsOwed++;
+            nextBearerAt = -1f;
+            GameEvents.Banner?.Invoke("THE REGENT COMES DOWN", "");
+            if (duelStartAt < 0f && duelEndAt < 0f) duelStartAt = time + 3f;
         }
 
         float CurrentDuelShare() => Mathf.Max(0f, (duelDmgStart - regentE.hp) / regentE.maxHp);
@@ -381,7 +413,8 @@ namespace Gravemarch.Core
             var b = horde.Spawn(kBearer, spot, Quaternion.LookRotation(into), true, HpMulR(time) * 1.0f, DmgMulR(time));
             if (b) { b.xpWorth = 0; bearers[i] = b; GMAudio.Play("bell"); }
             bearerOpen[i] = true;
-            for (int g = 0; g < 4; g++)
+            int escort = MarchRun.Active ? 0 : 4; // March court waves already supply the guards.
+            for (int g = 0; g < escort; g++)
             {
                 float a = g * Mathf.PI / 2f + 0.4f; var gp = spot + new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * 2.2f;
                 if (nav != null && nav.Snap(gp, 3f, out var sp)) gp = sp; gp.y = Horde.GroundY(gp, spot.y);

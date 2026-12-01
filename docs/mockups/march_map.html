@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gravemarch: march map, fork after battle 1 (mockup)</title>
+<!-- Static 1920x1080 mockup. Every picture is an owned sprite or a project render, read from the lane's Assets folder. -->
+<base href="file:///E:/Projects/Gravemarch_lanes/quick/Assets/">
+<style>
+@font-face { font-family: "GMDisplay"; src: url("Synty/InterfaceDarkFantasyMenus/Fonts/LT Museum/LTMuseum-Bold.ttf"); }
+@font-face { font-family: "GMBody"; src: url("Synty/InterfaceDarkFantasyHUD/Fonts/Markazi/MarkaziText-SemiBold.ttf"); }
+:root {
+  --iron: #191B1E; --inset: #111316; --parch: #F1E3C2; --muted: #BDB7AA; --bronze: #B98C58; --gold: #F2C25A;
+  --red: #FF6E5D; --frost: #8FD7FF; --hex: #B18DF7; --blood: #DA8DA3; --bone: #F2E6C4;
+  --menus: "Synty/InterfaceDarkFantasyMenus/Sprites";
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #000; font-family: "GMBody", Georgia, serif; color: var(--parch); }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #07080B; }
+.abs { position: absolute; }
+
+/* the war-hide (project render), dimmed so only the march is lit */
+#hide { left: 134px; top: 151px; width: 1651px; height: 929px; filter: brightness(.62) saturate(.9); }
+#shade { inset: 0; background:
+  radial-gradient(ellipse 430px 520px at 958px 640px, rgba(7,8,11,0) 0%, rgba(7,8,11,.25) 60%, rgba(7,8,11,.72) 100%); }
+
+/* iron panel: parchment-edged plate tinted iron, grain, vignette, owned frame */
+.panel { position: absolute; }
+.panel > .fill { position: absolute; inset: 0; background: var(--iron);
+  -webkit-mask: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Box_Large_Parchment_01.png") center / 100% 100% no-repeat;
+          mask: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Box_Large_Parchment_01.png") center / 100% 100% no-repeat; }
+.panel > .fill::before { content: ""; position: absolute; inset: 0; opacity: .028;
+  background: url("Synty/InterfaceDarkFantasyHUD/Sprites/FX/SPR_FX_DarkFantasy_GlowPatches_01.png") 0 0 / 640px 640px; }
+.panel > .fill::after { content: ""; position: absolute; inset: 0; opacity: .55;
+  background: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Menu_Gradient_Vignette_01.png") center / 100% 100% no-repeat;
+  filter: brightness(0); }
+.panel > .frame { position: absolute; inset: -14px; border: 46px solid transparent;
+  border-image: url("Synty/InterfaceDarkFantasyMenus/Sprites/DarkFantasyMenus/SPR_DarkFantasyMenus_Frame_Box_Medium_02.png") 150 / 46px stretch;
+  filter: brightness(.78) saturate(.35); }
+.panel.focus > .frame { filter: sepia(1) saturate(2.1) hue-rotate(-12deg) brightness(1.02); }
+.panel > .in { position: absolute; inset: 0; padding: 26px 28px; }
+
+h1 { font-family: "GMDisplay", serif; font-weight: normal; font-size: 37px; letter-spacing: 2px; line-height: 1; }
+h2 { font-family: "GMDisplay", serif; font-weight: normal; font-size: 30px; letter-spacing: 1.5px; line-height: 1; }
+.body { font-size: 27px; line-height: 36px; }
+.cap { font-size: 24px; line-height: 30px; color: var(--muted); }
+.gold { color: var(--gold); } .red { color: var(--red); } .hexc { color: var(--hex); } .frostc { color: var(--frost); }
+.bloodc { color: var(--blood); } .bonec { color: var(--bone); }
+
+/* tinted single-colour icons (owned sprites used as masks) */
+.ico { position: absolute; background: var(--parch);
+  -webkit-mask: var(--s) center / contain no-repeat; mask: var(--s) center / contain no-repeat; }
+.rule { height: 14px; background: var(--bronze); opacity: .85;
+  -webkit-mask: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Line_Horizontal_02.png") center / 100% 100% no-repeat;
+          mask: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Line_Horizontal_02.png") center / 100% 100% no-repeat; }
+
+/* cards */
+.thumb { position: relative; width: 404px; height: 176px; margin-top: 12px; overflow: hidden; }
+.thumb img { position: absolute; left: 0; top: -26px; width: 404px; }
+.thumb::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px #75797F, inset 0 0 34px 6px rgba(7,8,11,.85); }
+.row { display: flex; font-size: 27px; line-height: 37px; }
+.row .k { width: 142px; color: var(--muted); }
+.win { position: relative; margin-top: 12px; padding: 12px 16px 12px 74px; background: var(--inset);
+  box-shadow: inset 0 0 0 2px #2A2C31, inset 0 0 22px rgba(0,0,0,.7); }
+.win .lab { font-size: 24px; line-height: 26px; color: var(--muted); }
+.win .big { font-family: "GMDisplay", serif; font-size: 34px; line-height: 40px; letter-spacing: 1px; }
+.pip { position: absolute; left: 16px; top: 22px; width: 44px; height: 44px; }
+.btn { position: absolute; left: 22px; right: 22px; bottom: 22px; height: 64px; }
+.btn .bk { position: absolute; inset: 8px 18px; background: #23262B; box-shadow: inset 0 0 18px rgba(0,0,0,.8); }
+.btn .fr { position: absolute; inset: -15px -6px; border-style: solid; border-color: transparent; border-width: 0 56px;
+  border-image: url("Synty/InterfaceDarkFantasyMenus/Sprites/DarkFantasyMenus/SPR_DarkFantasyMenus_Frame_Bar_Large_05.png") 0 300 fill / 0 56px stretch;
+  filter: brightness(.82) saturate(.35); }
+.btn.hot .fr { filter: sepia(1) saturate(2.1) hue-rotate(-12deg) brightness(1.02); }
+.btn .tx { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: "GMDisplay", serif; font-size: 25px; letter-spacing: 2px; }
+.key { position: absolute; right: 26px; top: 20px; width: 46px; height: 46px; }
+.key .d { position: absolute; inset: -8px; background: var(--bronze);
+  -webkit-mask: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png") center / contain no-repeat;
+          mask: url("Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png") center / contain no-repeat; }
+.key span { position: absolute; inset: 0; text-align: center; line-height: 48px; font-size: 26px; }
+
+/* nodes on the hide */
+.node { position: absolute; transform: translate(-50%, -50%); }
+.node .bg { position: absolute; inset: 3%; background: var(--inset);
+  -webkit-mask: url("Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Background.png") center / contain no-repeat;
+          mask: url("Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Background.png") center / contain no-repeat; }
+.node img.ring { position: absolute; inset: 0; width: 100%; height: 100%; filter: brightness(.8) saturate(.3); }
+.node.goldring img.ring { filter: sepia(1) saturate(2.3) hue-rotate(-12deg) brightness(1.05); }
+.node.redring img.ring { filter: sepia(1) saturate(3.2) hue-rotate(-42deg) brightness(.78); }
+.node .ico { inset: 26%; }
+.glow { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; }
+.tag { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap;
+  text-shadow: 0 2px 0 #07080B, 0 0 10px #07080B, 0 0 18px #07080B; }
+.tag .n { font-family: "GMDisplay", serif; font-size: 24px; letter-spacing: 1.5px; }
+.tag .s { font-size: 24px; line-height: 26px; }
+.note { width: 1920px; padding: 14px 20px; font: 15px/22px Segoe UI, sans-serif; color: #9a958a; background: #000; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <img id="hide" class="abs" src="Gravemarch/UI/Art/wide_02_full_mid_5held_1selected.png" alt="">
+  <div id="shade" class="abs"></div>
+
+  <!-- THE ROAD (inline SVG: line only, no arrowheads) -->
+  <svg class="abs" width="1920" height="1080" style="left:0;top:0">
+    <!-- ahead, not open yet: thin and quiet -->
+    <g fill="none" stroke="#F1E3C2" stroke-opacity=".32" stroke-width="4" stroke-dasharray="3 13" stroke-linecap="round">
+      <path d="M818,809 Q 850,715 956,663"/>
+      <path d="M1098,809 Q 1070,715 956,663"/>
+      <path d="M956,663 Q 1030,500 951,380"/>
+    </g>
+    <!-- the two open roads -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M962,977 Q 1080,935 1098,809" stroke="#07080B" stroke-width="12"/>
+      <path d="M962,977 Q 1080,935 1098,809" stroke="#F1E3C2" stroke-opacity=".85" stroke-width="6" stroke-dasharray="16 11"/>
+      <path d="M962,977 Q 840,935 818,809" stroke="#07080B" stroke-width="12"/>
+      <path d="M962,977 Q 840,935 818,809" stroke="#F2C25A" stroke-width="7" stroke-dasharray="16 11"/>
+    </g>
+  </svg>
+
+  <!-- glows (light only) -->
+  <div class="glow" style="left:818px;top:809px;width:230px;height:230px;background:radial-gradient(circle,rgba(242,194,90,.55) 0%,rgba(242,194,90,.18) 45%,rgba(242,194,90,0) 70%)"></div>
+  <div class="glow" style="left:1098px;top:809px;width:190px;height:190px;background:radial-gradient(circle,rgba(241,227,194,.32) 0%,rgba(241,227,194,.1) 45%,rgba(241,227,194,0) 70%)"></div>
+  <div class="glow" style="left:951px;top:310px;width:260px;height:260px;background:radial-gradient(circle,rgba(255,110,93,.34) 0%,rgba(255,110,93,.1) 50%,rgba(255,110,93,0) 72%)"></div>
+
+  <!-- TAKEN + YOU ARE HERE: Gallowgate -->
+  <div class="node goldring" style="left:962px;top:977px;width:92px;height:92px">
+    <div class="bg" style="background:#3A2A10"></div>
+    <img class="ring" src="Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Variant_01.png" alt="">
+    <div class="ico" style="--s:url('Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Map/ICON_DarkFantasy_Map_Flag_01_Clean.png');background:var(--gold)"></div>
+  </div>
+  <div class="tag" style="left:1138px;top:950px;text-align:left;transform:none;left:1022px">
+    <div class="n gold">GALLOWGATE</div><div class="s" style="color:var(--muted)">Taken. You stand here.</div>
+  </div>
+
+  <!-- OPTION 1 (focused): Blackfen -->
+  <div class="node goldring" style="left:818px;top:809px;width:108px;height:108px">
+    <div class="bg"></div>
+    <img class="ring" src="Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Variant_01.png" alt="">
+    <img class="abs" style="inset:22%;width:56%;height:56%" src="Synty/InterfaceDarkFantasyMenus/Sprites/Icons_DarkFantasyMenus/SPR_DarkFantasyMenus_Icon_Swords_01.png" alt="">
+  </div>
+  <div class="tag" style="left:auto;right:1172px;top:728px;transform:none;text-align:right"><div class="n">BLACKFEN</div><div class="s hexc">+2 Hex</div></div>
+
+  <!-- OPTION 2: Cold Harrow -->
+  <div class="node" style="left:1098px;top:809px;width:108px;height:108px">
+    <div class="bg"></div>
+    <img class="ring" style="filter:brightness(1.05) saturate(.3)" src="Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Variant_01.png" alt="">
+    <img class="abs" style="inset:22%;width:56%;height:56%" src="Synty/InterfaceDarkFantasyMenus/Sprites/Icons_DarkFantasyMenus/SPR_DarkFantasyMenus_Icon_Swords_01.png" alt="">
+  </div>
+  <div class="tag" style="left:1166px;top:728px;transform:none;text-align:left"><div class="n">COLD HARROW</div><div class="s frostc">+2 Frost</div></div>
+
+  <!-- AHEAD, NOT OPEN: a Lord -->
+  <div class="node" style="left:956px;top:663px;width:104px;height:104px">
+    <div class="bg" style="inset:14%"></div>
+    <img class="ring" style="filter:brightness(.55) saturate(.3)" src="Synty/InterfaceDarkFantasyMenus/Sprites/DarkFantasyMenus/SPR_DarkFantasyMenus_Frame_Ring_03.png" alt="">
+    <img class="abs" style="inset:27%;width:46%;height:46%;filter:sepia(1) saturate(3.4) hue-rotate(-42deg) brightness(.8)" src="Synty/InterfaceDarkFantasyMenus/Sprites/Icons_DarkFantasyMenus/SPR_DarkFantasyMenus_Icon_Helmet_01.png" alt="">
+  </div>
+  <div class="tag" style="left:1022px;top:640px;transform:none;text-align:left"><div class="s" style="color:var(--muted)">A Lord waits here</div></div>
+
+  <!-- THE PALE KEEP -->
+  <div class="node redring" style="left:951px;top:310px;width:136px;height:136px">
+    <div class="bg" style="inset:12%;background:#1B0E0E"></div>
+    <img class="ring" src="Synty/InterfaceDarkFantasyMenus/Sprites/DarkFantasyMenus/SPR_DarkFantasyMenus_Frame_Ring_07.png" alt="">
+    <div class="ico" style="inset:30%;--s:url('Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Map/ICON_DarkFantasy_Map_Home_01_Clean.png');background:var(--red)"></div>
+  </div>
+  <div class="tag" style="left:951px;top:384px"><div class="n red">THE PALE KEEP</div><div class="s" style="color:var(--muted)">The Pale Regent. The last battle.</div></div>
+
+  <!-- HEADING: the picker's label -->
+  <div class="panel" style="left:560px;top:22px;width:800px;height:112px">
+    <div class="fill"></div><div class="frame"></div>
+    <div class="in" style="text-align:center;padding-top:20px">
+      <h1>CHOOSE YOUR NEXT BATTLE</h1>
+      <div class="cap" style="margin-top:8px">Battle 2 of 4 &nbsp;·&nbsp; then a Lord &nbsp;·&nbsp; then the Pale Keep</div>
+    </div>
+  </div>
+
+  <!-- CARD 1 (focused) -->
+  <svg class="abs" width="1920" height="1080" style="left:0;top:0"><path d="M506,809 H764" stroke="#B98C58" stroke-width="3" fill="none"/></svg>
+  <div class="panel focus" style="left:40px;top:160px;width:460px;height:684px">
+    <div class="fill"></div><div class="frame"></div>
+    <div class="in">
+      <div class="cap">BATTLE</div>
+      <div class="key"><div class="d"></div><span class="gold">1</span></div>
+      <div class="thumb"><img src="Gravemarch/UI/Art/march_03_mid_road.png" alt=""></div>
+      <h1 style="margin-top:18px">BLACKFEN</h1>
+      <div class="rule" style="margin:10px 0 8px"></div>
+      <div class="row"><span class="k">Battlefield</span><span>Marsh road</span></div>
+      <div class="row"><span class="k">Enemy</span><span>The dead</span></div>
+      <div class="row"><span class="k">Length</span><span>8 waves</span></div>
+      <div class="win">
+        <div class="pip" style="background:var(--hex);-webkit-mask:url('Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png') center/contain no-repeat;mask:url('Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png') center/contain no-repeat"></div>
+        <div class="lab">If you win</div>
+        <div class="big hexc">+2 Hex</div>
+        <div class="lab" style="color:var(--parch)">Hex goes from 0 to 2.</div>
+      </div>
+      <div class="btn hot"><div class="bk"></div><div class="fr"></div><div class="tx gold">MARCH TO BLACKFEN</div></div>
+    </div>
+  </div>
+
+  <!-- CARD 2 -->
+  <svg class="abs" width="1920" height="1080" style="left:0;top:0"><path d="M1152,809 H1414" stroke="#75797F" stroke-width="3" fill="none"/></svg>
+  <div class="panel" style="left:1420px;top:160px;width:460px;height:684px">
+    <div class="fill"></div><div class="frame"></div>
+    <div class="in">
+      <div class="cap">BATTLE</div>
+      <div class="key"><div class="d"></div><span>2</span></div>
+      <div class="thumb"><img src="Gravemarch/UI/Art/battle_03_landmark_wight_gate.png" alt=""></div>
+      <h1 style="margin-top:18px">COLD HARROW</h1>
+      <div class="rule" style="margin:10px 0 8px"></div>
+      <div class="row"><span class="k">Battlefield</span><span>The Wight Gate</span></div>
+      <div class="row"><span class="k">Enemy</span><span>The dead</span></div>
+      <div class="row"><span class="k">Length</span><span>8 waves</span></div>
+      <div class="win">
+        <div class="pip" style="background:var(--frost);-webkit-mask:url('Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png') center/contain no-repeat;mask:url('Synty/InterfaceDarkFantasyMenus/Sprites/General/SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01.png') center/contain no-repeat"></div>
+        <div class="lab">If you win</div>
+        <div class="big frostc">+2 Frost</div>
+        <div class="lab" style="color:var(--parch)">Frost goes from 1 to 3. Deep Chill switches on.</div>
+      </div>
+      <div class="btn"><div class="bk"></div><div class="fr"></div><div class="tx">MARCH TO COLD HARROW</div></div>
+    </div>
+  </div>
+
+  <!-- YOUR BUILD (carries through the march) -->
+  <div class="panel" style="left:40px;top:868px;width:460px;height:190px">
+    <div class="fill"></div><div class="frame"></div>
+    <div class="in" style="padding-top:22px">
+      <h2>YOUR BUILD</h2>
+      <div class="cap" style="margin-top:6px;color:var(--parch)">Knight &nbsp;·&nbsp; Level 6 &nbsp;·&nbsp; 5 skills</div>
+      <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:27px;line-height:34px">
+        <span class="frostc">Frost 1</span><span class="hexc">Hex 0 <span class="gold">+2</span></span><span class="bloodc">Blood 0</span><span class="bonec">Bone 2</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RUNES / BUILD buttons -->
+  <div class="abs" style="left:1420px;top:880px;width:460px;height:64px">
+    <div class="btn" style="left:0;right:0;bottom:0"><div class="bk"></div><div class="fr"></div><div class="tx">RUNES (G)</div></div>
+  </div>
+  <div class="abs" style="left:1420px;top:962px;width:460px;height:64px">
+    <div class="btn" style="left:0;right:0;bottom:0"><div class="bk"></div><div class="fr"></div><div class="tx">SKILLS AND STATS (TAB)</div></div>
+  </div>
+
+</div>
+<div class="note">
+  Mockup notes (not part of the screen). State: battle 1 (Gallowgate) won, choosing battle 2; card 1 has focus, so its road, node and
+  frame are gold and the build plate previews "+2". The backdrop is an old render of the 20-province war-hide: the province rings baked
+  into it are not part of this design and are switched off in the build. Domain marks are tinted pips here; the build uses the game's own
+  Domain icons. Reward numbers, wave counts and names are examples; the game fills in its own.
+</div>
+</body>
+</html>

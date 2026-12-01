@@ -23,6 +23,7 @@ namespace Gravemarch.Core
             if (k == null) return null;
             if (k.behaviour == "regent") return "regent";
             if (k.behaviour == "lord") return "lord";
+            if (MarchRun.Active) return null;
             if (k.warden) return "warden";
             if (k.captain && !k.elite) return "captain";
             return null;

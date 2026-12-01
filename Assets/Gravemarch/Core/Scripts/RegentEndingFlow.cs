@@ -38,7 +38,7 @@ namespace Gravemarch.Core
         RegentEndingReceipt endingReceipt;
         internal static bool ShowingEndingResult => I && I.endingResultOnMap && GameState.Flow==FlowState.Result;
 
-        internal bool CanPlayRegentEnding => attacking!=null && (attacking.stronghold || attacking.kind=="Boss") &&
+        internal bool CanPlayRegentEnding => !MarchRun.Active && attacking!=null && (attacking.stronghold || attacking.kind=="Boss") &&
             !QuickPlayActive && !AutoPilot.I && !ClipCapture.Active && endingReceipt==null;
         bool FirstRegentVictory(RunResult result) => result.won && battle && battle.FallenRegent && CanPlayRegentEnding;
 

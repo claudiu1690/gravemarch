@@ -94,6 +94,13 @@ namespace Gravemarch.Core
         void Awake()
         {
             I = this;
+#if GM_SANDBOX
+            if (MarchRun.TestRequested)
+            {
+                InitMarchTest();
+                return;
+            }
+#endif
             dir = Arg("-autotest") ?? "autotest";
             if (!Path.IsPathRooted(dir)) dir = Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, dir));   // relative to where the exe was started
             Directory.CreateDirectory(dir);
@@ -120,6 +127,13 @@ namespace Gravemarch.Core
 
         void OnLog(string msg, string stack, LogType type)
         {
+#if GM_SANDBOX
+            if (marchTesting && type == LogType.Error && msg == "Particle Velocity curves must all be in the same mode")
+            {
+                marchReport.RecordWarning(msg);
+                return;
+            }
+#endif
             if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
                 if (errors.Count < 40) errors.Add($"[{type}] {msg.Split('\n')[0]} {(stack ?? "").Split('\n').FirstOrDefault()}");
 #if GM_DEBUG
@@ -130,6 +144,13 @@ namespace Gravemarch.Core
 
         void Start()
         {
+#if GM_SANDBOX
+            if (MarchRun.TestRequested)
+            {
+                if (marchTesting) StartCoroutine(PlayMarch());
+                return;
+            }
+#endif
             if (Environment.GetCommandLineArgs().Contains("-autoaim")) Hero.AutoAim = true;
             if (Environment.GetCommandLineArgs().Contains("-step8acontinue")) { StartCoroutine(Step8AContinue()); return; }
 #if GM_DEBUG
@@ -890,6 +911,13 @@ namespace Gravemarch.Core
                 if (!e.Alive || e.state == Enemy.State.Rising) continue;
                 Vector3 d = e.Pos - p; d.y = 0; float m = d.magnitude;
                 float score = m - (e.kind.elite || e.kind.boss || e.kind.captain ? 3f : 0f);
+#if GM_SANDBOX
+                if (MarchRun.Active && Battle.I.regent)
+                {
+                    if (e.warded) continue;
+                    if (e == Battle.I.ExposedRegent || e.kind.id == "oathbearer") score -= 50f;
+                }
+#endif
                 if (score < bd) { bd = score; target = e; }
                 if (m < 3f) { close++; crowd += d; }
                 if (e.state == Enemy.State.Tell && m < e.kind.range * e.scaleMul + 1.2f && e.timer > e.hitTime - 0.3f) danger = true;

@@ -65,7 +65,16 @@ namespace Gravemarch.CoreEditor
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { "Assets/Gravemarch/Core/Scenes/Boot.unity", "Assets/Gravemarch/World/Scenes/Battle_ColdHarrow.unity" },
+                scenes = new[]
+                {
+                    "Assets/Gravemarch/Core/Scenes/Boot.unity",
+                    "Assets/Gravemarch/World/Scenes/Conquest_Harrowmark_Wide.unity",
+                    "Assets/Gravemarch/World/Scenes/Battle_ColdHarrow.unity",
+                    "Assets/Gravemarch/World/Scenes/Battle_GallowsHeath.unity",
+                    "Assets/Gravemarch/World/Scenes/Battle_KeepTerrace.unity",
+                    "Assets/Gravemarch/World/Scenes/Battle_PaleKeep.unity",
+                    "Assets/Gravemarch/World/Scenes/Battle_CinderSeat.unity"
+                },
                 locationPathName = path,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None,

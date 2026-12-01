@@ -464,10 +464,10 @@ namespace Gravemarch.FXEditor
         }
     }
     // Resolve the sandbox kit independently of Step 8's audition picks. These
-    // references live only in the build copy of the arena scene.
+    // references live on the persistent Boot root in the sandbox player.
     public sealed class GMKnightFxBuild : UnityEditor.Build.IProcessSceneWithReport
     {
-        const string Arena = "Assets/Gravemarch/World/Scenes/Battle_ColdHarrow.unity";
+        const string Boot = "Assets/Gravemarch/Core/Scenes/Boot.unity";
         const string Fx = "Assets/Gravemarch/FX/";
         const string Sigil = Fx + "Sigil/FX_Sigil_";
         const string Brush = Fx + "Brushwork/FX_Brushwork_";
@@ -603,7 +603,7 @@ namespace Gravemarch.FXEditor
 
         public void OnProcessScene(UnityEngine.SceneManagement.Scene scene, UnityEditor.Build.Reporting.BuildReport report)
         {
-            if (report == null || scene.path != Arena ||
+            if (report == null || scene.path != Boot ||
                 !PlayerSettings.productName.EndsWith(" Knight Sandbox", StringComparison.Ordinal)) return;
 
             var go = new GameObject("Knight sandbox effect sources");

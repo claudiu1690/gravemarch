@@ -102,6 +102,9 @@ namespace Gravemarch.Core
             if (!HasUI) gameObject.AddComponent<FallbackUI>();
             if (ClipCapture.Requested()) gameObject.AddComponent<ClipCapture>();
             else if (TerraceProof.Requested()) gameObject.AddComponent<TerraceProof>();   // round 26 (Core C): Keep Terrace proof (with -autotest, which keeps saves untouched)
+#if GM_SANDBOX
+            else if (MarchRun.TestRequested) gameObject.AddComponent<AutoPilot>();
+#endif
             else if (AutoPilot.Requested()) gameObject.AddComponent<AutoPilot>();
             if (HeroKit.Current.ranged && Environment.GetCommandLineArgs().Contains("-legacyanim")) Hero.LegacyAnim = true;
             // round 9: -manual = round-8 manual combat; -lordsigil = start with the Lord's Sigil (to try it on the horde)
@@ -117,7 +120,7 @@ namespace Gravemarch.Core
         void Start()
         {
 #if GM_SANDBOX
-            StartSandbox();
+            EnterSandbox();
 #else
             Title();
 #endif
@@ -170,7 +173,9 @@ namespace Gravemarch.Core
         void PublishSkills()
         {
             var b = campaign?.build; if (b == null) return;
-#if !GM_SANDBOX
+#if GM_SANDBOX
+            if (MarchRun.Active) b.FillViews(GameState.Skills);
+#else
             b.FillViews(GameState.Skills); // The campaign belt has six slots. The sandbox draws its full loadout.
 #endif
             GameState.Ultimate = null; GameState.Ultimate01 = 0f;   // round 12 (owner): the old ultimate (V) is removed
@@ -248,7 +253,11 @@ namespace Gravemarch.Core
             ToMap();
         }
 
-        bool CanSaveCampaign => !QuickPlayActive && !ClipCapture.Active && (!AutoPilot.I || AutoPilot.QuickSaveProof
+        bool CanSaveCampaign =>
+#if GM_SANDBOX
+            !MarchRun.Active &&
+#endif
+            !QuickPlayActive && !ClipCapture.Active && (!AutoPilot.I || AutoPilot.QuickSaveProof
 #if GM_DEBUG
             || AutoPilot.I.PersistLossProof
 #endif
@@ -521,7 +530,9 @@ namespace Gravemarch.Core
             battle.lordName = attacking != null ? attacking.lordName : "";
             battle.UseFaction(attacking != null ? attacking.faction : "Pale Court");   // round 15: the Cinder Host's demons
             battle.duration = Battle.OldThreat ? 480f : 360f;   // round 17 (owner approved option A): 6:00 in three acts
-#if !GM_SANDBOX
+#if GM_SANDBOX
+            if (MarchRun.Active) KnightFx.Begin();
+#else
             KnightFx.Begin();
 #endif
             battle.chestReady = attacking != null && attacking.chestSlot >= 0 && !attacking.chestClaimed;
@@ -542,6 +553,13 @@ namespace Gravemarch.Core
             battle.depth = Mathf.Max(1, depth); GameState.ProvinceDepth = battle.depth;
             battle.threat = battle.depth;
             battle.taken = ProgressionDebug.Held(campaign.provinces.Count(p => p.held && !p.start));   // round 17 (owner approved): threat follows provinces taken too
+#if GM_SANDBOX
+            if (MarchRun.Active)
+            {
+                battle.depth = battle.threat = GameState.ProvinceDepth = MarchRun.Stage + 1;
+                battle.taken = MarchRun.Stage;
+            }
+#endif
             GameState.ProvinceDanger = Mathf.RoundToInt(battle.ThreatStep) + 1;
             GameState.EventTimes.Clear(); GameState.EventNames.Clear(); GameState.ActIndex = 1; GameState.ShrineActive = false;
             Hero.LordSigilOwned = AutoPilot.ForceSigil || !string.IsNullOrEmpty(campaign.carried);
@@ -671,7 +689,7 @@ namespace Gravemarch.Core
             // the HUD reads these the moment the flow turns to Battle (UI: a march must never flash the hold bar)
             GameState.BattleKind = battle.arena ? "Arena" : battle.march ? "March" : "Hold";
             GameState.ObjectiveText = battle.arena ? "THE GAUNTLET" : battle.march ? "MARCH TO THE " + battle.siteLabel : battle.regent ? "KILL THE BANNER-BEARER" : battle.stronghold ? "BREAK THE THREE BANNERS" : "HOLD THE FIELD";
-            if (battle.arena) { GameState.ArenaWave = 0; GameState.ArenaWaves = Battle.ArenaWaveCount; GameState.ArenaBreak = true; GameState.ArenaBreakLeft = 0f; GameState.ArenaQueuedPicks = 0; GameState.ArenaWagers = new List<string>(); }
+            if (battle.arena) { GameState.ArenaWave = 0; GameState.ArenaWaves = battle.WaveCount; GameState.ArenaBreak = true; GameState.ArenaBreakLeft = 0f; GameState.ArenaQueuedPicks = 0; GameState.ArenaWagers = new List<string>(); }
             GameState.HasObjectivePoint = false;
             SetFlow(FlowState.Battle);
             if (QuickPlayActive) QuickStartLevel();   // budget the encounter from the granted level
@@ -781,6 +799,9 @@ namespace Gravemarch.Core
 
         void OnBattleFinished(RunResult r)
         {
+#if GM_SANDBOX
+            if (MarchRun.Active) { FinishMarchBattle(r); return; }
+#endif
             if (!r.won || QuickPlayActive || ClipCapture.Active)
             {
                 campaign.RevertBattleCarry();
@@ -837,6 +858,9 @@ namespace Gravemarch.Core
 
         void ReturnToMap()
         {
+#if GM_SANDBOX
+            if (MarchRun.Active) { LeaveMarch(); return; }
+#endif
             if (GameState.Flow != FlowState.Result && GameState.Flow != FlowState.Paused) return;
             if (!SettlePausedExit()) return;
             if (QuickPlayActive) { EndQuickPlay(); return; }
@@ -992,6 +1016,9 @@ namespace Gravemarch.Core
 
         void QuitToTitle()
         {
+#if GM_SANDBOX
+            if (MarchRun.Active) { LeaveMarch(); return; }
+#endif
             if (QuickPlayActive) { EndQuickPlay(true); return; }
             AbandonBattleCarry();
             Time.timeScale = 1f;
@@ -1038,6 +1065,9 @@ namespace Gravemarch.Core
             if (GameState.Flow != FlowState.LevelUp || offers == null || i < 0 || i >= offers.Count) return;
             var o = offers[i]; offers = null;
             campaign.build.Apply(o);
+#if GM_SANDBOX
+            if (MarchRun.Active) MarchRun.Picks++;
+#endif
             PublishSkills();
             SetFlow(beforeCards);
             var a = afterCards; afterCards = null; a?.Invoke();

@@ -117,10 +117,11 @@ internal sealed partial class GMMenuStyle
         return rect;
     }
 
-    internal RectTransform Panel(Transform parent, string name, float x, float y, float w, float h, Color? backing = null)
+    internal RectTransform Panel(Transform parent, string name, float x, float y, float w, float h, Color? backing = null,
+        Sprite surface = null)
     {
         var rect = Node(parent, name, x, y, w, h);
-        Layer(rect, Art.plateBack, backing ?? InsetIron, true, PanelTrimScale);
+        Layer(rect, surface ? surface : Art.plateBack, backing ?? InsetIron, true, PanelTrimScale);
         Grain(rect, 10);
         Layer(rect, Art.plate, IronTrim, true, PanelTrimScale);
         return rect;

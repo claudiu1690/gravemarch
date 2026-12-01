@@ -36,6 +36,10 @@ public class GMLevelUpScreen : MonoBehaviour
             // two cards (the guard call) or one sit centred; only x changes, the height is always the built one (round 22)
             cards[i].PlaceX((i - (count - 1) * 0.5f) * 1130f);
         }
+#if GM_SANDBOX
+        if (caption && Gravemarch.Core.MarchRun.Active)
+            caption.text = Gravemarch.Core.MarchRun.BreakCard ? "WAVE PICK" : "LEVEL UP";
+#endif
         SetLevel(GameState.Level);
         Choice();
         Queued();

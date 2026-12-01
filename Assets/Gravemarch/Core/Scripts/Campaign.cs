@@ -648,6 +648,9 @@ namespace Gravemarch.Core
             foreach (var domain in BuildData.Domains)
             {
                 int points = Runes.Points(domain);
+#if GM_SANDBOX
+                if (marchPoints.TryGetValue(domain, out int paid)) points += paid;
+#endif
                 if (points > 0) d[domain] = points;
             }
             if (observe) build.ObservePoints(d);
