@@ -76,7 +76,7 @@ internal sealed partial class GMMenuStyle
         FitMenu(window, canvas);
         float top = (1080 - height) / 2;
         FrameOrnaments(window, 56, (1920 - Small.x) / 2, top, (1920 - Small.x) / 2, top, crown: true, foot: false);
-        DressedTitle(window, title, LeftColumn, 30, 304, 76, Piece.Quit);
+        DressedTitle(window, title, LeftColumn, 24, 304, 84, Piece.Quit);
         BrassRule(window, Small.x / 2, 120, 600, 24);
         float y = height - ButtonHeight - 48;
         var safe = DressedAction(window, stayLabel, 0, y, 270, stay, stayIcon, primary: true);
