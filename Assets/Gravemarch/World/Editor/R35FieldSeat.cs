@@ -81,7 +81,6 @@ public static class R35FieldSeat
         Channels(f);
         Entries(f);
         Foundry(f);
-        LineCrucibles(f);
         CourtMarkers(f);
         FurnaceNight(f);
         var errors = CameraRule(f);
@@ -124,7 +123,7 @@ public static class R35FieldSeat
         var courtMesh = f.Grid("Court", 60, 60, Court);
         var cool = new Color(0.88f, 0.78f, 0.87f);
         var goldLight = new Color(1.32f, 1.17f, 0.89f);
-        f.PaintFloor(courtMesh, new Vector2(60, 60), "CourtPaving", "BankedHeat", 2048, 2048, (u, v) =>
+        var floor = f.PaintFloor(courtMesh, new Vector2(60, 60), "CourtPaving", "BankedHeat", 2048, 2048, (u, v) =>
         {
             var p = Court(u, v);
             float x = p.x, z = p.z;
@@ -206,6 +205,8 @@ public static class R35FieldSeat
             float embers = Mathf.Max(rune * 0.83f, Mathf.Max(seam * (0.63f + 0.34f * grit), sparks * 0.65f));
             return (c, Color.Lerp(bounce, Coal, embers));
         });
+        floor.SetColor("_BaseColor", new Color(.85f, .85f, .85f));
+        floor.SetColor("_EmissionColor", new Color(.65f, .65f, .65f));
         Clinker(f);
         f.GroundBox(Vector3.zero, At(60, 60, 2));
         var yard = f.Grid("OuterYard", 12, 12, (u, v) => At((u - 0.5f) * 250, (v - 0.5f) * 250, -1.15f));
@@ -576,74 +577,6 @@ public static class R35FieldSeat
         }
     }
 
-    static void LineCrucibles(R35FieldKit f)
-    {
-        // The kit atlas paints molten faces a single emissive texel, even on the combined
-        // furnace body. Separate those triangles at their original positions to fit a cooled skin.
-        var skin = f.Paint("CrucibleBath", 512, 512, (u, v) =>
-        {
-            float eddy = Mathf.PerlinNoise(3 + 4.6f * u, 17 + 4.6f * v);
-            float fold = Mathf.PerlinNoise(17 + 8 * u + 2.7f * eddy, 26 + 6 * v - 3.2f * eddy);
-            float skinBreak = SS(0.098f, 0.011f, Mathf.Abs(fold - 0.53f));
-            var baseColour = Color.Lerp(Crust, Melt, SS(0.50f, 0.81f, eddy) * 0.59f);
-            return Color.Lerp(baseColour, Hot, skinBreak * (0.41f + 0.47f * eddy));
-        });
-        var bath = Lit(f.key + "_CrucibleHeat", Color.white, 0.28f, Color.white, 0.86f, skin);
-        bath.SetTexture("_EmissionMap", skin);
-        bool Molten(Vector2 uv) => uv.y > 0.014f && uv.y < 0.048f &&
-            (uv.x > 0.349f && uv.x < 0.383f || uv.x > 0.417f && uv.x < 0.437f);
-        int inserts = 0;
-        foreach (var filter in f.architecture.GetComponentsInChildren<MeshFilter>())
-        {
-            var name = filter.name;
-            if (!name.StartsWith("SM_Env_Dwarf_Forge_Smelter_") && name != "SM_Env_Dwarf_Lava_Duct_01" &&
-                name != "SM_Env_Lava_Flow_01" && name != "SM_Env_Lava_Plane_01") continue;
-            var source = filter.sharedMesh;
-            if (!source || source.subMeshCount != 1) continue;
-            var atlas = source.uv;
-            var triangles = source.triangles;
-            var hot = new List<int>();
-            var cold = new List<int>();
-            for (int i = 0; i < triangles.Length; i += 3)
-            {
-                int a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
-                var group = Molten(atlas[a]) && Molten(atlas[b]) && Molten(atlas[c]) ? hot : cold;
-                group.Add(a);
-                group.Add(b);
-                group.Add(c);
-            }
-            if (hot.Count == 0) continue;
-            var meltMesh = Object.Instantiate(source);
-            var verts = meltMesh.vertices;
-            var uv = new Vector2[verts.Length];
-            var bounds = source.bounds;
-            for (int i = 0; i < verts.Length; i++)
-            {
-                var p = verts[i] - bounds.min;
-                uv[i] = new Vector2(p.x / Mathf.Max(0.001f, bounds.size.x),
-                    (p.z + 0.55f * p.y) / Mathf.Max(0.001f, bounds.size.z + 0.55f * bounds.size.y));
-            }
-            meltMesh.SetTriangles(hot, 0);
-            meltMesh.uv = uv;
-            meltMesh.RecalculateTangents();
-            meltMesh = f.Asset(name + "_Bath", meltMesh);
-            if (cold.Count == 0)
-            {
-                filter.sharedMesh = meltMesh;
-                filter.GetComponent<MeshRenderer>().sharedMaterial = bath;
-            }
-            else
-            {
-                var shell = Object.Instantiate(source);
-                shell.SetTriangles(cold, 0);
-                filter.sharedMesh = f.Asset(name + "_Shell", shell);
-                f.MeshObject("Molten iron", filter.transform, meltMesh, bath);
-            }
-            inserts++;
-        }
-        f.notes.Add($"Crucible and outlet meshes with textured molten faces: {inserts}.");
-    }
-
     static void CourtMarkers(R35FieldKit f)
     {
         var bm = f.bm;
@@ -662,9 +595,16 @@ public static class R35FieldSeat
     }
 
     // All light, weather, ember and steam settings for the normal-tier court.
+    internal static void ApplyFurnaceHaze()
+    {
+        RenderSettings.fogColor = new Color(.109f, .069f, .037f);
+        RenderSettings.ambientGroundColor = new Color(.15f, .086f, .045f);
+    }
+
     static void FurnaceNight(R35FieldKit f)
     {
         f.Night("9695CE", 0.70f, "FF7735", "AD4C38", "112736", 68, 310, 155, 0.12f, 1.52f, -0.16f);
+        ApplyFurnaceHaze();
         foreach (var p in f.flames)
         {
             var fire = f.Fx(DFO + "FX/FX_Fire_01", p, 0.66f, Hex("FF852E"), 0.83f);

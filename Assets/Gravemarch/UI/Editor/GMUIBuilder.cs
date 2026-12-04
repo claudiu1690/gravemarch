@@ -82,7 +82,6 @@ public static partial class GMUIBuilder
         BuildCredits(root, t);
         BuildSigilChoice(root, t);   // round 31: last, so it sits over the HUD, pause and level-up
 
-        Brand(go.transform);
         BoneText(go.transform);
         foreach (var tr in go.GetComponentsInChildren<Transform>(true)) tr.gameObject.layer = 5;
         root.Init();
@@ -245,14 +244,14 @@ public static partial class GMUIBuilder
         return m;
     }
 
-    static Material NumberMaterial() { return MakeMaterial("GM_Number.mat", FLabel, 0.22f, new Color32(0x10, 0x08, 0x0C, 255), false); }
+    static Material NumberMaterial() => LabelShadow;
 
     public static readonly string[] LogoNames = { "A  aged gold", "B  ember", "C  bone and old gold" };
 
-    /// The three title colour options (dark outline, inner glow, top-to-bottom gradient). Option 0 is the one in use.
+    /// The three title vertex gradients on the pack's Pirata One preset.
     public static void LogoStyle(TextMeshProUGUI logo, int option)
     {
-        logo.fontSharedMaterial = MakeMaterial("GM_Logo.mat", FDisplay, 0.16f, new Color32(0x1A, 0x0A, 0x06, 255), true);
+        logo.fontSharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(HudRoot + "Fonts/Pirata One/PirataOne-Regular-Gradient.mat");
         logo.color = Color.white;
         logo.enableVertexGradient = true;
         if (option == 1) logo.colorGradient = new VertexGradient(Hex("#FFD98A"), Hex("#FFD98A"), Hex("#D9481C"), Hex("#D9481C"));

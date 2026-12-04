@@ -17,13 +17,12 @@ public class GMCreateHeroScreen : MonoBehaviour
     public TMP_InputField nameField;
     public Button confirm, randomise, back;
     bool wired, loading;
+    Camera previewCamera;
+    float previewFieldOfView;
 
     void BuildIronHero(GMUIRoot root)
     {
         int nameLimit = nameField ? nameField.characterLimit : 18;
-        Sprite floorGlow = null;
-        foreach (var image in GetComponentsInChildren<Image>(true))
-            if (image.name == "SPR_Glow" && image.sprite) { floorGlow = image.sprite; break; }
         HidePrefabChildren(transform);
         var style = new GMMenuStyle(root);
         var shade = Node(transform, "Create hero shade", 0, 0, 0, 0);
@@ -57,18 +56,16 @@ public class GMCreateHeroScreen : MonoBehaviour
         var stage = bay.Rect;
         style.Dress(stage, Piece.Banner, 143, 14, 300, 470, new Color32(38, 28, 19, 230), stretch: true);
         style.Dress(stage, Piece.Flag, 257, 134, 72, 72, WithAlpha(Brass, .27f));
-        if (floorGlow)
-        {
-            var floor = style.Dress(stage, Piece.Glow, 66, 419, 454, 104, new Color32(255, 200, 140, 38), stretch: true);
-            floor.sprite = floorGlow;
-            floor.preserveAspect = false;
-            var contact = Picture(stage, floorGlow, 205, 451, 176, 44, new Color(0, 0, 0, .5f));
-            contact.preserveAspect = false;
-        }
+        style.Dress(stage, Piece.Glow, 66, 419, 454, 104, new Color32(255, 200, 140, 38),
+            stretch: true, finish: Finish.Additive);
+        const float portraitInset = 22;
         var subject = Node(stage, "Knight render", 0, 0, 586, 530);
         Stretch(subject);
+        subject.offsetMin = Vector2.one * portraitInset;
+        subject.offsetMax = -subject.offsetMin;
         preview = style.BayRender(bay, subject, "Live preview", 0, 0, 586, 530, Color.white, Finish.Portrait);
         var raw = preview.rectTransform;
+        raw.pivot = Vector2.one * .5f;
         previewFit = raw.gameObject.AddComponent<AspectRatioFitter>();
         previewFit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
         previewFit.aspectRatio = 1070f / 920;
@@ -108,10 +105,11 @@ public class GMCreateHeroScreen : MonoBehaviour
         {
             style.Label(look, caption, 40, y, 300, 64, color: Muted);
             var control = Node(look, caption + " slider", 360, y + 3, 420, 58);
-            RowWash(caption, y, control);
+            var slider = style.MenuSlider(control, .5f);
+            RowWash(caption, y, (RectTransform)slider.transform);
             value = style.Label(look, "", 804, y, 140, 64, name: caption + " value");
             value.alignment = TextAlignmentOptions.MidlineRight;
-            return style.MenuSlider(control, .5f);
+            return slider;
         }
 
         GMPicker PickerRow(string caption, float y, bool swatch = false)
@@ -182,6 +180,30 @@ public class GMCreateHeroScreen : MonoBehaviour
 
     void OnEnable() { Wire(); Load(); }
 
+    void OnDisable() => RestorePreviewCamera();
+
+    void RestorePreviewCamera()
+    {
+        if (previewCamera) previewCamera.fieldOfView = previewFieldOfView;
+        previewCamera = null;
+    }
+
+    void FramePreview(RenderTexture target)
+    {
+        if (previewCamera && previewCamera.targetTexture == target) return;
+        RestorePreviewCamera();
+        if (!target) return;
+        foreach (var source in FindObjectsByType<Gravemarch.Core.HeroPreview>())
+        {
+            if (!source.cam || source.cam.targetTexture != target) continue;
+            previewCamera = source.cam;
+            previewFieldOfView = previewCamera.fieldOfView;
+            // The held sword must fit throughout the creation preview's turntable.
+            previewCamera.fieldOfView = previewFieldOfView + 4f;
+            break;
+        }
+    }
+
     /// Copy GameState.HeroDraft into the controls (no change events).
     public void Load()
     {
@@ -227,6 +249,7 @@ public class GMCreateHeroScreen : MonoBehaviour
         var rt = GameState.HeroPreviewRT;
         if (preview)
         {
+            if (isActiveAndEnabled) FramePreview(rt);
             if (preview.texture != rt) preview.texture = rt;
             if (rt != null && previewFit) previewFit.aspectRatio = rt.width / (float)Mathf.Max(1, rt.height);
             preview.enabled = rt != null;

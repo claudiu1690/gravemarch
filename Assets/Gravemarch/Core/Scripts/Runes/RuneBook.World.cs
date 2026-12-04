@@ -9,10 +9,15 @@ namespace Gravemarch.Core
         internal int RuneRewardTier => battle ? battle.tier + 1 : attacking != null ? campaign.Depth(attacking) : 1;
     }
 
-#if GM_SANDBOX
     public partial class HeroBody
     {
-        internal string RuneSwordName => knightLook?.name is string name ? name + " greatsword" : null;
+        internal string RuneSwordName
+        {
+            get
+            {
+                if (StaffName != null) return StaffName + "'s staff";
+                return knightLook?.name is string name ? name + " greatsword" : null;
+            }
+        }
     }
-#endif
 }

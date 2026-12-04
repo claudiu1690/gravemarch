@@ -1,0 +1,5 @@
+Fixed `-sandboxsorclooktest`. Each colour witness now tries its intended spot, then searches outward up to five metres for reachable ground with room between foes.
+
+A failed capture logs a `[SorcCapture]` warning naming the step and continues. This covers the skill and bolt shots, comparison sheets, staff and look captures, rune sheets, and both hero-picker resolutions. An incomplete run returns a nonzero exit code after the remaining captures finish. The changes are confined to [the Sorcerer test harness](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SandboxArena.SorcererTest.cs) and [the sandbox camera capture helper](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SandboxArena.CameraCapture.cs).
+
+Standalone compilation passed with and without `GM_SANDBOX`. Isolated checks verified the placement fallback and confirmed that a failure after a coroutine yield still lets the next capture run. The rebuilt-player rerun remains with the lead under the brief.

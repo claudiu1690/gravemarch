@@ -1,0 +1,20 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__Runes__RuneBook.World.cs.main b/Assets__Gravemarch__Core__Scripts__Runes__RuneBook.World.cs.lane
+index ee41465..a75d1f1 100644
+--- a/Assets__Gravemarch__Core__Scripts__Runes__RuneBook.World.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__Runes__RuneBook.World.cs.lane
+@@ -12,5 +12,14 @@ namespace Gravemarch.Core
+     public partial class HeroBody
+     {
+-        internal string RuneSwordName => knightLook?.name is string name ? name + " greatsword" : null;
++        internal string RuneSwordName
++        {
++            get
++            {
++#if GM_SANDBOX || UNITY_EDITOR
++                if (StaffName != null) return StaffName + "'s staff";
++#endif
++                return knightLook?.name is string name ? name + " greatsword" : null;
++            }
++        }
+     }
+ }

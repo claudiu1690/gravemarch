@@ -1,0 +1,5 @@
+Fixed the loss proof in [GMMapShotsR40.cs](<E:/Projects/Gravemarch_lanes/domains/Assets/Gravemarch/UI/Scripts/GMMapShotsR40.cs:164>) and updated the [runbook](<E:/Projects/Gravemarch_lanes/domains/docs/r40_map_commands.md:35>). Graven Hollow’s March wording was correct. The runner now checks one and two skulls on March, Arena and Hold cards, including whether the final period renders and every visible glyph fits inside the row. Core A’s build preparation is preserved.
+
+The player and editor assemblies compiled with zero errors. A standalone replay reproduced the logged case and passed all **12 mode, faction and skull-count combinations**. Font measurements fit at both resolutions. The loss log contained one failure. Its Panini shader warning and shared-scene notice also appeared in the passing before run.
+
+Rendered verification is pending Core A’s `RunR40Map.ps1 -Review phase2 -Phase After` rerun. Each resolution’s loss log should contain **six** mode-specific `fits=true` receipts.

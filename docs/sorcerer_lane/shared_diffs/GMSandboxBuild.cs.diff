@@ -1,0 +1,69 @@
+diff --git a/Assets__Gravemarch__Core__Editor__GMSandboxBuild.cs.main b/Assets__Gravemarch__Core__Editor__GMSandboxBuild.cs.lane
+index 326438e..ccbb585 100644
+--- a/Assets__Gravemarch__Core__Editor__GMSandboxBuild.cs.main
++++ b/Assets__Gravemarch__Core__Editor__GMSandboxBuild.cs.lane
+@@ -12,4 +12,6 @@ namespace Gravemarch.CoreEditor
+     public static class GMSandboxBuild
+     {
++        internal const string ProductSuffix = " Sorcerer Sandbox";
++
+         [MenuItem("Gravemarch/Core/Check Knight Technique Clips")]
+         public static void CheckClips()
+@@ -48,4 +50,12 @@ namespace Gravemarch.CoreEditor
+             }
+ 
++            if (!Resolve("s_idle_cast")) errors.Add("Sorcerer: missing staff idle s_idle_cast");
++            foreach (var key in new[] { "k_c_bolt", "k_c_direct", "s_c_spread", "s_c_push", "k_c_call",
++                "k_c_ground", "s_c_call_down", "k_c_ray_load", "k_c_ray_cast", "k_c_omni", "s_c_staff_strike", "s_c_throw", "s_c_ray_in", "s_c_ray_a", "s_c_ray_b", "s_c_ray_c", "s_c_ray_out" })
++            {
++                var cast = library.clips.FindLast(entry => entry.key == key);
++                CheckContact("Sorcerer", key, 0f, cast?.hit ?? 0f);
++            }
++
+             void CheckContact(string move, string key, float start, float hit)
+             {
+@@ -56,5 +66,5 @@ namespace Gravemarch.CoreEditor
+             }
+             if (errors.Count > 0)
+-                throw new BuildFailedException("Invalid Knight technique clips in GMCoreLibrary:\n" + string.Join("\n", errors));
++                throw new BuildFailedException("Invalid sandbox clips in GMCoreLibrary:\n" + string.Join("\n", errors));
+         }
+ 
+@@ -85,8 +95,8 @@ namespace Gravemarch.CoreEditor
+         }
+ 
+-        [MenuItem("Gravemarch/Core/Build Knight Sandbox")]
++        [MenuItem("Gravemarch/Core/Build Sorcerer Sandbox")]
+         public static void Player()
+         {
+-            CheckClips();
++            GMCoreBuild.RegisterSorcererCasts(); // Includes CheckClips before persisting the library.
+             const string path = "Builds/Sandbox/Gravemarch.exe";
+             Directory.CreateDirectory(Path.GetDirectoryName(path));
+@@ -96,11 +106,5 @@ namespace Gravemarch.CoreEditor
+                 {
+                     "Assets/Gravemarch/Core/Scenes/Boot.unity",
+-                    "Assets/Gravemarch/World/Scenes/Conquest_Harrowmark_Wide.unity",
+-                    "Assets/Gravemarch/World/Scenes/Battle_ColdHarrow.unity",
+-                    "Assets/Gravemarch/World/Scenes/Battle_GallowsHeath.unity",
+-                    "Assets/Gravemarch/World/Scenes/Battle_KeepTerrace.unity",
+-                    "Assets/Gravemarch/World/Scenes/Battle_PaleKeep.unity",
+-                    "Assets/Gravemarch/World/Scenes/Battle_CinderSeat.unity",
+-                    "Assets/Gravemarch/World/Scenes/Battle_Scorchmoor.unity"
++                    "Assets/Gravemarch/World/Scenes/Battle_ColdHarrow.unity"
+                 },
+                 locationPathName = path,
+@@ -114,9 +118,11 @@ namespace Gravemarch.CoreEditor
+             try
+             {
+-                PlayerSettings.productName = originalProduct + " Knight Sandbox";
++                PlayerSettings.productName = originalProduct + ProductSuffix;
+                 var report = BuildPipeline.BuildPlayer(options);
+                 Debug.Log($"[Sandbox] {path}: {report.summary.result}, {report.summary.totalErrors} errors.");
+                 if (report.summary.result != BuildResult.Succeeded)
+-                    throw new BuildFailedException("Knight sandbox build " + report.summary.result);
++                    throw new BuildFailedException("Sorcerer sandbox build " + report.summary.result);
++                File.Copy("Tools/Play Sorcerer Sandbox.bat",
++                    Path.Combine(Path.GetDirectoryName(path), "Play Sorcerer Sandbox.bat"), true);
+             }
+             finally { PlayerSettings.productName = originalProduct; }

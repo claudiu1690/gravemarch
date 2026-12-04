@@ -14,6 +14,27 @@ public static partial class GMUIBuilder
     static Sprite grainSpr, wearSpr, glowSpr, burnSpr, rimSpr;
     static Material multiplyMat;
 
+    internal const string CardLeatherPath = CardArt + "GM_CardLeather.png";
+    internal const string CardLeatherFallbackPath = CardArt + "GM_CardLeatherFallback.png";
+
+    // Both the editor preview and player resolve the owner-supplied PNG by this path.
+    public static void BuildReviewCardArt()
+    {
+        var art = AssetDatabase.LoadAssetAtPath<GMPickCardArt>("Assets/Gravemarch/UI/Resources/GMPickCardArt.asset");
+        if (!art) throw new System.InvalidOperationException("GMPickCardArt is required for the card builder.");
+        if (!File.Exists(CardLeatherPath) && !File.Exists(CardLeatherFallbackPath))
+        {
+            var texture = GMPickCardArt.CreateLeatherFallback();
+            File.WriteAllBytes(CardLeatherFallbackPath, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(CardLeatherFallbackPath, ImportAssetOptions.ForceSynchronousImport);
+        }
+        art.grain = AssetDatabase.LoadAssetAtPath<Sprite>(File.Exists(CardLeatherPath) ? CardLeatherPath : CardLeatherFallbackPath);
+        art.edgeLight = AssetDatabase.LoadAssetAtPath<Sprite>(CardArt + "GM_CardGlow.png");
+        EditorUtility.SetDirty(art);
+        AssetDatabase.SaveAssetIfDirty(art);
+    }
+
     // ------------------------------------------------------------------ generated textures
 
     /// Writes the card textures (no outside assets), all from fixed seeds so every build is the same.
@@ -24,12 +45,7 @@ public static partial class GMUIBuilder
         wearSpr = Save("GM_CardWear", Wear(512), Vector4.zero, false);
         glowSpr = Save("GM_CardGlow", SoftBox(256, 100, false), new Vector4(100, 100, 100, 100), false);
         burnSpr = Save("GM_CardEdgeBurn", SoftBox(256, 96, true), new Vector4(96, 96, 96, 96), false);
-        // Synty's Frame_Box_Small_02 (General) has no slice border, so it would stretch; a copy with a 36 px border
-        string rimSrc = MenRoot + "Sprites/General/SPR_DarkFantasyMenus_Frame_Box_Small_02.png";
-        string rimDst = CardArt + "GM_PanelRim.png";
-        if (File.Exists(rimSrc)) File.Copy(rimSrc, rimDst, true);
-        AssetDatabase.ImportAsset(rimDst, ImportAssetOptions.ForceUpdate);
-        rimSpr = Import(rimDst, new Vector4(36, 36, 36, 36), false);
+        rimSpr = MenSpr("Frame_Box_Medium_02");
         // Synty's UI Multiply shader samples its own "_Sprite" texture, not the Image's sprite, so the grain needs its own material
         string matPath = CardArt + "GM_CardGrain_Multiply.mat";
         multiplyMat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
@@ -263,7 +279,7 @@ public static partial class GMUIBuilder
         var sp = Node("StatPanel", rt); sp.At(0.5f, 1f, 0.5f, 1f, 0, card.panelTopWithSentence, 904, 274);
         card.statPanel = sp;
         card.statFill = Sliced("SPR_Fill", sp, MenSpr("Box_01"), Hex("#081430C7"), 2f); card.statFill.rectTransform.Stretch();
-        card.statRim = Sliced("SPR_Rim", sp, rimSpr, Hex("#6FA8E847"), 1f); card.statRim.rectTransform.Stretch(-6, -6, -6, -6);
+        card.statRim = Sliced("SPR_Rim", sp, rimSpr, new Color(1, 1, 1, .6f), 5f); card.statRim.rectTransform.Stretch(-6, -6, -6, -6);
         card.statRules = new Image[2];
         for (int k = 0; k < 2; k++) { var r = Img("Rule_" + k, sp, null, Hex("#6FA8E81F")); r.rectTransform.At(0.5f, 0.5f, 0.5f, 0.5f, 0, 0, 824, 2); card.statRules[k] = r; }
         card.statLabels = new TMP_Text[3]; card.statValues = new TMP_Text[3];
@@ -362,6 +378,28 @@ public static partial class GMUIBuilder
         card.button = btn;
         foreach (var g in rt.GetComponentsInChildren<Graphic>(true)) if (g != hit) g.raycastTarget = false;
         return card;
+    }
+}
+
+internal sealed class GMCardLeatherImport : AssetPostprocessor
+{
+    void OnPreprocessTexture()
+    {
+        if (assetPath != GMUIBuilder.CardLeatherPath && assetPath != GMUIBuilder.CardLeatherFallbackPath) return;
+        var importer = (TextureImporter)assetImporter;
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.spritePixelsPerUnit = 2;
+        importer.sRGBTexture = true;
+        importer.wrapMode = TextureWrapMode.Repeat;
+        importer.filterMode = FilterMode.Trilinear;
+        importer.mipmapEnabled = true;
+        importer.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.maxTextureSize = 1024;
+        var settings = new TextureImporterSettings();
+        importer.ReadTextureSettings(settings);
+        settings.spriteMeshType = SpriteMeshType.FullRect;
+        importer.SetTextureSettings(settings);
     }
 }
 #endif

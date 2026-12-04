@@ -1,0 +1,96 @@
+diff --git a/Assets__Gravemarch__UI__Editor__GMUIBuilderBattle.cs.main b/Assets__Gravemarch__UI__Editor__GMUIBuilderBattle.cs.lane
+index b3de897..1f47152 100644
+--- a/Assets__Gravemarch__UI__Editor__GMUIBuilderBattle.cs.main
++++ b/Assets__Gravemarch__UI__Editor__GMUIBuilderBattle.cs.lane
+@@ -53,4 +53,5 @@ public static partial class GMUIBuilder
+         root.damageNumbers = dn;
+ 
++        BuildObjectiveMarker(root, s);
+         BuildPlaceMarkers(root, s);
+         BuildBanner(root, t);
+@@ -61,5 +62,5 @@ public static partial class GMUIBuilder
+     {
+         var layer = Layer("PlaceMarkers", battle);
+-        layer.SetSiblingIndex(1);   // under the HUD clusters
++        layer.SetSiblingIndex(1);   // over the objective marker, under the HUD clusters
+         var pm = layer.gameObject.AddComponent<GMPlaceMarkers>();
+         pm.area = layer;
+@@ -81,4 +82,25 @@ public static partial class GMUIBuilder
+     }
+ 
++    static void BuildObjectiveMarker(GMUIRoot root, RectTransform battle)
++    {
++        var layer = Layer("ObjectiveMarker", battle);
++        layer.SetAsFirstSibling();     // under the HUD clusters, so it can never cover them
++        var om = layer.gameObject.AddComponent<GMObjectiveMarker>();
++        om.area = layer;
++        om.group = layer.gameObject.AddComponent<CanvasGroup>(); om.group.blocksRaycasts = false; om.group.interactable = false;
++        var m = Node("Marker", layer); m.At(0.5f, 0.5f, 0, 0, 120, 120);
++        var glow = Img("FX_Glow", m, Spr("SPR_FX_DarkFantasy_Glow_01"), new Color(1f, 0.75f, 0.3f, 0.22f)); if (hudAdditive != null) glow.material = hudAdditive; glow.rectTransform.Stretch(-50, -50, -50, -50);
++        Img("SPR_Background", m, DF("Frame_Diamond_01_Background"), Hex("#BE3030")).rectTransform.Stretch();
++        Img("SPR_Frame", m, DF("Frame_Diamond_04")).rectTransform.Stretch();
++        Img("ICON", m, Spr("ICON_DarkFantasy_Map_Flag_01_Clean"), Gold).rectTransform.Stretch(34, 34, 34, 34);
++        var arrow = Img("Arrow", m, HudSpr("Arrow_Small_01_Clean"), Gold); arrow.rectTransform.At(0.5f, 0.5f, 105, 0, 70, 70);
++        var cap = Txt("Caption", m, "SITE", FLabel, 34, Gold).Spaced(8); cap.fontSharedMaterial = NumberMaterial(); cap.rectTransform.At(0.5f, 0f, 0.5f, 1f, 0, -4, 300, 44);
++        om.marker = m; om.arrow = arrow.rectTransform; om.caption = cap.gameObject;
++        om.captionLabel = cap; om.icon = m.Find("ICON").GetComponent<Image>();
++        om.siteIcon = Spr("ICON_DarkFantasy_Map_Flag_01_Clean"); om.shrineIcon = Spr("ICON_DarkFantasy_Map_Magic_01_Clean");
++        foreach (var g in layer.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
++        root.objectiveMarker = om;
++    }
++
+     static void BuildProvinceBlock(GMBattleHud hud, RectTransform s)
+     {
+@@ -107,5 +129,5 @@ public static partial class GMUIBuilder
+         heading.fontStyle = FontStyles.SmallCaps;
+         heading.Fit(36).rectTransform.At(0, 1, 0, 1, 80, -9, 656, 54);
+-        var goal = Txt("Label_Objective", b, "Clear wave 1", FLabel, 44, Parch, TextAlignmentOptions.Left);
++        var goal = Txt("Label_Objective", b, "Hold the field", FLabel, 44, Parch, TextAlignmentOptions.Left);
+         // Keep the whole inner width and a full line box for the underlaid descenders.
+         // The seal and March arrow belong to the heading above this row.
+@@ -117,5 +139,5 @@ public static partial class GMUIBuilder
+         hud.objectiveLabel = goal;
+ 
+-        // The march run shows the wave kill count next to the goal.
++        // Signals supplies the Purge count next phase. Other objectives use the entire row.
+         var count = Txt("Label_GoalCount", b, "", FLabel, 40, Parch, TextAlignmentOptions.Right);
+         count.rectTransform.At(1, 1, 1, 1, -24, -55, 286, 70);
+@@ -142,9 +164,18 @@ public static partial class GMUIBuilder
+         track.gameObject.SetActive(false);
+ 
++        // The March's pointer stays on the seal, away from the bodies on the road.
++        var road = Node("March_Direction", b);
++        road.At(0, 1, .5f, .5f, 48, -38, 1, 1);
++        var arrow = Img("Site_Arrow", road, HudSpr("Arrow_Small_01_Clean"), Gold);
++        arrow.rectTransform.At(.5f, .5f, 0, 0, 24, 24);
++        hud.roadBar = road.gameObject;
++        hud.roadSiteArrow = arrow.rectTransform;
++        road.gameObject.SetActive(false);
++
+         // The old Signals observer reads these fields even with the clock and counters off.
+         // Use the frame's inactive sample text for its empty readouts.
+         var sample = Find<TMP_Text>(frame, "Label_Quest");
+         sample.text = "";
+-        hud.objectiveTimeLabel = hud.killsLabel = sample;
++        hud.objectiveTimeLabel = hud.killsLabel = hud.reapingTimeLabel = sample;
+ 
+         // round 26: the Arena's active wagers, one small mark each under the objective plate (VFX's mark + a short name)
+@@ -264,4 +295,18 @@ public static partial class GMUIBuilder
+         lv.rectTransform.At(0.5f, 0f, 1f, 0.5f, -880, 86, 360, 60);
+         hud.levelLabel = lv;
++        // round 31 (The Rounds): "Lit ground: +25% XP" over the bars' right end, while the hero is near the main lit ground
++        var gr = belt.gameObject.AddComponent<GMGrounds>();
++        var lx = Img("LitGround_XP", belt, null, Hex("#1A1008E8")); lx.rectTransform.At(0.5f, 0f, 1f, 0.5f, 850, 146, 520, 52);   // just above the health bar's right end (clear of the auto-aim chip)
++        var lxo = lx.gameObject.AddComponent<Outline>(); lxo.effectColor = Hex("#FFE08A"); lxo.effectDistance = new Vector2(2, -2);
++        var lxl = Txt("Label", lx.transform, GMGrounds.LitXp, FLabel, 36, Hex("#FFE08A")); lxl.Fit(24); lxl.rectTransform.Stretch(10, 0, 10, 0);
++        gr.litXp = lx.gameObject; gr.litXpLabel = lxl; lx.gameObject.SetActive(false);
++        // the one-line message when a ground lights (3 s), top centre below the boss bar and Core's banner: a textured plate
++        var hudRoot = (RectTransform)belt.parent;
++        var gl = PlateImg("Ground_Line", hudRoot, "#140C06EC"); gl.rectTransform.At(0.5f, 1f, 0.5f, 1f, 0, -840, 2000, 120);   // under Core's banner band
++        Texture(gl);
++        var glo = gl.gameObject.AddComponent<Outline>(); glo.effectColor = new Color(1f, 0.88f, 0.54f, 0.7f); glo.effectDistance = new Vector2(3, -3);
++        var gll = Txt("Label", gl.transform, "", FBody, 60, Hex("#FFE9B8")); gll.Fit(30); gll.rectTransform.Stretch(40, 6, 40, 6);
++        gr.linePlate = gl.rectTransform; gr.lineLabel = gll; gl.gameObject.SetActive(false);
++
+         // round 30: the Hexed status, a violet plate just above the health bar's left end (GameState.Hexed / HexedLeft)
+         var hx = Img("Status_Hexed", belt, null, Hex("#1E0F33F2")); hx.rectTransform.At(0.5f, 0f, 0f, 0.5f, -1240, 176, 760, 68);

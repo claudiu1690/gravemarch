@@ -1,0 +1,135 @@
+{
+    "version": 1,
+    "graveIron": 36,
+    "uidNext": 18,
+    "tierCleared": 0,
+    "pieces": [
+        {
+            "uid": "g1",
+            "id": "soldiers_sword",
+            "source": "You set out with it",
+            "rarity": 0,
+            "isNew": false
+        },
+        {
+            "uid": "g2",
+            "id": "leech_knights_cuirass",
+            "source": "Vault, Cold Harrow",
+            "rarity": 0,
+            "isNew": true
+        },
+        {
+            "uid": "g5",
+            "id": "reeves_vial",
+            "source": "Reliquary, Emberford",
+            "rarity": 0,
+            "isNew": true
+        },
+        {
+            "uid": "g6",
+            "id": "knucklebone_charm",
+            "source": "Warden's chest, Emberford",
+            "rarity": 1,
+            "isNew": false
+        },
+        {
+            "uid": "g7",
+            "id": "gallowgate_maul",
+            "source": "Vault, Emberford",
+            "rarity": 1,
+            "isNew": true
+        },
+        {
+            "uid": "g10",
+            "id": "bonewardens_mail",
+            "source": "Reliquary, Graven Hollow",
+            "rarity": 0,
+            "isNew": true
+        },
+        {
+            "uid": "g11",
+            "id": "hexwalkers",
+            "source": "Warden's chest, Graven Hollow",
+            "rarity": 0,
+            "isNew": true
+        },
+        {
+            "uid": "g12",
+            "id": "crown_pale_warden",
+            "source": "Lord, Graven Hollow",
+            "rarity": 0,
+            "isNew": true
+        },
+        {
+            "uid": "g13",
+            "id": "witch_hunters_hood",
+            "source": "Warden's chest, Hollowfane",
+            "rarity": 1,
+            "isNew": true
+        },
+        {
+            "uid": "g14",
+            "id": "oathbreaker",
+            "source": "Lord, Hollowfane",
+            "rarity": 0,
+            "isNew": true
+        },
+        {
+            "uid": "g15",
+            "id": "marshals_vambraces",
+            "source": "Reliquary, Vesper Abbey",
+            "rarity": 1,
+            "isNew": true
+        },
+        {
+            "uid": "g16",
+            "id": "hexbinder_wraps",
+            "source": "Warden's chest, Vesper Abbey",
+            "rarity": 1,
+            "isNew": true
+        },
+        {
+            "uid": "g17",
+            "id": "margraves_gauntlets",
+            "source": "Champion, Vesper Abbey",
+            "rarity": 1,
+            "isNew": true
+        }
+    ],
+    "worn": [
+        "g7",
+        "g2",
+        "g12",
+        "g15",
+        "g11",
+        "g6"
+    ],
+    "stash": [
+        "g5",
+        "g10",
+        "g13",
+        "g14",
+        "g16",
+        "g17"
+    ],
+    "waiting": [],
+    "ledger": [
+        "leech_knights_cuirass:0",
+        "reeves_vial:0",
+        "knucklebone_charm:1",
+        "gallowgate_maul:1",
+        "bonewardens_mail:0",
+        "hexwalkers:0",
+        "crown_pale_warden:0",
+        "witch_hunters_hood:1",
+        "oathbreaker:0",
+        "marshals_vambraces:1",
+        "hexbinder_wraps:1",
+        "margraves_gauntlets:1"
+    ],
+    "relicsTaken": [
+        "1:crown_pale_warden",
+        "1:oathbreaker",
+        "1:margraves_gauntlets"
+    ]
+}

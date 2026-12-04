@@ -11,12 +11,14 @@ using static GMMenuDressingArt;
 
 public sealed partial class GMRunesScreen
 {
-    const float PouchBottom = 776, TipTop = 779, TipWidth = 592, TipHeight = 115;
+    const float PouchBottom = 785, TipTop = 787, TipWidth = 650, TipHeight = 107;
+
+    bool layoutStaff;
 
     bool Reflow()
     {
         float scale = Scale(canvas);
-        if (panel && layoutLookOnly == lookOnly)
+        if (panel && layoutLookOnly == lookOnly && layoutStaff == SorcererCombat.IsSorcerer)
         {
             if (standalone) panel.localScale = Vector3.one * scale;
             return false;
@@ -29,9 +31,9 @@ public sealed partial class GMRunesScreen
             hits.Clear();
             focus = hover = drag = -1;
         }
+        layoutStaff = SorcererCombat.IsSorcerer;
         layoutLookOnly = lookOnly;
         swordLabel = null;
-        swapPlate = null;
         previousDetail = null;
         BuildLayout();
         if (standalone) panel.localScale = Vector3.one * scale;
@@ -56,56 +58,53 @@ public sealed partial class GMRunesScreen
         {
             style.FrameOrnaments(panel, 88, 60, 48, 60, 48, crest: 132);
             style.DressedTitle(panel, "RUNES", LeftColumn, 16, 192, 76, Piece.Runes);
-            string hero = GM.I && GM.I.campaign != null ? GM.I.campaign.look?.name : null;
-            Label(panel, (string.IsNullOrWhiteSpace(hero) ? "Knight" : hero) + " · Level " + GameState.Level,
+            Label(panel, HeroDisplayName(GM.I ? GM.I.campaign?.look : null) + " · Level " + GameState.Level,
                 310, 25, 490, 58, BodySize, Muted);
             style.BrassRule(panel, LeftColumn + 120, 101, 240, 18);
         }
 
         var swordBand = Plate(panel, "Greatsword panel", LeftColumn, bodyTop, LeftWidth, swordBottom - bodyTop);
-        TitlePlate(swordBand, "YOUR GREATSWORD", 25, 11, 310, 69, 30);
+        bool staff = layoutStaff;
+        TitlePlate(swordBand, staff ? "YOUR STAFF" : "YOUR GREATSWORD", 25, 11, 310, 69, 30);
         lookLabel = Label(swordBand, "", 357, 16, 457, 50, BodySize, Muted, name: "Greatsword look");
         previewLabel = Label(swordBand, "Preview", 832, 16, 154, 50, BodySize, GMUIStyle.Gold, center: true);
-        var bay = style.DisplayBay(swordBand, "GMDisplayBay · Greatsword", 28, 84, 962, 168,
+        const float swordTop = 84, socketBottom = 397;
+        float centreOffset = standalone && !lookOnly ? (swordBand.rect.height - socketBottom - 16) / 2 : 0;
+        var bay = style.DisplayBay(swordBand, "GMDisplayBay · Greatsword", 28, swordTop + centreOffset, 962, 168,
             new Vector2(980, 300), new Vector2(481, 84));
         bay.IsSword = true;
-        var layers = Node(bay.Rect, "Sword and outline", 0, 0, 962, 168);
-        var images = new List<RawImage>
-        {
-            style.BayRender(bay, layers, "Sword shadow", 34, 20, 900, 140, new Color(0, 0, 0, .45f), Finish.Silhouette),
-            style.BayRender(bay, layers, "Sword halo", 28, 11, 906, 146, WithAlpha(Ember, .18f), Finish.Halo)
-        };
-        for (int y = -2; y <= 2; y += 2)
-            for (int x = -2; x <= 2; x += 2)
-                if (x != 0 || y != 0)
-                    images.Add(style.BayRender(bay, layers, "Pale sword rim", 31 + x, 14 + y, 900, 140,
-                        WithAlpha(Parchment, .55f), Finish.Silhouette));
-        images.Add(style.BayRender(bay, layers, "Sword only", 31, 14, 900, 140, Color.white, Finish.Steel));
-        if (sword == null) sword = new SwordView();
-        foreach (var image in images) sword.Attach(image);
+        var layers = Node(bay.Rect, "Greatsword render", 0, 0, 962, 168);
+        var shadow = style.BayRender(bay, layers, "Sword shadow", 34, 20, 900, 140,
+            new Color(0, 0, 0, .45f), Finish.Silhouette);
+        swordHalo = style.BayRender(bay, layers, "Sword halo", 28, 11, 906, 146,
+            WithAlpha(Ember, .18f), Finish.Halo);
+        bay.Subject = style.BayRender(bay, layers, staff ? "Staff" : "Sword only", 31, 14, 900, 140,
+            Color.white, staff ? Finish.Neutral : Finish.Steel);
+        if (sword == null) sword = new SwordView(style.Dressing);
+        sword.Attach(shadow);
+        sword.Attach(swordHalo);
+        sword.Attach(bay.Subject);
 
         for (int i = 0; i < sockets.Length; i++)
         {
-            float x = i == Hilt ? 351 : 697;
+            float x = (i == Hilt) == staff ? 697 : 351;
             const float captionWidth = 320;
             float captionX = x - captionWidth / 2;
-            Line(swordBand, x - 2, 221, 4, 36);
-            var tile = sockets[i] = MakeJewel(swordBand, i, x - socketSize / 2, socketTop, socketSize, true);
-            string socket = i == Hilt ? "Hilt" : "Tip";
-            Label(swordBand, socket.ToUpperInvariant() + " SOCKET", captionX, 319, captionWidth, 30, 24, Bronze, true);
-            tile.name = Label(swordBand, "", captionX, 339, captionWidth, 36, BodySize, center: true, name: socket + " rune name");
-            tile.points = Label(swordBand, "", captionX, 364, captionWidth, 33, 24, Muted, true, name: socket + " rune points");
+            Line(swordBand, x - 2, 221 + centreOffset, 4, 36);
+            var tile = sockets[i] = MakeJewel(swordBand, i, x - socketSize / 2, socketTop + centreOffset, socketSize, true);
+            string socket = staff ? (i == Hilt ? "Head" : "Shaft") : (i == Hilt ? "Hilt" : "Tip");
+            Label(swordBand, socket.ToUpperInvariant() + " SOCKET", captionX, 319 + centreOffset, captionWidth, 30, 24, Bronze, true);
+            tile.name = Label(swordBand, "", captionX, 339 + centreOffset, captionWidth, 36, BodySize, center: true, name: socket + " rune name");
+            tile.points = Label(swordBand, "", captionX, 364 + centreOffset, captionWidth, 33, 24, Muted, true, name: socket + " rune points");
         }
-        if (!lookOnly)
-            swapPlate = BuildButton(swordBand, "SWAP THE TWO", 379, 398, 260, 58, SwapSockets, Swap, Piece.Refresh);
 
         var pouchBand = Plate(panel, "Rune pouch panel", LeftColumn, pouchTop, LeftWidth, PouchBottom - pouchTop);
-        TitlePlate(pouchBand, "RUNE POUCH", 25, 6, 232, 69, 30);
-        const float groupWidth = 240, step = 76, stoneTop = 94, size = 50;
+        TitlePlate(pouchBand, "RUNE POUCH", 25, 10, 232, 69, 30);
+        const float groupWidth = 240, step = 76, stoneTop = 100, size = 56;
         for (int group = 0; group < Domains.Length; group++)
         {
             float left = 29 + group * groupWidth;
-            Label(pouchBand, Domains[group].ToString().ToUpperInvariant(), left, 69, groupWidth, 31, 24,
+            Label(pouchBand, Domains[group].ToString().ToUpperInvariant(), left, 75, groupWidth, 30, 24,
                 DomainInk(Domains[group]), true);
             if (group > 0) Line(pouchBand, left - 2, 76, 4, 98);
             for (int grade = 0; grade < 3; grade++)
@@ -113,8 +112,13 @@ public sealed partial class GMRunesScreen
                 int n = group * 3 + grade;
                 float x = left + groupWidth / 2 - size / 2 + (grade - 1) * step;
                 var tile = pouch[n] = MakeJewel(pouchBand, n + FirstStone, x, stoneTop, size, false);
-                tile.count = Label(pouchBand, "", x, stoneTop + size - 6, size, 32, 24, center: true,
-                    name: StoneAt(n + FirstStone).Name + " count");
+                var rune = StoneAt(n + FirstStone);
+                tile.points = Label(pouchBand, "+" + rune.Points, x - 8, 148, size + 16, 34, CaptionSize,
+                    DomainInk(rune.Domain), center: true);
+                var count = Node(tile.rect, "Rune count badge", 39, -5, 30, 30);
+                Picture(count, sprites.pip, 0, 0, 30, 30, Bronze);
+                tile.count = Label(count, "", 0, -4, 30, 38, CaptionSize, Parchment, center: true, name: rune.Name + " count");
+                tile.countBadge = count.gameObject;
             }
         }
         var domains = Plate(panel, "Domain points panel", DomainColumn, bodyTop, RightWidth, FooterTop - bodyTop - 9);
@@ -129,7 +133,9 @@ public sealed partial class GMRunesScreen
             BuildButton(panel, "BACK", LeftColumn, FooterButtonTop, 204, 58, RequestClose, Back, Piece.Back);
         }
 
-        tipCard = style.Tooltip(panel, "Rune tooltip", LeftColumn + LeftWidth - TipWidth, TipTop, TipWidth, TipHeight, out tipText);
+        tipCard = Plate(panel, "Rune tooltip", LeftColumn + LeftWidth - TipWidth, TipTop, TipWidth, TipHeight);
+        tipText = Label(tipCard, "", 34, 22, TipWidth - 68, TipHeight - 44, CaptionSize, name: "Rune tooltip text");
+        tipText.lineSpacing = -7;
         tipCard.gameObject.SetActive(false);
     }
 
@@ -145,33 +151,32 @@ public sealed partial class GMRunesScreen
             x, y, size, size) };
         tile.recess = Layer(tile.rect, sprites.recess, Recess);
         tile.recess.preserveAspect = true;
-        tile.ring = Layer(tile.rect, sprites.socket, IronTrim);
+        var rune = socket ? null : StoneAt(id);
+        bool grand = rune?.Grade == RuneGrade.Grand;
+        tile.ring = Layer(tile.rect, rune == null ? sprites.socket : style.Dressing.RuneRing(rune.Grade, sprites.socket), IronTrim);
         tile.ring.preserveAspect = true;
+        float stoneSize = socket ? size * .76f : rune.Grade == RuneGrade.Lesser ? 34 : grand ? 50 : 42;
+        float inset = (size - stoneSize) / 2;
         if (!socket)
         {
-            float gradeSize = size * (StoneAt(id).Grade == RuneGrade.Lesser ? .43f : StoneAt(id).Grade == RuneGrade.Greater ? .51f : .61f);
-            float inset = (size - gradeSize) / 2;
-            var outline = sprites.Stone(Array.IndexOf(Domains, StoneAt(id).Domain));
-            tile.imprint = Picture(tile.rect, outline, inset, inset, gradeSize, gradeSize, new Color32(24, 26, 30, 255));
-            tile.imprint.material = sprites.StoneMaterial;
+            var outline = sprites.Stone(Array.IndexOf(Domains, rune.Domain));
+            tile.imprint = Picture(tile.rect, outline, inset, inset, stoneSize, stoneSize, WithAlpha(JewelInk(rune.Domain), .25f));
         }
         tile.jewel = Node(tile.rect, "Stone and setting", 0, 0, size, size);
         tile.jewel.anchorMin = tile.jewel.anchorMax = tile.jewel.pivot = Vector2.one * .5f;
         tile.jewel.anchoredPosition = Vector2.zero;
-        tile.stone = Picture(tile.jewel, null, size * .12f, size * .12f, size * .76f, size * .76f, Color.white);
-        tile.stone.material = sprites.StoneMaterial;
+        tile.stone = Picture(tile.jewel, null, inset, inset, stoneSize, stoneSize, Color.white);
         tile.mark = Picture(tile.jewel, null, size * .33f, size * .33f, size * .34f, size * .34f, Color.white);
-        tile.sheen = Picture(tile.jewel, sprites.sheen, size * .12f, size * .12f, size * .76f, size * .76f, Color.white);
-        tile.light = Layer(tile.rect, sprites.bronzeRing, Color.clear);
+        tile.sheen = Picture(tile.jewel, sprites.sheen, inset, inset, stoneSize, stoneSize, Color.white);
+        tile.light = style.Dress(tile.rect, Piece.DomainSigilRing, 0, 0, 0, 0, Color.clear, finish: Finish.Additive);
+        Stretch(tile.light.rectTransform);
         tile.light.preserveAspect = true;
-        if (socket)
-        {
-            tile.flash = Picture(tile.rect, sprites.bronzeRing, 0, 0, size, size, Color.white);
-            tile.flash.rectTransform.pivot = Vector2.one * .5f;
-            tile.flash.rectTransform.anchoredPosition = new Vector2(size / 2, -size / 2);
-            tile.flash.enabled = false;
-        }
-        var selection = Layer(tile.rect, sprites.bronzeRing, Gold);
+        tile.flash = style.Dress(tile.rect, Piece.DomainSigilRing, 0, 0, size, size, Color.white, finish: Finish.Additive);
+        tile.flash.rectTransform.pivot = Vector2.one * .5f;
+        tile.flash.rectTransform.anchoredPosition = new Vector2(size / 2, -size / 2);
+        tile.flash.enabled = false;
+        var selection = style.Dress(tile.rect, Piece.DomainSigilRing, 0, 0, 0, 0, Gold, finish: Finish.Additive);
+        Stretch(selection.rectTransform);
         selection.preserveAspect = true;
         Bind(tile.rect, id, selection);
         Hook(tile.rect, EventTriggerType.BeginDrag, data => BeginDrag(id, (PointerEventData)data));
@@ -237,7 +242,7 @@ public sealed partial class GMRunesScreen
             var rune = StoneAt(id);
             int n = RuneBook.Available(rune);
             text = TipTitle(rune) + (n == 0 ? "\nNone owned. Lords and treasure chests carry runes." :
-                $"\n{PointsText(rune)} · {GlowWords(rune.Domain)} glow · {n} in pouch");
+                $"\n+{rune.Points} {rune.Domain} · {GlowWords(rune.Domain)} glow · {n} in pouch");
         }
         else if (IsSocket(id))
         {
@@ -246,7 +251,6 @@ public sealed partial class GMRunesScreen
                 $"{TipTitle(rune)}\n{PointsText(rune)} · {GlowWords(rune.Domain)} glow" +
                 (lookOnly ? "" : " · Right-click to remove");
         }
-        else if (id == Swap && FirstEmpty() >= 0) text = "Needs a rune in both sockets.";
         tipCard.gameObject.SetActive(text.Length > 0);
         tipText.text = text;
     }
@@ -268,11 +272,10 @@ public sealed partial class GMRunesScreen
 #if GM_DEBUG || DEBUG || GM_SANDBOX
     internal int AuditLayout(int width, int height, string state, ICollection<string> report)
     {
-        var rails = new Dictionary<RectTransform, float> { [panel] = FrameRail };
+        var rails = new HashSet<RectTransform> { panel };
         foreach (var image in panel.GetComponentsInChildren<Image>())
             if (image.isActiveAndEnabled && sprites.plate && image.sprite == sprites.plate)
-                rails[(RectTransform)image.rectTransform.parent] =
-                    image.pixelsPerUnitMultiplier == BarTrimScale ? BarRail : PanelRail;
+                rails.Add((RectTransform)image.rectTransform.parent);
 
         return UILayoutAudit.Run(panel, state, width, height, report, rails,
             hits.Values.Select(hit => hit.rect), tipCard, detailPlate, new Vector2(FrameWidth, FrameHeight), TextPadding);

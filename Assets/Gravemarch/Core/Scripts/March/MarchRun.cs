@@ -31,7 +31,6 @@ namespace Gravemarch.Core
             }
 
             internal StepKind Kind => Keep ? StepKind.Keep : Lord != null ? StepKind.Lord : StepKind.Battle;
-            internal string Reward => Rune ? $"Greater {Domain} Rune" : $"+{Points} {Domain} points";
             internal int FirstEmptySocket()
             {
                 for (int i = 0; i < RuneBook.SocketCount; i++)
@@ -39,18 +38,6 @@ namespace Gravemarch.Core
                 return -1;
             }
             internal int Gain => !Rune ? Points : FirstEmptySocket() < 0 ? 0 : RuneBook.GradePoints(RuneGrade.Greater);
-            internal string Length => Keep ? "3 waves, then the Regent" :
-                $"{Waves(Lord != null)} waves" + (Lord != null ? ", then the Lord" : "");
-            internal string Landmark => Scene switch
-            {
-                "Battle_ColdHarrow" => "The Wight Gate",
-                "Battle_KeepTerrace" => "Keep battlements",
-                "Battle_GallowsHeath" => "The gallows tree",
-                "Battle_CinderSeat" => "Foundry court",
-                "Battle_Scorchmoor" => "The bone hands",
-                "Battle_PaleKeep" => "The Regent's dais",
-                _ => Name
-            };
             internal Campaign.Province Province(int step) => new Campaign.Province
             {
                 id = Scene + "_" + step, name = Name, battleScene = Scene, faction = Faction,
@@ -136,9 +123,8 @@ namespace Gravemarch.Core
 
         internal void InheritMarchLooks(Campaign previous)
         {
-            if (previous?.march == null) return;
-            lordWins = previous.lordWins;
-            KnightLookIndex = previous.KnightLookIndex;
+            if (previous?.march == null || previous.HeroId != HeroId) return;
+            InheritLooks(previous);
         }
 
         internal void RestoreMarchRoad()
@@ -166,6 +152,7 @@ namespace Gravemarch.Core
         const string MarchRoadScene = "Conquest_Harrowmark_Wide";
         GMMarchMap marchMap;
         internal Transform MarchPage => marchMap ? marchMap.Page : null;
+        internal GMMarchMap MarchMapView => marchMap;
 
 #if GM_SANDBOX
         internal bool MarchTakenVisible => marchMap && marchMap.TakenVisible;
@@ -200,19 +187,22 @@ namespace Gravemarch.Core
             Hero.ClipInvulnerable = false;
             Hero.LegacyAnim = false;
 #endif
-            StartMarch(campaign?.look ?? new HeroLook());
-        }
-
-        void StartMarch(HeroLook look)
-        {
             var previous = campaign;
             if (previous == null && CanSaveCampaign) previous = Campaign.Load();
+            StartMarch(campaign?.look ?? new HeroLook(), previous, keepRunes: SorcererCombat.IsSorcerer);
+        }
+
+        void StartMarch(HeroLook look, Campaign previous = null, bool keepRunes = false)
+        {
             campaign = new Campaign { look = look, march = new MarchRun.Checkpoint() };
             campaign.InheritMarchLooks(previous);
+            if (keepRunes && previous != null)
+                campaign.Runes.Restore(previous.Runes.SavePouch(), previous.Runes.SaveSockets(), previous.Runes.SaveLordClaims(), previous.Runes.SaveUnseen());
+            AutoPilot.I?.SeedKnightLook(campaign);
             if (AutoPilot.I && AutoPilot.Seed >= 0) campaign.mapSeed = AutoPilot.Seed;
             BeginMarchFlow();
             SaveMarch();
-            LoadMarchRoad();
+            LoadMarchRoad(firstLook: true);
         }
 
         void ContinueMarch()
@@ -246,13 +236,13 @@ namespace Gravemarch.Core
             GameState.HasSave = Campaign.HasSave;
         }
 
-        void LoadMarchRoad() => StartCoroutine(Load(MarchRoadScene, ShowMarchRoad));
+        void LoadMarchRoad(bool firstLook = false) => StartCoroutine(Load(MarchRoadScene, () => ShowMarchRoad(firstLook)));
 
-        void ShowMarchRoad()
+        void ShowMarchRoad(bool firstLook = false)
         {
             UseMapCamera(true);
             SetFlow(FlowState.MarchRoute);
-            marchMap.ShowRoute();
+            marchMap.ShowRoute(firstLook);
             marchMap.Reveal();
         }
 
@@ -319,8 +309,12 @@ namespace Gravemarch.Core
 #endif
             state.finished = !result.won || node.Keep;
             SetFlow(FlowState.MarchTravel);
+            string takenReward = null, lookReward = null;
             if (result.won)
             {
+                int gain = node.Gain;
+                var unlock = System.Linq.Enumerable.FirstOrDefault(GMMapWords.Unlocks(node.Domain, gain));
+                takenReward = GMMarchMap.RewardLine(node, gain, unlock);
                 state.cleared++;
                 state.hp = hero.Hp;
                 state.bankedPicks = MarchRun.BankedPicks;
@@ -329,7 +323,7 @@ namespace Gravemarch.Core
                 if (node.Lord != null)
                 {
                     RuneBook.GrantFromLord(attacking.id, RuneRewardTier);
-                    campaign.RecordLordWin();
+                    lookReward = RecordLordLook(result, announceKnight: false);
                 }
                 if (node.Rune)
                 {
@@ -343,14 +337,14 @@ namespace Gravemarch.Core
             PublishSkills();
             PublishMap();
             SaveMarch();
-            StartCoroutine(ReturnToHide(result, state.finished));
+            StartCoroutine(ReturnToHide(result, state.finished, takenReward, lookReward));
         }
 
-        IEnumerator ReturnToHide(RunResult result, bool terminal)
+        IEnumerator ReturnToHide(RunResult result, bool terminal, string takenReward, string lookReward)
         {
             if (!terminal)
             {
-                marchMap.ShowTaken();
+                marchMap.ShowTaken(takenReward, lookReward);
                 yield return new WaitForSecondsRealtime(1.2f);
             }
             yield return marchMap.FadeOut();

@@ -52,7 +52,6 @@ public static partial class GMUIBuilder
         }
         root.damageNumbers = dn;
 
-        BuildObjectiveMarker(root, s);
         BuildPlaceMarkers(root, s);
         BuildBanner(root, t);
     }
@@ -61,7 +60,7 @@ public static partial class GMUIBuilder
     static void BuildPlaceMarkers(GMUIRoot root, RectTransform battle)
     {
         var layer = Layer("PlaceMarkers", battle);
-        layer.SetSiblingIndex(1);   // over the objective marker, under the HUD clusters
+        layer.SetSiblingIndex(1);   // under the HUD clusters
         var pm = layer.gameObject.AddComponent<GMPlaceMarkers>();
         pm.area = layer;
         pm.disc = HudSpr("Circle_01_Med_Clean"); pm.rimSprite = HudSpr("Ring_Medium_01_Clean"); pm.arrow = HudSpr("Arrow_Small_01_Clean");
@@ -81,27 +80,6 @@ public static partial class GMUIBuilder
         root.placeMarkers = pm;
     }
 
-    static void BuildObjectiveMarker(GMUIRoot root, RectTransform battle)
-    {
-        var layer = Layer("ObjectiveMarker", battle);
-        layer.SetAsFirstSibling();     // under the HUD clusters, so it can never cover them
-        var om = layer.gameObject.AddComponent<GMObjectiveMarker>();
-        om.area = layer;
-        om.group = layer.gameObject.AddComponent<CanvasGroup>(); om.group.blocksRaycasts = false; om.group.interactable = false;
-        var m = Node("Marker", layer); m.At(0.5f, 0.5f, 0, 0, 120, 120);
-        var glow = Img("FX_Glow", m, Spr("SPR_FX_DarkFantasy_Glow_01"), new Color(1f, 0.75f, 0.3f, 0.22f)); if (hudAdditive != null) glow.material = hudAdditive; glow.rectTransform.Stretch(-50, -50, -50, -50);
-        Img("SPR_Background", m, DF("Frame_Diamond_01_Background"), Hex("#BE3030")).rectTransform.Stretch();
-        Img("SPR_Frame", m, DF("Frame_Diamond_04")).rectTransform.Stretch();
-        Img("ICON", m, Spr("ICON_DarkFantasy_Map_Flag_01_Clean"), Gold).rectTransform.Stretch(34, 34, 34, 34);
-        var arrow = Img("Arrow", m, HudSpr("Arrow_Small_01_Clean"), Gold); arrow.rectTransform.At(0.5f, 0.5f, 105, 0, 70, 70);
-        var cap = Txt("Caption", m, "SITE", FLabel, 34, Gold).Spaced(8); cap.fontSharedMaterial = NumberMaterial(); cap.rectTransform.At(0.5f, 0f, 0.5f, 1f, 0, -4, 300, 44);
-        om.marker = m; om.arrow = arrow.rectTransform; om.caption = cap.gameObject;
-        om.captionLabel = cap; om.icon = m.Find("ICON").GetComponent<Image>();
-        om.siteIcon = Spr("ICON_DarkFantasy_Map_Flag_01_Clean"); om.shrineIcon = Spr("ICON_DarkFantasy_Map_Magic_01_Clean");
-        foreach (var g in layer.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
-        root.objectiveMarker = om;
-    }
-
     static void BuildProvinceBlock(GMBattleHud hud, RectTransform s)
     {
         var frame = Hud("Events/HUD_DarkFantasy_Event_QuestCurrent_01", s);
@@ -110,19 +88,8 @@ public static partial class GMUIBuilder
         var b = frame.RT();
         b.At(0, 1, 0, 1, 32, -24, 760, 150);
         hud.goalPlate = b;
-        // The kit's blood wash and overhead trophy belong to announcements. Keep its two
-        // forged rails, on the bevelled Synty hotbar face in its own material colours.
-        Hide(frame, "Quest", "SPR_Greeble_Shield", "SPR_Greeble_Skull", "SPR_Gradient");
+        Hide(frame, "Quest"); // The live goal supplies its own two readouts.
         var face = Find<Image>(frame, "SPR_Background");
-        face.sprite = DF("Box_Hotbar_01");
-        face.color = Color.white;
-        face.type = Image.Type.Sliced;
-        face.pixelsPerUnitMultiplier = 5;
-        var grain = Img("Cloth", face.transform,
-            AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Gravemarch/UI/Art/Cards/GM_CardGrain.png"));
-        grain.material = AssetDatabase.LoadAssetAtPath<Material>("Assets/Gravemarch/UI/Art/Cards/GM_CardGrain_Multiply.mat");
-        grain.rectTransform.Stretch(55, 14, 55, 14);
-        grain.type = Image.Type.Tiled;
         foreach (bool upper in new[] { true, false })
         {
             var rail = Find<Image>(frame, upper ? "SPR_Bar_Top" : "SPR_Bar_Bottom");
@@ -133,14 +100,13 @@ public static partial class GMUIBuilder
             rt.pivot = new Vector2(.5f, edge);
             rt.sizeDelta = new Vector2(0, 18);
             rt.anchoredPosition = Vector2.zero;
-            rail.color = Brass;
         }
         var seal = Img("Goal_Seal", b, HudSpr("Objective_Active_01_Clean"), Gold);
         seal.rectTransform.At(0, 1, .5f, .5f, 48, -38, 30, 30);
         var heading = Txt("Label_Province", b, "Cold Harrow - Act I", FLabel, 42, Gold, TextAlignmentOptions.Left);
         heading.fontStyle = FontStyles.SmallCaps;
         heading.Fit(36).rectTransform.At(0, 1, 0, 1, 80, -9, 656, 54);
-        var goal = Txt("Label_Objective", b, "Hold the field", FLabel, 44, Parch, TextAlignmentOptions.Left);
+        var goal = Txt("Label_Objective", b, "Clear wave 1", FLabel, 44, Parch, TextAlignmentOptions.Left);
         // Keep the whole inner width and a full line box for the underlaid descenders.
         // The seal and March arrow belong to the heading above this row.
         goal.enableAutoSizing = false;
@@ -150,7 +116,7 @@ public static partial class GMUIBuilder
         hud.provinceLabel = heading;
         hud.objectiveLabel = goal;
 
-        // Signals supplies the Purge count next phase. Other objectives use the entire row.
+        // The march run shows the wave kill count next to the goal.
         var count = Txt("Label_GoalCount", b, "", FLabel, 40, Parch, TextAlignmentOptions.Right);
         count.rectTransform.At(1, 1, 1, 1, -24, -55, 286, 70);
         count.margin = goal.margin;
@@ -175,20 +141,11 @@ public static partial class GMUIBuilder
         }
         track.gameObject.SetActive(false);
 
-        // The March's pointer stays on the seal, away from the bodies on the road.
-        var road = Node("March_Direction", b);
-        road.At(0, 1, .5f, .5f, 48, -38, 1, 1);
-        var arrow = Img("Site_Arrow", road, HudSpr("Arrow_Small_01_Clean"), Gold);
-        arrow.rectTransform.At(.5f, .5f, 0, 0, 24, 24);
-        hud.roadBar = road.gameObject;
-        hud.roadSiteArrow = arrow.rectTransform;
-        road.gameObject.SetActive(false);
-
         // The old Signals observer reads these fields even with the clock and counters off.
         // Use the frame's inactive sample text for its empty readouts.
         var sample = Find<TMP_Text>(frame, "Label_Quest");
         sample.text = "";
-        hud.objectiveTimeLabel = hud.killsLabel = hud.reapingTimeLabel = sample;
+        hud.objectiveTimeLabel = hud.killsLabel = sample;
 
         // round 26: the Arena's active wagers, one small mark each under the objective plate (VFX's mark + a short name)
         var wr = Node("Wager_Marks", b); wr.At(0f, 1f, 0f, 0.5f, 32, -196, 1100, 80);
@@ -306,20 +263,6 @@ public static partial class GMUIBuilder
         var lv = Txt("Label_Level", belt, "Level 1", FLabel, 44, Gold, TextAlignmentOptions.Right); lv.fontSharedMaterial = NumberMaterial();
         lv.rectTransform.At(0.5f, 0f, 1f, 0.5f, -880, 86, 360, 60);
         hud.levelLabel = lv;
-        // round 31 (The Rounds): "Lit ground: +25% XP" over the bars' right end, while the hero is near the main lit ground
-        var gr = belt.gameObject.AddComponent<GMGrounds>();
-        var lx = Img("LitGround_XP", belt, null, Hex("#1A1008E8")); lx.rectTransform.At(0.5f, 0f, 1f, 0.5f, 850, 146, 520, 52);   // just above the health bar's right end (clear of the auto-aim chip)
-        var lxo = lx.gameObject.AddComponent<Outline>(); lxo.effectColor = Hex("#FFE08A"); lxo.effectDistance = new Vector2(2, -2);
-        var lxl = Txt("Label", lx.transform, GMGrounds.LitXp, FLabel, 36, Hex("#FFE08A")); lxl.Fit(24); lxl.rectTransform.Stretch(10, 0, 10, 0);
-        gr.litXp = lx.gameObject; gr.litXpLabel = lxl; lx.gameObject.SetActive(false);
-        // the one-line message when a ground lights (3 s), top centre below the boss bar and Core's banner: a textured plate
-        var hudRoot = (RectTransform)belt.parent;
-        var gl = PlateImg("Ground_Line", hudRoot, "#140C06EC"); gl.rectTransform.At(0.5f, 1f, 0.5f, 1f, 0, -840, 2000, 120);   // under Core's banner band
-        Texture(gl);
-        var glo = gl.gameObject.AddComponent<Outline>(); glo.effectColor = new Color(1f, 0.88f, 0.54f, 0.7f); glo.effectDistance = new Vector2(3, -3);
-        var gll = Txt("Label", gl.transform, "", FBody, 60, Hex("#FFE9B8")); gll.Fit(30); gll.rectTransform.Stretch(40, 6, 40, 6);
-        gr.linePlate = gl.rectTransform; gr.lineLabel = gll; gl.gameObject.SetActive(false);
-
         // round 30: the Hexed status, a violet plate just above the health bar's left end (GameState.Hexed / HexedLeft)
         var hx = Img("Status_Hexed", belt, null, Hex("#1E0F33F2")); hx.rectTransform.At(0.5f, 0f, 0f, 0.5f, -1240, 176, 760, 68);
         var hxe = hx.gameObject.AddComponent<Outline>(); hxe.effectColor = Hex("#B48CFF"); hxe.effectDistance = new Vector2(3, -3);   // a thin violet edge
@@ -470,8 +413,6 @@ public static partial class GMUIBuilder
         if (hud.bossSlider != null) { hud.bossSlider.minValue = 0f; hud.bossSlider.maxValue = 1f; hud.bossSlider.wholeNumbers = false; }
         hud.bossName = Find<TMP_Text>(boss, "Label_BossName");
         if (hud.bossName != null) { hud.bossName.font = FLabel; hud.bossName.fontSharedMaterial = LabelShadow; hud.bossName.color = Hex("#FFE9A8"); hud.bossName.enableAutoSizing = true; hud.bossName.fontSizeMax = 52; hud.bossName.fontSizeMin = 38; hud.bossName.fontSize = 52; hud.bossName.textWrappingMode = TextWrappingModes.NoWrap; }
-        Hide(boss, "SPR_Greeble_Shield", "SPR_FX_Glow", "SPR_FX_Glow_Additive", "ParticleFX_Flame_Small");
-        foreach (var tr in boss.GetComponentsInChildren<Transform>(true)) if (tr.name.StartsWith("SPR_Greeble_Skull")) tr.gameObject.SetActive(false);
         if (hud.bossName != null)
         {
             hud.bossName.alignment = TextAlignmentOptions.Center;
@@ -482,7 +423,8 @@ public static partial class GMUIBuilder
         var bframe = Find<Image>(boss, "SPR_Frame");
         if (hud.bossSlider != null && bframe != null)
         {
-            hud.bossSlider.gameObject.SetActive(false);
+            var stockFill = hud.bossSlider.fillRect;
+            if (stockFill) stockFill.gameObject.SetActive(false);
             var holder = (RectTransform)bframe.transform.parent;
             var frt = bframe.rectTransform;
             var fillRoot = Node("Boss_Fill", holder); fillRoot.Stretch();
@@ -505,20 +447,14 @@ public static partial class GMUIBuilder
         var bv = layer.gameObject.AddComponent<GMBannerView>();
         bv.group = layer.gameObject.AddComponent<CanvasGroup>();
         bv.group.alpha = 0f; bv.group.blocksRaycasts = false; bv.group.interactable = false;
-        // Synty's quest banner: crimson wash between two spiked rules, crossed swords on top
         var go = Hud("Events/HUD_DarkFantasy_Event_QuestCurrent_01", layer);
         go.name = "Banner_Body";
-        var an = go.GetComponent<Animator>(); if (an != null) Object.DestroyImmediate(an);
+        StripSamples(go, true); // The live queue drives entrance, hold and exit timing.
         var rt = go.RT(); rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f); rt.pivot = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = new Vector2(0, -680); rt.sizeDelta = new Vector2(1500, 190);   // round 23: lowered so the band clears the objective plate and the boss bar
         rt.localScale = Vector3.one * 1.5f;
         bv.body = rt;
-        var bbg = Find<Image>(go, "SPR_Background"); if (bbg != null) bbg.color = Hex("#5A0812F4");
-        bv.background = bbg;
-        var bgrad = Find<Image>(go, "SPR_Gradient"); if (bgrad != null) bgrad.enabled = false;
-        var bshade = Img("SPR_Shade", go.transform, MenSpr("FX_Glow_01"), Hex("#04020CB0")); bshade.rectTransform.Stretch(-260, -150, -260, -150); bshade.transform.SetAsFirstSibling();
-        bv.shade = bshade;
-        Hide(go, "SPR_Greeble_Shield");
+        bv.background = Find<Image>(go, "SPR_Background");
         var quest = Find(go.transform, "Quest");
         if (quest != null) ((RectTransform)quest).Stretch(40, 0, 40, 0);
         var title = Find<TMP_Text>(go, "Label_Quest");

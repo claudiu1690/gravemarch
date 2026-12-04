@@ -48,7 +48,7 @@ public static class R35FieldShots
     {
         var sc = EditorSceneManager.OpenScene(WorldKit.SceneDir + scene + ".unity", OpenSceneMode.Single);
         var bm = sc.GetRootGameObjects().Select(g => g.GetComponent<BattleMarkers>()).Single(b => b);
-        bool ford = bm.kind == "March";
+        bool ford = bm.IsRoad;
         string prefix = ford ? "ford" : "seat";
         var frames = new List<(string file, string label)>();
         var temp = new GameObject("Review only")

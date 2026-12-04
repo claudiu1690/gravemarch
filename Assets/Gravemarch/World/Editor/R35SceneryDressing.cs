@@ -100,22 +100,7 @@ namespace Gravemarch.WorldEditor
                     part.localPosition=matrix.MultiplyPoint3x4(Vector3.zero); part.localRotation=matrix.rotation; part.localScale=matrix.lossyScale;
                     part.gameObject.AddComponent<MeshFilter>().sharedMesh=mf.sharedMesh;
                     var copy=part.gameObject.AddComponent<MeshRenderer>();
-                    if(asset==Lantern && Has(src.name,"Glow"))
-                    {
-                        copy.sharedMaterials=src.sharedMaterials.Select(m=>m && !IsFireMaterial(m.name) ? Variant(site,m,"LanternPane",pane=>
-                        {
-                            Colours(pane,H("DCA65C"),"_BaseColor","_Color","_Color_Tint");
-                            Colours(pane,H("F0B257")*.73f,"_EmissionColor","_Emission_Color","_Emission_Colour");
-                            Number(pane,"_Enable_Emission",1);
-                            TextureSlots(pane,Texture2D.whiteTexture,"_Emission_Map","_EmissionMap");
-                            pane.EnableKeyword("_EMISSION");
-                        }) : m).ToArray();
-                    }
-                    else if(asset==Vigil && site.field==Field.ColdHarrow)
-                        copy.sharedMaterials=src.sharedMaterials.Select(m=>HarrowStatue(site,m)).ToArray();
-                    else if(asset==Shingle || asset==Cinders || asset==Vigil || asset.EndsWith("SM_Prop_Statue_Base_01",StringComparison.Ordinal))
-                        copy.sharedMaterials=src.sharedMaterials.Select(m=>QuarryStone(site,m)).ToArray();
-                    else copy.sharedMaterials=src.sharedMaterials;
+                    copy.sharedMaterials=src.sharedMaterials;
                     copy.shadowCastingMode=ShadowCastingMode.Off; copy.receiveShadows=true; meshes.Add(copy);
                 }
                 if(meshes.Count==0) throw new InvalidOperationException("No visible static mesh: "+asset);

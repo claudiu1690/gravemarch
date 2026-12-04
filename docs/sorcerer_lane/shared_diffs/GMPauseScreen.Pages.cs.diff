@@ -1,0 +1,34 @@
+diff --git a/Assets__Gravemarch__UI__Scripts__GMPauseScreen.Pages.cs.main b/Assets__Gravemarch__UI__Scripts__GMPauseScreen.Pages.cs.lane
+index 98bf56e..764c953 100644
+--- a/Assets__Gravemarch__UI__Scripts__GMPauseScreen.Pages.cs.main
++++ b/Assets__Gravemarch__UI__Scripts__GMPauseScreen.Pages.cs.lane
+@@ -364,4 +364,17 @@ public sealed partial class GMPauseScreen
+                     ring: bonus.noDomain ? Bronze : DomainInk(bonus.domain), effect);
+             }).ToList();
++        if (Battle.I && !RoadOpen)
++            bonuses.AddRange(Battle.I.gifts.Held.Select(g =>
++            {
++                var (label, amount) = ShrineGifts.Stat(g);
++                string effect = label switch
++                {
++                    "" => "+1 flask",
++                    "Cooldown time" => amount + " cooldowns",
++                    "Movement speed" => amount + " move speed",
++                    _ => amount + " " + label.ToLowerInvariant()
++                };
++                return (ShrineGifts.Name(g), ShrineGifts.Effect(g) + " Until the battle ends.", ShrineGifts.Icon(g), 1, Bronze, effect);
++            }));
+         if (bonuses.Count == 0)
+         {
+@@ -448,4 +461,11 @@ public sealed partial class GMPauseScreen
+         var sources = stat.source.Split(new[] { "; " }, StringSplitOptions.RemoveEmptyEntries)
+             .Where(s => s != "Your base value." && !s.StartsWith("Base ", StringComparison.Ordinal)).ToList();
++        var gift = stat.label switch
++        {
++            "Damage" => Gift.Damage, "Attack speed" => Gift.Swings, "Area" => Gift.Area,
++            "Flasks" => Gift.Flask, "Damage taken" => Gift.Protection, "Life steal" => Gift.Leech, _ => (Gift?)null
++        };
++        if (gift.HasValue && ShrineGifts.Has(gift.Value))
++            sources.Add("Shrine gift: " + ShrineGifts.Effect(gift.Value));
+         if (sources.Count == 0) DetailText("Base value. Nothing adds to it yet.", Muted);
+         foreach (string source in sources)

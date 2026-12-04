@@ -31,8 +31,9 @@ public static class R35Looks
     const string Human = S + "SidekickCharacters/Characters/HumanSpecies/HumanSpecies_01/HumanSpecies_01.prefab";
     const string HumanPalette = S + "SidekickCharacters/Characters/HumanSpecies/HumanSpecies_01/Textures/T_HumanSpecies_01ColorMap.png";
     const string Golem = S + "PolygonFantasyRivals/Prefabs/Characters/SM_Chr_BR_ElementalGolem_01.prefab";
-    const string Cracks = S + "PolygonFantasyRivals/Textures/FantasyRivals_01_Elemental_Emissive.png";
+    const string SlagHammer = Arms + "WarHammer_Large_04.prefab";
     internal const string Socket = "R35_HandheldSocket";
+    internal const string SeatGeometry = "R35_SeatGeometry";
     const float SlagHammerScale = 0.82f;
     static readonly string[] Keys = { "GraveGuard", "TombBearer", "CH_Golem", "CinderLegionary", "SkeletonArcherRanger", "CinderHurler" };
     static readonly StringBuilder log = new();
@@ -251,7 +252,7 @@ public static class R35Looks
                 if (alternate)
                 {
                     Fit(a, DK + "Props/SM_Prop_Chain_02.prefab", chest, new Vector3(0, 0.02f, 0.23f), new Vector3(0, 0, -22), 0.85f, chain: true);
-                    Handheld(go, a, Arms + "WarHammer_Large_04.prefab", null, SlagHammerScale);
+                    Handheld(go, a, SlagHammer, null, SlagHammerScale);
                 }
                 else Note("  Elemental body only, bare stone fists");
                 break;
@@ -304,61 +305,6 @@ public static class R35Looks
         }
     }
 
-    static Texture2D Read(Texture source, int w, int h)
-    {
-        var previous = RenderTexture.active;
-        var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-        try
-        {
-            Graphics.Blit(source, rt);
-            RenderTexture.active = rt;
-            var t = new Texture2D(w, h, TextureFormat.RGB24, false);
-            t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-            t.Apply(); return t;
-        }
-        finally { RenderTexture.active = previous; RenderTexture.ReleaseTemporary(rt); }
-    }
-
-    static readonly Color Coal = new Color32(0x12, 0x0a, 0x0c, 255), Oxide = new Color32(0x5a, 0x14, 0x10, 255),
-        Iron = new Color32(0xb8, 0x30, 0x1a, 255), Ember = new Color32(0xf0, 0x8a, 0x3a, 255);
-
-    enum Finish { Pale, Guard, Rust, Stone, Chain, Thrall, HostIron, HostCloth, RangerCloth, Slag }
-
-    static Finish Surface(string key, Renderer r, bool original, bool elemental)
-    {
-        bool Under(string fragment)
-        {
-            for (var t = r.transform; t; t = t.parent)
-                if (t.name.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0) return true;
-            return false;
-        }
-        if (elemental) return Finish.Slag;
-        if (key == "CinderLegionary" || key == "CinderHurler" || key == "CH_Golem")
-        {
-            if (original) return Finish.Thrall;
-            return Under("Hood") || Under("Neckwrap") || Under("Flag") ? Finish.HostCloth : Finish.HostIron;
-        }
-        if (key == "GraveGuard" && !Under(Socket)) return Under("Helmet") ? Finish.Rust : Finish.Guard;
-        if (key == "TombBearer" && Under("Tomb_Stone")) return Finish.Stone;
-        if (key == "TombBearer" && Under("Prop_Chain")) return Finish.Chain;
-        if (key == "SkeletonArcherRanger" && (Under("Skeleton_Ranger_Hood") || Under("Skeleton_Ranger_Cape")))
-            return Finish.RangerCloth;
-        return Finish.Pale;
-    }
-
-    static readonly (Color shadow, Color mid, Color light) RustRamp =
-        (new Color32(33, 23, 19, 255), new Color32(100, 52, 28, 255), new Color32(159, 83, 38, 255)),
-        StoneRamp = (new Color32(43, 34, 23, 255), new Color32(79, 67, 39, 255), new Color32(116, 98, 56, 255)),
-        ChainRamp = (new Color32(22, 16, 16, 255), new Color32(56, 42, 33, 255), new Color32(94, 72, 50, 255)),
-        HostIronRamp = (new Color32(26, 15, 17, 255), new Color32(65, 39, 33, 255), new Color32(106, 64, 44, 255)),
-        HostClothRamp = (Coal, new Color32(65, 24, 22, 255), new Color32(103, 43, 30, 255)),
-        RangerUmber = (new Color32(31, 19, 13, 255), new Color32(63, 38, 20, 255), new Color32(99, 65, 32, 255));
-
-    static Color Patina((Color shadow, Color mid, Color light) ramp, float t) => t < 0.5f
-        ? Color.Lerp(ramp.shadow, ramp.mid, 2f * t) : Color.Lerp(ramp.mid, ramp.light, 2f * t - 1f);
-
-    // Decode palette bytes directly. This also keeps the review hero's tiny colour
-    // map independent of importer compression, mip residency and first-frame streaming.
     static Texture2D Png(string path)
     {
         var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
@@ -371,134 +317,7 @@ public static class R35Looks
         catch { Object.DestroyImmediate(t); throw; }
     }
 
-    static Texture2D Tile(Texture source, Finish finish, bool seams)
-    {
-        // Both CH_Thralls already have the Host ramp baked into their PNGs.
-        if (finish == Finish.Thrall) return Png(AssetDatabase.GetAssetPath(source));
-        int w = Mathf.Min(1024, source.width), h = Mathf.Min(1024, source.height);
-        var tex = Read(source, w, h);
-        Texture2D mask = null;
-        try
-        {
-            if (seams)
-            {
-                var owned = Load<Texture2D>(Cracks);
-                if (!owned) throw new FileNotFoundException("Missing elemental crack mask", Cracks);
-                Note("  found " + Cracks + " (albedo mask)");
-                mask = Read(owned, w, h);
-            }
-            var m = mask ? mask.GetPixels32() : null;
-            var pixels = tex.GetPixels32();
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                Color c = pixels[i];
-                float luminance = 0.30f * c.r + 0.59f * c.g + 0.11f * c.b;
-                if (finish == Finish.Slag)
-                {
-                    // Keep the ramp's dark end on rock. The owned elemental mask alone
-                    // reaches the orange end, painted into base colour with zero emission.
-                    float v = Mathf.InverseLerp(0.22f, 0.55f, luminance);
-                    var rock = Color.Lerp(Coal, Oxide, 0.46f * v);
-                    rock.g += 0.09f * v; rock.b += 0.055f * v;
-                    float seam = seams ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 0.9f, m[i].r / 255f)) : 0;
-                    pixels[i] = Color.Lerp(rock, Color.Lerp(Iron, Ember, 0.85f + 0.15f * v), seam);
-                }
-                else
-                {
-                    Color.RGBToHSV(c, out float hue, out float sat, out float val);
-                    // Measured on the LightArmor mesh: iron swatches are 2–4%
-                    // saturated, while bone starts above 21%. Keep the latter intact.
-                    if (finish == Finish.Rust || (finish == Finish.Guard && sat < 0.16f))
-                        pixels[i] = Patina(RustRamp, Mathf.InverseLerp(0.23f, 0.65f, luminance));
-                    else if (finish == Finish.Stone) pixels[i] = Patina(StoneRamp, Mathf.InverseLerp(0.13f, 0.74f, luminance));
-                    else if (finish == Finish.Chain) pixels[i] = Patina(ChainRamp, Mathf.InverseLerp(0.07f, 0.62f, luminance));
-                    else if (finish == Finish.HostIron) pixels[i] = Patina(HostIronRamp, Mathf.InverseLerp(0.06f, 0.77f, luminance));
-                    else if (finish == Finish.HostCloth) pixels[i] = Patina(HostClothRamp, Mathf.InverseLerp(0.06f, 0.66f, luminance));
-                    // On the owned hood and cape the old moss cloth is green-dominant.
-                    // The feather and leather stitching share these meshes and keep their colours.
-                    else if (finish == Finish.RangerCloth && c.g >= c.r && c.g > c.b)
-                        pixels[i] = Patina(RangerUmber, Mathf.InverseLerp(0.09f, 0.64f, luminance));
-                    else if (sat > 0.17f && (hue < 0.07f || hue > 0.88f))
-                        pixels[i] = Color.HSVToRGB(0.091f, Mathf.Clamp(sat, 0.45f, 0.77f), val * 0.89f);
-                }
-            }
-            tex.SetPixels32(pixels); tex.Apply(); return tex;
-        }
-        catch { Object.DestroyImmediate(tex); throw; }
-        finally { if (mask) Object.DestroyImmediate(mask); }
-    }
-
-    static Material Atlas(string key, List<(Texture map, Finish finish)> maps, bool slag, out Rect[] rects)
-    {
-        var tiles = new List<Texture2D>();
-        var atlas = new Texture2D(2, 2, TextureFormat.RGB24, false);
-        try
-        {
-            foreach (var tile in maps) tiles.Add(Tile(tile.map, tile.finish, false));
-            if (slag) tiles.Add(Tile(maps.Single().map, Finish.Slag, true));
-            rects = atlas.PackTextures(tiles.ToArray(), 8, 4096, false);
-            if (rects == null || rects.Length != tiles.Count) throw new InvalidDataException("Could not pack " + key);
-            string path = Art + key + "_albedo.png";
-            File.WriteAllBytes(path, atlas.EncodeToPNG());
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.sRGBTexture = true; importer.maxTextureSize = 4096;
-            importer.wrapMode = TextureWrapMode.Clamp; importer.mipmapEnabled = true;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.SaveAndReimport();
-            string mp = Art + key + ".mat";
-            var mat = Load<Material>(mp);
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (!shader) throw new InvalidOperationException("URP Lit missing");
-            if (!mat) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, mp); }
-            mat.shader = shader; mat.SetColor("_BaseColor", Color.white);
-            mat.SetTexture("_BaseMap", Load<Texture2D>(path)); mat.SetFloat("_Smoothness", 0.18f);
-            mat.SetColor("_EmissionColor", Color.black); mat.DisableKeyword("_EMISSION");
-            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            EditorUtility.SetDirty(mat); return mat;
-        }
-        finally { foreach (var t in tiles) Object.DestroyImmediate(t); Object.DestroyImmediate(atlas); }
-    }
-
     static Mesh MeshOf(Renderer r) => r is SkinnedMeshRenderer s ? s.sharedMesh : r.GetComponent<MeshFilter>().sharedMesh;
-
-    // The elemental mask also covers a broad rock swatch (about one fifth of the
-    // source surface). Admit only its narrow facets, up to 3% of actual triangle area.
-    static HashSet<int> CrackFaces(Renderer r)
-    {
-        var mesh = MeshOf(r);
-        if (mesh.subMeshCount != 1) throw new InvalidDataException("Unexpected elemental mesh layout");
-        var source = Load<Texture2D>(Cracks);
-        if (!source) throw new FileNotFoundException("Missing elemental crack mask", Cracks);
-        var mask = Read(source, 1024, 1024);
-        var baked = new Mesh();
-        try
-        {
-            ((SkinnedMeshRenderer)r).BakeMesh(baked, true);
-            var toWorld = Matrix4x4.TRS(r.transform.position, r.transform.rotation, Vector3.one);
-            var v = baked.vertices.Select(toWorld.MultiplyPoint3x4).ToArray(); var uv = mesh.uv;
-            var tri = mesh.GetTriangles(0); var narrow = new List<(int face, float area, float width)>();
-            float total = 0, painted = 0;
-            for (int j = 0; j < tri.Length; j += 3)
-            {
-                int a = tri[j], b = tri[j + 1], c = tri[j + 2];
-                float area = 0.5f * Vector3.Cross(v[b] - v[a], v[c] - v[a]).magnitude;
-                total += area;
-                var cell = (uv[a] + uv[b] + uv[c]) / 3;
-                if (area < 1e-9f || mask.GetPixelBilinear(cell.x, cell.y).r < 0.5f) continue;
-                float longest = Mathf.Max(Vector3.Distance(v[a], v[b]), Vector3.Distance(v[b], v[c]), Vector3.Distance(v[c], v[a]));
-                float width = 2 * area / longest;
-                if (width <= 0.045f) narrow.Add((j / 3, area, width));
-            }
-            var selected = new HashSet<int>();
-            foreach (var f in narrow.OrderBy(x => x.width))
-                if (painted + f.area <= 0.03f * total) { painted += f.area; selected.Add(f.face); }
-            Note($"  orange albedo: {selected.Count} masked seam triangles, {painted / total:P2} of surface");
-            if (selected.Count == 0) throw new InvalidDataException("Elemental mask did not overlap any narrow faces");
-            return selected;
-        }
-        finally { Object.DestroyImmediate(baked); Object.DestroyImmediate(mask); }
-    }
 
     // On the high camera the elemental's hanging forearms overlap its hips and the
     // hunched head sits inside the shoulder outline. Change its skin bindings on
@@ -559,58 +378,17 @@ public static class R35Looks
         finally { Object.DestroyImmediate(pose); }
     }
 
-    // EnemyBuilder.MergeToOne writes to World/Generated. Keep this lane's products in
-    // World/Enemies. Split shared vertices at submesh boundaries before remapping atlas UVs.
+    // Keep each source slot and UV space when consolidating the dressed skin.
     static void Merge(GameObject go, Animator a, string key, bool slag, HashSet<Renderer> originals)
     {
         var parts = Visible(go).ToArray();
         if (slag && (parts.Length != 1 || parts[0].name != "Character_ElementalGolem_01" || !(parts[0] is SkinnedMeshRenderer)))
             throw new InvalidDataException("Elemental primary requires the sole owned body skin for bare fists");
-        var maps = new List<(Texture map, Finish finish)>();
-        var slots = new Dictionary<Renderer, int[]>();
-        var swatches = new Dictionary<Color32, Texture2D>();
-        Material mat; Rect[] rects;
-        var cracks = slag ? CrackFaces(parts.Single()) : null;
-        try
-        {
-            foreach (var r in parts)
-            {
-                var materials = r.sharedMaterials;
-                var finish = Surface(key, r, originals.Contains(r), slag);
-                if (finish == Finish.RangerCloth) Note("  deep umber cloth on " + r.name);
-                slots[r] = new int[MeshOf(r).subMeshCount];
-                for (int s = 0; s < slots[r].Length; s++)
-                {
-                    var material = materials.Length > 0 ? materials[Mathf.Min(s, materials.Length - 1)] : null;
-                    if (!material) throw new InvalidDataException($"{key}/{r.name} submesh {s}: missing material");
-                    var source = GMCoreBuild.SourceTexture(material);
-                    if (!source)
-                    {
-                        string prop = material.HasProperty("_BaseColor") ? "_BaseColor" : "_Color";
-                        if (!material.HasProperty(prop)) throw new InvalidDataException("Missing albedo on " + material.name);
-                        Color32 color = material.GetColor(prop);
-                        if (!swatches.TryGetValue(color, out var swatch))
-                        {
-                            swatch = new Texture2D(8, 8, TextureFormat.RGB24, false) { name = material.name + "_colour" };
-                            swatch.SetPixels32(Enumerable.Repeat(color, 64).ToArray()); swatch.Apply();
-                            swatches.Add(color, swatch);
-                        }
-                        Note($"  fallback {r.name}/{material.name}: no colour map, using its authored {prop}");
-                        source = swatch;
-                    }
-                    var tile = (source, finish);
-                    int slot = maps.IndexOf(tile);
-                    if (slot < 0) { slot = maps.Count; maps.Add(tile); }
-                    slots[r][s] = slot;
-                }
-            }
-            Note("  maps " + string.Join(", ", maps.Select(t => t.map.name + " [" + t.finish + "]")));
-            mat = Atlas(key, maps, slag, out rects);
-        }
-        finally { foreach (var t in swatches.Values) Object.DestroyImmediate(t); }
         var vertices = new List<Vector3>(); var normals = new List<Vector3>(); var uv = new List<Vector2>();
+        var uv1 = new List<Vector2>(); var colours = new List<Color32>(); var tangents = new List<Vector4>();
         var bones = new List<Transform>(); var binds = new List<Matrix4x4>();
-        var weights = new List<BoneWeight>(); var triangles = new List<int>();
+        var weights = new List<BoneWeight>();
+        var materials = new List<Material>(); var submeshes = new List<List<int>>();
         bool wingless = key == "CH_Golem" && !slag;
         var hammerSocket = wingless ? go.transform.Find(Socket) : null;
         int omitted = 0;
@@ -627,6 +405,9 @@ public static class R35Looks
             }
             else { bones.Add(r.transform); binds.Add(Matrix4x4.identity); }
             var v = mesh.vertices; var n = mesh.normals; var srcUv = mesh.uv;
+            var secondary = mesh.uv2; var tint = mesh.colors32; var tangent = mesh.tangents;
+            var slots = r.sharedMaterials;
+            var remap = new Dictionary<int, int>();
             var bw = smr ? mesh.boneWeights : null;
             // EnemyBuilder merged the two horns to one rigid bone and the wings
             // to their own bones. Drop only whole attachment faces in this copy.
@@ -640,7 +421,8 @@ public static class R35Looks
             bool flip = !smr && r.transform.localToWorldMatrix.determinant < 0f;
             for (int s = 0; s < mesh.subMeshCount; s++)
             {
-                var remap = new Dictionary<(int vertex, int tile), int>();
+                var material = slots.Length > 0 ? slots[Mathf.Min(s, slots.Length - 1)] : null;
+                var triangles = new List<int>();
                 var indices = mesh.GetTriangles(s);
                 for (int j = 0; j < indices.Length; j++)
                 {
@@ -652,20 +434,24 @@ public static class R35Looks
                         if (first) { omitted++; j += 2; continue; }
                     }
                     int k = indices[flip && j % 3 != 0 ? (j % 3 == 1 ? j + 1 : j - 1) : j];
-                    int tile = cracks != null && cracks.Contains(j / 3) ? rects.Length - 1 : slots[r][s];
-                    if (!remap.TryGetValue((k, tile), out int index))
+                    if (!remap.TryGetValue(k, out int index))
                     {
-                        Rect rect = rects[tile];
-                        index = vertices.Count; remap.Add((k, tile), index); vertices.Add(v[k]); normals.Add(n[k]);
-                        var p = srcUv.Length == v.Length ? srcUv[k] : new Vector2(0.5f, 0.5f);
-                        float Wrap(float x) => x >= 0 && x <= 1 ? x : Mathf.Repeat(x, 1);
-                        uv.Add(new Vector2(rect.x + rect.width * Wrap(p.x), rect.y + rect.height * Wrap(p.y)));
+                        index = vertices.Count;
+                        remap.Add(k, index);
+                        vertices.Add(v[k]); normals.Add(n.Length == v.Length ? n[k] : Vector3.up);
+                        uv.Add(srcUv.Length == v.Length ? srcUv[k] : Vector2.zero);
+                        uv1.Add(secondary.Length == v.Length ? secondary[k] : Vector2.zero);
+                        colours.Add(tint.Length == v.Length ? tint[k] : new Color32(255, 255, 255, 255));
+                        tangents.Add(tangent.Length == v.Length ? tangent[k] : new Vector4(1, 0, 0, 1));
                         var weight = smr ? bw[k] : new BoneWeight { weight0 = 1 };
                         weight.boneIndex0 += start; weight.boneIndex1 += start;
                         weight.boneIndex2 += start; weight.boneIndex3 += start; weights.Add(weight);
                     }
                     triangles.Add(index);
                 }
+                if (triangles.Count == 0) continue;
+                materials.Add(material);
+                submeshes.Add(triangles);
             }
         }
         if (wingless || key == "CinderHurler")
@@ -676,7 +462,11 @@ public static class R35Looks
         }
         var merged = new Mesh { name = key + "_skin", indexFormat = vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
         merged.SetVertices(vertices); merged.SetNormals(normals); merged.SetUVs(0, uv);
-        merged.boneWeights = weights.ToArray(); merged.bindposes = binds.ToArray(); merged.SetTriangles(triangles, 0);
+        merged.SetUVs(1, uv1); merged.SetColors(colours); merged.SetTangents(tangents);
+        merged.boneWeights = weights.ToArray(); merged.bindposes = binds.ToArray();
+        merged.subMeshCount = submeshes.Count;
+        for (int i = 0; i < submeshes.Count; i++) merged.SetTriangles(submeshes[i], i, false);
+        merged.RecalculateBounds();
         var path = Art + merged.name + ".asset";
         var saved = Load<Mesh>(path);
         if (saved) { EditorUtility.CopySerialized(merged, saved); EditorUtility.SetDirty(saved); Object.DestroyImmediate(merged); }
@@ -692,8 +482,8 @@ public static class R35Looks
         var skin = new GameObject("R35_Skin").AddComponent<SkinnedMeshRenderer>();
         skin.transform.SetParent(go.transform, false);
         skin.sharedMesh = saved; skin.bones = bones.ToArray(); skin.rootBone = Bone(a, HumanBodyBones.Hips);
-        skin.sharedMaterial = mat;
-        Note($"  {parts.Length} pieces -> one skin, one URP Lit material; {vertices.Count} vertices");
+        skin.sharedMaterials = materials.ToArray();
+        Note($"  {parts.Length} pieces -> one skin, {materials.Count} pack slots; {vertices.Count} vertices");
     }
 
     static void Make(string key, string path, bool alternate)
@@ -808,9 +598,9 @@ public static class R35Looks
                 golemSourceOK = sourceRig && (source.transform.Find(Socket) != null) == wingless;
                 if (wingless)
                 {
-                    var marker = seat ? seat.Find("R35_SeatGeometry") : null;
+                    var marker = seat ? seat.Find(SeatGeometry) : null;
                     var filter = marker ? marker.GetComponent<MeshFilter>() : null;
-                    var owned = Load<GameObject>(Arms + "WarHammer_Large_04.prefab");
+                    var owned = Load<GameObject>(SlagHammer);
                     golemSourceOK &= filter && owned && filter.sharedMesh == owned.GetComponent<MeshFilter>().sharedMesh;
                 }
                 else golemSourceOK &= m.prefab.GetComponentsInChildren<MeshFilter>(true).Length == 0;
@@ -820,9 +610,9 @@ public static class R35Looks
             bool armed = key == "GraveGuard" || key == "TombBearer" || key == "CinderLegionary" ||
                 key == "SkeletonArcherRanger" || wingless;
             bool valid = golemSourceOK && skins.Length == 1 && Visible(m.prefab).Count() == 1 && m.smrSet.Length == 1 &&
-                skins[0].sharedMaterials.Length == 1 && skins[0].sharedMesh.subMeshCount == 1 &&
-                m.normal && m.flash && m.frost && m.fade && m.normal.GetColor("_EmissionColor").maxColorComponent == 0 &&
-                !nodes.Any(t => t.name == Socket) && (armed ? seat && seat.Find("R35_SeatGeometry") : !seat);
+                skins[0].sharedMaterials.Length == skins[0].sharedMesh.subMeshCount &&
+                skins[0].sharedMaterials.All(mat => mat && AssetDatabase.GetAssetPath(mat).StartsWith("Assets/Synty/")) &&
+                !nodes.Any(t => t.name == Socket) && (armed ? seat && seat.Find(SeatGeometry) : !seat);
             lines.Add($"{key} | {AssetDatabase.GetAssetPath(m.prefab)} | {m.height:F2} m | {skins.Length} visible skin(s) | " +
                 $"seat {(seat ? seat.name : "unarmed")} | material/seat check {(valid ? "OK" : "FAILED")}");
             if (!valid) failed = true;
@@ -881,30 +671,36 @@ public static class R35Looks
         var all = root.GetComponentsInChildren<Transform>(true);
         var socket = all.FirstOrDefault(t => t.name == Socket);
         if (!socket) return;
+        var follow = socket.GetComponent<ParentConstraint>();
         var seat = all.FirstOrDefault(t => t.name == "GM_Weapon" || t.name == "GM_Bow");
         if (golem && !seat)
         {
             // Only the wingless source has this socket. Handheld already measured
             // its Round 33 seat. Keep an inactive renderer for Enemy.WeaponT.
-            var mount = socket.GetComponent<ParentConstraint>();
-            var hammer = socket.GetComponentInChildren<MeshFilter>(true);
-            if (!hammer) // An older wingless source predates the retained mesh reference.
-                hammer = Load<GameObject>(Arms + "WarHammer_Large_04.prefab")?.GetComponent<MeshFilter>();
-            if (!mount || !hammer || !hammer.sharedMesh) throw new InvalidDataException("Incomplete wingless hammer socket");
+            var hand = follow && follow.sourceCount > 0 ? follow.GetSource(0).sourceTransform : null;
+            var packHammer = Load<GameObject>(SlagHammer);
+            var packRenderer = packHammer ? packHammer.GetComponent<MeshRenderer>() : null;
+            var filter = socket.GetComponentInChildren<MeshFilter>(true);
+            // Older wingless sources may lack the retained mesh reference.
+            if ((!filter || !filter.sharedMesh) && packHammer) filter = packHammer.GetComponent<MeshFilter>();
+            if (!hand || !filter || !filter.sharedMesh || !packRenderer)
+                throw new InvalidDataException("Incomplete wingless hammer socket or missing pack hammer geometry");
             seat = new GameObject("GM_Weapon").transform;
-            seat.SetParent(mount.GetSource(0).sourceTransform, false);
-            seat.SetLocalPositionAndRotation(mount.GetTranslationOffset(0), Quaternion.Euler(mount.GetRotationOffset(0)));
+            seat.SetParent(hand, false);
+            seat.SetLocalPositionAndRotation(follow.GetTranslationOffset(0), Quaternion.Euler(follow.GetRotationOffset(0)));
             seat.localScale = Vector3.one * SlagHammerScale;
-            seat.gameObject.AddComponent<MeshFilter>().sharedMesh = hammer.sharedMesh;
-            seat.gameObject.AddComponent<MeshRenderer>().sharedMaterial = root.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterial;
+            seat.gameObject.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+            seat.gameObject.AddComponent<MeshRenderer>().sharedMaterials = packRenderer.sharedMaterials;
         }
         if (!seat) { Debug.LogError("[R35Looks] missing Core grip on " + root.name); return; }
-        if (socket.TryGetComponent<ParentConstraint>(out var follow)) Object.DestroyImmediate(follow);
+        // The socket follows the hand directly after reparenting. Disable the
+        // source constraint in place so prefab import never has to destroy it.
+        if (follow) follow.constraintActive = false;
         socket.SetParent(seat.parent, false);
         socket.SetLocalPositionAndRotation(seat.localPosition, seat.localRotation);
         socket.localScale = seat.localScale;
         socket.name = seat.name;
-        seat.name = "R35_SeatGeometry";
+        seat.name = SeatGeometry;
         seat.SetParent(socket, false);
         seat.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
         seat.localScale = Vector3.one;
@@ -1387,6 +1183,8 @@ public static class R35Looks
 // The source CH prefabs and every earlier GM wrapper are outside this allowlist.
 internal sealed class R35SeatImporter : AssetPostprocessor
 {
+    public override uint GetVersion() => 1;
+
     void OnPostprocessPrefab(GameObject root)
     {
         const string prefix = GMCoreBuild.Root + "Generated/Prefabs/GM_";

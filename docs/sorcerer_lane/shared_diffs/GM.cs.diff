@@ -1,0 +1,336 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__GM.cs.main b/Assets__Gravemarch__Core__Scripts__GM.cs.lane
+index 225996c..4f39a5f 100644
+--- a/Assets__Gravemarch__Core__Scripts__GM.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__GM.cs.lane
+@@ -63,4 +63,5 @@ namespace Gravemarch.Core
+                 titleScene = lib.sceneNames.FirstOrDefault(s => s.StartsWith("Title_"));
+             }
++            GameRequests.ChooseRisks = ChooseRisks;
+             GameRequests.ChooseCard = ChooseCard;
+             GameRequests.ChooseBattleDomains = ChooseBattleDomains;   // round 27
+@@ -73,8 +74,14 @@ namespace Gravemarch.Core
+             GameRequests.Pause = Pause;
+             GameRequests.Resume = Resume;
++#if GM_SANDBOX
++            GameRequests.QuitToTitle = () => Application.Quit();
++            GameRequests.ReturnToMap = StartSandbox;
++#else
+             GameRequests.QuitToTitle = QuitToTitle;
+             GameRequests.ReturnToMap = ReturnToMap;
++#endif
+             GameRequests.SelectProvince = SelectProvince;
+             GameRequests.ContinueGame = ContinueGame;
++            Battle.ChestReward = ClaimWardenChest;
+             // Resolve the save paths before archiving any pre-fixed-gear files.
+ #if GM_SANDBOX
+@@ -104,9 +111,7 @@ namespace Gravemarch.Core
+             HasUI = FindAnyObjectByType<Canvas>(FindObjectsInactive.Include) != null;
+             if (!HasUI) gameObject.AddComponent<FallbackUI>();
++#if !GM_SANDBOX
+             if (ClipCapture.Requested()) gameObject.AddComponent<ClipCapture>();
+             else if (TerraceProof.Requested()) gameObject.AddComponent<TerraceProof>();   // round 26 (Core C): Keep Terrace proof (with -autotest, which keeps saves untouched)
+-#if GM_SANDBOX
+-            else if (MarchRun.TestRequested) gameObject.AddComponent<AutoPilot>();
+-#endif
+             else if (AutoPilot.Requested()) gameObject.AddComponent<AutoPilot>();
+             if (HeroKit.Current.ranged && Environment.GetCommandLineArgs().Contains("-legacyanim")) Hero.LegacyAnim = true;
+@@ -115,4 +120,5 @@ namespace Gravemarch.Core
+             if (Environment.GetCommandLineArgs().Contains("-lordsigil")) Hero.LordSigilOwned = true;
+             if (Environment.GetCommandLineArgs().Contains("-castskills")) Abilities.On = false;   // round 11: the round-10 cast skills
++#endif
+             // round 10: auto-aim is the saved setting (default on); -mouseaim forces mouse aim for a test
+             Hero.AutoAim = PlayerPrefs.GetInt("gm_autoaim", 1) == 1 && !Environment.GetCommandLineArgs().Contains("-mouseaim");
+@@ -138,4 +144,5 @@ namespace Gravemarch.Core
+             else EnterSandbox();
+ #else
++            if (GMUIRoot.Instance) marchMap = GMMarchMap.Install(GMUIRoot.Instance);
+             Title();
+ #endif
+@@ -175,4 +182,11 @@ namespace Gravemarch.Core
+             bool high = CameraRig.I && CameraRig.I.CursorAims && !(Hero.I && Hero.I.AutoAimOn);   // round 23 (Core B): the cursor aims only with -oldmouse   // auto-aim: the cursor stays free for the menus
+             bool lockCursor = f == FlowState.Battle && !GameState.SigilChoiceOpen && Application.isFocused && !(AutoPilot.I) && !high;
++#if GM_SANDBOX
++            if (SandboxArena.Current && SandboxArena.Current.ShowCursor)
++            {
++                lockCursor = false;
++                GameInput.Locked |= SandboxArena.Current.PickingHero;
++            }
++#endif
+             Cursor.lockState = lockCursor ? CursorLockMode.Locked : (f == FlowState.Battle && high && Application.isFocused && !(AutoPilot.I) ? CursorLockMode.Confined : CursorLockMode.None);
+             Cursor.visible = !lockCursor;
+@@ -230,5 +244,5 @@ namespace Gravemarch.Core
+                 // Two roads share Redwater's id. Rimewatch's campaign Arena uses a different scene.
+                 // Prefer the campaign encounter when it actually uses this field (e.g. Vesper Abbey).
+-                if (attacking.battleScene != LooksPortScenes[looksPortIndex]) attacking.battle = field.kind == "Boss" ? "Boss" : "Arena";
++                if (attacking.battleScene != LooksPortScenes[looksPortIndex]) attacking.battle = field.kind;
+                 attacking.name = field.provinceName;
+                 attacking.battleScene = LooksPortScenes[looksPortIndex];
+@@ -552,10 +566,16 @@ namespace Gravemarch.Core
+         public void AutoEquip() { }
+ 
+-        void ClaimWardenChest()
++        void ClaimWardenChest() => ClaimRuneChest(reliquary: false, battle ? battle.PickupPos : default);
++        internal void ClaimReliquary(Vector3 at) => ClaimRuneChest(reliquary: true, at);
++
++        void ClaimRuneChest(bool reliquary, Vector3 at)
+         {
+             var p = attacking;
+-            if (p == null || QuickPlayActive || ClipCapture.Active || AutoPilot.I || p.chestClaimed || p.chestSlot < 0) return;
+-            p.chestClaimed = true;
+-            RuneBook.GrantFromChest(RuneRewardTier, default);
++            if (p == null || QuickPlayActive || ClipCapture.Active || AutoPilot.I) return;
++            if (reliquary ? p.reliquaryClaimed : p.chestClaimed || p.chestSlot < 0) return;
++
++            if (reliquary) p.reliquaryClaimed = true;
++            else p.chestClaimed = true;
++            RuneBook.GrantFromChest(RuneRewardTier, at);
+             if (CanSaveCampaign) campaign.Save();
+         }
+@@ -569,4 +589,11 @@ namespace Gravemarch.Core
+             {
+                 if (!AutoPilot.I) RuneBook.GrantFromLord(p.id, RuneRewardTier);
++#if GM_SANDBOX
++                if (SandboxArena.IsSorcerer && campaign.RecordLordWin() && SandboxArena.Current)
++                {
++                    SandboxArena.Current.ShowSorcLook(campaign.KnightLookIndex);
++                    result.fieldLines.Insert(0,"Your staff is re-forged: " + hero.body.StaffName);
++                }
++#endif
+                 if (HeroKit.Current == HeroKit.Knight && campaign.RecordLordWin())
+                 {
+@@ -633,4 +660,15 @@ namespace Gravemarch.Core
+         }
+ 
++        void ChooseRisks(List<string> selected)
++        {
++            if (GameState.Flow != FlowState.ConquestMap || campaign == null || loading) return;
++            var p = campaign.Find(GameState.SelectedProvinceId);
++            int n = ProgressionDebug.Held(campaign.provinces.Count(q => q.held && !q.start)) + 1;
++            if (p == null || p.held || !BattlePlan.CanChoose(n, p)) return;
++            p.risksTaken = BattlePlan.Risks.Intersect(selected ?? Enumerable.Empty<string>()).ToList();
++            GameState.Provinces = campaign.Views();
++            if (CanSaveCampaign) campaign.Save();
++        }
++
+         void ChooseSigil(string id)
+         {
+@@ -649,5 +687,5 @@ namespace Gravemarch.Core
+             GameState.SelectedProvinceId = id;
+             // round 27: the map's boss fights on Battle_PaleKeep (Keep Terrace's boss dressing); Keep Terrace stands in
+-            if (p.stronghold) p.battleScene = Application.CanStreamedLevelBeLoaded("Battle_PaleKeep") ? "Battle_PaleKeep" : "Battle_KeepTerrace";
++            if (p.stronghold && !Environment.GetCommandLineArgs().Contains("-oldregent")) p.battleScene = Application.CanStreamedLevelBeLoaded("Battle_PaleKeep") ? "Battle_PaleKeep" : "Battle_KeepTerrace";
+             string scene = !string.IsNullOrEmpty(p.battleScene) && Application.CanStreamedLevelBeLoaded(p.battleScene) ? p.battleScene
+                 : Application.CanStreamedLevelBeLoaded("Battle_ColdHarrow") ? "Battle_ColdHarrow" : battleScenes.FirstOrDefault(Application.CanStreamedLevelBeLoaded) ?? StandInBattle;
+@@ -672,9 +710,13 @@ namespace Gravemarch.Core
+             Battle.Build = campaign.build;
+             battle.provinceName = attacking?.name ?? "Cold Harrow";
+-            battle.endKind = attacking?.kind ?? "Elite";
+-            battle.lordDuel = battle.endKind == "Lord";
+-            // round 27: the map's boss is the Pale Regent's court fight
+-            battle.regent = attacking?.stronghold == true;
+-            battle.arena = !battle.regent;
++            battle.stronghold = attacking != null && attacking.stronghold;
++            // round 12: the ending follows the province's kind; 8-minute battles (owner); stats from Domain points
++            battle.endKind = attacking != null ? attacking.kind : "Lord";
++            { var ea = Environment.GetCommandLineArgs(); int ei = Array.IndexOf(ea, "-endkind"); if (ei >= 0 && ei < ea.Length - 1) battle.endKind = ea[ei + 1]; }   // round 21 test (Core B): force the ending (Treasure = the vault chest)
++            battle.lordDuel = battle.endKind == "Lord" || battle.endKind == "Boss";
++            battle.stronghold = false;
++            // round 27: the map's boss is the Pale Regent's court fight (-oldregent: round 26's Colossus duel)
++            battle.regent = attacking != null && attacking.stronghold && !Environment.GetCommandLineArgs().Contains("-oldregent");
++            if (battle.regent) battle.lordDuel = false;
+             battle.lordDomain = attacking != null ? attacking.domain : Domain.Bone;
+             battle.lordName = attacking != null ? attacking.lordName : "";
+@@ -686,4 +728,5 @@ namespace Gravemarch.Core
+             KnightFx.Begin();
+ #endif
++            battle.chestReady = attacking != null && attacking.chestSlot >= 0 && !attacking.chestClaimed;
+             Hero.ResetSwingStats();
+             Stats.Points = campaign.DomainPoints();
+@@ -709,5 +752,5 @@ namespace Gravemarch.Core
+             }
+             GameState.ProvinceDanger = Mathf.RoundToInt(battle.ThreatStep) + 1;
+-            GameState.ActIndex = 1;
++            GameState.EventTimes.Clear(); GameState.EventNames.Clear(); GameState.ActIndex = 1; GameState.ShrineActive = false;
+             Hero.LordSigilOwned = AutoPilot.ForceSigil || !string.IsNullOrEmpty(campaign.carried);
+             Hero.CarriedSigil = !string.IsNullOrEmpty(campaign.carried) ? campaign.carried : "bone";
+@@ -723,5 +766,5 @@ namespace Gravemarch.Core
+                 battle.edge = markers.edgeSpawns.Where(t => t).Select(t => t.position).ToArray();
+                 battle.graves = markers.graveSpawns.Where(t => t).Select(t => t.position).ToArray();
+-                if (markers.IsRoad)
++                if (markers.kind == "March")
+                 {
+                     // round 12: an old march scene fought as a hold: the field is a 30 m circle round the hero's start (its
+@@ -742,4 +785,52 @@ namespace Gravemarch.Core
+             }
+             // MARCH: World's route, or (until World's march scene exists) a temporary route laid across the arena
++            // round 12: every province battle is a Hold now (World); the old march scenes are fought as holds too
++            bool wantMarch = attacking != null && attacking.battle == "March" && !attacking.stronghold;
++            if (wantMarch)
++            {
++                battle.march = true;
++                battle.siteLabel = ((attacking != null ? attacking.domain.ToString() + " " + attacking.site : "SITE")).ToUpperInvariant();
++                if (markers && markers.kind == "March" && markers.route.Length > 0)
++                {
++                    battle.route = markers.route.Where(t => t).Select(t => t.position).ToArray();
++                    battle.site = markers.site ? markers.site.position : battle.route[battle.route.Length - 1];
++                    battle.ambush = markers.ambushSpawns.Where(t => t).Select(t => t.position).Concat(battle.graves).ToArray();
++                }
++                else TemporaryRoute();
++            }
++            // round 27 (spec r23 section 4, "cheap variety"): a Hold field starts from one of World's three start corners and
++            // a March may run its road the other way; both seeded by the province (-startcorner N / -roadreverse 0|1 for tests)
++            Quaternion? faceOverride = null;
++            if (markers && attacking != null && !attacking.stronghold && attacking.battle != "Arena")
++            {
++                int seed = 0; unchecked { foreach (char ch in attacking.id) seed = seed * 31 + ch; } seed &= 0x7fffffff;
++                Transform TF(string f) { var fi = markers.GetType().GetField(f); return fi != null ? fi.GetValue(markers) as Transform : null; }
++                if (battle.march)
++                {
++                    var rs = TF("roadEndStart"); var re = TF("roadEndSite");
++                    int fr = AutoPilot.ArgInt("-roadreverse", -1);
++                    bool reverse = rs && re && battle.route.Length > 1 && (fr >= 0 ? fr == 1 : (seed & 1) == 1);
++                    if (reverse)
++                    {
++                        battle.route = battle.route.Reverse().ToArray();
++                        battle.heroStart = rs.position; battle.site = re.position; faceOverride = rs.rotation;
++                        battle.marchReversed = true;
++                    }
++                    Debug.Log($"[GM] March {attacking.name}: road {(reverse ? "run backwards (from the site's end)" : "run as built")}");
++                }
++                else
++                {
++                    var fi = markers.GetType().GetField("startCorners");
++                    var corners = fi != null && fi.GetValue(markers) is Transform[] cs ? cs.Where(t => t).ToArray() : new Transform[0];
++                    if (corners.Length > 0)
++                    {
++                        int fc = AutoPilot.ArgInt("-startcorner", -1);
++                        int ci = fc >= 0 ? Mathf.Clamp(fc, 0, corners.Length - 1) : seed % corners.Length;
++                        battle.heroStart = corners[ci].position; faceOverride = corners[ci].rotation;
++                        battle.startCorner = ci;
++                        Debug.Log($"[GM] Hold {attacking.name}: start corner {ci} of {corners.Length} at {corners[ci].position}");
++                    }
++                }
++            }
+             // round 27: the Pale Regent's dressing (World's Battle_PaleKeep markers, read by name)
+             if (battle.regent && markers)
+@@ -756,6 +847,7 @@ namespace Gravemarch.Core
+             // round 26: the ARENA (spec section 3). Keep Terrace's markers (kind "Arena": stairSpawns, archerSpots, read by
+             // name so World's file can add them in its own time); on any other field the stairs stand in from its edge.
+-            if (battle.arena)
++            if (attacking != null && attacking.battle == "Arena" && !attacking.stronghold && !battle.march)
+             {
++                battle.arena = true;
+                 if (markers)
+                 {
+@@ -769,5 +861,5 @@ namespace Gravemarch.Core
+             var cc = hgo.AddComponent<CharacterController>();
+             cc.height = 1.8f; cc.radius = 0.4f; cc.center = new Vector3(0, 0.92f, 0); cc.stepOffset = 0.4f; cc.slopeLimit = 50f;
+-            Quaternion face = markers && markers.heroStart ? markers.heroStart.rotation : Quaternion.LookRotation(battle.centre - battle.heroStart + Vector3.forward * 0.01f);
++            Quaternion face = faceOverride ?? (markers && markers.heroStart ? markers.heroStart.rotation : Quaternion.LookRotation(battle.centre - battle.heroStart + Vector3.forward * 0.01f));
+             hgo.transform.SetPositionAndRotation(battle.heroStart + Vector3.up * 0.05f, Quaternion.Euler(0, face.eulerAngles.y, 0));
+             hero = hgo.AddComponent<Hero>();
+@@ -786,9 +878,10 @@ namespace Gravemarch.Core
+             var occ = cam.GetComponent<CameraOccluders>(); if (occ) Destroy(occ);
+             cam.gameObject.AddComponent<CameraOccluders>().target = hgo.transform;
+-            if (!AutoPilot.NoPrewarm) Prewarm();
+-            // The HUD reads these as soon as the flow turns to Battle.
+-            GameState.BattleKind = battle.regent ? "Boss" : "Arena";
+-            GameState.ObjectiveText = battle.regent ? "KILL THE BANNER-BEARER" : "THE GAUNTLET";
++            if (!AutoPilot.NoPrewarm) Prewarm(battle.stronghold);
++            // the HUD reads these the moment the flow turns to Battle (UI: a march must never flash the hold bar)
++            GameState.BattleKind = battle.arena ? "Arena" : battle.march ? "March" : "Hold";
++            GameState.ObjectiveText = battle.arena ? "THE GAUNTLET" : battle.march ? "MARCH TO THE " + battle.siteLabel : battle.regent ? "KILL THE BANNER-BEARER" : battle.stronghold ? "BREAK THE THREE BANNERS" : "HOLD THE FIELD";
+             if (battle.arena) { GameState.ArenaWave = 0; GameState.ArenaWaves = battle.WaveCount; GameState.ArenaBreak = true; GameState.ArenaBreakLeft = 0f; GameState.ArenaQueuedPicks = 0; GameState.ArenaWagers = new List<string>(); }
++            GameState.HasObjectivePoint = false;
+             SetFlow(FlowState.Battle);
+             if (QuickPlayActive) QuickStartLevel();   // budget the encounter from the granted level
+@@ -807,4 +900,19 @@ namespace Gravemarch.Core
+         }
+ 
++        /// A stand-in march on an arena: from the hero start, weaving through the field, to the gate (the site).
++        /// Used only while the province's own march scene does not exist; logged so it is never mistaken for World's route.
++        void TemporaryRoute()
++        {
++            Vector3 a = battle.heroStart, c = battle.centre;
++            var markers = FindAnyObjectByType<BattleMarkers>();
++            Vector3 end = markers && markers.gate ? markers.gate.position : battle.captainSpot;
++            Vector3 dir = end - a; dir.y = 0; Vector3 side = Vector3.Cross(Vector3.up, dir.normalized);
++            battle.route = new[] { a, a + dir * 0.25f + side * 9f, c - side * 8f, a + dir * 0.72f + side * 7f, end - dir.normalized * 6f };
++            for (int i = 0; i < battle.route.Length; i++) battle.route[i].y = Horde.GroundY(battle.route[i], a.y);
++            battle.site = end - dir.normalized * 3f; battle.site.y = Horde.GroundY(battle.site, a.y);
++            battle.ambush = battle.graves.Concat(battle.edge).ToArray();
++            Debug.Log("[GM] march: temporary route across " + SceneManager.GetActiveScene().name + " (World's march scene not present)");
++        }
++
+         /// Autotest: make a province attackable by marking one of its neighbours held.
+         public void DevOpen(string id)
+@@ -826,7 +934,9 @@ namespace Gravemarch.Core
+         }
+ 
++        /// Autotest: make a province a March before World's map marks one.
++        public void ForceMarch(string id) { var p = campaign?.Find(id); if (p != null) { p.battle = "March"; p.forcedMarch = true; GameState.Provinces = campaign.Views(); } }
+ 
+         /// Pool pre-warm (round 4 profiling: hold-battle dips came from pool misses mid-fight; see the report).
+-        void Prewarm()
++        void Prewarm(bool stronghold)
+         {
+             float t0 = Time.realtimeSinceStartup;
+@@ -841,4 +951,5 @@ namespace Gravemarch.Core
+             horde.Prewarm(battle ? battle.kCaptain : EnemyKind.Captain, 2);
+             horde.Prewarm(battle ? battle.kElite : EnemyKind.Necromancer, 2);
++            if (stronghold) horde.Prewarm(EnemyKind.Colossus, 1);
+             if (battle && battle.lordDuel && battle.endKind == "Lord") horde.Prewarm(EnemyKind.LordFor(battle.lordDomain, battle.lordName), 1);
+             if (battle && battle.endKind == "Elite") horde.Prewarm(battle.kChampion, 1);
+@@ -891,5 +1002,5 @@ namespace Gravemarch.Core
+             }
+             LastResult = r;
+-            if (r.won) ClaimWardenChest();
++            if (r.won || battle && battle.PickupActive) ClaimWardenChest();
+             Battle.Build = campaign.build;
+             if (!r.won)
+@@ -955,4 +1066,5 @@ namespace Gravemarch.Core
+         /// Quick play runs one test battle and restores the active campaign afterwards.
+         public static bool QuickPlayActive;
++        public static readonly Dictionary<string, int> QuickArgs = new();   // "-startcorner", "-roadreverse" (read by AutoPilot.ArgInt)
+         public static Action QuickPlayEnded;                                 // the panel reopens
+         string qpSnapshot; bool qpHadCampaign; FlowState qpFrom; int qpStartLevel = 1, qpSeed = -1;
+@@ -960,13 +1072,16 @@ namespace Gravemarch.Core
+ 
+         /// provinceId: the province whose battle is played (or the template for a battlefield); scene / mode / faction
+-        /// override it when not empty (mode: Arena or Boss).
+-        public void QuickPlay(string provinceId, string scene, string mode, string faction, int seed, int startLevel)
++        /// override it when not empty (mode: Hold, March, Arena, Boss).
++        public void QuickPlay(string provinceId, string scene, string mode, string faction, int startCorner, int roadReverse, int seed, int startLevel)
+         {
+             if (!QuickReady) return;
+             QuickPlayActive = true;
+             qpFrom = GameState.Flow; qpHadCampaign = campaign != null; qpSnapshot = campaign?.ToJson();
++            QuickArgs.Clear();
++            if (startCorner >= 0) QuickArgs["-startcorner"] = startCorner;
++            if (roadReverse >= 0) QuickArgs["-roadreverse"] = roadReverse;
+             qpStartLevel = Mathf.Clamp(startLevel, 1, 20); qpSeed = seed;
+             if (campaign == null) campaign = Campaign.Load() ?? new Campaign { look = GameState.HeroDraft ?? new HeroLook() };
+-            Debug.Log($"[GM] quick play: {provinceId} scene {scene} mode {mode} faction {faction} seed {seed} level {qpStartLevel}");
++            Debug.Log($"[GM] quick play: {provinceId} scene {scene} mode {mode} faction {faction} corner {startCorner} reverse {roadReverse} seed {seed} level {qpStartLevel}");
+             StartCoroutine(QuickGo(provinceId, scene, mode, faction));
+         }
+@@ -982,5 +1097,5 @@ namespace Gravemarch.Core
+             if (!string.IsNullOrEmpty(mode))
+             {
+-                q.battle = mode == "Boss" ? "Boss" : "Arena";
++                q.battle = mode == "Boss" ? "Hold" : mode;
+                 q.stronghold = mode == "Boss";
+                 if (mode == "Arena") q.kind = "Elite";
+@@ -1018,5 +1133,5 @@ namespace Gravemarch.Core
+ #else
+             AbandonBattleCarry();
+-            QuickPlayActive = false; Time.timeScale = 1f; qpSkipSave = true;   // the map after quick play writes nothing either
++            QuickPlayActive = false; QuickArgs.Clear(); Time.timeScale = 1f; qpSkipSave = true;   // the map after quick play writes nothing either
+             campaign = qpHadCampaign && qpSnapshot != null ? Campaign.FromJson(qpSnapshot) : null;
+             Battle.Build = campaign?.build;
+@@ -1186,4 +1301,5 @@ namespace Gravemarch.Core
+             FxPool.Clear(); ZoneFx.Clear(); Missile.Clear();
+             Enemy.All.Clear();
++            GameState.HasObjectivePoint = false;
+             rig.target = null; rig.lockTarget = null;
+             try

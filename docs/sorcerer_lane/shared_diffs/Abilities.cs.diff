@@ -1,0 +1,16 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__Abilities.cs.main b/Assets__Gravemarch__Core__Scripts__Abilities.cs.lane
+index 9f2febc..e8bf958 100644
+--- a/Assets__Gravemarch__Core__Scripts__Abilities.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__Abilities.cs.lane
+@@ -443,4 +443,11 @@ namespace Gravemarch.Core
+         public static void OnRoll(Hero h, Vector3 dir)
+         {
++#if GM_SANDBOX
++            if (SandboxArena.IsSorcerer && SandboxArena.Current)
++            {
++                SandboxArena.Current.CastSpell(Battle.Build.Owned("spikes"),roll:true);
++                return;
++            }
++#endif
+             var s = S("spikes");
+             if (On && s != null) { Fired("spikes", Power(s, h) * 0.7f); GMAudio.Play("spikes", pressed: true); SpikeLine(h, s, h.transform.position, dir, true); }

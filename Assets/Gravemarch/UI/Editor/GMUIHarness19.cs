@@ -95,15 +95,12 @@ public static class GMUIHarness19
             GameState.RankMarkers.Add(new GameState.RankMarker { id = 1, rank = 3, head = new Vector3(40f, 2f, 10f) });    // the Warden, right
             GameState.RankMarkers.Add(new GameState.RankMarker { id = 2, rank = 2, head = new Vector3(-40f, 18f, 10f) });  // an elite, up left
             GameState.RankMarkers.Add(new GameState.RankMarker { id = 3, rank = 4, head = new Vector3(-6f, -40f, 10f) });  // a lord, below
-            GameState.ShrineActive = true; GameState.ShrineKills = 9; GameState.ShrineNeed = 25; GameState.ShrineTimeLeft = 38f;
-            GameState.HasObjectivePoint = true; GameState.ObjectivePoint = new Vector3(30f, 25f, 10f);                     // the shrine, up right
             var late = typeof(GMRankMarkers).GetMethod("LateUpdate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            Shot("edge_arrows", FlowState.Battle, "Off-screen targets: the shrine (its marker at the edge with an arrow), the Warden, an elite and a lord (rank markers clamped to the edge with arrows)", () =>
+            Shot("edge_arrows", FlowState.Battle, "Off-screen targets: the Warden, an elite and a Lord (rank markers clamped to the edge with arrows)", () =>
             {
                 for (int k = 0; k < 15; k++) late.Invoke(rm, null);   // fade them in
-                root.objectiveMarker.Refresh();
             });
-            GameState.RankMarkers.Clear(); GameState.ShrineActive = false; GameState.HasObjectivePoint = false;
+            GameState.RankMarkers.Clear();
             rm.gameObject.SetActive(false); cam.tag = "Untagged";
         }
 
@@ -352,7 +349,6 @@ public static class GMUIHarness19
         if (root.battle.gameObject.activeInHierarchy) root.battle.Refresh();
         if (root.map.gameObject.activeInHierarchy) root.map.Refresh();
         if (root.pause.gameObject.activeInHierarchy) root.pause.Refresh();
-        if (root.objectiveMarker) root.objectiveMarker.Refresh();
         if (root.armoury.gameObject.activeInHierarchy) root.armoury.Refresh();
         for (int pass = 0; pass < 3; pass++)
         {

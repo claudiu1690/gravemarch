@@ -1,0 +1,10 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__RegentEndingLook.cs.main b/Assets__Gravemarch__Core__Scripts__RegentEndingLook.cs.lane
+index 06eea6e..4c80dcf 100644
+--- a/Assets__Gravemarch__Core__Scripts__RegentEndingLook.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__RegentEndingLook.cs.lane
+@@ -87,4 +87,5 @@ namespace Gravemarch.Core
+                 if (ui.battle) ui.battle.gameObject.SetActive(false);
+                 if (ui.banner) ui.banner.Hide();
++                if (ui.objectiveMarker) ui.objectiveMarker.gameObject.SetActive(false);
+                 Mute(ui);
+             }

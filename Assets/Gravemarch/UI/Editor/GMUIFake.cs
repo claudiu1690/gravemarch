@@ -26,8 +26,8 @@ public static class GMUIFake
         };
         GameState.Ultimate = Skill("ult", "Skybreaker", "X", Domain.Hex, Form.Zone, 1, 0f, false);
         GameState.Ranks = new Dictionary<Domain, int> { { Domain.Bone, 2 }, { Domain.Frost, 1 }, { Domain.Hex, 1 }, { Domain.Blood, 4 } };
-        GameState.ProvinceName = "Brandholt"; GameState.HasObjectivePoint = false; GameState.BattleKind = "Hold"; GameState.RunTime = 142; GameState.ObjectiveTimeLeft = 58;
-        GameState.ObjectiveText = "HOLD THE FIELD"; GameState.Objective01 = 0.62f; GameState.Kills = 318;
+        GameState.ProvinceName = "Brandholt"; GameState.BattleKind = "Arena"; GameState.RunTime = 142; GameState.ObjectiveTimeLeft = 58;
+        GameState.ObjectiveText = "THE GAUNTLET"; GameState.Objective01 = 0.62f; GameState.Kills = 318;
         GameState.BossName = null; GameState.Boss01 = -1f;
         GameState.HeroDraft = new HeroLook { name = "Marshal", masculine01 = 0.8f, heavy01 = 0.4f, muscular01 = 0.6f, head = 2, hair = 4, beard = 1, skinTone = 2, hairColour = 5 };
         GameState.HeroLimits = new HeroLookLimits
@@ -84,7 +84,7 @@ public static class GMUIFake
         return new ProvinceView
         {
             id = id, name = name, kind = kind, lordName = lord, pointsA = a, amountA = na, pointsB = b, amountB = nb, domain = a, faction = faction, site = "",
-            held = state == 1, attackable = state == 2, isStronghold = kind == "Boss", battle = "Hold",
+            held = state == 1, attackable = state == 2, isStronghold = kind == "Boss", battle = "Arena",
             mapPosition = new Vector3((px - 960) * 2f, 0, (540 - py) * 2f + 56f),
         };
     }
@@ -110,7 +110,7 @@ public static class GMUIFake
         };
     }
 
-    public static RunResult Result(bool won, string province = "Brandholt", Domain domain = Domain.Frost, string battle = "Hold", string siteName = "")
+    public static RunResult Result(bool won, string province = "Brandholt", Domain domain = Domain.Frost, string battle = "Arena", string siteName = "")
     {
         return new RunResult
         {

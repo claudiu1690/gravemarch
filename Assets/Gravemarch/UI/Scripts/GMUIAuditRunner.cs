@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TMPro;
 using Gravemarch.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -25,8 +26,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     static readonly HashSet<string> MenusA = new(StringComparer.Ordinal)
     {
         "title", "title_continue", "title_continue_battle", "options_title", "options_pause", "credits",
-        "march_road", "march_continue_road", "march_continue_battle", "march_runes", "march_result",
-        "march_level_up", "march_keep", "march_victory",
+        "march_lines_drawing", "march_road", "march_continue_road", "march_continue_battle", "march_runes", "march_result",
+        "march_level_up", "march_keep", "march_victory", "march_opening_glide", "march_far_zoom",
+        "march_zoom_out", "march_zoom_in", "march_panned",
+        "march_keep_zoom_out", "march_keep_zoom_in", "march_keep_panned",
+        "march_runes_empty", "march_runes_filled", "march_skills_empty", "march_skills_filled", "march_stats",
+        "march_lord_fork", "march_mid_fork", "march_step8_lord",
+        "march_domains_zero", "march_domains_partial", "march_domains_full",
         "hero_creation", "hero_preview_loading", "hero_name_empty",
         "conquest_runes", "conquest_runes_empty",
         "confirm_title_quit", "confirm_pause_quit", "confirm_sigil", "confirm_defeat_report", "confirm_regent_quit",
@@ -40,7 +46,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     static readonly string[] PickerProofs =
     {
         "battle_auto_aim_on", "level_up", "level_up_mid_deal", "level_up_hover", "level_up_burst", "level_up_fly",
-        "level_up_tiers", "shrine_gift", "altar_pact", "arena_wager"
+        "level_up_tiers", "arena_wager"
     };
     readonly WaitForEndOfFrame endOfFrame = new();
 
@@ -112,7 +118,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         });
         if (!menusAOnly)
         {
-            menusB.Insert(0, $"Gravemarch menusB layout audit. Captured {menusBCaptures} frames. Rendered TMP bounds, 16 px reference padding.");
+            menusB.Insert(0, $"Gravemarch menusB layout audit. Captured {menusBCaptures} frames. TMP glyph bounds and stock plate insets.");
             menusB.Add(failed || pickerMissing > 0
                 ? $"INCOMPLETE: {menusBViolations} violations across the frames reached, {pickerMissing} required captures missing."
                 : $"VIOLATIONS: {menusBViolations}");
@@ -247,7 +253,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
 
         // The retired conquest screens are still covered by the existing isolated fixture.
         GM.I.AuditConquest = true;
-        GameRequests.StartNewGame();
+        GM.I.StartKnightForTest();
         GameRequests.ConfirmHero(GameState.HeroDraft);
         GM.I.campaign.mapSeed = 10;
         yield return Until(() => Is(FlowState.ConquestMap), "legacy audit fixture");
@@ -260,16 +266,12 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         }
         else yield return Attempt(Map(), MapScreens());
 
-        yield return Attempt(Hold(), new[]
+        yield return Attempt(Arena(), new[]
         {
-            "loading_battle_transition", "battle_opening_notice", "battle_hold", "battle_damage_numbers",
-            "battle_rune_notice", "level_up", "shrine_gift", "altar_pact", "result_defeat", "confirm_defeat_report", "result_quit_dialog",
+            "loading_battle_transition", "battle_arena", "battle_damage_numbers", "battle_rune_notice",
+            "arena_wager", "level_up", "result_defeat", "confirm_defeat_report", "result_quit_dialog"
         }.Concat(PauseScreens).ToArray());
-        if (!menusAOnly)
-        {
-            yield return Attempt(March(), "battle_march", "result_victory", "result_rune_finds");
-            yield return Attempt(Arena(), "battle_arena", "arena_wager");
-        }
+        if (!menusAOnly) yield return Attempt(ArenaVictory(), "result_victory", "result_rune_finds");
         yield return Attempt(Lord(), "confirm_sigil", "result_lord_rune");
         yield return Attempt(Regent(), "battle_regent_boss_bar", "regent_fall", "regent_courtyard",
             "regent_loading_cloud", "regent_keep_fallen", "regent_keep_lightning", "regent_result", "confirm_regent_quit", "regent_conquered_map");
@@ -280,13 +282,20 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
 
     IEnumerator MarchPass()
     {
-        GameRequests.StartNewGame();
+        GM.I.StartKnightForTest();
         yield return Until(() => Is(FlowState.CreateHero), "hero creation");
         yield return Attempt(HeroCreationShot(), "hero_creation");
         GameRequests.ConfirmHero(new HeroLook { name = "Aldren" });
         yield return Until(() => Is(FlowState.MarchRoute) && GM.I.MarchPage, "starting road");
-        yield return new WaitForSecondsRealtime(.55f);
-        yield return Shot("march_road", GM.I.MarchPage);
+        Require(GM.I.MarchMapView.Opening, "New game did not start the castle glide");
+        yield return new WaitForSecondsRealtime(.8f);
+        Require(GM.I.MarchMapView.Opening, "the camera settled before the glide midpoint");
+        yield return Shot("march_opening_glide", GM.I.MarchPage);
+        yield return Until(() => !GM.I.MarchMapView.Opening, "the opening glide settles");
+        yield return RoadBuildShot(0, "march_skills_empty");
+        yield return RoadBuildShot(1, "march_stats");
+        yield return RoadBuildShot(2, "march_domains_zero");
+        yield return RoadBuildShot(3, "march_runes_empty");
 
         GM.I.ChooseMarchNode(0);
         yield return Until(() => Is(FlowState.Battle) && Battle.I && Hero.I, "opening march battle");
@@ -300,6 +309,11 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         float carryHp = Hero.I.Hp;
         Battle.I.DebugFinish(true);
         yield return Until(() => Is(FlowState.MarchRoute) && GM.I.MarchPage, "first fork");
+        var map = GM.I.MarchMapView;
+        yield return Until(() => map.RoadDrawProgress >= .45f, "the step 2 roads are halfway through drawing");
+        yield return Shot("march_lines_drawing", map.Page);
+        yield return Until(() => map.RoadDrawProgress >= 1, "the step 2 roads finish drawing");
+        yield return Shot("march_road", map.Page);
 
         GameRequests.QuitToTitle();
         yield return Until(() => Is(FlowState.Title), "title with road checkpoint");
@@ -308,16 +322,16 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return Until(() => Is(FlowState.MarchRoute) && GM.I.MarchPage, "continued march road");
         Require(MarchRun.Stage == 0 && GMDomainLedger.Points(Domain.Bone) == 3 &&
             GM.I.campaign.build.Owned(skill) != null, "Continue lost Domain points or a level-up pick");
+        Require(map.RoadDrawProgress >= 1, "Continue replayed the road reveal");
         yield return new WaitForSecondsRealtime(.55f);
         yield return Shot("march_continue_road", GM.I.MarchPage);
 
-        Click(GM.I.MarchPage.GetComponentsInChildren<Button>().Single(button => button.name == "RUNES (G)"));
-        yield return Until(() => root.RunesOpen, "march runes");
-        var runes = root.GetComponentInChildren<GMRunesScreen>();
-        yield return new WaitForSecondsRealtime(.25f);
-        yield return Shot("march_runes", runes: runes);
-        root.CloseOverlays();
-        yield return Until(() => GM.I.MarchPage && GM.I.MarchPage.gameObject.activeInHierarchy, "road after runes");
+        GM.I.MarchMapView.SetAuditView(wide: true);
+        yield return Shot("march_far_zoom", GM.I.MarchPage);
+        yield return MarchInput(keep: false);
+        yield return RoadBuildShot(0, "march_skills_filled");
+        yield return RoadBuildShot(2, "march_domains_partial");
+        yield return RoadBuildShot(3, "march_runes");
 
         GM.I.ChooseMarchNode(1);
         yield return Until(() => Is(FlowState.Battle) && Battle.I && Hero.I, "second march battle");
@@ -337,6 +351,20 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return new WaitForSecondsRealtime(.25f);
         yield return Shot("march_continue_battle", root.battle.transform);
 
+        Battle.I.DebugFinish(true);
+        yield return Until(() => Is(FlowState.MarchRoute) && GM.I.MarchPage, "the first Lord fork");
+        Require(RuneBook.Socketed(0)?.Domain == Domain.Blood, "the chosen rune reward was not socketed");
+        GM.I.campaign.Runes.Grant(RuneBook.Find("blood:greater"));
+        GM.I.campaign.Runes.Grant(RuneBook.Find("blood:greater"));
+        var frostTip = RuneBook.Catalog.First(rune => rune.Domain == Domain.Frost && rune.Grade == RuneGrade.Greater);
+        GM.I.campaign.Runes.Grant(frostTip);
+        Require(RuneBook.Socket(frostTip, 1), "could not fill the tip socket for the Runes capture");
+        yield return Until(() => map.RoadDrawProgress >= 1, "the Lord fork roads finish drawing");
+        yield return Shot("march_lord_fork", GM.I.MarchPage);
+        yield return RoadBuildShot(3, "march_runes_filled");
+        GM.I.ChooseMarchNode(0);
+        yield return Until(() => Is(FlowState.Battle) && Battle.I && Hero.I, "opening Lord battle");
+
         Battle.I.DebugFinish(false);
         yield return Until(() => Is(FlowState.MarchResult) && GM.I.MarchPage, "march result");
         yield return new WaitForSecondsRealtime(.25f);
@@ -345,12 +373,28 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return Until(() => Is(FlowState.Title), "title after march");
         Require(!GameState.HasSave, "a finished march still offers Continue");
 
+        // Use the ordinary Continue route to light a mid-march fork and then the last Lord.
+        var mid = new Campaign { look = new HeroLook { name = "Aldren" }, march = new MarchRun.Checkpoint() };
+        mid.march.path.AddRange(new[] { 0, 1, 0 });
+        mid.march.cleared = mid.march.path.Count;
+        mid.march.hp = HeroKit.Current.life;
+        mid.RestoreMarchRoad();
+        mid.Save();
+        GameRequests.ContinueGame();
+        yield return Until(() => Is(FlowState.MarchRoute) && GM.I.MarchPage, "the middle fork on the road");
+        yield return new WaitForSecondsRealtime(.65f);
+        yield return Shot("march_mid_fork", GM.I.MarchPage);
+        GameRequests.QuitToTitle();
+        yield return Until(() => Is(FlowState.Title), "title after the middle fork");
+
         // Stage a late checkpoint and cross the last Lord and the Pale Keep through the real result path.
         var late = new Campaign { look = new HeroLook { name = "Aldren" }, march = new MarchRun.Checkpoint() };
         late.march.path.AddRange(new[] { 0, 1, 0, 0, 0, 0, 1 });
-        Require(late.RecordLordWin() && late.KnightLookIndex == 1, "the first Lord did not unlock a look");
-        Require(!late.RecordLordWin() && late.RecordLordWin() && late.KnightLookIndex == 2 && !late.RecordLordWin(),
-            "the second look did not unlock on the third Lord");
+        Require(late.KnightLookIndex == 0 && KnightLooks.NameOf(0) == "Worn soldier", "the fresh march did not start as Worn soldier");
+        Require(late.RecordLordWin() && !late.RecordLordWin() && late.KnightLookIndex == 1 && KnightLooks.NameOf(1) == "Knight",
+            "the first two Lord wins did not leave the Knight look equipped");
+        Require(late.RecordLordWin() && !late.RecordLordWin() && late.KnightLookIndex == 2 && KnightLooks.NameOf(2) == "Dark knight",
+            "the third and fourth Lord wins did not leave the Dark knight look equipped");
         late.march.cleared = late.march.path.Count;
         late.march.hp = HeroKit.Current.life;
         late.RestoreMarchRoad();
@@ -359,25 +403,50 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return Until(() => Is(FlowState.Title) && GameState.HasSave, "title with Pale Keep checkpoint");
         GameRequests.ContinueGame();
         yield return Until(() => Is(FlowState.MarchRoute) && GM.I.MarchPage, "the last Lord on the road");
+        yield return new WaitForSecondsRealtime(.65f);
+        yield return Shot("march_step8_lord", GM.I.MarchPage);
+        var realPoints = GameState.DomainPoints;
+        try
+        {
+            GameState.DomainPoints = BuildData.Domains.Where(d => d is Domain.Frost or Domain.Hex or Domain.Blood or Domain.Bone)
+                .ToDictionary(d => d, _ => 9);
+            yield return RoadBuildShot(2, "march_domains_full");
+        }
+        finally { GameState.DomainPoints = realPoints; }
         GM.I.ChooseMarchNode(0);
         yield return Until(() => Is(FlowState.Battle) && Battle.I && Hero.I, "last Lord battle");
         Require(MarchRun.Current.Lord == "Malachar Gravecant", "the gate forgot the prior fork");
         Battle.I.DebugFinish(true);
         yield return Until(() => Is(FlowState.MarchRoute) && GM.I.MarchPage, "the Pale Keep on the road");
-        Require(GM.I.campaign.KnightLookIndex == 3 && RuneBook.Socketed(0)?.Domain == Domain.Hex &&
+        Require(map.RoadDrawProgress < 1, "the fixed Pale Keep step skipped the road reveal");
+        Require(GM.I.campaign.KnightLookIndex == 3 && KnightLooks.NameOf(3) == "Grave champion" &&
+            RuneBook.Socketed(0)?.Domain == Domain.Hex &&
             RuneBook.Catalog.Any(rune => rune.Domain == Domain.Hex && RuneBook.Available(rune) > 0),
-            "the fifth Lord did not pay both runes and unlock the last look");
-        yield return new WaitForSecondsRealtime(.55f);
+            "the fifth Lord did not pay both runes and unlock Grave champion");
+        yield return new WaitForSecondsRealtime(.65f);
         yield return Shot("march_keep", GM.I.MarchPage);
+        yield return MarchInput(keep: true);
         GM.I.ChooseMarchNode(0);
         yield return Until(() => Is(FlowState.Battle) && Battle.I && Battle.I.regent && Hero.I, "Pale Keep battle");
         Battle.I.DebugFinish(true);
         yield return Until(() => Is(FlowState.MarchResult) && GM.I.MarchPage, "Pale Keep victory");
         yield return new WaitForSecondsRealtime(.25f);
         yield return Shot("march_victory", GM.I.MarchPage);
-        Click(GM.I.MarchPage.GetComponentsInChildren<Button>().Single(button => button.name == "MAIN MENU"));
+        Click(GM.I.MarchPage.GetComponentsInChildren<Button>().Single(button => button.name == "Main menu"));
         yield return Until(() => Is(FlowState.Title), "title after Pale Keep");
         Require(!GameState.HasSave, "a victorious march still offers Continue");
+    }
+
+    IEnumerator RoadBuildShot(int tab, string state)
+    {
+        GM.I.MarchMapView.OpenBuild(tab);
+        yield return Until(() => root.pause.RoadOpen && root.pause.isActiveAndEnabled, "road build window");
+        var runes = tab == 3 ? root.pause.GetComponentInChildren<GMRunesScreen>() : null;
+        yield return new WaitForSecondsRealtime(tab == 2 ? GMDomainBanner.CaptureDelay : .18f);
+        yield return Shot(state, root.pause.AuditWindow, runes: runes);
+        Click(root.pause.GetComponentsInChildren<Button>().Single(button => button.name == "Back to the road"));
+        yield return Until(() => GM.I.MarchPage && GM.I.MarchPage.gameObject.activeInHierarchy, "road after Your Build");
+        Require(GM.I.MarchMapView.RoadDrawProgress >= 1, "reopening the march map replayed the road reveal");
     }
 
     IEnumerator TitleShots()
@@ -455,9 +524,9 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return MapReady();
         var campaign = GM.I.campaign;
         var opening = campaign.Find("cold_harrow");
-        if (!campaign.Attackable(opening) || opening.battle != "Hold")
-            opening = campaign.provinces.FirstOrDefault(p => p.battle == "Hold" && campaign.Attackable(p));
-        Require(opening != null, "Fixture has no opening Hold for level-up picks.");
+        if (!campaign.Attackable(opening) || opening.stronghold)
+            opening = campaign.provinces.FirstOrDefault(p => !p.stronghold && campaign.Attackable(p));
+        Require(opening != null, "Fixture has no opening arena for level-up picks.");
 
         // Socket two Domains outside the opening province's main Domain to widen its card pool.
         foreach (var rune in RuneBook.Catalog.Where(r => r.Grade != RuneGrade.Grand))
@@ -486,12 +555,12 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     {
         yield return MapReady();
         var campaign = GM.I.campaign;
-        // The sixth battle unlocks risks. Keep a Hold, March, Arena and Lord on the map for capture.
+        // Leave unclaimed arenas and a Lord on the map for capture.
         while (campaign.taken < 5)
         {
             var next = campaign.provinces.Where(p => !p.start && !p.stronghold && campaign.Attackable(p) &&
                     p.battle != "Arena" && p.kind != "Lord")
-                .Where(p => campaign.provinces.Count(q => !q.held && !q.stronghold && q.battle == p.battle && q.kind != "Lord") > 1)
+                .Where(p => campaign.provinces.Count(q => !q.held && !q.stronghold && q.kind != "Lord") > 1)
                 .OrderBy(p => p.id == "mirewake").ThenBy(p => campaign.Depth(p))
                 .ThenBy(p => p.id, StringComparer.Ordinal).FirstOrDefault();
             if (next == null) break;
@@ -562,67 +631,6 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         yield return Shot(state);
     }
 
-    IEnumerator Hold()
-    {
-        yield return MapReady();
-        var hold = FindBattle(p => !p.isStronghold && p.battle == "Hold" && p.kind != "Lord", "Hold", "mirewake");
-        yield return Attack(hold.id, loadingShot: true, autoplay: false);
-        yield return new WaitForSecondsRealtime(1.3f);
-        if (menusAOnly)
-        {
-            GameRequests.Pause();
-            yield return Until(() => Is(FlowState.Paused), "pause for menusA", 5);
-            yield return Attempt(PauseOptions(), "options_pause");
-            yield return Attempt(PauseQuit(), "confirm_pause_quit");
-            GameRequests.Resume();
-            Battle.I.DebugFinish(false);
-            yield return ReturnToMap();
-            yield return Attempt(DefeatReport(), "confirm_defeat_report");
-            yield break;
-        }
-        root.banner.ShowNow(GameState.ProvinceName, "Clear the field.");
-        yield return Shot("battle_opening_notice");
-        if (!menusAOnly)
-        {
-            bool autoAim = GameState.AutoAim;
-            try
-            {
-                GameState.AutoAim = true;
-                yield return null;
-                yield return Shot("battle_auto_aim_on", root.battle.transform);
-            }
-            finally { GameState.AutoAim = autoAim; }
-        }
-        yield return Attempt(HoldHud(), "battle_hold");
-        yield return Attempt(DamageNumbers(), "battle_damage_numbers");
-        yield return Attempt(RuneNotice(), "battle_rune_notice");
-        yield return Attempt(Pause(), PauseScreens);
-        root.CloseOverlays();
-        if (Is(FlowState.Paused)) GameRequests.Resume();
-
-        yield return Attempt(OfferCards("level_up", "", () => Battle.I.GiveLevels(1), 0), "level_up");
-        yield return Attempt(OfferCards("shrine_gift", "gift", () => Battle.I.gifts.Offer(), 0), "shrine_gift");
-        yield return Attempt(OfferCards("altar_pact", "altar", () =>
-        {
-            var altar = FindAnyObjectByType<FieldPlaces>();
-            Require(altar, "The battlefield's place controller is missing.");
-            altar.AuditOfferAltar();
-        }, -1), "altar_pact");
-
-        ResolveCards();
-        Battle.I.DebugFinish(false);
-        yield return Attempt(Result("result_defeat", won: false), "result_defeat");
-        yield return Attempt(ResultQuit(), "result_quit_dialog");
-        yield return ReturnToMap();
-        yield return Attempt(DefeatReport(), "confirm_defeat_report");
-    }
-
-    IEnumerator HoldHud()
-    {
-        yield return Until(() => GameState.RunTime >= 15, "Hold HUD after the opening camera", 35);
-        yield return Shot("battle_hold");
-    }
-
     IEnumerator DamageNumbers()
     {
         root.damageNumbers.show = true;
@@ -649,12 +657,54 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         Click(root.map.DefeatClose);
     }
 
-    IEnumerator March()
+    IEnumerator Arena()
     {
         yield return MapReady();
-        yield return Attack(FindBattle(p => !p.isStronghold && p.battle == "March", "March").id);
+        var arena = FindBattle(p => !p.isStronghold && p.kind != "Lord", "Arena", "mirewake");
+        yield return Attack(arena.id, loadingShot: true, autoplay: false);
         yield return new WaitForSecondsRealtime(1.3f);
-        yield return Shot("battle_march");
+        if (menusAOnly)
+        {
+            GameRequests.Pause();
+            yield return Until(() => Is(FlowState.Paused), "pause for menusA", 5);
+            yield return Attempt(PauseOptions(), "options_pause");
+            yield return Attempt(PauseQuit(), "confirm_pause_quit");
+            GameRequests.Resume();
+            Battle.I.DebugFinish(false);
+            yield return ReturnToMap();
+            yield return Attempt(DefeatReport(), "confirm_defeat_report");
+            yield break;
+        }
+
+        yield return Shot("battle_arena");
+        bool autoAim = GameState.AutoAim;
+        try
+        {
+            GameState.AutoAim = true;
+            yield return null;
+            yield return Shot("battle_auto_aim_on", root.battle.transform);
+        }
+        finally { GameState.AutoAim = autoAim; }
+        yield return Attempt(DamageNumbers(), "battle_damage_numbers");
+        yield return Attempt(RuneNotice(), "battle_rune_notice");
+        yield return Attempt(Pause(), PauseScreens);
+        root.CloseOverlays();
+        if (Is(FlowState.Paused)) GameRequests.Resume();
+        yield return Attempt(OfferCards("level_up", "", () => GM.I.OfferCards(null, null), 0), "level_up");
+        yield return Attempt(OfferCards("arena_wager", "wager", () => Battle.I.AuditOfferWager(), -1), "arena_wager");
+
+        ResolveCards();
+        Battle.I.DebugFinish(false);
+        yield return Attempt(Result("result_defeat", won: false), "result_defeat");
+        yield return Attempt(ResultQuit(), "result_quit_dialog");
+        yield return ReturnToMap();
+        yield return Attempt(DefeatReport(), "confirm_defeat_report");
+    }
+
+    IEnumerator ArenaVictory()
+    {
+        yield return MapReady();
+        yield return Attack(FindBattle(p => !p.isStronghold && p.kind != "Lord", "Arena").id, autoplay: false);
         RuneBook.GrantFromChest(1, Hero.I.transform.position);
         ResolveCards();
         Battle.I.DebugFinish(true);
@@ -662,18 +712,6 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         var finds = root.result.RuneFinds;
         Require(finds && finds.gameObject.activeInHierarchy, "Victory did not show the rune finds.");
         yield return Shot("result_rune_finds", root.result.transform);
-        yield return ReturnToMap();
-    }
-
-    IEnumerator Arena()
-    {
-        yield return MapReady();
-        yield return Attack(FindBattle(p => !p.isStronghold && p.battle == "Arena", "Arena").id);
-        yield return new WaitForSecondsRealtime(1.3f);
-        yield return Shot("battle_arena");
-        yield return Attempt(OfferCards("arena_wager", "wager", () => Battle.I.AuditOfferWager(), -1), "arena_wager");
-        ResolveCards();
-        Battle.I.DebugFinish(false);
         yield return ReturnToMap();
     }
 
@@ -717,14 +755,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         ("card-event", "conquest_event_tooltip"),
         ("unlock/", "conquest_unlock_tooltip"),
         ("sigil", "conquest_sigil_tooltip"),
-        ("risk/", "conquest_risk_tooltip"),
         ("toggle/", "conquest_battle_domain_tooltip"),
     };
 
     static string[] MapScreens() => new[]
     {
         "conquest_map", "conquest_key", "conquest_key_tooltip", "conquest_domain_drawer", "conquest_domain_tooltip", "conquest_domain_bonus_tooltip",
-        "conquest_province_tooltip", "conquest_risks_on", "conquest_risk_enabled_tooltip", "conquest_runes", "conquest_runes_tooltip",
+        "conquest_province_tooltip", "conquest_runes", "conquest_runes_tooltip",
     }.Concat(ProvinceTips.Select(t => t.state)).Concat(GameState.Provinces.Select(p => "province_" + p.id)).ToArray();
 
     IEnumerator Map()
@@ -756,7 +793,6 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         }
 
         ui.ResetView();
-        yield return Attempt(MapRisk(ui), "conquest_risks_on", "conquest_risk_enabled_tooltip");
         ui.ResetView();
         yield return Attempt(MapRunes(ui), "conquest_runes", "conquest_runes_tooltip");
         root.CloseOverlays();
@@ -814,31 +850,6 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     {
         Click(next);
         yield return null;
-    }
-
-    IEnumerator MapRisk(GMConquestUI ui)
-    {
-        var province = GameState.Provinces.FirstOrDefault(p => p.attackable && p.risks.Count > 0);
-        Require(province != null, "no attackable province with risks");
-        GameRequests.SelectProvince(province.id);
-        ui.Sync();
-        yield return null;
-        // The risk row can be on a later page at the smaller resolution.
-        var risk = FindTip(ui, "risk/");
-        for (int page = 1; !risk && page < ui.pageRows.Count; page++)
-        {
-            if (!ui.hits.TryGetValue("battle/Next", out var next) || !next.IsInteractable()) break;
-            Click(next);
-            yield return null;
-            risk = FindTip(ui, "risk/");
-        }
-        Require(risk, "no visible risk toggle on " + province.id);
-        string key = risk.id;
-        Click(risk);
-        yield return null;
-        yield return Shot("conquest_risks_on");
-        yield return Attempt(MapTip(ui, key, "conquest_risk_enabled_tooltip"), "conquest_risk_enabled_tooltip");
-        Click(ui.hits["risk-off/" + key.Substring("risk/".Length)]);
     }
 
     IEnumerator MapRewardFixture(GMConquestUI ui)
@@ -965,17 +976,16 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     {
         PauseTab("SKILLS");
         yield return Shot("pause_skills", root.pause.transform);
-        var tile = root.pause.GetComponentsInChildren<GMSkillTile>().FirstOrDefault(t => t.Skill != null);
-        yield return Attempt(SkillTip(tile, "pause_skill_tooltip", "Pause SKILLS has no populated tile", .3f), "pause_skill_tooltip");
+        root.pause.AuditHover(0);
+        yield return Shot("pause_skill_tooltip", root.pause.AuditWindow);
     }
 
     IEnumerator PauseStats()
     {
         PauseTab("STATS");
         yield return Shot("pause_stats", root.pause.transform);
-        var stat = root.pause.GetComponentsInChildren<GMHoverTip>().FirstOrDefault(t =>
-            t.isActiveAndEnabled && (!string.IsNullOrEmpty(t.title) || !string.IsNullOrEmpty(t.body)));
-        yield return SkillTip(stat, "pause_stat_tooltip", "no visible stat hover target");
+        root.pause.AuditHover(1);
+        yield return Shot("pause_stat_tooltip", root.pause.AuditWindow);
     }
 
     IEnumerator SkillTip(Component target, string state, string missing, float wait = 0)
@@ -999,15 +1009,11 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     IEnumerator PauseDomains()
     {
         PauseTab("DOMAINS");
+        yield return new WaitForSecondsRealtime(GMDomainBanner.CaptureDelay);
         yield return Shot("pause_domains", root.pause.transform);
-        var ledger = root.pause.GetComponentsInChildren<Button>().Single(b => b.name == "Domain bonuses");
-        try
-        {
-            Click(ledger);
-            yield return Until(() => GMDomainLedger.Current, "pause Domain bonuses ledger", 5);
-            yield return Shot("pause_domain_ledger", GMDomainLedger.Current.transform);
-        }
-        finally { if (GMDomainLedger.Current) GMDomainLedger.Current.Close(); }
+        root.pause.AuditHover(2);
+        yield return new WaitForSecondsRealtime(.28f);
+        yield return Shot("pause_domain_ledger", root.pause.AuditWindow);
     }
 
     IEnumerator PauseRunes()
@@ -1146,13 +1152,112 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         button.onClick.Invoke();
     }
 
-    IEnumerator Shot(string state, Transform scope = null, GMRunesScreen runes = null, bool allowDark = false)
+    IEnumerator MarchInput(bool keep)
     {
-        if (menusAOnly && !MenusA.Contains(state)) yield break;
-        yield return Attempt(Capture(state, scope, runes, allowDark), state);
+        var map = GM.I.MarchMapView;
+        string prefix = keep ? "march_keep_" : "march_";
+        Vector2 wheelAt = new(width * .32f, height * .5f);
+        int step = MarchRun.Stage + 2;
+        var range = map.AuditZoomRange;
+        Record($"march_input step {step}, zoom {range.x:F4} to {range.y:F4}");
+        int moved = 0;
+        map.AuditInputActive = true;
+        try
+        {
+            map.SetAuditView();
+            float homeGateDistance = map.AuditHomeGateDistance();
+            // Start five input notches above the floor so the first capture reaches the overview.
+            map.SetAuditView(wide: true);
+            yield return Wheel(1);
+            float startZoom = map.AuditZoom;
+            moved = 0;
+            yield return Wheel(-1);
+            float outZoom = map.AuditZoom;
+            float drop = 1 - outZoom / startZoom;
+            yield return Proof("zoom_out", moved == 5 && drop >= .35f,
+                $"Five wheel notches out moved {moved}/5 times, {startZoom:F4} to {outZoom:F4} ({drop:P1} lower).",
+                homeGateDistance);
+
+            moved = 0;
+            yield return Wheel(1);
+            float inZoom = map.AuditZoom;
+            yield return Proof("zoom_in", moved == 5 && Mathf.Abs(inZoom - startZoom) < .001f,
+                $"Five wheel notches in moved {moved}/5 times, {outZoom:F4} to {inZoom:F4}.");
+
+            Vector2 dragStart = new(width * .5f, height * .5f);
+            Vector2 dragPixels = new(-600, 300);
+            Vector2 before = map.AuditCentre;
+            Vector2 requested = map.PanDelta(dragPixels);
+            Vector2 target = before + requested;
+            Vector2 clamped = map.ClampCentre(target);
+            bool hitEdge = (clamped - target).sqrMagnitude > .01f;
+            bool started = map.BeginPan(dragStart);
+            map.DragPan(dragStart + dragPixels);
+            map.EndPan();
+            float fraction = Travel(map.AuditCentre - before);
+            bool reachedClamp = hitEdge && Travel(clamped - before) < .25f && (map.AuditCentre - clamped).sqrMagnitude < .01f;
+            yield return Proof("panned", started && (fraction >= .25f || reachedClamp),
+                $"Drag left 600 px and up 300 px moved centre by {fraction:P1} of the request" +
+                (hitEdge ? $" (clamp edge at {clamped:F2})." : "."));
+
+            float Travel(Vector2 delta) => Vector2.Dot(delta, requested) / requested.sqrMagnitude;
+        }
+        finally
+        {
+            map.AuditInputActive = false;
+            map.SetAuditView();
+        }
+
+        IEnumerator Wheel(int notch)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                float before = map.AuditZoom;
+                map.ScrollView(wheelAt, notch);
+                yield return Until(() => !map.Zooming, "march_input wheel settles", 3);
+                if ((map.AuditZoom - before) * notch > .0001f) moved++;
+            }
+        }
+
+        IEnumerator Proof(string phase, bool passed, string detail, float? homeGateDistance = null)
+        {
+            string state = prefix + phase;
+            yield return Shot(state, map.Page, marchInput: report =>
+            {
+                int failures = 0;
+                var crop = map.AuditCropScale();
+                float ratio = map.AuditNodeAspect();
+                float sealDistance = map.AuditCardSealDistance(out int fullCards);
+                Check(passed, detail);
+                Check(crop.x > 0 && Mathf.Abs(crop.x - crop.y) <= .0001f,
+                    $"Camera crop m00={crop.x:F4}, m11={crop.y:F4}.");
+                Check(map.AuditHideCoversFrame(), "The hide and its feathered sides cover all four framebuffer edges.");
+                Check(map.AuditCardsFit(), "Open cards fit clear of the fixed plates.");
+                Check(ratio >= .95f && ratio <= 1.05f, $"Visible node rim rendered width/height={ratio:F3}.");
+                Check(sealDistance <= 8, $"{fullCards} visible full cards, maximum seal offset {sealDistance:F1} px (limit 8 px).");
+                if (homeGateDistance is float distance)
+                    Check(distance <= 80, $"Keep node is {distance:F1} px from the projected gate at home zoom (limit 80 px).");
+                return failures;
+
+                void Check(bool ok, string message)
+                {
+                    if (!ok) failures++;
+                    string line = $"march_input step {step} {state} {(ok ? "PASS" : "FAIL")} {message}";
+                    report.Add($"[{width}x{height}] {line}");
+                    Debug.Log($"[UI audit] [{width}x{height}] {line}");
+                }
+            });
+        }
     }
 
-    IEnumerator Capture(string state, Transform scope, GMRunesScreen runes, bool allowDark)
+    IEnumerator Shot(string state, Transform scope = null, GMRunesScreen runes = null, bool allowDark = false,
+        Func<ICollection<string>, int> marchInput = null)
+    {
+        if (menusAOnly && !MenusA.Contains(state)) yield break;
+        yield return Attempt(Capture(state, scope, runes, allowDark, marchInput), state);
+    }
+
+    IEnumerator Capture(string state, Transform scope, GMRunesScreen runes, bool allowDark, Func<ICollection<string>, int> marchInput)
     {
         Require(!states.Contains(state), "Duplicate capture: " + state);
         yield return endOfFrame;
@@ -1170,7 +1275,64 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             var audit = new List<string>();
             int violations = 0;
             if (runes) violations = runes.AuditLayout(width, height, state, audit);
+            else if (root.pause.RoadOpen || scope && (scope == root.pause.transform || scope == root.pause.AuditWindow))
+                violations = root.pause.Audit(width, height, state, audit);
             else violations = UILayoutAudit.Run(scope ? scope : root.canvas.transform, state, width, height, audit);
+            if (marchInput != null) violations += marchInput(audit);
+            var marchMap = GM.I.MarchMapView;
+            if (marchMap && scope == marchMap.Page && marchMap.AuditHasRoad)
+            {
+                string check;
+                bool passed;
+                if (state == "march_lines_drawing")
+                {
+                    int drawing = marchMap.AuditDrawingRoads;
+                    passed = MarchRun.Stage == 0 && drawing == 2;
+                    check = $"Step {MarchRun.Stage + 2}, {drawing}/2 dotted roads drawing.";
+                }
+                else
+                {
+                    float distance = marchMap.AuditDottedRoadEndpoints(out int endpoints);
+                    passed = distance <= 12 && (state != "march_road" || endpoints >= 4);
+                    check = $"{endpoints} dotted road endpoints, maximum distance to a node centre {distance:F1} px (limit 12 px).";
+                }
+                string line = $"[{width}x{height} {state}] {(passed ? "PASS" : "FAIL")} {check}";
+                audit.Add(line);
+                Debug.Log($"[UI audit] {line}");
+                if (!passed) violations++;
+            }
+            bool marchHome = state is "march_road" or "march_continue_road" or "march_lord_fork" or
+                "march_keep" or "march_mid_fork" or "march_step8_lord";
+            if (marchHome || state is "march_far_zoom" or "march_opening_glide")
+            {
+                var map = GM.I.MarchMapView;
+                bool fits = map.AuditCardsFit();
+                audit.Add($"[{width}x{height} {state}] {(fits ? "PASS" : "FAIL")} All open cards fit clear of the fixed plates.");
+                if (!fits) violations++;
+                float distance = map.AuditCardSealDistance(out int fullCards);
+                bool sealedCards = distance <= 8;
+                audit.Add($"[{width}x{height} {state}] {(sealedCards ? "PASS" : "FAIL")} {fullCards} visible full cards, maximum seal offset {distance:F1} px (limit 8 px).");
+                if (!sealedCards) violations++;
+                if (marchHome)
+                {
+                    bool choicesShown = fullCards == map.AuditChoiceCount;
+                    audit.Add($"[{width}x{height} {state}] {(choicesShown ? "PASS" : "FAIL")} Home shows {fullCards}/{map.AuditChoiceCount} full cards.");
+                    if (!choicesShown) violations++;
+                }
+            }
+            if (state is "march_opening_glide" or "march_road" or "march_continue_road" or "march_lord_fork" or
+                "march_keep" or "march_far_zoom" or "march_result" or "march_victory" or "march_mid_fork" or "march_step8_lord")
+            {
+                bool covered = GM.I.MarchMapView.AuditHideCoversFrame();
+                audit.Add($"[{width}x{height} {state}] {(covered ? "PASS" : "FAIL")} The hide covers all four edges of the framebuffer.");
+                if (!covered) violations++;
+            }
+            if (state is "march_keep" or "march_victory")
+            {
+                bool fitted = GM.I.MarchMapView.AuditKeepFraming();
+                audit.Add($"[{width}x{height} {state}] {(fitted ? "PASS" : "FAIL")} Keep and step 8 fit the frame.");
+                if (!fitted) violations++;
+            }
             if (state == "battle_auto_aim_on")
             {
                 var label = root.battle.autoAimLabel;
@@ -1181,7 +1343,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
                     violations++;
                 }
             }
-            if (state is "level_up" or "level_up_tiers" or "shrine_gift" or "altar_pact" or "arena_wager")
+            if (state is "level_up" or "level_up_tiers" or "arena_wager")
                 violations += AuditPickerGeometry(state, audit);
             int layering = AuditModalLayers(state, scope, audit);
             modalViolations += layering;
@@ -1203,6 +1365,9 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
                 "confirm_title_quit" => root.title.QuitDialog,
                 "hero_creation" or "hero_preview_loading" or "hero_name_empty" => root.createHero.transform,
                 "conquest_runes" or "conquest_runes_empty" => runes ? runes.transform : null,
+                "march_runes" or "march_runes_empty" or "march_runes_filled" or "march_stats" or
+                "march_domains_zero" or "march_domains_partial" or "march_domains_full" or
+                "pause_domains" or "pause_domain_ledger" => root.pause.AuditWindow,
                 _ => null
             };
             if (dressingScope)
@@ -1224,7 +1389,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             }
             states.Add(state);
             pictures++;
-            Debug.Log($"[UI audit] {file}: {audit.Last()}");
+            if (violations > 0)
+            {
+                foreach (string failure in audit.Where(line => line.Contains("] FAIL ")))
+                    Debug.Log($"[UI audit] {file}: {failure}");
+                Debug.Log($"[UI audit] {file}: {violations} violations.");
+            }
+            else Debug.Log($"[UI audit] {file}: {audit.Last()}");
         }
         finally { if (frame) Destroy(frame); }
     }
@@ -1349,7 +1520,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
     {
         while (GameState.Flow == FlowState.LevelUp && GM.I.CurrentCards?.Count > 0)
         {
-            int pick = GameState.ChoiceKind is "altar" or "wager" ? GM.I.CurrentCards.Count - 1 : 0;
+            int pick = GameState.ChoiceKind == "wager" ? GM.I.CurrentCards.Count - 1 : 0;
             GameRequests.ChooseCard(pick);
         }
     }
@@ -1428,7 +1599,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
             try
             {
                 var target = (RectTransform)socket.transform;
-                Require(picker.ShowChoiceAuditFrame(.075f), "the flash, motes or unchosen card exits did not activate");
+                Require(picker.ShowChoiceAuditFrame(.075f), "the choice flash, frame flare or unchosen card exits did not activate");
                 yield return Shot("level_up_burst", picker.transform);
                 Require(picker.ShowChoiceAuditFrame(.45f, target), "the chosen icon did not end on its own War Belt socket");
                 Require(picker.ShowChoiceAuditFrame(.35f, target), "the icon and streak did not fly with the picker hidden");
@@ -1462,10 +1633,10 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
         Click(dialog);
     }
 
-    static bool MenusBState(string state) => state.StartsWith("province_", StringComparison.Ordinal) ||
+    static bool MenusBState(string state) => state.StartsWith("march_", StringComparison.Ordinal) || state.StartsWith("province_", StringComparison.Ordinal) ||
         (state.StartsWith("conquest_", StringComparison.Ordinal) && !state.StartsWith("conquest_runes", StringComparison.Ordinal)) ||
         state.StartsWith("result_", StringComparison.Ordinal) || PickerProofs.Contains(state) ||
-        state is "battle_opening_notice" or "battle_hold" or "battle_march" or "battle_arena" or
+        state is "battle_arena" or
             "battle_damage_numbers" or "battle_rune_notice" or "battle_regent_boss_bar" or "war_belt_skill_tooltip" or
             "confirm_defeat_report" or
             "regent_result" or "regent_conquered_map";

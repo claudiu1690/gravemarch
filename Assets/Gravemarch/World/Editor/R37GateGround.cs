@@ -257,6 +257,11 @@ namespace Gravemarch.WorldEditor
                     surface=Color.Lerp(surface,Char,SS(1.32f,.25f,edge)*.87f);
                 }
             surface *= .77f + .25f*grain + .21f*patch;
+            // Cool the exposed quarry stone. The dark soil, ash and wheel ruts keep their colour.
+            float paving = SS(7f, 5f, Mathf.Abs(x-bend)) * SS(-46f, -34f, z) * SS(284f, 267f, z)
+                * SS(.30f, .52f, surface.r);
+            float stone = .42f * (.25f*surface.r + .60f*surface.g + .15f*surface.b);
+            surface = Color.Lerp(surface, new Color(.97f*stone, stone, 1.03f*stone), paving);
             surface.a = 1;
             return surface;
         }

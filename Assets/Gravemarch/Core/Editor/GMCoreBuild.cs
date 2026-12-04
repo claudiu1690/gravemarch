@@ -64,7 +64,7 @@ namespace Gravemarch.CoreEditor
             R36GripSeats(lib);
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssetIfDirty(lib);
-            RulesR37GiftIcons.Bind();
+            RulesR37SkullIcons.Bind();
             report.AppendLine("PaleRegent: R36Regent knight-king (Colossus kept as PaleRegentColossus)");
             Scenes();
             File.WriteAllText("docs/core_generate.txt", report.ToString());
@@ -391,8 +391,9 @@ namespace Gravemarch.CoreEditor
             Attack(lib, a, "k_st_spikes", KI + "Combat/2H/HumanM@Attack2H01.fbx");
             const string SPC = KI + "Combat/Spellcasting/";
             Cast(lib, a, "k_c_direct", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect1H01_L.fbx");
-            Cast(lib, a, "k_c_call", SPC + "MagicAttacks/Call/HumanM@MagicAttackCall1H01_L.fbx");
-            Cast(lib, a, "k_c_ground", SPC + "MagicAttacks/Ground/HumanM@MagicAttackGround01_L.fbx");
+            Cast(lib, a, "k_c_call", SPC + "MagicAttacks/Call/HumanM@MagicAttackCall1H01_L.fbx", .633f);
+            Cast(lib, a, "k_c_ground", SPC + "MagicAttacks/Ground/HumanM@MagicAttackGround01_L.fbx", .433f);
+            AddSorcererCasts(lib, a);
             Cast(lib, a, "k_c_ward", SPC + "HumanM@CastingBlock01_L - Hit.fbx", 0.14f);   // a held palm-out pose: the fade-in is the motion
             // round 9: the Lord of Cold Harrow (two-handed Kevin attacks) and the Lord's Sigil cast (omnidirectional burst)
             Single(lib, a, "l_idle", KI + "Combat/2H/HumanM@CombatIdle2H01.fbx", true);
@@ -410,7 +411,7 @@ namespace Gravemarch.CoreEditor
             Joined(lib, a, "t_flurry_gs", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_Neut.fbx", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_ReturnToIdle_Neut.fbx");
             Attack(lib, a, "t_kick", KI + "Combat/Unarmed/HumanM@AttackKick01_R.fbx", HumanBodyBones.RightFoot);
             Attack(lib, a, "t_barge", KI + "Combat/Shield/HumanM@AttackShield01.fbx", HumanBodyBones.LeftUpperArm);
-            Attack(lib, a, "k_c_bolt", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect1H01_R.fbx");
+            Cast(lib, a, "k_c_bolt", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect1H01_R.fbx", .383f);
             Cast(lib, a, "k_c_ray_load", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect2H01 - Load.fbx");
             Cast(lib, a, "k_c_ray_cast", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect2H01 - Cast.fbx");
             Single(lib, a, "s_idle_cast", SPC + "HumanM@CastingIdle01.fbx", true);
@@ -703,6 +704,99 @@ namespace Gravemarch.CoreEditor
         }
 
         /// A spell cast with the off hand: its cast frame is the LEFT hand's peak speed (or a fixed time for held poses).
+        static void AddSorcererCasts(Library lib, Animator a)
+        {
+            const string KI = "Assets/Kevin Iglesias/Human Animations/Animations/Male/";
+            const string SPC = KI + "Combat/Spellcasting/";
+            const string pole = KI + "Combat/Polearm/HumanM@";
+            string enterPath=pole+"CombatEnterPolearm01.fbx";
+            var enter=FbxClip(enterPath);
+            Cast(lib,a,"s_c_ray_in",enterPath,enter ? enter.length-.001f : -1f);
+            Cast(lib,a,"s_c_ray_a",pole+"CombatIdlePolearm01.fbx",.1f);
+            Cast(lib,a,"s_c_ray_b",KI+"Combat/Rifle/HumanM@Rifle_Aim01.fbx",.1f);
+            Cast(lib,a,"s_c_ray_c",SPC+"MagicAttacks/Directional/HumanM@MagicAttackDirect1H01_R - Load.fbx",.1f);
+            Cast(lib,a,"s_c_ray_out",pole+"CombatExitPolearm01.fbx",.1f);
+            Cast(lib, a, "s_c_spread", SPC + "MagicAttacks/Omnidirectional/HumanM@MagicAttackOmni02.fbx", .450f);
+            Cast(lib, a, "s_c_push", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect2H02.fbx");
+            Cast(lib, a, "s_c_call_down", SPC + "MagicAttacks/Call/HumanM@MagicAttackCall1H02_L.fbx", .633f);
+            Cast(lib, a, "s_c_staff_strike", SPC + "MagicAttacks/Ground/HumanM@MagicAttackGround01_R.fbx", .433f);
+            Cast(lib, a, "s_c_throw", KI + "Combat/Thrown/Ball/HumanM@ThrowBall01_L.fbx", .750f);
+        }
+
+        // The checked-in library predates the carry staff and several Knight takes. Reuse
+        // their original source registrations without replacing already generated Knight clips.
+        static void AddSandboxPrerequisiteClips(Library lib, Animator a, bool reuseGenerated = false)
+        {
+            const string KI = "Assets/Kevin Iglesias/Human Animations/Animations/Male/";
+            const string SPC = KI + "Combat/Spellcasting/";
+            bool Missing(string key) => !lib.clips.Any(entry => entry.key == key && entry.clip);
+            if (Missing("k_c_bolt"))
+                Cast(lib, a, "k_c_bolt", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect1H01_R.fbx", .383f);
+            if (Missing("k_c_ray_load"))
+                Cast(lib, a, "k_c_ray_load", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect2H01 - Load.fbx");
+            if (Missing("k_c_ray_cast"))
+                Cast(lib, a, "k_c_ray_cast", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect2H01 - Cast.fbx");
+            if (Missing("s_idle_cast"))
+                Restore("s_idle_cast", persist => Single(lib, a, "s_idle_cast", SPC + "HumanM@CastingIdle01.fbx", true, persist: persist));
+            if (Missing("t_flurry_gs"))
+                Restore("t_flurry_gs", persist => Joined(lib, a, "t_flurry_gs", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_Neut.fbx", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_ReturnToIdle_Neut.fbx", persist: persist));
+            if (Missing("t_kick"))
+                Attack(lib, a, "t_kick", KI + "Combat/Unarmed/HumanM@AttackKick01_R.fbx", HumanBodyBones.RightFoot);
+            if (Missing("t_stomp_hop"))
+                Restore("t_stomp_hop", persist => Joined(lib, a, "t_stomp_hop", BL + "InAir/A_MOD_BL_Jump_Idle_Masc.fbx", BL + "InAir/A_MOD_BL_Land_IdleHard_Masc.fbx", persist: persist));
+            if (Missing("t_cry_c"))
+                Restore("t_cry_c", persist => Joined(lib, a, "t_cry_c", SWD + "Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Enter_Neut.fbx", SWD + "Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Exit_Neut.fbx", persist: persist));
+
+            void Restore(string key, System.Action<bool> generate)
+            {
+                string path = Gen + "Anim/" + key + ".anim";
+                var existing = reuseGenerated ? AssetDatabase.LoadAssetAtPath<AnimationClip>(path) : null;
+                if (reuseGenerated && !existing && File.Exists(path))
+                    throw new InvalidDataException("Could not import existing clip " + path);
+                generate(!existing);
+                if (!existing) return;
+                var entry = lib.clips.FindLast(item => item.key == key);
+                if (entry == null) throw new InvalidDataException("Missing source for " + key);
+                var measured = entry.clip;
+                entry.clip = existing;
+                if (measured && !AssetDatabase.Contains(measured)) Object.DestroyImmediate(measured);
+            }
+        }
+
+        // Refresh just the audition clips in an existing library. The full generator uses these same rows.
+        [MenuItem("Gravemarch/Core/Register Sorcerer Casts")]
+        public static void RegisterSorcererCasts()
+        {
+            var lib = AssetDatabase.LoadAssetAtPath<Library>(Root + "Resources/GMCoreLibrary.asset");
+            if (!lib || !lib.heroSkeleton) throw new InvalidDataException("Missing the generated humanoid library.");
+            var probe = Object.Instantiate(lib.heroSkeleton);
+            var original = lib.clips.ToArray();
+            var contacts = original.Select(e => e.hit).ToArray();
+            try
+            {
+                var a = probe.GetComponentInChildren<Animator>(true);
+                lib.clips.RemoveAll(e => e.key.StartsWith("s_c_ray_",System.StringComparison.Ordinal) || e.key is "s_c_spread" or "s_c_push" or "s_c_call_down" or "s_c_staff_strike" or "s_c_throw");
+                AddSorcererCasts(lib, a);
+                AddSandboxPrerequisiteClips(lib, a, reuseGenerated: true);
+                foreach(var entry in lib.clips)
+                {
+                    if(entry.key == "k_c_bolt") entry.hit=.383f;
+                    if(entry.key == "k_c_ground") entry.hit=.433f;
+                    if(entry.key == "k_c_call") entry.hit=.633f;
+                }
+                GMSandboxBuild.CheckClips();
+                EditorUtility.SetDirty(lib);
+                AssetDatabase.SaveAssetIfDirty(lib);
+            }
+            catch
+            {
+                for(int i=0;i<original.Length;i++) original[i].hit=contacts[i];
+                lib.clips.Clear(); lib.clips.AddRange(original);
+                throw;
+            }
+            finally { Object.DestroyImmediate(probe); }
+        }
+
         static void Cast(Library lib, Animator a, string key, string path, float fixedHit = -1f)
         {
             var c = FbxClip(path);
@@ -793,8 +887,9 @@ namespace Gravemarch.CoreEditor
             report.AppendLine($"hero rig: {bonesAll.Count} transforms, avatar {(an.avatar ? an.avatar.name : "none")}, prop_r {bonesAll.Contains("prop_r")}, root '{rig.transform.GetChild(0).name}'");
             Object.DestroyImmediate(rig);
 
-            // material template: URP Lit, emission on for the hit flash
-            lib.heroMaterial = LitMat("hero_template", null, Color.black, false);
+            lib.heroMaterial = SidekickPreset("HumanSpecies", 1);
+            lib.clothMaterial = SidekickPreset(ClothPack, 1);
+            lib.combatOverlay = AssetDatabase.LoadAssetAtPath<Material>(Gen + "Materials/SidekickCombatOverlay.mat");
 
             // part lists (Sidekick human species)
             var parts = Directory.GetFiles(PARTS + "Species/Humans", "*.fbx").Select(p => p.Replace('\\', '/')).OrderBy(p => p).ToList();
@@ -834,7 +929,7 @@ namespace Gravemarch.CoreEditor
             AddGear(lib, 4, "Harrow", new[] { "Barbute", "Brigandine", "Gauntlets", "Cuisses" });
 
             // weapons
-            lib.sword = Load(HeroSwordPath) ?? HeroSword();
+            lib.sword = Load(HeroSwordPath) ?? Load(DF + "Weapons/SM_Wep_Sword_02.prefab");
             if (lib.sword) FixWeaponMaterials(lib.sword);
             lib.enemySword = Load(DF + "Weapons/SM_Wep_Sword_02.prefab");
             var probe = (GameObject)Object.Instantiate(Load(SK + "HumanSpecies/HumanSpecies_01/HumanSpecies_01.prefab"));
@@ -844,23 +939,6 @@ namespace Gravemarch.CoreEditor
             Object.DestroyImmediate(probe);
             report.AppendLine($"sword grip (in the right-hand bone): pos {lib.swordGripPos} euler {lib.swordGripEuler}");
             report.AppendLine($"sword {(lib.sword ? AssetDatabase.GetAssetPath(lib.sword) : "MISSING")}, enemy sword {(lib.enemySword ? lib.enemySword.name : "MISSING")}");
-        }
-
-        /// The plain starting sword: the mesh of Synty's Sword Combat sample sword (the one its clips are authored with),
-        /// re-materialed in URP Lit steel (its own material uses the built-in Standard shader).
-        static GameObject HeroSword()
-        {
-            var src = Load("Assets/Synty/AnimationSwordCombat/Samples/Prefabs/Wep_Sword_01.prefab");
-            if (!src) return Load(DF + "Weapons/SM_Wep_Sword_02.prefab");
-            var go = (GameObject)Object.Instantiate(src);
-            go.name = "GM_HeroSword";
-            var steel = LitMat("hero_sword_steel", null, Color.black, false, 0.6f);
-            steel.SetColor("_BaseColor", new Color(0.62f, 0.6f, 0.58f)); steel.SetFloat("_Metallic", 0.75f); EditorUtility.SetDirty(steel);
-            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) { var arr = r.sharedMaterials; for (int i = 0; i < arr.Length; i++) arr[i] = steel; r.sharedMaterials = arr; }
-            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
-            var prefab = PrefabUtility.SaveAsPrefabAsset(go, Gen + "Prefabs/GM_HeroSword.prefab");
-            Object.DestroyImmediate(go);
-            return prefab;
         }
 
         // ------------------------------------------------------------------ plain clothes (owner, 2026-11-17)
@@ -928,7 +1006,7 @@ namespace Gravemarch.CoreEditor
             };
             for (int i = 0; i < slots.Length; i++)
             {
-                var g = new Library.Gear { id = $"knight{knight}_{slots[i].slot.ToString().ToLowerInvariant()}", name = prefix + " " + names[i], slot = slots[i].slot, colorMap = tex };
+                var g = new Library.Gear { id = $"knight{knight}_{slots[i].slot.ToString().ToLowerInvariant()}", name = prefix + " " + names[i], slot = slots[i].slot, colorMap = tex, material = SidekickPreset("FantasyKnights", knight) };
                 foreach (var n in partNames)
                 {
                     if (!n.Contains("_KNGT_") && !n.Contains("_FANT_")) continue;
@@ -978,6 +1056,13 @@ namespace Gravemarch.CoreEditor
 
         static readonly Dictionary<string, Material> matCache = new();
 
+        public static Material SidekickPreset(string collection, int number)
+        {
+            string id = $"{collection}_{number:00}";
+            return AssetDatabase.LoadAssetAtPath<Material>($"{SK}{collection}/{id}/Materials/{id}.mat")
+                ?? throw new InvalidDataException("Missing Sidekick preset " + id);
+        }
+
         public static Material LitMat(string name, Texture tex, Color emission, bool transparent, float smooth = 0.2f)
         {
             string path = Gen + "Materials/" + name + ".mat";
@@ -1023,6 +1108,22 @@ namespace Gravemarch.CoreEditor
             System.IO.File.WriteAllBytes(dst, r.EncodeToPNG()); Object.DestroyImmediate(r);
             AssetDatabase.ImportAsset(dst);
             return AssetDatabase.LoadAssetAtPath<Texture>(dst);
+        }
+
+        internal static void AddRegentBladeGlow(GameObject weapon)
+        {
+            var template = AssetDatabase.LoadAssetAtPath<Material>(Gen + "Materials/SidekickCombatOverlay.mat");
+            var mask = GreyEmissive("Assets/Synty/PolygonDarkFortress/Textures/Emissive/PolygonDarkFortress_Emissive_01_A.png",
+                Gen + "Textures/regent_blade_emissive.png");
+            if (!template || !mask) throw new InvalidDataException("Missing Regent blade overlay inputs");
+            var path = Gen + "Materials/RegentBladeOverlay.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!mat) { mat = new Material(template); AssetDatabase.CreateAsset(mat, path); }
+            mat.SetTexture("_CombatMap", mask);
+            mat.SetVector("_CombatColor", Battle.RegentEdgeLight);
+            EditorUtility.SetDirty(mat);
+            foreach (var r in weapon.GetComponentsInChildren<MeshRenderer>())
+                EnemyOverlayDraw.Create(r, mat, "RegentBladeGlow");
         }
 
         public static Texture SourceTexture(Material src)
@@ -1161,11 +1262,7 @@ namespace Gravemarch.CoreEditor
                 }
                 go.name = "GM_Extra_" + src.name;
                 foreach (var r in go.GetComponentsInChildren<Renderer>(true))
-                {
-                    var arr = r.sharedMaterials;
-                    for (int k = 0; k < arr.Length; k++) { var t = SourceTexture(arr[k]); arr[k] = LitMat("enemy_extra" + (t ? "_" + t.name : ""), t, Color.black, false, 0.25f); }
-                    r.sharedMaterials = arr; r.shadowCastingMode = ShadowCastingMode.Off;
-                }
+                    r.shadowCastingMode = ShadowCastingMode.Off;
                 report.AppendLine($"model {key}: extra {src.name} on {x.bone}");
             }
         }
@@ -1224,52 +1321,14 @@ namespace Gravemarch.CoreEditor
             }
             if (!a.avatar || !a.avatar.isHuman) { report.AppendLine($"model {key}: NO HUMANOID AVATAR"); Object.DestroyImmediate(root); return null; }
 
-            // materials: one URP Lit set per model (normal, tell glow, hit flash, fade)
-            // Synty prefabs can hold switched-off alternates (the Colossus prefab carries the Behemoth mesh): drop them
+            // Synty prefabs can carry switched-off alternate bodies. Keep the active pack slots as authored.
             foreach (var r in model.GetComponentsInChildren<Renderer>(true).ToList())
                 if (r && (!r.enabled || !r.gameObject.activeInHierarchy)) Object.DestroyImmediate(r.gameObject);
-            SkinAttachments(model, key);   // round 31: helmets and other bone-attached meshes join the body's material set
-            var rends = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).ToList();
-            var texes = rends.SelectMany(r => r.sharedMaterials).Where(x => x).Select(SourceTexture).Where(t => t).Distinct().ToList();
-            if (texes.Count == 0) texes.Add(null);
+            SkinAttachments(model, key);
             var mm = new Library.Model { key = key };
-            for (int ti = 0; ti < texes.Count; ti++)
-            {
-                string sfx = ti == 0 ? "" : "_" + ti;
-                // round 30 (lead/VFX: the Regent read mint green under the grave braziers): a faint ivory self-light on his body so he
-                // reads as a pale bone-and-steel king on the Pale Keep, whatever coloured light falls on him
-                // round 31 (owner note 2: "an odd glow on his body but not on his head"): the flat 0.05 self-light sat on the body
-                // only (the helmet kept its Synty material) and lifted the body's colours as a grey film. Now the helmet is part
-                // of the body set, and the self-light is the texture's own colour (emission map = the base map, x0.07), so
-                // every part reads as one material and keeps its colours under the green braziers.
-                var nm = LitMat($"enemy_{key}{sfx}", texes[ti], key == "PaleRegent" ? new Color(0.07f, 0.07f, 0.07f) : Color.black, false);
-                nm.SetTexture("_EmissionMap", key == "PaleRegent" ? texes[ti] : null); EditorUtility.SetDirty(nm);
-                mm.normals.Add(nm);
-                mm.tells.Add(LitMat($"enemy_{key}{sfx}_tell", texes[ti], new Color(1.6f, 0.38f, 0.06f), false));
-                // round 6: the hit flash is a short, low, cold blue-white (the old 0.75/0.72/0.68 read yellow under torchlight)
-                // round 18 (owner: "skeletons flashing or untextured"): the round-6 flash added a flat cold colour that, under the
-                // dark battle light, drowned the texture and showed as a bare white body on every hit. Now the emission is the
-                // body's own texture tinted cold: the body brightens for 0.06 s and keeps every detail.
-                var fl = LitMat($"enemy_{key}{sfx}_flash", texes[ti], new Color(0.62f, 0.72f, 0.95f), false);
-                fl.SetTexture("_EmissionMap", texes[ti]); EditorUtility.SetDirty(fl);
-                mm.flashes.Add(fl);
-                // frozen or chilled: an ice-blue frosted body
-                var fm = LitMat($"enemy_{key}{sfx}_frost", texes[ti], new Color(0.16f, 0.42f, 0.72f), false, 0.4f);
-                fm.SetColor("_BaseColor", new Color(0.82f, 0.94f, 1f)); EditorUtility.SetDirty(fm);
-                mm.frosts.Add(fm);
-                mm.fades.Add(LitMat($"enemy_{key}{sfx}_fade", texes[ti], Color.black, true));
-            }
-            mm.normal = mm.normals[0]; mm.tell = mm.tells[0]; mm.flash = mm.flashes[0]; mm.fade = mm.fades[0]; mm.frost = mm.frosts[0];
-            mm.smrSet = new int[rends.Count];
-            for (int i = 0; i < rends.Count; i++)
-            {
-                var r = rends[i];
-                var t0 = r.sharedMaterials.Where(x => x).Select(SourceTexture).FirstOrDefault(t => t);
-                int set = Mathf.Max(0, texes.IndexOf(t0));
-                mm.smrSet[i] = set;
-                var arr = r.sharedMaterials; for (int k = 0; k < arr.Length; k++) arr[k] = mm.normals[set]; r.sharedMaterials = arr;
+            Library.Model.RecordPackSlots(mm, model);
+            foreach (var r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 r.shadowCastingMode = ShadowCastingMode.On;
-            }
 
             // facing: play the walk clip, measure where the toes point in the root's space, and turn the model so it is +Z
             float yaw = MeasureYaw(a, root.transform, walk);
@@ -1302,37 +1361,9 @@ namespace Gravemarch.CoreEditor
                     w.transform.localScale *= weaponScaleNext;
                     w.transform.localPosition = gp + (1f - weaponScaleNext) * (fist - gp);
                 }
-                // round 6: the wind-up glows on the weapon only: one shared Lit material with emission on, driven per
-                // enemy by a property block (Enemy.TellGlow)
                 w.name = "GM_Weapon";
-                foreach (var wr in w.GetComponentsInChildren<MeshRenderer>(true))
-                {
-                    var arr = wr.sharedMaterials;
-                    for (int k = 0; k < arr.Length; k++) { var t = SourceTexture(arr[k]); arr[k] = LitMat("enemy_weapon" + (t ? "_" + t.name : ""), t, Color.black, false, 0.35f); }
-                    wr.sharedMaterials = arr;
-                }
                 foreach (var c in w.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
-                if (key == "PaleRegent")
-                {
-                    // round 30: the Dark Fortress blade's own glow (its emissive map: the edges and the skull), in Hex blue-violet;
-                    // its own material so no other enemy's weapon lights up
-                    var emap = GreyEmissive("Assets/Synty/PolygonDarkFortress/Textures/Emissive/PolygonDarkFortress_Emissive_01_A.png", Gen + "Textures/regent_blade_emissive.png");
-                    foreach (var wr in w.GetComponentsInChildren<MeshRenderer>(true))
-                    {
-                        var arr = wr.sharedMaterials;
-                        for (int k = 0; k < arr.Length; k++)
-                        {
-                            // the blue-violet edged variant (Textures/PolygonDarkFortress_Texture_01_B; the prefab's Alts/ copy of the
-                            // same name is red-edged and read pink under the violet flame)
-                            var vtex = AssetDatabase.LoadAssetAtPath<Texture>("Assets/Synty/PolygonDarkFortress/Textures/PolygonDarkFortress_Texture_01_B.png");
-                            var rm = LitMat("enemy_weapon_regent", vtex ? vtex : arr[k].GetTexture("_BaseMap"), new Color(0.42f, 0.3f, 1f) * 2.2f, false, 0.45f);
-                            if (emap) rm.SetTexture("_EmissionMap", emap);
-                            arr[k] = rm;
-                        }
-                        wr.sharedMaterials = arr;
-                    }
-                    report.AppendLine($"  {key}: blade glow {(emap ? "Emissive_01_A, blue-violet" : "NO EMISSIVE MAP")}");
-                }
+                if (key == "PaleRegent") AddRegentBladeGlow(w);
             }
             if (key.StartsWith("SkeletonArcher"))
             {
@@ -1346,13 +1377,6 @@ namespace Gravemarch.CoreEditor
                     var bw = (GameObject)PrefabUtility.InstantiatePrefab(bowSrc);
                     bw.transform.SetParent(holder, false); bw.name = "GM_Bow";
                     foreach (var c in bw.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
-                    // round 17: the bow pack's materials use the built-in Standard shader (magenta under URP): URP Lit copies
-                    foreach (var r in bw.GetComponentsInChildren<Renderer>(true))
-                    {
-                        var arr = r.sharedMaterials;
-                        for (int k = 0; k < arr.Length; k++) { var t = SourceTexture(arr[k]); arr[k] = LitMat("enemy_bow" + (t ? "_" + t.name : ""), t, Color.black, false, 0.35f); }
-                        r.sharedMaterials = arr;
-                    }
                     report.AppendLine($"model {key}: bow seated on {seat}");
                 }
                 else report.AppendLine($"model {key}: NO BOW ({(bowSrc ? "no hand" : "bow prefab missing")})");
@@ -1378,7 +1402,7 @@ namespace Gravemarch.CoreEditor
             string outPath = Gen + "Prefabs/GM_" + key + ".prefab";
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, outPath);
             Object.DestroyImmediate(root);
-            report.AppendLine($"model {key}: textures {texes.Count} ({string.Join(",", texes.Select(t => t.name))}), facing fix {yaw:0}° (after fix {after:0}°), height {b.size.y:0.00} m (renderer bounds {boundsY:0.00} m), avatar {avName}");
+            report.AppendLine($"model {key}: pack materials {mm.normals.Count} ({string.Join(",", mm.normals.Select(m => m.name))}), facing fix {yaw:0}° (after fix {after:0}°), height {b.size.y:0.00} m (renderer bounds {boundsY:0.00} m), avatar {avName}");
             mm.prefab = prefab; mm.height = b.size.y; mm.yawFix = -yaw;
             return mm;
         }
@@ -1591,12 +1615,6 @@ namespace Gravemarch.CoreEditor
                     var go = new GameObject("GM_Arrow");
                     var inst = (GameObject)PrefabUtility.InstantiatePrefab(src); inst.transform.SetParent(go.transform, false);
                     foreach (var c in inst.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
-                    foreach (var r in inst.GetComponentsInChildren<Renderer>(true))   // built-in Standard -> URP Lit (see the bow)
-                    {
-                        var arr = r.sharedMaterials;
-                        for (int k = 0; k < arr.Length; k++) { var t = SourceTexture(arr[k]); arr[k] = LitMat("fx_arrow" + (t ? "_" + t.name : ""), t, Color.black, false, 0.35f); }
-                        r.sharedMaterials = arr;
-                    }
                     var bb = new Bounds(Vector3.zero, Vector3.zero); bool first = true;
                     foreach (var r in inst.GetComponentsInChildren<Renderer>()) { if (first) { bb = r.bounds; first = false; } else bb.Encapsulate(r.bounds); }
                     Vector3 sz = bb.size; Vector3 c0 = bb.center;
@@ -1665,7 +1683,7 @@ namespace Gravemarch.CoreEditor
         // ================================================================== round 6: generated FX
 
         /// k_frost_field (Hoarfrost: ice crystals, frost film and ring laid on the ground, low mist, rising motes),
-        /// k_slash_blood (Red Harvest: the Synty arc alpha-blended in deep crimson, with a faint additive edge) and
+        /// k_slash_blood (Red Harvest: the Synty arc) and
         /// e_tell_glint (the red glint at an enemy's striking hand during its wind-up).
         static void GeneratedFx(Library lib)
         {
@@ -1678,20 +1696,18 @@ namespace Gravemarch.CoreEditor
             var mRing = ParticleMat("fx_frost_ring", "Legacy Shaders/Particles/Additive", ringT, new Color(0.2f, 0.42f, 0.68f, 0.6f));
             var mMist = ParticleMat("fx_frost_mist", "Legacy Shaders/Particles/Alpha Blended", dot, new Color(0.5f, 0.5f, 0.5f, 0.5f));
             var mAdd = ParticleMat("fx_soft_add", "Legacy Shaders/Particles/Additive", dot, new Color(0.5f, 0.5f, 0.5f, 0.5f));
-            var ice = LitMat("fx_ice_crystal", null, new Color(0.14f, 0.42f, 0.75f), false, 0.6f);
-            ice.SetColor("_BaseColor", new Color(0.62f, 0.85f, 1f)); EditorUtility.SetDirty(ice);
             var disc = SaveMesh(dir + "fx_disc.asset", Disc(4f, 7, 36));
 
             // --- frost field (scaled radius/4 by ZoneFx)
             var root = new GameObject("k_frost_field");
             MeshChild(root, "film", disc, mFilm); MeshChild(root, "ring", disc, mRing);
             var meshes = new[] { 1, 2, 3, 4, 5 }.Select(i => Load($"Assets/Synty/PolygonDungeonRealms/Prefabs/Props/SM_Prop_Crystal_0{i}.prefab"))
-                .Where(g => g).Select(g => g.GetComponentInChildren<MeshFilter>()).Where(f => f && f.sharedMesh).Select(f => f.sharedMesh).ToList();
+                .Where(g => g).Select(g => g.GetComponentInChildren<MeshFilter>()).Where(f => f && f.sharedMesh).Select(f => (mesh: f.sharedMesh, materials: f.GetComponent<MeshRenderer>().sharedMaterials)).ToList();
             var rnd = new System.Random(11);
             int nC = meshes.Count > 0 ? 16 : 0;
             for (int i = 0; i < nC; i++)
             {
-                var mesh = meshes[i % meshes.Count];
+                var (mesh, materials) = meshes[i % meshes.Count];
                 bool outer = i < 11;
                 float ang = outer ? i / 11f * Mathf.PI * 2f + (float)rnd.NextDouble() * 0.3f : (float)rnd.NextDouble() * Mathf.PI * 2f;
                 float rad = outer ? 2.9f + (float)rnd.NextDouble() * 0.7f : 0.8f + (float)rnd.NextDouble() * 1.4f;
@@ -1704,7 +1720,7 @@ namespace Gravemarch.CoreEditor
                 go.transform.localRotation = Quaternion.AngleAxis(12f + (float)rnd.NextDouble() * 22f, Vector3.Cross(Vector3.up, p.normalized)) * Quaternion.Euler(0, (float)rnd.NextDouble() * 360f, 0);
                 go.transform.localScale = Vector3.one * s;
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = ice; mr.shadowCastingMode = ShadowCastingMode.Off;
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = materials; mr.shadowCastingMode = ShadowCastingMode.Off;
             }
             var mist = PS(root, "mist", mMist, new Vector3(0, 0.25f, 0));
             {
@@ -1736,23 +1752,10 @@ namespace Gravemarch.CoreEditor
             if (src)
             {
                 var go = (GameObject)Object.Instantiate(src); go.name = "k_slash_blood";
-                var prs = go.GetComponentsInChildren<ParticleSystemRenderer>(true);
-                Texture tex = prs.Length > 0 && prs[0].sharedMaterial ? prs[0].sharedMaterial.GetTexture("_MainTex") : null;
-                var body = ParticleMat("fx_blood_slash", "Legacy Shaders/Particles/Alpha Blended", tex, new Color(0.5f, 0.5f, 0.5f, 0.66f));
-                var glow = ParticleMat("fx_blood_slash_glow", "Legacy Shaders/Particles/Additive", tex, new Color(0.3f, 0.3f, 0.3f, 0.3f));
-                foreach (var r in prs) r.sharedMaterial = body;
-                foreach (var r in prs)
-                {
-                    var c = Object.Instantiate(r.gameObject, go.transform);
-                    c.name = r.name + "_glow";
-                    if (r.gameObject == go) { c.transform.localPosition = Vector3.zero; c.transform.localRotation = Quaternion.identity; c.transform.localScale = Vector3.one; }
-                    foreach (var t in c.transform.Cast<Transform>().ToList()) Object.DestroyImmediate(t.gameObject);
-                    var cr = c.GetComponent<ParticleSystemRenderer>(); if (cr) cr.sharedMaterial = glow;
-                }
                 var bp = PrefabUtility.SaveAsPrefabAsset(go, Gen + "Prefabs/FX_k_slash_blood.prefab");
                 Object.DestroyImmediate(go);
                 lib.fx.Add(new Library.Named { key = "k_slash_blood", prefab = bp });
-                report.AppendLine($"fx k_slash_blood: {prs.Length} systems, texture {(tex ? tex.name : "none")}");
+                report.AppendLine("fx k_slash_blood: source Synty slash slots");
             }
 
             // --- enemy wind-up glint

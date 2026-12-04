@@ -4,6 +4,8 @@ Shader "Gravemarch/UI/Menu Dressing"
     {
         [PerRendererData] _MainTex ("Sprite or preview", 2D) = "white" {}
         [HideInInspector] _Finish ("Finish", Float) = 0
+        [HideInInspector] _FoilAt ("Foil band position", Float) = 0
+        [HideInInspector] _FoilWindow ("Leather UV window", Vector) = (0,0,1,1)
         [HideInInspector] _DstBlend ("Destination blend", Float) = 10
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -42,7 +44,8 @@ Shader "Gravemarch/UI/Menu Dressing"
 
             sampler2D _MainTex;
             float4 _MainTex_TexelSize, _ClipRect;
-            float _Finish;
+            float _Finish, _FoilAt;
+            float4 _FoilWindow;
 
             struct Attributes { float4 position : POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
             struct Varyings
@@ -94,8 +97,14 @@ Shader "Gravemarch/UI/Menu Dressing"
             float4 Frag(Varyings input) : SV_Target
             {
                 float2 uv = input.uv;
-                if (_Finish > 5.5)
-                    uv.x = lerp(.55, 1, uv.x); // Full fade after the painted sprite's opaque lead-in.
+                if (_Finish == 8)
+                {
+                    float2 field = (uv * float2(400,540) - 24) / float2(352,492);
+                    float leather = DisplaySpace(tex2D(_MainTex, _FoilWindow.xy + saturate(field) * _FoilWindow.zw).rgb).r;
+                    float band = 1 - smoothstep(.015, .11, abs(uv.x + .21 * (uv.y - .5) - _FoilAt));
+                    float edge = smoothstep(0, .04, min(min(uv.x, 1 - uv.x), min(uv.y, 1 - uv.y)));
+                    return float4(input.color.rgb * input.color.a * band * leather * edge, 0);
+                }
                 float4 texel = tex2D(_MainTex, uv);
                 float alpha = texel.a * input.color.a;
                 float3 tint;
@@ -107,14 +116,15 @@ Shader "Gravemarch/UI/Menu Dressing"
                         float light = dot(rgb, float3(.2126, .7152, .0722));
                         float upper = tex2D(_MainTex, input.uv + float2(0, 3 * _MainTex_TexelSize.y)).a;
                         float lower = tex2D(_MainTex, input.uv - float2(0, 5 * _MainTex_TexelSize.y)).a;
-                        float steel = .50 + .39 * sqrt(saturate(light));
-                        steel = lerp(steel, .476, (1 - lower) * upper);
-                        steel = lerp(steel, .96, (1 - upper) * texel.a);
-                        float3 warmSteel = steel * float3(1, .99, .955);
+                        float steel = .29 + .31 * sqrt(saturate(light));
+                        steel *= lerp(1, .81, smoothstep(.26, .98, uv.x));
+                        steel = lerp(steel, steel * .82, (1 - lower) * upper);
+                        steel = lerp(steel, steel + .10, (1 - upper) * texel.a);
+                        float3 warmSteel = steel * float3(.97, .99, 1);
                         // Retain the animated Domain bands through the grade.
                         float hue = max(rgb.r, rgb.b) - rgb.g;
                         float glow = smoothstep(.075, .32, hue);
-                        rgb = lerp(warmSteel, saturate(.24 + 1.18 * rgb), glow * .85);
+                        rgb = lerp(warmSteel, saturate(.12 + .94 * rgb), glow * .78);
                     }
                     else
                     {
@@ -143,8 +153,7 @@ Shader "Gravemarch/UI/Menu Dressing"
                 }
                 else
                 {
-                    // The sprite supplies value and opacity. Scale all tint channels together in
-                    // display space so its hue stays the same through the grayscale grade.
+                    // Project-authored additive masks supply brightness and opacity.
                     float shade = dot(DisplaySpace(texel.rgb), float3(.2126, .7152, .0722));
                     tint = WorkingSpace(DisplaySpace(input.color.rgb) * shade);
                 }
@@ -155,8 +164,6 @@ Shader "Gravemarch/UI/Menu Dressing"
                 if (_Finish == 1 || _Finish == 3)
                     // Express the visible glow strength in display units before adding light.
                     return float4(WorkingSpace(DisplaySpace(tint) * alpha * .65), alpha);
-                if (_Finish > 6.5)
-                    alpha *= .4; // Leave label contrast headroom over the iron.
                 return float4(tint * alpha, alpha);
             }
             ENDCG

@@ -1,0 +1,12 @@
+Fixed Blood Ray in the inventory lane. The tint conversion discarded AllIn1’s separate alpha mask, and the replacement shader kept nearly constant opacity across 82% of the ribbon. Its overlay also drew over the droplets.
+
+The beam now uses two Blood Ray–exclusive masks that scroll at different speeds across a 1.16 m body and a 0.35 m core. The body mask averages **70% opacity on axis, 40% at 0.30 m, and 2% at 0.55 m**. Droplets now spawn near the edge and render over the band.
+
+**Verification:** Five C# compilation configurations and both shader stages passed. I also guarded a sandbox-only `StaffName` lookup that was breaking non-sandbox compilation. The opacity figures above come from the authored mask. Final hue, saturation, and visible falloff still need the lead’s player captures. `[RayColour]` and `[BloodRayProof]` now report those measurements for both views.
+
+**Files changed**
+
+- Beam rendering and motion — [SorcererFx.cs](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SorcererFx.cs), [SorcererMask.shader](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SorcererMask.shader), [SandboxArena.SorcererEffects.cs](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SandboxArena.SorcererEffects.cs)
+- Mask assets and registration — [BloodRayBody.png](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/FX/Textures/BloodRayBody.png), [BloodRayCore.png](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/FX/Textures/BloodRayCore.png), their `.meta` files, [SorcererCatalogue.cs](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SorcererCatalogue.cs), [SorcererSandboxBuild.cs](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Editor/SorcererSandboxBuild.cs)
+- Capture checks — [SandboxArena.CameraCapture.cs](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SandboxArena.CameraCapture.cs), [SandboxArena.SorcererTest.cs](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SandboxArena.SorcererTest.cs)
+- Compile guard and cause record — [RuneBook.World.cs](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Runes/RuneBook.World.cs), [sorc_commands.md](E:/Projects/Gravemarch_lanes/inventory/docs/sorc_commands.md)

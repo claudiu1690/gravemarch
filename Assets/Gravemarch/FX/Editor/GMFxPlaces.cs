@@ -83,7 +83,7 @@ namespace Gravemarch.FXEditor
         /// Held: particle life 900 s. Stop with linger 0 when the shrine wakes, then play shrine_circle at the same spot.
         static void ShrineDark()
         {
-            var tRing = Load<Texture2D>(Root + "Textures/T_ShrineRing.asset"); var tRunes = Load<Texture2D>(Root + "Textures/T_ShrineRunes.asset");
+            var tRing = Load<Texture2D>(Root + "Textures/T_ShrineRing.asset"); var tRunes = GMFxMasks.Get("T_ShrineRunes");
             var tBand = Load<Texture2D>(Root + "Textures/T_ShrineBand.asset"); var tDisc = Load<Texture2D>(Root + "Textures/T_ShrineDisc.asset");
             var tRadial = Load<Texture2D>(Root + "Textures/T_Radial.asset");
             Color sl = Hex("4C5660"), dk = Hex("070608");
@@ -111,8 +111,8 @@ namespace Gravemarch.FXEditor
         static void Altar()
         {
             var tRing = Load<Texture2D>(Root + "Textures/T_Ring.asset"); var tRadial = Load<Texture2D>(Root + "Textures/T_Radial.asset");
-            var tBeam = Load<Texture2D>(Root + "Textures/T_LootBeam.asset"); var tRunes = Load<Texture2D>(Root + "Textures/T_ShrineRunes.asset");
-            var fire = Tex(AI + "Shapes/Fire12.png"); var smoke = Tex(AI + "Shapes/Smoke17.png");
+            var tBeam = Load<Texture2D>(Root + "Textures/T_LootBeam.asset"); var tRunes = GMFxMasks.Get("T_ShrineRunes");
+            var fire = GMFxMasks.Get("FlamePuffs"); var smoke = GMFxMasks.Get("DustPuffs");
             float ringSize = 2f * AltarRadius / 0.9f;   // T_Ring's line sits at 0.9 of the half size
             Vector3 top = new(0, altarTop, 0);
 
@@ -185,7 +185,7 @@ namespace Gravemarch.FXEditor
         /// on the ground at the chest, a few gold motes rising off it. Stop with linger 1.5 when the camp wakes (the mist thins out).
         static void Reliquary()
         {
-            var tRadial = Load<Texture2D>(Root + "Textures/T_Radial.asset"); var smoke = Tex(AI + "Shapes/Smoke17.png");
+            var tRadial = Load<Texture2D>(Root + "Textures/T_Radial.asset"); var smoke = GMFxMasks.Get("DustPuffs");
             var mMist = Sprite("Place_Mist", smoke, Hex("14181E"), Hex("2A303A"), Hex("3C4450"), 1f, 0.08f, 0.35f, 0.15f, 0.6f, 0.25f, 0.25f, 1.2f, false, 0, 0.8f);   // a cold shade on the ground: reads on lit paving
             var mGlow = Sprite("Place_RelGlow", tRadial, Hex("3A2206"), Hex("C08030") * 1.2f, Hex("F0C070") * 1.3f, 0f, 0.05f, 0.45f, 0.2f, 0.65f, 0.2f, 0, 1, false, 0, 0.5f, true);
             var mMote = Sprite("Place_RelMote", tRadial, Hex("3A2206"), Hex("E0A040") * 1.3f, Hex("FFE0A8") * 1.4f, 0f, 0.35f, 0.25f, 0.1f, 0.45f, 0.1f);

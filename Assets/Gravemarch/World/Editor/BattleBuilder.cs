@@ -383,9 +383,7 @@ public static class BattleBuilder
             var wb = BoundsOf(water);
             if (wb.size.x > 0.01f && wb.size.z > 0.01f) water.transform.localScale = new Vector3(76f / wb.size.x, 1f, 220f / wb.size.z);
             wb = BoundsOf(water); water.transform.position += new Vector3(-73f - wb.center.x, WaterY - wb.max.y, -wb.center.z);
-            var wm = AssetDatabase.LoadAssetAtPath<Material>("Assets/Synty/PolygonNatureBiomes/PNB_Swamp_Marshland/Materials/Water_Swamp.mat");
-            if (wm) foreach (var r in water.GetComponentsInChildren<Renderer>()) r.sharedMaterial = wm;
-            notes.Add("water plane material: " + (wm ? wm.name + " [" + wm.shader.name + "]" : "prefab default"));
+            notes.Add("water plane uses the shipped prefab binding");
         }
 
         // the tree wall: great swamp cypresses on the bank, leaving the two spawn mouths open

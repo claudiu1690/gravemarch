@@ -1,0 +1,7 @@
+Fixed the startup race found in all ten before logs. The observer now waits for GM to finish loading Title, confirms a hero, and verifies that the campaign map contains Cold Harrow before requesting the named battle. [AutoPilotR40Edges.cs](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/Core/Scripts/AutoPilotR40Edges.cs)
+
+The driver rebuilds both Core A players, captures Pale Keep first, and stops on the first baseline failure. It temporarily uses the round37 sky for `Before()` and verifies restoration of the lane source. Repeat runs clear only generated edge roots. Both Hold fields already use their scene’s marker half-extents. The builder now logs radius and half-extents so Core A can verify the 100 m growth. [Driver](E:/Projects/Gravemarch_lanes/carry/docs/shots/round40/r40_edges_run2.ps1) · [Runbook](E:/Projects/Gravemarch_lanes/carry/docs/r40_edges_commands.md) · [Editor helper](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/Core/Editor/GMR40Edges.cs) · [Edge builder](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/World/Editor/R40Edges.cs)
+
+**Verified locally:** Roslyn compiled the before, after and editor assemblies with zero errors. Four simulated startup cases and three PowerShell driver cases passed, including source restoration on build failure and stopping after Pale Keep. The sandbox blocked cleanup of the temporary test fixtures.
+
+**Pending Core A:** run `.\docs\shots\round40\r40_edges_run2.ps1` from the carry copy. Player screenshots, flat-pixel measurements and frame timings remain unverified.

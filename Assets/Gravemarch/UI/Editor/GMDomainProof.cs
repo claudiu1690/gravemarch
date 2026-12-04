@@ -21,7 +21,6 @@ public static class GMDomainProof
 
     static string LiveKind(string id, string authored)
     {
-        if (Campaign.OldBattles || Campaign.OldArena) return authored;
         if (Campaign.Arenas26.Contains(id)) return "Elite";
         foreach (var pair in Campaign.KindSwap26) if (pair.id == id) return pair.kind;
         return authored;

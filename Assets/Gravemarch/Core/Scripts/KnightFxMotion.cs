@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Gravemarch.Core
@@ -7,44 +6,23 @@ namespace Gravemarch.Core
     // the corrections which require a live pose or elapsed cast time.
     internal sealed class KnightFxMotion : MonoBehaviour
     {
-        readonly List<(Renderer renderer, Material material, float gain)> ink = new();
-        readonly MaterialPropertyBlock block = new();
-        ParticleSystem[] iceEmitters;
         Hero blade;
         string skill;
         Vector3 aim, start, scale, slide;
-        float began, life, slideTime, fadeAt, firstCutEnd;
-        bool bootFlash, crack, firstCutHeld;
-        int cut, icePulse;
+        float began, slideTime;
+        int cut;
+        Transform markTarget, eye;
+        Vector3 markOffset, eyeSeat;
 
-        internal void Own(Renderer renderer, Material material, float gain) => ink.Add((renderer, material, gain));
-
-        internal float Peak(Renderer renderer)
-        {
-            foreach (var entry in ink)
-            {
-                if (entry.renderer != renderer) continue;
-                if (bootFlash && Time.time - began < .08f) return entry.gain * 2f;
-                return entry.gain;
-            }
-            return 0f;
-        }
-
-        internal void Begin(float lifetime)
+        internal void Begin()
         {
             began = Time.time;
-            life = lifetime;
             start = transform.position;
-            scale = transform.localScale;
             blade = null;
-            slide = Vector3.zero;
             slideTime = 0;
-            fadeAt = float.PositiveInfinity;
-            firstCutEnd = float.PositiveInfinity;
-            bootFlash = crack = firstCutHeld = false;
-            iceEmitters = null;
-            icePulse = 0;
-            foreach (var entry in ink) entry.renderer.SetPropertyBlock(null);
+            if (eye) eye.localPosition = eyeSeat;
+            eye = null;
+            markTarget = null;
         }
 
         internal void OnBlade(Hero hero, string id, Vector3 direction, int strike)
@@ -68,19 +46,10 @@ namespace Gravemarch.Core
             Pose(0);
         }
 
-        internal void EndFirstCut() => firstCutEnd = Time.time;
-        internal void Fade(float time) => fadeAt = time;
-        internal void Slide(Vector3 distance, float seconds) { slide = distance; slideTime = seconds; }
-        internal void Crack() => crack = true;
-        internal void BootFlash() => bootFlash = true;
-
-        internal void IceFront()
+        internal void Slide(Vector3 distance, float seconds)
         {
-            var emitters = new List<ParticleSystem>();
-            foreach (var entry in ink)
-                if (entry.renderer.name != "FX_ShardIce_Shooting_01" && entry.renderer.TryGetComponent<ParticleSystem>(out var p))
-                    emitters.Add(p);
-            iceEmitters = emitters.ToArray();
+            slide = distance;
+            slideTime = seconds;
         }
 
         void Pose(float age)
@@ -114,65 +83,25 @@ namespace Gravemarch.Core
 
         void LateUpdate() => UpdateArt();
 
-        // Also applied on the spawn frame, after the pool primes the authored bursts.
+        // Also applied on the spawn frame.
         internal void UpdateArt()
         {
             float age = Mathf.Max(0f, Time.time - began);
             if (blade) Pose(age);
+            if (eye && markTarget) eye.position = markTarget.position + markOffset;
+
             if (slideTime > 0)
                 transform.position = start + slide * Mathf.Clamp01(age / slideTime);
-            if (iceEmitters != null)
-                while (icePulse < 7 && age + .001f >= .02f * icePulse)
-                {
-                    foreach (var p in iceEmitters)
-                    {
-                        var emit = new ParticleSystem.EmitParams
-                        {
-                            position = transform.TransformPoint(new Vector3(0, .10f, 2.8f * icePulse / 3f)),
-                            applyShapeToPosition = true
-                        };
-                        p.Emit(emit, p.name.Contains("Blast") ? 1 : 2);
-                    }
-                    icePulse++;
-                }
-
-            float opacity = age < fadeAt ? 1f : 1f - Mathf.InverseLerp(fadeAt, life, age);
-            if (blade && skill == KnightFx.Flurry && cut == 0 && age >= .24f)
-            {
-                if (!firstCutHeld)
-                {
-                    firstCutHeld = true;
-                    foreach (var entry in ink)
-                        if (entry.renderer.name != "Sparks" && entry.renderer.TryGetComponent<ParticleSystem>(out var p))
-                            p.Pause(false);
-                }
-                opacity *= .40f * (1f - Mathf.InverseLerp(0f, .16f, Time.time - firstCutEnd));
-            }
-            foreach (var entry in ink)
-            {
-                var material = entry.material;
-                entry.renderer.GetPropertyBlock(block);
-                if (material.HasProperty("_Alpha"))
-                    block.SetFloat("_Alpha", material.GetFloat("_Alpha") * opacity *
-                        (crack && entry.renderer.name == "FX_GroundCrack_01" ? 1f - Mathf.InverseLerp(.98f, 1.48f, age) : 1f));
-                if (material.HasProperty("_Opacity"))
-                    block.SetFloat("_Opacity", material.GetFloat("_Opacity") * opacity);
-                if (material.HasProperty("_ColorCore"))
-                {
-                    var core = material.GetColor("_ColorCore");
-                    if (crack && entry.renderer.name == "FX_GroundCrack_01")
-                        core = Color.Lerp(core, material.GetColor("_ColorMid"), Mathf.InverseLerp(.06f, .15f, age));
-                    if (bootFlash && age < .08f) core *= 2f;
-                    block.SetColor("_ColorCore", core);
-                }
-                entry.renderer.SetPropertyBlock(block);
-            }
         }
 
-        void OnDestroy()
+        internal void Mark(Transform target, Vector3 mark)
         {
-            foreach (var entry in ink)
-                if (entry.material) Destroy(entry.material);
+            markTarget = target;
+            markOffset = target ? mark - target.position : Vector3.zero;
+            eye = transform.Find("eye");
+            if (!eye) return;
+            eyeSeat = eye.localPosition;
+            eye.position = mark;
         }
     }
 }

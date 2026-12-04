@@ -1,0 +1,67 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__Hero.cs.main b/Assets__Gravemarch__Core__Scripts__Hero.cs.lane
+index 9c40fb3..9a6c0c2 100644
+--- a/Assets__Gravemarch__Core__Scripts__Hero.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__Hero.cs.lane
+@@ -278,4 +278,7 @@ namespace Gravemarch.Core
+                 // Keep the sprint legs and use the full two-hand guard above them.
+                 if (HeroKit.Current == HeroKit.Knight) anim.SetUpperLayer(Library.AnimClip("l_idle"), UpperMask(), 1f);
++#if GM_SANDBOX
++                else if (SandboxArena.IsSorcerer) anim.SetUpperLayer(Library.AnimClip("s_idle_cast"), UpperMask(), 1f);
++#endif
+                 else if (RunVariant != "r5") anim.SetUpperLayer(Library.AnimClip("k_idle"), UpperMask(), .7f);
+                 var lm = new AvatarMask();
+@@ -360,4 +363,9 @@ namespace Gravemarch.Core
+             if (Stepping) { StepTick(); Publish(); return; }
+             if (!autopilot) ReadPlayer();
++            else if (AutoPilot.I && Battle.I && Battle.I.field.Count > 0)
++            {
++                AutoPilot.I.DriveField(this, Battle.I);
++                B1Readout.SupplyMove(this);
++            }
+ #if GM_SANDBOX
+             bool allowAutomatic = MarchRun.Active || SandboxArena.Auto;
+@@ -378,4 +386,6 @@ namespace Gravemarch.Core
+             {
+                 bool restoreAim = hasAimPoint;
++                if (hasAimPoint && !AutoAimOn && Battle.I && (Battle.I.WaitingForOpening || Battle.I.field.Count > 0) &&
++                    Horde.I && !Horde.I.Nearest(aimPoint, 5f)) hasAimPoint = false;
+                 AutomaticSkillTick = true; // secondary targets acquired by always-on abilities
+                 try { Abilities.Tick(this, dt); }
+@@ -390,4 +400,8 @@ namespace Gravemarch.Core
+                     ? Mathf.MoveTowards(grip.left, 1f, dt * 8f)
+                     : Mathf.MoveTowards(grip.left, state == State.Cast && castOpenHand ? 0f : .35f, dt * 5f);
++#if GM_SANDBOX
++            if (SandboxArena.IsSorcerer) { if (grip) { grip.right=1; grip.left=0; } }
++            else
++#endif
+             if (UseTypes) ApplyStance();
+             var b = Battle.Build;
+@@ -396,4 +410,7 @@ namespace Gravemarch.Core
+             if (Dodges < DodgesMax) { dodgeRecharge += dt / (2.2f * Stats.RollRecharge); if (dodgeRecharge >= 1) { dodgeRecharge = 0; Dodges++; } }
+             if (healLeft > 0) { float h = Mathf.Min(healLeft, healRate * dt); healLeft -= h; Heal(h); }
++#if GM_SANDBOX
++            if (SandboxArena.IsSorcerer && b != null) b.attack.cd = Mathf.Max(0,b.attack.cd-dt);
++#endif
+             if (b != null) foreach (var s in b.skills) if (s.cd > 0) s.cd -= dt;
+             if (ward != null && Time.time >= wardUntil) EndWard();
+@@ -589,5 +606,5 @@ namespace Gravemarch.Core
+             foreach (var e in Enemy.All)
+             {
+-                if (e == except || !e.Alive || !(e.kind.elite || e.kind.captain || e.kind.boss)) continue;
++                if (e == except || !e.Alive || e.WaitingTarget || !(e.kind.elite || e.kind.captain || e.kind.boss)) continue;
+                 float d = (e.Pos - p).sqrMagnitude; if (d < bd) { bd = d; best = e; }
+             }
+@@ -602,5 +619,5 @@ namespace Gravemarch.Core
+             foreach (var e in Enemy.All)
+             {
+-                if (e == except || !e.Alive || e.state == Enemy.State.Rising) continue;
++                if (e == except || !e.Alive || e.WaitingTarget || e.state == Enemy.State.Rising) continue;
+                 Vector3 q = e.Pos; if ((q - p).sqrMagnitude > r2) continue;
+                 long key = ((long)Mathf.FloorToInt(q.x / 3f) << 32) ^ (uint)Mathf.FloorToInt(q.z / 3f);
+@@ -623,5 +640,5 @@ namespace Gravemarch.Core
+             foreach (var e in candidates)
+             {
+-                if (e == except || !e.Alive || eligible != null && !eligible(e)) continue;
++                if (e == except || !e.Alive || e.WaitingTarget || eligible != null && !eligible(e)) continue;
+                 Vector3 d = e.Pos - p; d.y = 0;
+                 if (d.sqrMagnitude > maxDistanceSq || d.sqrMagnitude < 0.01f) continue;

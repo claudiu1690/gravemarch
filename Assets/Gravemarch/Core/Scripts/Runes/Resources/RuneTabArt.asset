@@ -28,11 +28,10 @@ MonoBehaviour:
   pip: {fileID: 21300000, guid: 2a0c5deffc5fee04e874ec1714751b77, type: 3}
   sheen: {fileID: 21300000, guid: 7383c47ec6b43f5499db36a7dbf48c01, type: 3}
   stones:
+  - {fileID: 21300000, guid: 63befc8b77712e140acbb85024b2f2c2, type: 3}
+  - {fileID: 21300000, guid: e0a1ce121c4aac24f8c1cb0c8f650fa5, type: 3}
   - {fileID: 21300000, guid: 17aafb807d560a743a4a2e3996fefc69, type: 3}
-  - {fileID: 21300000, guid: e264729968aea29458431d350053fbf0, type: 3}
-  - {fileID: 21300000, guid: 32b675e1066f6ad45a5b9f82e03e4ec5, type: 3}
-  - {fileID: 21300000, guid: daae591a4cb750c40b154914dd30aa7c, type: 3}
-  stoneShader: {fileID: 4800000, guid: 8b0108d2f3554f9a8b00003a72cb5ea2, type: 3}
+  - {fileID: 21300000, guid: 430bb8e4421e3264c943e43af27e48ff, type: 3}
   seat: {fileID: 8300000, guid: 49dde35d67c643bfbcfef6b725490ffa, type: 3}
   scrape: {fileID: 8300000, guid: f0fbeffdb3814d629e7bc5992306db40, type: 3}
   slide: {fileID: 8300000, guid: bfde294886b7403a8560fd6bf7c8f91d, type: 3}

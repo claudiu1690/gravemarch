@@ -12,9 +12,6 @@ namespace Gravemarch.WorldEditor
 {
     public static partial class R36Hall
     {
-        static readonly Dictionary<(Material,string),Material> surfaceCache=new();
-        static readonly Dictionary<(Texture2D,string),Texture2D> atlasCache=new();
-
         static T Save<T>(T fresh,string file) where T:Object
         {
             string path=Folder+file;
@@ -47,163 +44,24 @@ namespace Gravemarch.WorldEditor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        static (Color lo,Color hi) Pigments(string finish) => finish switch
-        {
-            "Paving" => (Hex("292539"),Hex("766A81")),
-            "Carving" => (Hex("302B42"),Hex("B0A6BE")),
-            "SouthStone" => (Hex("171827"),Hex("3A3448")),
-            "Undercroft" => (Hex("211E30"),Hex("68576B")),
-            "Bronze" => (Hex("241F30"),Hex("A59A81")),
-            "Fire" => (Color.black,Color.white),
-            "Timber" => (Hex("241C2A"),Hex("847063")),
-            "Livery" => (Hex("101321"),Hex("535566")),
-            "Blue" => (Hex("162346"),Hex("344A8F")),
-            "Plum" => (Hex("302639"),Hex("60516F")),
-            _ => (Hex("2A283C"),Hex("8F85A2"))
-        };
-
-        static Texture2D Atlas(Texture2D tex,string finish)
-        {
-            if (atlasCache.TryGetValue((tex,finish),out var saved)) return saved;
-            string path=AssetDatabase.GetAssetPath(tex);
-            var palette=Pigments(finish);
-            // Read the source image as bytes; never change the import settings on a pack texture.
-            if (!path.EndsWith(".png",StringComparison.OrdinalIgnoreCase) &&
-                !path.EndsWith(".tga",StringComparison.OrdinalIgnoreCase) &&
-                !path.EndsWith(".jpg",StringComparison.OrdinalIgnoreCase)) return null;
-            Texture2D copy=null;
-            try
-            {
-                if (!path.EndsWith(".tga",StringComparison.OrdinalIgnoreCase))
-                {
-                    copy=new Texture2D(2,2,TextureFormat.RGBA32,false);
-                    if (!ImageConversion.LoadImage(copy,File.ReadAllBytes(path))) return null;
-                }
-                else
-                {
-                    // Graphics readback also handles the few TGA albedo maps.
-                    var last=RenderTexture.active;
-                    var rt=RenderTexture.GetTemporary(tex.width,tex.height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
-                    try
-                    {
-                        Graphics.Blit(tex,rt); RenderTexture.active=rt;
-                        copy=new Texture2D(tex.width,tex.height,TextureFormat.RGBA32,false);
-                        copy.ReadPixels(new Rect(0,0,tex.width,tex.height),0,0); copy.Apply();
-                    }
-                    finally { RenderTexture.active=last; RenderTexture.ReleaseTemporary(rt); }
-                }
-                var src=copy.GetPixels32(); int sw=copy.width,sh=copy.height;
-                float ratio=Mathf.Min(1,1024f/Math.Max(sw,sh));
-                int w=Math.Max(1,Mathf.RoundToInt(sw*ratio)), h=Math.Max(1,Mathf.RoundToInt(sh*ratio));
-                // Palette ramp keeps UV-painted crevices, masonry courses and cloth embroidery.
-                var ramp=new Color32[256];
-                for(int i=0;i<256;i++) ramp[i]=Color.Lerp(palette.lo,palette.hi,Mathf.Pow(i/255f,.86f));
-                string id=AssetDatabase.AssetPathToGUID(path);
-                saved=Paint(finish+"_"+id,w,h,(x,y)=>
-                {
-                    Color32 p=src[(int)((y+.5f)*sh/h)*sw+(int)((x+.5f)*sw/w)];
-                    int grey=(54*p.r+183*p.g+19*p.b)>>8;
-                    var c=ramp[grey]; c.a=p.a;
-                    // Keep the pack's heraldic motif as subdued green thread on black cloth.
-                    if (finish=="Livery" && (p.g>p.r*1.18f && p.g>p.b*1.16f || p.r>p.g*1.35f && p.r>p.b*1.3f))
-                        c=new Color32((byte)(21+grey*.17f),(byte)(33+grey*.27f),(byte)(34+grey*.21f),p.a);
-                    return c;
-                });
-            }
-            finally { if(copy) Object.DestroyImmediate(copy); }
-            atlasCache[(tex,finish)]=saved;
-            return saved;
-        }
-
-        static Material Finish(Material src,string finish)
-        {
-            if (!src) throw new InvalidOperationException("Missing source material on "+finish);
-            if (surfaceCache.TryGetValue((src,finish),out var result)) return result;
-            var m=new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            string slot=new[]{"_Base_Texture","_Albedo_Map","_Main_Texture","_BaseMap","_MainTex","_Albedo"}
-                .FirstOrDefault(s=>src.HasProperty(s) && src.GetTexture(s) is Texture2D);
-            var atlas=slot!=null ? Atlas((Texture2D)src.GetTexture(slot),finish) : null;
-            m.SetColor("_BaseColor",atlas ? Color.white : Color.Lerp(Pigments(finish).lo,Pigments(finish).hi,.52f));
-            if (atlas)
-            {
-                m.SetTexture("_BaseMap",atlas); m.SetTextureScale("_BaseMap",src.GetTextureScale(slot));
-                m.SetTextureOffset("_BaseMap",src.GetTextureOffset(slot));
-            }
-            string normal=new[]{"_Normal_Texture","_Normal_Map","_BumpMap"}.FirstOrDefault(s=>src.HasProperty(s) && src.GetTexture(s));
-            if (normal!=null) { m.SetTexture("_BumpMap",src.GetTexture(normal)); m.SetFloat("_BumpScale",.68f); m.EnableKeyword("_NORMALMAP"); }
-            m.SetFloat("_Smoothness",finish=="Bronze" ? .47f : finish=="Paving" ? .28f : .21f);
-            m.SetFloat("_Metallic",finish=="Bronze" ? .43f : .04f);
-            if(finish=="SouthStone")
-            {
-                // This face looks straight into the moon. Leave the chipped
-                // atlas and normals visible without a pale dielectric sheen.
-                m.SetFloat("_Metallic",0); m.SetFloat("_Smoothness",.10f);
-                m.SetFloat("_SpecularHighlights",0); m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
-                m.SetFloat("_EnvironmentReflections",0); m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
-            }
-            if(finish=="Blue" || finish=="Plum")
-            {
-                m.SetFloat("_Metallic",0);m.SetFloat("_Smoothness",.045f);
-                m.SetFloat("_BumpScale",.19f);
-                m.SetFloat("_SpecularHighlights",0);m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
-            }
-            if(finish=="Livery")
-            {
-                m.SetFloat("_Cull",0); m.doubleSidedGI=true;
-                if(src.IsKeywordEnabled("_ALPHATEST_ON"))
-                {
-                    m.SetFloat("_AlphaClip",1);m.SetFloat("_Cutoff",.4f);
-                    m.EnableKeyword("_ALPHATEST_ON");m.renderQueue=(int)RenderQueue.AlphaTest;
-                }
-            }
-            m.enableInstancing=true;
-            if (src.name.IndexOf("Flame",StringComparison.OrdinalIgnoreCase)>=0 || src.name.IndexOf("Glow",StringComparison.OrdinalIgnoreCase)>=0)
-            {
-                m.SetColor("_EmissionColor",Hex("FFD59B")*1.4f); m.EnableKeyword("_EMISSION");
-            }
-            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(src,out string guid,out long local);
-            result=Save(m,finish+"_"+guid+"_"+local+".mat");
-            surfaceCache[(src,finish)]=result;
-            return result;
-        }
-
-        static Material FlameFinish(Material src)
-        {
-            if (!src) return null;
-            if(surfaceCache.TryGetValue((src,"Flame"),out var result)) return result;
-            var m=new Material(src);
-            foreach(var slot in new[]{"_BaseMap","_MainTex","_Main_Texture","_Base_Texture","_Albedo_Map"})
-                if(m.HasProperty(slot) && src.GetTexture(slot) is Texture2D tex)
-                {
-                    // Preserve sprite-sheet silhouettes; neutralise the orange/red frames.
-                    var t=Atlas(tex,"Fire"); if(t) m.SetTexture(slot,t);
-                }
-            foreach(var key in new[]{"_Color","_BaseColor","_TintColor","_Tint_Color","_Emission_Color","_EmissionColor"})
-                if(m.HasProperty(key))
-                {
-                    var original=m.GetColor(key);
-                    var tint=Hex("FFDD9D")*original.maxColorComponent; tint.a=original.a; m.SetColor(key,tint);
-                }
-            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(src,out string guid,out long local);
-            result=Save(m,"Flame_"+guid+"_"+local+".mat");
-            surfaceCache[(src,"Flame")]=result; return result;
-        }
-
         static void Surfaces(Transform field)
         {
             var pavement=field.Find("Architecture/Paving").GetComponent<MeshRenderer>();
-            var stone=new Material(pavement.sharedMaterial);
-            var marble=MarbleFloor();
-            stone.SetTexture("_BaseMap",marble); stone.SetTexture("_MainTex",marble);
-            stone.SetColor("_BaseColor",Color.white);
-            stone.SetColor("_EmissionColor",Color.black);
-            stone.DisableKeyword("_EMISSION");
-            stone.SetFloat("_DetailNormalMapScale",.14f);
-            stone.SetFloat("_DetailAlbedoMapScale",.18f);
-            stone.SetFloat("_Smoothness",.18f);
-            stone.SetFloat("_EnvironmentReflections",0);
-            stone.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
-            pavement.sharedMaterial=Save(stone,"Marble.mat");
+            if (!GMSceneryPackRebind.IsPackMesh(pavement))
+            {
+                var stone=new Material(pavement.sharedMaterial);
+                var marble=MarbleFloor();
+                stone.SetTexture("_BaseMap",marble); stone.SetTexture("_MainTex",marble);
+                stone.SetColor("_BaseColor",Color.white);
+                stone.SetColor("_EmissionColor",Color.black);
+                stone.DisableKeyword("_EMISSION");
+                stone.SetFloat("_DetailNormalMapScale",.14f);
+                stone.SetFloat("_DetailAlbedoMapScale",.18f);
+                stone.SetFloat("_Smoothness",.18f);
+                stone.SetFloat("_EnvironmentReflections",0);
+                stone.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+                pavement.sharedMaterial=Save(stone,"Marble.mat");
+            }
             var cloth=Group(hall,"Floor textiles");
             Drapes(cloth,RunnerMaterial(field));
             Ledgers();

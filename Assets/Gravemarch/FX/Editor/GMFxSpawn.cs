@@ -145,26 +145,7 @@ namespace Gravemarch.FXEditor
                 }
                 return best;
             });
-            var masks = new System.Collections.Generic.List<float[]>();
-            foreach (int i in new[] { 1, 2, 3, 4, 5 }) masks.Add(RuneMask(HUD + $"Icons_Resources/ICON_SM_Env_Rune_Rounded_0{i}_Dungeon.png", 256));
-            float Glyph(int g, float x, float y) { if (x < 0 || y < 0 || x >= 1 || y >= 1) return 0; return masks[g % masks.Count][(int)(y * 256) * 256 + (int)(x * 256)]; }
-            tShRunes = MakeTex("T_ShrineRunes", 1024, 1024, (u, v) =>
-            {
-                float best = 0f, rr = 0.39f;
-                for (int k = 0; k < 12; k++)
-                {
-                    float a = (k + 0.5f) / 12f * Mathf.PI * 2f, cu = 0.5f + Mathf.Sin(a) * rr, cv = 0.5f + Mathf.Cos(a) * rr;
-                    if (Mathf.Abs(u - cu) < 0.035f && Mathf.Abs(v - cv) < 0.035f)
-                    {
-                        // glyphs stand upright when read from the centre
-                        float lx = (u - cu) * Mathf.Cos(a) - (v - cv) * Mathf.Sin(a), ly = (u - cu) * Mathf.Sin(a) + (v - cv) * Mathf.Cos(a);
-                        best = Mathf.Max(best, Glyph(k * 2 + 1, lx / 0.064f + 0.5f, ly / 0.064f + 0.5f));
-                    }
-                    float ad = k / 12f * Mathf.PI * 2f; Vector2 dot = new Vector2(0.5f + Mathf.Sin(ad) * rr, 0.5f + Mathf.Cos(ad) * rr);
-                    best = Mathf.Max(best, 1f - (new Vector2(u, v) - dot).magnitude / 0.006f);
-                }
-                return best;
-            });
+            tShRunes = GMFxMasks.Get("T_ShrineRunes");
             tShBand = MakeTex("T_ShrineBand", 1024, 1024, (u, v) =>
             {
                 float p = Rho(u, v), a = Mathf.Atan2(v - 0.5f, u - 0.5f);

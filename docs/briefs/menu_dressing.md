@@ -555,3 +555,12 @@ The owner chose a dark Domain-tinted card body. That stays.
 1. Cloth: deep umber brown with brass trim (A).
 2. Short level-up cards shrink to fit (A).
 Owner: "Yes, Fable's picks".
+
+## Owner review of the dressed build (2026-12-01, 14:38 Build)
+- "loading text is not centered in its box."
+- "level up cards are too bland.. we need something more spectacular.. ask fable about this. we need bring excitement
+  to the player when cards are presented. also we don't need them to be full screen. a little smaller will be
+  perfect."
+- "also cards need to have the same size." (This reverses the earlier "shrink to fit" pick.)
+- "also the current cards component is overlapping the skills circles, the skills are OVER the cards component"
+  (the battle HUD's skill belt renders above the level-up panel).

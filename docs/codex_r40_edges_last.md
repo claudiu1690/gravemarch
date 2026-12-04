@@ -1,0 +1,7 @@
+Implemented the edge builder and proof runners for all **10 active campaign fields**. Pale Keep and Keep Terrace get cliff faces beneath their approaches. The March fields get skirts along the full road. Redwater Ford was excluded because the current campaign uses Redwater Gate.
+
+Changed [R40Edges.cs](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/World/Editor/R40Edges.cs), [BattleSky.cs](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/Core/Scripts/BattleSky.cs), [GMR40Edges.cs](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/Core/Editor/GMR40Edges.cs), and [AutoPilotR40Edges.cs](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/Core/Scripts/AutoPilotR40Edges.cs), plus Unity metadata for the new scripts.
+
+**Validation passed.** Roslyn compiled the player, editor, and baseline observer. Static checks confirmed all 10 scene assignments and all 13 owned dressing prefabs. All four PowerShell blocks parsed, and `git diff --check` passed.
+
+**Player verification is pending.** Core A’s [runbook](E:/Projects/Gravemarch_lanes/carry/docs/r40_edges_commands.md) captures round 39 first, then runs `Gravemarch.WorldEditor.R40Edges.Build()` immediately after `R37Gate.Build()`. Unity was not launched here. The scene rebuilds, screenshots, flat-pixel results, and before/after frame times remain unverified.

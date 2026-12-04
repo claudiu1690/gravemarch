@@ -99,13 +99,63 @@ namespace Gravemarch.FX
             for (int k = tr.n; k >= 1; k--) { var s = tr.s[(tr.i - k + tr.s.Length) % tr.s.Length]; if (s.t >= from) yield return s; }
         }
 
+        internal static void PlayKnightSlash(Hero hero, SwingCall swing, int direction)
+        {
+            if (!hero) return;
+            Vector3 at = swing.origin + Vector3.up * 1.05f;
+            Vector3 axis = swing.aim;
+            Vector3 normal = Quaternion.AngleAxis(swing.roll, axis) * Vector3.up * direction;
+            float scale = .68f;
+            if (hero.TryKnightBlade(out var grip, out var tip))
+            {
+                Vector3 blade = tip - grip;
+                axis = blade.normalized;
+                at = grip - axis * .16f;
+                scale = Mathf.Clamp(blade.magnitude * .5f, .55f, .78f);
+                if (tracks.TryGetValue(hero.transform, out var track))
+                {
+                    // The authored crescent sweeps around local Y. Match that axis
+                    // to the plane and direction of the blade leading into contact.
+                    for (int k = 1; k <= track.n; k++)
+                    {
+                        var sample = track.s[(track.i - k + track.s.Length) % track.s.Length];
+                        if (sample.t < Now - .10f) break;
+                        var plane = Vector3.Cross((sample.head - sample.hilt).normalized, axis);
+                        if (plane.sqrMagnitude < .04f) continue;
+                        normal = plane;
+                        break;
+                    }
+                }
+            }
+            normal = Vector3.ProjectOnPlane(normal, axis);
+            if (normal.sqrMagnitude < .001f) normal = Vector3.ProjectOnPlane(hero.transform.up, axis);
+            if (normal.sqrMagnitude < .001f) normal = Vector3.ProjectOnPlane(hero.transform.right, axis);
+            normal.Normalize();
+
+            // Keep the arc on the blade axis. Only roll it when the swing plane is
+            // nearly edge-on to the gameplay lens.
+            var lens = GM.I && GM.I.cam ? GM.I.cam : Camera.main;
+            if (lens)
+            {
+                Vector3 view = (lens.transform.position - at).normalized;
+                float incidence = Vector3.Dot(view, normal);
+                var readable = Vector3.ProjectOnPlane(view, axis).normalized;
+                float correction = 22f * (1f - Mathf.InverseLerp(.08f, .35f, Mathf.Abs(incidence)));
+                if (readable.sqrMagnitude > .001f)
+                    normal = Vector3.RotateTowards(normal, readable * (incidence < 0f ? -1f : 1f),
+                        correction * Mathf.Deg2Rad, 0f);
+            }
+            FxPool.PlayOwnedKnight(KnightFx.WeaponSlash, at, Quaternion.LookRotation(axis, normal),
+                Vector3.one * scale, .30f, null);
+        }
+
         // ------------------------------------------------------------------ greatsword: the ribbon along the blade's path
 
         class Trail { public Transform hero; public GameObject go; public Mesh mesh; public MeshRenderer mr; public float tHit, tEnd; public bool frozen; }
         static readonly List<Trail> trails = new();
         static readonly Stack<Trail> spare = new();
         static Material trailMat;
-        public const float Before = 0.30f, After = 0.12f, FadeTime = 0.35f;
+        public const float Before = 0.30f, After = 0.12f, FadeTime = 0.18f;
         static MaterialPropertyBlock mpb;
 
         /// Draws the greatsword's swing along the blade's real path round Core's hit frame (now). Returns false if the hero's
@@ -127,10 +177,10 @@ namespace Gravemarch.FX
                 t.mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; t.mr.receiveShadows = false;
                 UnityEngine.Object.DontDestroyOnLoad(t.go);
             }
-            t.go.SetActive(true); t.hero = hero; t.tHit = Now; t.tEnd = Now + After + FadeTime; t.frozen = false;
+            t.go.SetActive(true); t.mr.forceRenderingOff = false; t.hero = hero; t.tHit = Now; t.tEnd = Now + After + FadeTime; t.frozen = false;
             GMFxSwing.Palette(f, domain, out var edge, out var mid, out var core, out float alpha);
             mpb ??= new MaterialPropertyBlock(); mpb.Clear();
-            mpb.SetColor("_ColorEdge", edge); mpb.SetColor("_ColorMid", mid); mpb.SetColor("_ColorCore", core); mpb.SetFloat("_Alpha", alpha);
+            mpb.SetColor("_ColorEdge", edge); mpb.SetColor("_ColorMid", mid); mpb.SetColor("_ColorCore", core); mpb.SetFloat("_Alpha", Mathf.Min(.8f, alpha));
             mpb.SetFloat("_ArcDeg", 360f); mpb.SetFloat("_Dir", 1f);
             t.mr.SetPropertyBlock(mpb);
             trails.Add(t);
@@ -152,7 +202,7 @@ namespace Gravemarch.FX
             float span = Mathf.Max(1e-3f, list[list.Count - 1].t - list[0].t);
             float fade = Mathf.Clamp01((Now - (t.tHit + After)) / FadeTime);
             // the tail eats the ribbon from its old end as it fades
-            Color c = new(1f, 1f, Mathf.Clamp01(fade * 0.9f), Mathf.Clamp01(1f - fade * 0.6f));   // mesh colours reach the shader as they are
+            Color c = new(1f, 1f, Mathf.Clamp01(fade * 0.9f), 1f - fade);   // mesh colours reach the shader as they are
             // smooth the sampled path (Catmull-Rom, 3 steps per frame): 30 fps samples of a fast swing are visibly polygonal
             var sm = new List<Sample>();
             for (int k = 0; k < list.Count - 1; k++)
@@ -179,6 +229,13 @@ namespace Gravemarch.FX
 
         static Vector3 CR(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
             => 0.5f * (2f * p1 + (-p0 + p2) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t * t + (-p0 + 3f * p1 - 3f * p2 + p3) * t * t * t);
+
+        internal static void HideTrails(List<Renderer> hidden)
+        {
+            foreach (var trail in trails)
+                if (trail.mr && trail.mr.enabled && !trail.mr.forceRenderingOff)
+                { hidden.Add(trail.mr); trail.mr.forceRenderingOff = true; }
+        }
 
         static void TickTrails()
         {

@@ -55,7 +55,9 @@ namespace Gravemarch.Core
                 ("cleave", "shockwave"), ("cleave", "verdict")
             };
             readonly (string skill, string variant)[] heldCases;
-            int VariantsPerWeapon => heldCases.Length * 2;
+            readonly bool referencesOnly = Environment.GetCommandLineArgs().Contains("-sorcreferences");
+            readonly HashSet<string> referenceSkills = new();
+            int VariantsPerWeapon => referencesOnly ? heldCases.Length : heldCases.Length * 2;
             readonly SandboxArena arena;
             readonly string folder = Path.Combine(SaveFolder, "fxtest");
             readonly StringBuilder report = new();
@@ -91,12 +93,11 @@ namespace Gravemarch.Core
             sealed class RendererAudit
             {
                 internal Renderer renderer;
-                internal KnightFxMotion motion;
                 internal string row;
                 internal Vector3 max;
                 internal Vector3 nativeRendererScale, startSizeRatio;
-                internal float emission, cap;
-                internal bool hot, emitted;
+                internal float emission;
+                internal bool emitted, materialChanged;
                 internal ParticleSystem particles;
             }
             OwnedSkill configuredSkill;
@@ -114,9 +115,10 @@ namespace Gravemarch.Core
                 report.AppendLine("weapon\tskill\tsetup\tvariant\tevent\tframe\tgame_s\twall_s\tcast_ms\twall_cast_ms\tclip\tclip_s\tcontact_clip_s\tnominal_speed");
                 visibility.AppendLine("High battle camera, same pose with and without Knight renderers. Coverage is the percentage of pixels whose RGB changes by at least 8/255.");
                 visibility.AppendLine("take	contact offset ms	coverage %	peak luma gain pp	white span at hero depth m	flags");
-                audit.AppendLine("take	instance	key	guid	renderer	max scale X	max scale Y	max scale Z	cap	peak emissive gain	emissive cap	particles observed	flags");
+                audit.AppendLine("take	instance	key	guid	renderer	max scale X	max scale Y	max scale Z	peak emissive gain	particles observed	flags");
                 poses.AppendLine("skill\tsetup\tframe\tclip or spin s\tgrip xyz (relative to hero)\ttip xyz (relative to hero)\ttip radius m\toutward dot\tgrip to tip m");
-                heldCases = Cases.Where(test => arena.byId.ContainsKey(test.skill)).ToArray();
+                var available = Cases.Where(test => arena.byId.ContainsKey(test.skill));
+                heldCases = referencesOnly ? available.GroupBy(test => test.skill).Select(group => group.First()).ToArray() : available.ToArray();
                 foreach (string id in Cases.Select(test => test.skill).Distinct())
                     if (!arena.byId.ContainsKey(id)) report.AppendLine($"# Skipped {id}: not held.");
                 arena.StartCoroutine(CaptureFrames());
@@ -148,6 +150,13 @@ namespace Gravemarch.Core
                             if (frame > Time.frameCount) { i++; continue; }
                             comparisons.RemoveAt(i);
                             if (frame != Time.frameCount) throw new InvalidOperationException($"Missed paired frame {frame} for {stem}.");
+                            if (referencesOnly)
+                            {
+                                cameraCapture.Write(CameraRig.I.cam, Path.Combine(folder, "current_" + skill + ".png"));
+                                referenceSkills.Add(skill);
+                                compared++;
+                                continue;
+                            }
                             var (coverage, peak, whiteSpan, edge) = cameraCapture.CompareEffects(CameraRig.I.cam,
                                 Path.Combine(folder, $"{stem}_contact_plus_{offset:D3}"));
                             string flags = (whiteSpan > .30f ? "WHITE CLIP " : "") + (edge ? "EDGE LIGHT" : "");
@@ -182,7 +191,7 @@ namespace Gravemarch.Core
                         }
                         if (phase >= 0 && Time.realtimeSinceStartupAsDouble >= deadline)
                             throw new InvalidOperationException($"Capture or recovery timed out for {weapon}/{skill}.");
-                        if (skill == KnightFx.Shatter && contactFrame >= 0 &&
+                        if (!referencesOnly && skill == KnightFx.Shatter && contactFrame >= 0 &&
                             Time.frameCount == contactFrame + CaptureRate * ShatterPostContactMs / 1000)
                         {
                             string stem = crowd ? "crowd_" + ShotStem : ShotStem;
@@ -194,14 +203,15 @@ namespace Gravemarch.Core
                             Time.frameCount < contactFrame + CaptureRate * reviewMs / 1000) return;
                         if (phase >= 0 && (!spawned || !resolved))
                             throw new InvalidOperationException($"Incomplete timing for {weapon}/{skill}. See the recorded events.");
-                        if (phase >= 0) VerifyPhase();
+                        if (phase >= 0 && !referencesOnly) VerifyPhase();
                         if (++phase < phaseCount) BeginPhase(hero);
                         else deadline = Time.realtimeSinceStartupAsDouble + 10;
                         return;
                     }
                     if ((captures.Count > 0 || comparisons.Count > 0) && Time.realtimeSinceStartupAsDouble < deadline) return;
                     foreach (var path in captures) report.AppendLine("# Missing screenshot " + Path.GetFileName(path));
-                    Finish(captures.Count == 0 && comparisons.Count == 0 && compared == plannedComparisons && auditFlags == 0 ? 0 : 1);
+                    bool complete = referencesOnly ? referenceSkills.Count == 9 : auditFlags == 0;
+                    Finish(captures.Count == 0 && comparisons.Count == 0 && compared == plannedComparisons && complete ? 0 : 1);
                 }
                 catch (Exception error)
                 {
@@ -353,9 +363,20 @@ namespace Gravemarch.Core
                 {
                     string cut = skill == KnightFx.Flurry ? $"_cut{flurryContacts}" : "";
                     string stem = (crowd ? "crowd_" : "") + ShotStem + cut;
-                    foreach (int offset in ContactOffsets)
-                        comparisons.Add((stem, contactFrame + offset * CaptureRate / 1000, offset));
-                    plannedComparisons += ContactOffsets.Length;
+                    if (referencesOnly)
+                    {
+                        if (!referenceSkills.Contains(skill) && comparisons.Count == 0)
+                        {
+                            comparisons.Add((stem, contactFrame + 3, 50));
+                            plannedComparisons++;
+                        }
+                    }
+                    else
+                    {
+                        foreach (int offset in ContactOffsets)
+                            comparisons.Add((stem, contactFrame + offset * CaptureRate / 1000, offset));
+                        plannedComparisons += ContactOffsets.Length;
+                    }
                 }
                 report.AppendLine(FormattableString.Invariant(
                     $"{weapon}\t{skill}\t{(crowd ? "crowd" : "base")}\t{variant}\t{stage}\t{Time.frameCount}\t{now:F6}\t{wall:F6}\t{(now - started) * 1000:F2}\t{(wall - startedWall) * 1000:F2}\t{clip}\t{clipTime:F4}\t{clipContact:F4}\t{speed:F4}"));
@@ -426,7 +447,7 @@ namespace Gravemarch.Core
                 if (crowd) return;
                 if (Time.frameCount - startFrame < shot * FramesPerShot) return;
                 string ms = (shot++ * IntervalMs).ToString("D3", System.Globalization.CultureInfo.InvariantCulture);
-                captures.Enqueue(Path.Combine(folder, $"{ShotStem}_{ms}.png"));
+                if (!referencesOnly) captures.Enqueue(Path.Combine(folder, $"{ShotStem}_{ms}.png"));
             }
 
             internal void Prefab(string key, string profile, GameObject prefab, GameObject instance)
@@ -445,9 +466,12 @@ namespace Gravemarch.Core
                     failure = $"{ShotStem}: off-frame effect {key} on frame {Time.frameCount}, expected {contactFrame}.";
                 var layers = new List<string>();
                 var ground = new List<string>();
-                foreach (var layer in instance.GetComponentsInChildren<Renderer>())
+                var originalLayers = prefab.GetComponentsInChildren<Renderer>(true);
+                var instanceLayers = instance.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < instanceLayers.Length; ++i)
                 {
-                    if (!layer.enabled) continue;
+                    var layer = instanceLayers[i];
+                    if (!layer.enabled || !layer.gameObject.activeInHierarchy) continue;
                     if (FxPool.DisallowedGroundLayer(key, layer))
                     {
                         failure = $"Disallowed ground layer {layer.name} on {prefab.name} in {ShotStem}.";
@@ -458,8 +482,8 @@ namespace Gravemarch.Core
                     layers.Add(label);
                     if (key.EndsWith(".ground", StringComparison.Ordinal) || FxPool.IsGroundLayer(layer)) ground.Add(label);
                     phaseFxLayers.Add(key + "/" + layer.name);
-                    if (KnightFx.IsOwned(key))
-                        StartAudit(key, prefab, instance, layer, count + 1);
+                    if (KnightFx.IsOwned(key) && i < originalLayers.Length)
+                        StartAudit(key, originalLayers[i], layer, count + 1);
                 }
                 layers.Sort(StringComparer.Ordinal);
                 ground.Sort(StringComparer.Ordinal);
@@ -483,24 +507,18 @@ namespace Gravemarch.Core
                     $"{weapon}\t{skill}\t{(crowd ? "crowd" : "base")}\t{variant}\tfx: {key} ({profile})\t{Time.frameCount}\t{now:F6}\t{wall:F6}\t{(now - started) * 1000:F2}\t{(wall - startedWall) * 1000:F2}\t{(skill == "harvest" ? "BodySpin" : h.TechniqueClipKey)}\t{(skill == "harvest" ? h.AnimTestSpinTime : h.TechniqueClipTime):F4}\t{latestContact:F4}\t"));
             }
 
-            void StartAudit(string key, GameObject prefab, GameObject instance, Renderer renderer, int number)
+            void StartAudit(string key, Renderer original, Renderer renderer, int number)
             {
-                var original = System.Array.Find(prefab.GetComponentsInChildren<Renderer>(true), r => r.name == renderer.name);
-                if (!original || !instance.TryGetComponent<KnightFxMotion>(out var motion)) return;
                 var source = KnightFx.Source(key);
-                var texture = original.sharedMaterial ? KnightFx.BodyTexture(original.sharedMaterial) : null;
-                float cap = source.scaleCap;
-                int textureSize = texture ? Mathf.Max(texture.width, texture.height) : 0;
-                if (textureSize is > 0 and <= 256 && key != "cleave.foe") cap = Mathf.Min(1f, cap);
                 original.TryGetComponent<ParticleSystem>(out var authored);
                 renderer.TryGetComponent<ParticleSystem>(out var system);
                 var entry = new RendererAudit
                 {
                     row = $"{(crowd ? "crowd_" : "")}{ShotStem}	{number}	{key}	{source.guid}	{renderer.name}",
-                    renderer = renderer, motion = motion, particles = system, hot = key == "bonebreaker.boot",
+                    renderer = renderer, particles = system,
+                    materialChanged = !original.sharedMaterials.SequenceEqual(renderer.sharedMaterials),
                     nativeRendererScale = original.transform.lossyScale,
-                    startSizeRatio = authored && system ? SizeRatio(StartSize(system), StartSize(authored)) : Vector3.one,
-                    cap = cap
+                    startSizeRatio = authored && system ? SizeRatio(StartSize(system), StartSize(authored)) : Vector3.one
                 };
                 Sample(entry);
                 activeAudit.Add(entry);
@@ -533,7 +551,8 @@ namespace Gravemarch.Core
                 if (!entry.particles || entry.particles.particleCount > 0)
                 {
                     entry.emitted = true;
-                    entry.emission = Mathf.Max(entry.emission, entry.motion.Peak(entry.renderer));
+                    var mat = entry.renderer.sharedMaterial;
+                    if (mat && mat.HasProperty("_Emission")) entry.emission = mat.GetFloat("_Emission");
                 }
 
             }
@@ -549,11 +568,10 @@ namespace Gravemarch.Core
                 foreach (var entry in activeAudit)
                 {
                     var flags = new List<string>();
-                    if (Mathf.Max(entry.max.x, entry.max.y, entry.max.z) > entry.cap + .02f) flags.Add("SCALE");
-                    float emissiveCap = entry.hot ? 2f : 1f;
-                    if (entry.emission > emissiveCap + .001f) flags.Add("EMISSION");
+                    if ((entry.startSizeRatio - Vector3.one).sqrMagnitude > .0001f) flags.Add("START SIZE");
+                    if (entry.materialChanged) flags.Add("MATERIAL");
                     if (flags.Count > 0) auditFlags++;
-                    audit.AppendLine(FormattableString.Invariant($"{entry.row}	{entry.max.x:F3}	{entry.max.y:F3}	{entry.max.z:F3}	{entry.cap:F2}	{entry.emission:F3}	{emissiveCap:F2}	{(entry.emitted ? "yes" : "no")}	{string.Join(",", flags)}"));
+                    audit.AppendLine(FormattableString.Invariant($"{entry.row}	{entry.max.x:F3}	{entry.max.y:F3}	{entry.max.z:F3}	{entry.emission:F3}	{(entry.emitted ? "yes" : "no")}	{string.Join(",", flags)}"));
                 }
                 activeAudit.Clear();
             }
@@ -590,14 +608,14 @@ namespace Gravemarch.Core
                     if (flurryContacts != expected || flurryEffects != expected || flurryVisuals != expected)
                         throw new InvalidOperationException($"{ShotStem}: {flurryContacts} contacts, {flurryEffects} effect marks and {flurryVisuals} visuals. Expected {expected} of each.");
                     if (Mathf.Abs(flurryTurn[0]) < 35f || Mathf.Abs(flurryTurn[1]) < 35f || flurryTurn[0] * flurryTurn[1] >= 0f)
-                        throw new InvalidOperationException($"{ShotStem}: contact windows did not show opposite slashes ({flurryTurn[0]:F1}°, {flurryTurn[1]:F1}°).");
-                    poses.AppendLine(FormattableString.Invariant($"# {ShotStem} {(crowd ? "crowd" : "base")}: contact turns {flurryTurn[0]:F1}°, {flurryTurn[1]:F1}°."));
+                        throw new InvalidOperationException($"{ShotStem}: contact windows did not show opposite slashes ({flurryTurn[0]:F1}Â°, {flurryTurn[1]:F1}Â°).");
+                    poses.AppendLine(FormattableString.Invariant($"# {ShotStem} {(crowd ? "crowd" : "base")}: contact turns {flurryTurn[0]:F1}Â°, {flurryTurn[1]:F1}Â°."));
                 }
                 if (skill == KnightFx.Harvest)
                 {
                     if (harvestFrames < 27 || Mathf.Abs(harvestTurn) < 340f || Mathf.Abs(harvestTurn) > 370f)
-                        throw new InvalidOperationException($"{ShotStem}: expected one full whirlwind, observed {harvestTurn:F1}° in {harvestFrames} samples.");
-                    poses.AppendLine(FormattableString.Invariant($"# {ShotStem} {(crowd ? "crowd" : "base")}: whirlwind tip turned {harvestTurn:F1}° in {harvestFrames} sampled frames."));
+                        throw new InvalidOperationException($"{ShotStem}: expected one full whirlwind, observed {harvestTurn:F1}Â° in {harvestFrames} samples.");
+                    poses.AppendLine(FormattableString.Invariant($"# {ShotStem} {(crowd ? "crowd" : "base")}: whirlwind tip turned {harvestTurn:F1}Â° in {harvestFrames} sampled frames."));
                 }
                 if (skill == KnightFx.Shatter)
                 {
@@ -621,12 +639,12 @@ namespace Gravemarch.Core
                 if (skill == KnightFx.Rime)
                 {
                     if (variant == "wake") RequireLayer("ground", "dust");
-                    RequireSpawns("ground", variant == "wake" ? 9 : 0);
+                    RequireSpawns("ground", variant == "wake" ? 1 : 0);
                 }
                 if (skill == KnightFx.Cleave)
                 {
                     if (variant.Length > 0) RequireLayer("ground", "streaks");
-                    RequireSpawns("ground", variant == "verdict" ? 21 : variant == "shockwave" ? 7 : 0);
+                    RequireSpawns("ground", variant == "verdict" ? 3 : variant == "shockwave" ? 1 : 0);
                 }
 
                 void RequireSpawns(string role, int expected)

@@ -89,37 +89,29 @@ public static class EnemyBuilder
 
     static AnimationClip Clip(string path) => AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview"));
 
-    /// Batch mode does not skin: bake every skinned mesh where it stands, on a URP Lit copy of its texture.
-    static Bounds BakeForRender(GameObject model, Dictionary<Texture, Material> cache)
+    // Bake the pose for batch preview, retaining the source renderer's slots.
+    static Bounds BakeForRender(GameObject model)
     {
         var b = new Bounds(model.transform.position, Vector3.zero); bool any = false;
         foreach (var r in model.GetComponentsInChildren<Renderer>(true).ToList())
         {
             if (!r || !r.enabled || !r.gameObject.activeInHierarchy) continue;
-            var mats = r.sharedMaterials.Select(m =>
-            {
-                var t = MainTexture(m); if (m && m.shader && m.shader.name == "Universal Render Pipeline/Lit") return m;
-                var key = t ? t : (Texture)Texture2D.whiteTexture;
-                if (!cache.TryGetValue(key, out var lm)) { lm = new Material(Shader.Find("Universal Render Pipeline/Lit")); lm.SetTexture("_BaseMap", t); lm.SetFloat("_Smoothness", 0.15f); cache[key] = lm; }
-                return lm;
-            }).ToArray();
+            Renderer draw = r;
             if (r is SkinnedMeshRenderer smr)
             {
                 var mesh = new Mesh(); smr.BakeMesh(mesh, true);
-                var c = new GameObject(smr.name + "_baked"); c.transform.SetParent(model.transform.parent, false); c.transform.SetPositionAndRotation(smr.transform.position, smr.transform.rotation);
-                c.AddComponent<MeshFilter>().sharedMesh = mesh; var mr = c.AddComponent<MeshRenderer>(); mr.sharedMaterials = mats; smr.enabled = false;
-                if (!any) { b = mr.bounds; any = true; } else b.Encapsulate(mr.bounds);
+                var c = new GameObject(smr.name + "_baked");
+                c.transform.SetParent(model.transform.parent, false);
+                c.transform.SetPositionAndRotation(smr.transform.position, smr.transform.rotation);
+                c.AddComponent<MeshFilter>().sharedMesh = mesh;
+                draw = c.AddComponent<MeshRenderer>();
+                draw.sharedMaterials = r.sharedMaterials;
+                smr.enabled = false;
             }
-            else if (r is MeshRenderer)
-            {
-                r.sharedMaterials = mats;
-                if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
-            }
+            if (!any) { b = draw.bounds; any = true; } else b.Encapsulate(draw.bounds);
         }
         return b;
     }
-
-    // ------------------------------------------------------------------ survey
 
     public static void Survey()
     {
@@ -133,7 +125,7 @@ public static class EnemyBuilder
         var bar = GameObject.CreatePrimitive(PrimitiveType.Cube); bar.transform.localScale = new Vector3(0.08f, 1.8f, 0.08f); bar.GetComponent<Renderer>().sharedMaterial = UnlitColor(new Color(1f, 0.5f, 0.1f));
         var walk = Clip(WalkClip);
         var rows = new List<string> { "key\thumanoid\thow\theight_m\twidth_m\tskinned\ttris\tmissing_bones\ttextures\tmaterials\tpath" };
-        var cache = new Dictionary<Texture, Material>(); bool warm = false;
+        bool warm = false;
         HumanBodyBones[] must = { HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.Head, HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftUpperLeg, HumanBodyBones.RightUpperLeg, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot,
             HumanBodyBones.RightIndexProximal, HumanBodyBones.RightLittleProximal, HumanBodyBones.RightMiddleProximal, HumanBodyBones.LeftToes, HumanBodyBones.RightToes, HumanBodyBones.Chest };
         foreach (var (key, path) in Candidates)
@@ -150,7 +142,7 @@ public static class EnemyBuilder
             var texes = model.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Where(m => m).Select(m => MainTexture(m)).Where(t => t).Select(t => t.name).Distinct();
             var mats = model.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Where(m => m).Select(m => m.name + "[" + m.shader.name + "]").Distinct();
             if (a) Pose(a, walk, 0.3f);
-            var b = BakeForRender(model, cache);
+            var b = BakeForRender(model);
             rows.Add($"{key}\t{(a ? "yes" : "NO")}\t{how}\t{b.size.y:0.00}\t{Mathf.Max(b.size.x, b.size.z):0.00}\t{smrs.Length}\t{tris}\t{missing}\t{string.Join(",", texes)}\t{string.Join(",", mats)}\t{path}");
             bar.transform.position = new Vector3(b.min.x - 0.35f, 0.9f, b.center.z);
             float rad = Mathf.Max(b.extents.magnitude, 1.2f);
@@ -165,61 +157,26 @@ public static class EnemyBuilder
 
     // ------------------------------------------------------------------ the Cinder Host roster
 
-    class Spec { public string key, src, role; public float recolour; public bool horns, noWings; public float scale; }
+    class Spec { public string key, src, role; public bool horns, noWings; public float scale; }
 
-    /// Source prefabs for Core's GMCoreBuild.BuildModel. Every one is a humanoid Synty model in the faction's palette:
-    /// charcoal, deep red and ember (the undead are bone, green-grey and blue steel).
+    /// Source prefabs for Core: humanoid Synty models with their authored material slots.
     static readonly Spec[] Roster =
     {
-        new Spec { key = "CH_Thrall_A", role = "horde", src = S + "PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Charred_01.prefab", recolour = 0.80f, horns = true, scale = 1.0f },
-        new Spec { key = "CH_Thrall_B", role = "horde", src = S + "PolygonDarkFantasy/Prefabs/Characters/SM_Chr_Demon_Male_01.prefab", recolour = 0.70f, scale = 0.9f },
-        new Spec { key = "CH_Gargoyle", role = "heavy", src = S + "PolygonDarkFantasy/Prefabs/Characters/SM_Chr_Gargoyle_01.prefab", recolour = 0.75f, scale = 1.1f },
-        new Spec { key = "CH_Fiend", role = "heavy", src = S + "PolygonDarkFantasy/Prefabs/Characters/SM_Chr_Demon_01.prefab", recolour = 0.45f, scale = 1.15f },
-        new Spec { key = "CH_Witch", role = "elite (caster)", src = S + "PolygonFantasyRivals/Prefabs/Characters/SM_Chr_SpiritDemon_01.prefab", recolour = 0.30f, scale = 1.05f },
-        new Spec { key = "CH_Captain", role = "captain", src = S + "PolygonFantasyRivals/Prefabs/Characters/SM_Chr_BR_RedDemon_01.prefab", recolour = 0.30f, scale = 1.25f },
+        new Spec { key = "CH_Thrall_A", role = "horde", src = S + "PolygonGeneric/Prefabs/Characters/SM_Gen_Chr_Charred_01.prefab", horns = true, scale = 1.0f },
+        new Spec { key = "CH_Thrall_B", role = "horde", src = S + "PolygonDarkFantasy/Prefabs/Characters/SM_Chr_Demon_Male_01.prefab", scale = 0.9f },
+        new Spec { key = "CH_Gargoyle", role = "heavy", src = S + "PolygonDarkFantasy/Prefabs/Characters/SM_Chr_Gargoyle_01.prefab", scale = 1.1f },
+        new Spec { key = "CH_Fiend", role = "heavy", src = S + "PolygonDarkFantasy/Prefabs/Characters/SM_Chr_Demon_01.prefab", scale = 1.15f },
+        new Spec { key = "CH_Witch", role = "elite (caster)", src = S + "PolygonFantasyRivals/Prefabs/Characters/SM_Chr_SpiritDemon_01.prefab", scale = 1.05f },
+        new Spec { key = "CH_Captain", role = "captain", src = S + "PolygonFantasyRivals/Prefabs/Characters/SM_Chr_BR_RedDemon_01.prefab", scale = 1.25f },
         // round 18 (Core, brief r18_enemies B): the Host's fast runner: the fiend's body without its wings, smaller (no unused
         // lean demon is owned: every Synty demon is already a thrall, brute, witch, captain or tyrant source)
-        new Spec { key = "CH_Runner", role = "runner", src = S + "PolygonDarkFantasy/Prefabs/Characters/SM_Chr_Demon_01.prefab", recolour = 0.55f, noWings = true, scale = 0.85f },
-        new Spec { key = "CH_Tyrant", role = "champion / boss", src = S + "PolygonDungeonRealms/Prefabs/Characters/Chr_BR_Demon_01.prefab", recolour = 0.40f, scale = 1.6f },
+        new Spec { key = "CH_Runner", role = "runner", src = S + "PolygonDarkFantasy/Prefabs/Characters/SM_Chr_Demon_01.prefab", noWings = true, scale = 0.85f },
+        new Spec { key = "CH_Tyrant", role = "champion / boss", src = S + "PolygonDungeonRealms/Prefabs/Characters/Chr_BR_Demon_01.prefab", scale = 1.6f },
     };
-
-    static readonly Color G0 = Hex("120A0C"), G1 = Hex("5A1410"), G2 = Hex("B8301A"), G3 = Hex("F08A3A");
-
-    /// A copy of a Synty palette texture pulled toward the faction's ramp (charcoal, deep red, ember) by strength k.
-    static Texture2D Recolour(Texture src, float k)
-    {
-        if (!src) return null;
-        string name = "CH_" + src.name + "_" + Mathf.RoundToInt(k * 100);
-        var have = AssetDatabase.LoadAssetAtPath<Texture2D>(GenDir + name + ".png"); if (have) return have;
-        int w = Mathf.Min(src.width, 1024), h = Mathf.Min(src.height, 1024);
-        var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-        Graphics.Blit(src, rt); var prev = RenderTexture.active; RenderTexture.active = rt;
-        var tex = new Texture2D(w, h, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply(); RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
-        var px = tex.GetPixels();
-        for (int i = 0; i < px.Length; i++)
-        {
-            var c = px[i]; float l = c.r * 0.30f + c.g * 0.59f + c.b * 0.11f;
-            Color g = l < 0.25f ? Color.Lerp(G0, G1, l / 0.25f) : l < 0.6f ? Color.Lerp(G1, G2, (l - 0.25f) / 0.35f) : Color.Lerp(G2, G3, (l - 0.6f) / 0.4f);
-            px[i] = Color.Lerp(c, g, k);
-        }
-        tex.SetPixels(px); tex.Apply();
-        return SaveTexture(name, tex, false, false, 1024);
-    }
-
-    static Color[] Pixels(Texture src, int w, int h)
-    {
-        var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-        Graphics.Blit(src ? src : Texture2D.whiteTexture, rt); var prev = RenderTexture.active; RenderTexture.active = rt;
-        var tex = new Texture2D(w, h, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply(); RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
-        var px = tex.GetPixels(); Object.DestroyImmediate(tex); return px;
-    }
 
     static bool Same(Matrix4x4 a, Matrix4x4 b) { for (int i = 0; i < 16; i++) if (Mathf.Abs(a[i] - b[i]) > 1e-4f) return false; return true; }
 
-    /// Round 15b: one skinned mesh and one material per demon. Every skinned part (body, hair) and every rigid part
-    /// (wings, horns: weighted fully to the transform they hung on) goes into one mesh; two textures become one atlas.
-    /// One renderer means one shadow caster per cascade, and the hit flash and death fade (Core swaps the materials of
-    /// skinned renderers) reach the horns and wings too.
+    /// Consolidate the skin and its rigid attachments, keeping the pack material and UVs of each submesh.
     static string MergeToOne(GameObject go, string key)
     {
         var smrs = go.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(s => s.sharedMesh).ToList();
@@ -230,37 +187,34 @@ public static class EnemyBuilder
         string was = $"was {smrs.Count} skinned + {mrs.Count} rigid renderers, {mats.Count} materials";
         if (all.Count == 1 && mats.Count == 1 && smrs[0].sharedMesh.subMeshCount == 1) return "merge: " + was + ", left as it is";
         var wb = all[0].bounds; foreach (var r in all) wb.Encapsulate(r.bounds);
-        int n = Mathf.Max(1, mats.Count); var one = mats[0];
-        if (n > 1)
-        {
-            const int T = 1024; var atlas = new Texture2D(T * n, T, TextureFormat.RGB24, false);
-            for (int i = 0; i < n; i++) atlas.SetPixels(i * T, 0, T, T, Pixels(MainTexture(mats[i]), T, T));
-            atlas.Apply();
-            one = Lit("CH_Mat_" + key + "_one", Color.white, 0.15f, null, 0, SaveTexture("CH_Atlas_" + key, atlas, true, false, 2048));
-        }
-        var V = new List<Vector3>(); var N = new List<Vector3>(); var UV = new List<Vector2>(); var BW = new List<BoneWeight>(); var tris = new List<int>();
-        var bones = new List<Transform>(); var binds = new List<Matrix4x4>(); int outside = 0, shapes = 0;
+        var V = new List<Vector3>(); var N = new List<Vector3>(); var UV = new List<Vector2>();
+        var uv1 = new List<Vector2>(); var colours = new List<Color32>(); var tangents = new List<Vector4>();
+        var BW = new List<BoneWeight>();
+        var slots = new List<Material>(); var submeshes = new List<List<int>>();
+        var bones = new List<Transform>(); var binds = new List<Matrix4x4>(); int shapes = 0;
         int Bone(Transform t, Matrix4x4 bp) { for (int j = 0; j < bones.Count; j++) if (bones[j] == t && Same(binds[j], bp)) return j; bones.Add(t); binds.Add(bp); return bones.Count - 1; }
         void Add(Mesh m, Material[] rm, System.Func<int, BoneWeight> weight, bool flip)
         {
-            var v = m.vertices; var nn = m.normals; var uv = m.uv; int off = V.Count; var slot = new int[v.Length];
-            for (int i = 0; i < slot.Length; i++) slot[i] = -1;
+            var v = m.vertices; var nn = m.normals; var uv = m.uv; int off = V.Count;
+            var secondary = m.uv2; var tint = m.colors32; var tangent = m.tangents;
             for (int sub = 0; sub < m.subMeshCount; sub++)
             {
-                int ai = Mathf.Max(0, mats.IndexOf(rm.Length > 0 ? rm[Mathf.Min(sub, rm.Length - 1)] : null)); var t = m.GetTriangles(sub);
-                for (int i = 0; i < t.Length; i++) if (slot[t[i]] < 0) slot[t[i]] = ai;
-                for (int i = 0; i + 2 < t.Length; i += 3) { tris.Add(off + t[i]); tris.Add(off + t[flip ? i + 2 : i + 1]); tris.Add(off + t[flip ? i + 1 : i + 2]); }
+                var material = rm.Length > 0 ? rm[Mathf.Min(sub, rm.Length - 1)] : null;
+                var tris = new List<int>();
+                slots.Add(material); submeshes.Add(tris);
+                var t = m.GetTriangles(sub);
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    tris.Add(off + t[i]); tris.Add(off + t[flip ? i + 2 : i + 1]); tris.Add(off + t[flip ? i + 1 : i + 2]);
+                }
             }
             for (int i = 0; i < v.Length; i++)
             {
                 V.Add(v[i]); N.Add(i < nn.Length ? nn[i] : Vector3.up);
-                var u = i < uv.Length ? uv[i] : Vector2.zero;
-                if (n > 1)
-                {
-                    if (u.x < 0f || u.x > 1f || u.y < 0f || u.y > 1f) { outside++; u.x = Mathf.Repeat(u.x, 1f); u.y = Mathf.Repeat(u.y, 1f); }
-                    u.x = (Mathf.Max(0, slot[i]) + Mathf.Lerp(0.0005f, 0.9995f, u.x)) / n;
-                }
-                UV.Add(u); BW.Add(weight(i));
+                UV.Add(i < uv.Length ? uv[i] : Vector2.zero); BW.Add(weight(i));
+                uv1.Add(i < secondary.Length ? secondary[i] : Vector2.zero);
+                colours.Add(i < tint.Length ? tint[i] : new Color32(255, 255, 255, 255));
+                tangents.Add(i < tangent.Length ? tangent[i] : new Vector4(1, 0, 0, 1));
             }
             shapes += m.blendShapeCount;
         }
@@ -283,18 +237,24 @@ public static class EnemyBuilder
             Add(r.GetComponent<MeshFilter>().sharedMesh, r.sharedMaterials, i => new BoneWeight { boneIndex0 = bi, weight0 = 1f }, r.transform.localToWorldMatrix.determinant < 0f);
         }
         var mesh = new Mesh(); if (V.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
-        mesh.SetVertices(V); mesh.SetNormals(N); mesh.SetUVs(0, UV); mesh.boneWeights = BW.ToArray(); mesh.bindposes = binds.ToArray(); mesh.SetTriangles(tris, 0); mesh.RecalculateBounds();
+        mesh.SetVertices(V); mesh.SetNormals(N); mesh.SetUVs(0, UV); mesh.SetUVs(1, uv1);
+        mesh.SetColors(colours); mesh.SetTangents(tangents);
+        mesh.boneWeights = BW.ToArray(); mesh.bindposes = binds.ToArray();
+        mesh.subMeshCount = submeshes.Count;
+        for (int i = 0; i < submeshes.Count; i++) mesh.SetTriangles(submeshes[i], i, false);
+        mesh.RecalculateBounds();
         // keep the asset's GUID between builds, so prefabs made from this one never lose their mesh
         string mp = GenDir + "CH_Mesh_" + key + ".asset"; var have = AssetDatabase.LoadAssetAtPath<Mesh>(mp);
         if (have) { mesh.name = "CH_Mesh_" + key; EditorUtility.CopySerialized(mesh, have); EditorUtility.SetDirty(have); Object.DestroyImmediate(mesh); mesh = have; } else mesh = SaveMesh("CH_Mesh_" + key, mesh);
-        var keep = smrs[0]; keep.sharedMesh = mesh; keep.bones = bones.ToArray(); keep.sharedMaterials = new[] { one };
+        var keep = smrs[0]; keep.sharedMesh = mesh; keep.bones = bones.ToArray(); keep.sharedMaterials = slots.ToArray();
         var rb = keep.rootBone ? keep.rootBone : keep.transform; keep.rootBone = rb;
         var lb = new Bounds(rb.InverseTransformPoint(wb.center), Vector3.zero);
         for (int i = 0; i < 8; i++) lb.Encapsulate(rb.InverseTransformPoint(wb.center + Vector3.Scale(wb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1))));
         lb.extents *= 1.4f; keep.localBounds = lb; keep.updateWhenOffscreen = false; keep.shadowCastingMode = ShadowCastingMode.On;
         for (int i = 1; i < smrs.Count; i++) { if (smrs[i].transform.childCount == 0) Object.DestroyImmediate(smrs[i].gameObject); else Object.DestroyImmediate(smrs[i]); }
         foreach (var r in mrs) { var mf = r.GetComponent<MeshFilter>(); Object.DestroyImmediate(r); Object.DestroyImmediate(mf); }
-        return $"merge: {was}, now 1 skinned renderer, 1 material, {V.Count} vertices, {tris.Count / 3} triangles, {bones.Count} bones" + (outside > 0 ? $", {outside} UVs outside 0..1 wrapped" : "") + (shapes > 0 ? $", {shapes} blend shapes dropped" : "");
+        return $"merge: {was}, now 1 skin, {slots.Count} pack slots, {V.Count} vertices, {bones.Count} bones" +
+            (shapes > 0 ? $", {shapes} blend shapes dropped" : "");
     }
 
     /// Round 18 (Core): build one roster entry without touching the others (their prefabs and roster lines stay).
@@ -319,22 +279,10 @@ public static class EnemyBuilder
                 var head = a.GetBoneTransform(HumanBodyBones.Head); var hp = AssetDatabase.LoadAssetAtPath<GameObject>(S + "PolygonDungeonRealms/Prefabs/Characters/Attachments/SM_Chr_Attach_Horns_01.prefab");
                 if (head && hp) { var hn = Object.Instantiate(hp, head); hn.name = "Horns"; hn.transform.localPosition = Vector3.zero; hn.transform.localRotation = Quaternion.identity; hn.transform.localScale = Vector3.one; foreach (var c in hn.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c); }
             }
-            int mi = 0; var made = new Dictionary<Texture, Material>();
-            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
-            {
-                var arr = r.sharedMaterials;
-                for (int i = 0; i < arr.Length; i++)
-                {
-                    var t = MainTexture(arr[i]); if (!t) continue;
-                    if (!made.TryGetValue(t, out var m)) { m = Lit("CH_Mat_" + sp.key + (mi == 0 ? "" : "_" + mi), Color.white, 0.15f, null, 0, Recolour(t, sp.recolour)); made[t] = m; mi++; }
-                    arr[i] = m;
-                }
-                r.sharedMaterials = arr; r.shadowCastingMode = ShadowCastingMode.On;
-            }
             var b = new Bounds(Vector3.zero, Vector3.zero); foreach (var r in go.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
             string merged = MergeToOne(go, sp.key);
             PrefabUtility.SaveAsPrefabAsset(go, OutDir + sp.key + ".prefab");
-            lines.Add($"{sp.key} | {sp.role} | from {sp.src} | humanoid: {(a ? "yes (" + how + ")" : "NO: " + how)} | T-pose height {b.size.y:0.00} m | suggested scale {sp.scale:0.00} | textures {made.Count} | horns {(sp.horns ? "yes" : "no")} | {merged}");
+            lines.Add($"{sp.key} | {sp.role} | from {sp.src} | humanoid: {(a ? "yes (" + how + ")" : "NO: " + how)} | T-pose height {b.size.y:0.00} m | suggested scale {sp.scale:0.00} | horns {(sp.horns ? "yes" : "no")} | {merged}");
             Object.DestroyImmediate(go);
         }
         AssetDatabase.SaveAssets();
@@ -349,13 +297,13 @@ public static class EnemyBuilder
         ShaderUtil.allowAsyncCompilation = false;
         string outDir = Path.GetFullPath(ShotDir); Directory.CreateDirectory(outDir);
         EditorSceneManager.OpenScene(SceneDir + "Battle_ColdHarrow.unity", OpenSceneMode.Single);
-        var walk = Clip(WalkClip); var cache = new Dictionary<Texture, Material>();
+        var walk = Clip(WalkClip);
         void Stand(string path, Vector3 pos, float scale, float t)
         {
             var src = AssetDatabase.LoadAssetAtPath<GameObject>(path); if (!src) return;
             var holder = new GameObject("LU"); holder.transform.position = pos; holder.transform.rotation = Quaternion.Euler(0, 180, 0); holder.transform.localScale = Vector3.one * scale;
             var model = Object.Instantiate(src, holder.transform); model.transform.localPosition = Vector3.zero; model.transform.localRotation = Quaternion.identity;
-            var a = Humanoid(model, out _); Pose(a, walk, t); BakeForRender(model, cache);
+            var a = Humanoid(model, out _); Pose(a, walk, t); BakeForRender(model);
         }
         // back row: the Pale Court's dead; front row: the Cinder Host
         for (int i = 0; i < 6; i++) Stand($"Assets/Synty/SidekickCharacters/Characters/SkeletonSpecies/SkeletonSpecies_0{1 + i % 5}/SkeletonSpecies_0{1 + i % 5}.prefab", new Vector3(-7.5f + i * 1.5f, 0, -3.5f), 1f, 0.1f + i * 0.13f);
@@ -381,7 +329,7 @@ public static class EnemyBuilder
         ShaderUtil.allowAsyncCompilation = false;
         string outDir = Path.GetFullPath(ShotDir); Directory.CreateDirectory(outDir);
         EditorSceneManager.OpenScene(SceneDir + "Battle_ColdHarrow.unity", OpenSceneMode.Single);
-        var walk = Clip(WalkClip); var cache = new Dictionary<Texture, Material>();
+        var walk = Clip(WalkClip);
         const string SKC = "Assets/Synty/SidekickCharacters/Characters/";
         var row = new (string label, string path, float scale)[]
         {
@@ -408,7 +356,7 @@ public static class EnemyBuilder
             int rn = model.GetComponentsInChildren<Renderer>(true).Length;
             var a = Humanoid(model, out _); Pose(a, walk, 0.3f);
             var head = a ? a.GetBoneTransform(HumanBodyBones.Head) : null; float headTop = head ? head.position.y + 0.14f * scale : 0f;
-            var b = BakeForRender(model, cache);
+            var b = BakeForRender(model);
             if (label == "hero body") heroHead = headTop;
             if (label == "CH_Thrall_A" && head) thrall = head.position;
             lines.Add($"{label}\t{scale:0.00}\t{headTop:0.00}\t{b.max.y:0.00}\t{b.size.x:0.00}\t{rn}");

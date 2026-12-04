@@ -9,7 +9,7 @@ namespace Gravemarch.Core
 {
     /// Battle-only key and top lights follow the camera. Body materials keep their texture-based self-light.
     /// -nobodylight disables this rig for frame-rate comparisons.
-    public sealed class BodyLight : MonoBehaviour
+    public sealed partial class BodyLight : MonoBehaviour
     {
         public const float Key = 0.75f, Top = 0.45f, Self = 0.08f;
         public const uint BodiesLayer = 1u << 1;
@@ -120,7 +120,7 @@ namespace Gravemarch.Core
             if (!r) return;
             foreach (var m in r.sharedMaterials)
             {
-                if (!m || glowing.Contains(m) || m.renderQueue >= 3000 || m == Library.FrostSkin || !m.HasProperty("_EmissionColor")) continue;
+                if (!m || m.HasProperty("_ColorMap") || glowing.Contains(m) || m.renderQueue >= 3000 || m == Library.FrostSkin || !m.HasProperty("_EmissionColor")) continue;
                 glowing.Add(m);
                 Color c = m.GetColor("_EmissionColor");
                 bool kw = m.IsKeywordEnabled("_EMISSION");
@@ -161,7 +161,7 @@ namespace Gravemarch.Core
             "Battle_RedwaterGate" => new Color32(0xE1, 0xD5, 0xFA, 0xFF),
             "Battle_VesperAbbey" => new Color32(0xE6, 0xDC, 0xF2, 0xFF),
             "Battle_GallowsHeath" => new Color32(0xFF, 0xE6, 0xBE, 0xFF),
-            "Battle_Scorchmoor" => new Color32(0xFF, 0xDC, 0xC8, 0xFF),
+            "Battle_Scorchmoor" => new Color32(0xF5, 0xE9, 0xD6, 0xFF),
             "Battle_Cinderwick" or "Battle_CinderSeat" => new Color32(0xFF, 0xDC, 0xC0, 0xFF),
             _ => new Color32(0xE2, 0xE0, 0xF0, 0xFF),
         };

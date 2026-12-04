@@ -24,7 +24,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 93e4aac57e7ac764ca8fe263186de589, type: 3}
+        m_Texture: {fileID: 2800000, guid: 5f95939169a921047aa69b8815262844, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NoiseTex:
@@ -38,6 +38,8 @@ Material:
     - _BodyClip: 0
     - _CoreAt: 0.6
     - _Cut: 0.1
+    - _KnightMaxRise: 0
+    - _KnightRingWidth: 0
     - _MidAt: 0.05
     - _NoiseAmt: 0
     - _NoiseScale: 1

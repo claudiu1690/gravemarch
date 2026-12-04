@@ -38,6 +38,8 @@ Material:
     - _BodyClip: 0
     - _CoreAt: 0.6
     - _Cut: 0.02
+    - _KnightMaxRise: 0
+    - _KnightRingWidth: 0
     - _MidAt: 0.25
     - _NoiseAmt: 0.45
     - _NoiseScale: 2.4

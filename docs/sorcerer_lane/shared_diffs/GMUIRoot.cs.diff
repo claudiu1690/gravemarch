@@ -1,0 +1,22 @@
+diff --git a/Assets__Gravemarch__UI__Scripts__GMUIRoot.cs.main b/Assets__Gravemarch__UI__Scripts__GMUIRoot.cs.lane
+index 63b0e0b..8d919ba 100644
+--- a/Assets__Gravemarch__UI__Scripts__GMUIRoot.cs.main
++++ b/Assets__Gravemarch__UI__Scripts__GMUIRoot.cs.lane
+@@ -29,4 +29,5 @@ public partial class GMUIRoot : MonoBehaviour
+     public GMDamageNumbers damageNumbers;
+     public GMBannerView banner;
++    public GMObjectiveMarker objectiveMarker;
+     public GMPlaceMarkers placeMarkers;    // round 21: places on the field (Core C)
+     public GMSkillTip skillTip;            // round 17: the hover panel over War Belt sockets (paused / level-up only)
+@@ -77,4 +78,5 @@ public partial class GMUIRoot : MonoBehaviour
+         }
+         if (Application.isPlaying) GMRankMarkers.Ensure(canvas);
++        if (Application.isPlaying) GMGrounds.Hook();   // round 32: The Rounds' lines, heard even while the battle HUD is off
+         if (Application.isPlaying) GMUITestShots.Ensure(this);   // round 22: player-side UI screenshots, only with -uishots   // round 18 (Core, brief C): rank icons over special enemies
+         if (Application.isPlaying) GMMapShots.Ensure(this);
+@@ -226,4 +228,5 @@ public partial class GMUIRoot : MonoBehaviour
+         Set(battle, inBattle);
+         Set(damageNumbers, inBattle);
++        Set(objectiveMarker, f == FlowState.Battle);
+         if (dimInput) dimInput.blocksRaycasts = f != FlowState.LevelUp || overlay;
+         Set(dim, (f == FlowState.LevelUp && !Application.isPlaying) || f == FlowState.Result ||

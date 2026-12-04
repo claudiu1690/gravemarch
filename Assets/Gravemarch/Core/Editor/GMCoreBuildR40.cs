@@ -2,7 +2,7 @@ using UnityEditor;
 
 namespace Gravemarch.CoreEditor
 {
-    /// Round 40 (Opus Core A, the owner's round 39 review and the Purge): the merged proof player and the fast build. Run
+    /// Round 40 (Opus Core A, the owner's round 39 review): the merged proof player and the fast build. Run
     /// through Tools\RunUnity.ps1 -Method Gravemarch.CoreEditor.GMCoreBuildR40.<name>
     public static class GMCoreBuildR40
     {

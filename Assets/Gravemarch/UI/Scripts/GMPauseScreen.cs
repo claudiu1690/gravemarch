@@ -28,6 +28,11 @@ public sealed partial class GMPauseScreen : MonoBehaviour
     RectTransform window, body, dialog, dialogShade;
     CanvasGroup interaction;
     TMP_Text header, hint, previousKey, nextKey;
+    RectTransform pauseTitle, roadTitle;
+    GMMenuButton roadBack;
+    Action backToRoad;
+    HeroPreview statsHero;
+    internal bool RoadOpen => backToRoad != null;
     GMMenuButton keepPlaying, confirmQuit;
     ScrollRect details;
     int currentTab, opened, focused = -1, hovered = -1, footerFocus = -1, firstItem;
@@ -41,6 +46,7 @@ public sealed partial class GMPauseScreen : MonoBehaviour
     {
         internal RectTransform rect;
         internal Image edge;
+        internal GMDomainBanner banner;
         internal Action detail;
         internal ScrollRect list;
         internal int rune;
@@ -60,8 +66,10 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         window = style.DressedWindow(shade, "Pause window", Large);
         style.FrameOrnaments(window, 88, 60, 48, 60, 48, crest: 132);
         interaction = window.gameObject.AddComponent<CanvasGroup>();
-        var title = style.DressedTitle(window, "PAUSED", LeftColumn, 16, 192, 76, Piece.Resume);
-        float summaryLeft = LeftColumn + title.rect.width + TextPadding;
+        pauseTitle = style.DressedTitle(window, "PAUSED", LeftColumn, 16, 192, 76, Piece.Resume);
+        roadTitle = style.DressedTitle(window, "YOUR BUILD", LeftColumn, 16, 280, 76, Piece.Skills);
+        roadTitle.gameObject.SetActive(false);
+        float summaryLeft = LeftColumn + pauseTitle.rect.width + TextPadding;
         header = style.Label(window, "", summaryLeft, 18, 800 - summaryLeft, 72, color: Muted, name: "Battle summary");
         header.enableAutoSizing = true;
 
@@ -86,6 +94,8 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         footer[0] = style.Button(window, "RESUME", 54, FooterButtonTop, 222, Resume, primary: true, icon: Piece.Resume);
         footer[1] = style.Button(window, "OPTIONS", 291, FooterButtonTop, 222, root.OpenOptions, icon: Piece.Settings);
         footer[2] = style.Button(window, "QUIT TO TITLE", 1476, FooterButtonTop, 270, OpenQuit, icon: Piece.Quit);
+        roadBack = style.Button(window, "Back to the road", 54, FooterButtonTop, 334, Resume, primary: true, icon: Piece.Back);
+        roadBack.gameObject.SetActive(false);
         hint = style.Label(window, "", 560, FooterButtonTop, 850, ButtonHeight, CaptionSize, Muted, center: true,
             name: "Pause keys");
 
@@ -110,7 +120,7 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         if (!window) return;
         opened = Time.frameCount;
         currentTab = 0;
-        LiftBelt();
+        if (!RoadOpen) LiftBelt();
         Refresh();
     }
 
@@ -119,11 +129,49 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         if (!window) return;
         ClearHighlights();
         details = null;
+        ReleaseStatsHero();
         RestoreBelt();
         if (runes) runes.gameObject.SetActive(false);
         dialogOpen = suspended = resumeQueued = quitting = false;
         dialogShade.gameObject.SetActive(false);
         interaction.blocksRaycasts = interaction.interactable = true;
+    }
+
+    internal void OpenRoad(int tab, Action close)
+    {
+        if (RoadOpen) return;
+        Wire();
+        backToRoad = close;
+        ConfigureRoad(true);
+        transform.SetAsLastSibling();
+        gameObject.SetActive(true);
+        SelectTab(tab);
+    }
+
+    internal void CloseRoad()
+    {
+        if (!RoadOpen) return;
+        backToRoad = null;
+        gameObject.SetActive(false);
+        ConfigureRoad(false);
+    }
+
+    void ConfigureRoad(bool road)
+    {
+        pauseTitle.gameObject.SetActive(!road);
+        roadTitle.gameObject.SetActive(road);
+        header.gameObject.SetActive(!road);
+        foreach (var button in footer) button.gameObject.SetActive(!road);
+        roadBack.gameObject.SetActive(road);
+        runes.AllowRoadEdits(road);
+    }
+
+    void ReleaseStatsHero()
+    {
+        if (!statsHero) return;
+        statsHero.gameObject.SetActive(false);
+        Destroy(statsHero.gameObject);
+        statsHero = null;
     }
 
     void LiftBelt()
@@ -152,10 +200,10 @@ public sealed partial class GMPauseScreen : MonoBehaviour
     {
         if (!window || !isActiveAndEnabled) return;
         var campaign = GM.I ? GM.I.campaign : null;
-        string hero = campaign?.look?.name;
+        string hero = HeroDisplayName(campaign?.look);
         string province = Battle.I ? Battle.I.provinceName : campaign?.Find(GameState.SelectedProvinceId)?.name;
         int elapsed = Battle.I ? Mathf.Max(0, (int)Battle.I.time) : 0;
-        header.text = $"{(string.IsNullOrWhiteSpace(hero) ? "Knight" : hero)} · " +
+        header.text = $"{hero} · " +
             $"{(string.IsNullOrWhiteSpace(province) ? "Battle" : province)} · {elapsed / 60}:{elapsed % 60:00} · Level {GameState.Level}";
         ShowInput(GameInput.UsingGamepad);
         SelectTab(currentTab);
@@ -166,7 +214,8 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         controller = pad;
         previousKey.text = pad ? "LB" : "Q";
         nextKey.text = pad ? "RB" : "E";
-        hint.text = pad ? "B: resume     LB / RB: change tab" : "Esc: resume     Q / E: change tab";
+        hint.text = RoadOpen ? (pad ? "B: back     LB / RB: change tab" : "Esc / Tab: back     Q / E: change tab") :
+            pad ? "B: resume     LB / RB: change tab" : "Esc: resume     Q / E: change tab";
     }
 
     internal void SelectTab(int index)
@@ -175,6 +224,7 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         currentTab = index;
         PaintActiveTab(!suspended && !resumeQueued);
         runes.gameObject.SetActive(false);
+        ReleaseStatsHero();
         entries.Clear();
         firstItem = 0;
         ClearChildren(body);
@@ -272,7 +322,7 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         GameRequests.QuitToTitle?.Invoke();
     }
 
-    void Resume()
+    internal void Resume()
     {
         ClearHighlights();
         resumeQueued = true;
@@ -283,7 +333,13 @@ public sealed partial class GMPauseScreen : MonoBehaviour
     {
         if (!resumeQueued) return;
         resumeQueued = false;
-        GameRequests.Resume?.Invoke();
+        if (RoadOpen)
+        {
+            var close = backToRoad;
+            CloseRoad();
+            close();
+        }
+        else GameRequests.Resume?.Invoke();
     }
 
     void Update()
@@ -305,7 +361,13 @@ public sealed partial class GMPauseScreen : MonoBehaviour
             else if (direction.x != 0) (direction.x < 0 ? keepPlaying : confirmQuit).Select();
             return;
         }
-        if (back || start) { Resume(); return; }
+        if (back || start || RoadOpen && key?.tabKey.wasPressedThisFrame == true)
+        {
+            if (back && RoadOpen && currentTab == 3 && runes.RuneHeld) runes.DropHeldRune();
+            else Resume();
+            return;
+        }
+        if (RoadOpen && currentTab != 3 && key?.gKey.wasPressedThisFrame == true) { SelectTab(3); return; }
         int step = key?.qKey.wasPressedThisFrame == true || pad?.leftShoulder.wasPressedThisFrame == true ? -1 :
             key?.eKey.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true ? 1 : 0;
         int direct = key?.digit1Key.wasPressedThisFrame == true ? 0 : key?.digit2Key.wasPressedThisFrame == true ? 1 :
@@ -316,6 +378,7 @@ public sealed partial class GMPauseScreen : MonoBehaviour
             if (next != currentTab) SelectTab(next);
             return;
         }
+        if (RoadOpen && currentTab == 3) return;
         if (direction != Vector2.zero) Move(direction);
         if (!details) return;
         float scroll = (pad?.rightStick.y.ReadValue() ?? 0) * Time.unscaledDeltaTime * 1.7f;
@@ -348,7 +411,7 @@ public sealed partial class GMPauseScreen : MonoBehaviour
     {
         if (footerFocus >= 0)
         {
-            if (direction.x != 0)
+            if (direction.x != 0 && !RoadOpen)
             {
                 footerFocus = Mathf.Clamp(footerFocus + (int)direction.x, 0, footer.Length - 1);
                 footer[footerFocus].Select();
@@ -358,6 +421,12 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         }
         int from = hovered >= 0 ? hovered : focused;
         if (from < 0) { FocusFirst(); return; }
+        if (currentTab == 2)
+        {
+            int step = direction.x != 0 ? (int)direction.x : -(int)direction.y;
+            Focus((from + step + entries.Count) % entries.Count);
+            return;
+        }
         var origin = Center(entries[from].rect);
         int best = -1;
         float nearest = float.MaxValue;
@@ -378,7 +447,7 @@ public sealed partial class GMPauseScreen : MonoBehaviour
             hovered = -1;
             footerFocus = 0;
             DrawFocus();
-            footer[0].Select();
+            (RoadOpen ? roadBack : footer[0]).Select();
         }
     }
 
@@ -412,7 +481,11 @@ public sealed partial class GMPauseScreen : MonoBehaviour
     {
         int index = hovered >= 0 ? hovered : focused;
         for (int i = 0; i < entries.Count; i++)
-            if (entries[i].edge) entries[i].edge.enabled = i == index && footerFocus < 0;
+        {
+            bool active = i == index && footerFocus < 0;
+            if (entries[i].edge) entries[i].edge.enabled = active;
+            if (entries[i].banner) entries[i].banner.Highlight(active);
+        }
         if (currentTab == 3)
         {
             runes.FocusInPause(index >= 0 && footerFocus < 0 ? entries[index].rune : -1);
@@ -425,14 +498,21 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         }
     }
 
-    void AddEntry(RectTransform rect, Action detail, bool tile = false, ScrollRect list = null)
+    void AddEntry(RectTransform rect, Action detail, bool tile = false, ScrollRect list = null, GMDomainBanner banner = null)
     {
         int index = entries.Count;
-        var edge = style.Edge(rect, Gold, tile ? PanelTrimScale : BarTrimScale);
-        edge.name = "Focus edge";
-        edge.enabled = false;
-        entries.Add(new Entry { rect = rect, edge = edge, detail = detail, list = list });
+        var edge = banner ? null : style.Edge(rect, Gold, tile ? PanelTrimScale : BarTrimScale);
+        if (edge)
+        {
+            edge.name = "Focus edge";
+            edge.enabled = false;
+        }
+        entries.Add(new Entry { rect = rect, edge = edge, detail = detail, list = list, banner = banner });
         Hit(rect);
+        Hook(rect, EventTriggerType.PointerClick, data =>
+        {
+            if (!suspended && !dialogOpen && ((PointerEventData)data).button == PointerEventData.InputButton.Left) Focus(index);
+        });
         var pointer = rect.gameObject.AddComponent<GMMenuHover>();
         pointer.Enter = () =>
         {

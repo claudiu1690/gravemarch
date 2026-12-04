@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Gravemarch.Core;
 using UnityEditor;
 using UnityEditor.Build;
@@ -15,44 +14,53 @@ namespace Gravemarch.CoreEditor
     public sealed class KnightFxBuild : IProcessSceneWithReport
     {
         const string Fx = "Assets/Gravemarch/FX/";
-        const string Sigil = Fx + "Sigil/FX_Sigil_";
         const string Brush = Fx + "Brushwork/FX_Brushwork_";
         const string Hovl = "Assets/Hovl Studio/Sword slash VFX/Prefabs/";
         const string Toolkit = "Assets/Plugins/AllIn1Assets/AllIn1VfxToolkit/Demo & Assets/Demo/Prefabs/";
         const string Particles = "Assets/Synty/PolygonParticleFX/Prefabs/FX_";
         const string Rivals = "Assets/Synty/PolygonFantasyRivals/Prefabs/FX/";
 
-        static readonly (string key, string path, string layers, float cap)[] Kits = {
-            ("rimesweep.primary", Hovl + "Sword Slash 13", "Sword Slash 13|Slash2|SlashSmoke|Sparks", 1.4f),
-            ("rimesweep.foe", Fx + "Hewn/FX_Hewn_frost_hit", "burst|chips", 1f),
-            ("rimesweep.ground", Sigil + "gs_dust_wave", "dust", 1f),
-            ("shatterblow.primary", Particles + "ShardIce_Shooting_01",
-                "FX_ShardIce_Shooting_01|FX_ShardIce_Smaller_Trail_01|FX_ShardIce_Debris_02|FX_ShardIce_Blast_Trail_01|FX_ShardIce_Dust_Trail_01", 1f),
-            ("shatterblow.blade", Hovl + "Sword Slash 8", "Sword Slash 8|Trail|Cut|Sparks", 1f),
-            ("shatterblow.foe", Brush + "frost_hit", "star|spikes", 1f),
-            ("shatterblow.frozen", Particles + "ShardIce_Explosion_01",
-                "FX_ShardIce_Explosion_01|FX_ShardIce_Smaller_01|FX_ShardIce_Debris_End_01|FX_ShardIce_Debris_End_02", 1f),
-            ("markingthrust.primary", Sigil + "swing_sword_thrust", "fin_streak", 1.3f),
-            ("markingthrust.tip", Fx + "Step8/FX_Step8_t_mark_prick_prick5", "Prick 5|Trail|Sparks", 1f),
-            ("markingthrust.foe", Fx + "Hewn/FX_Hewn_curse_hit", "burst|chips", 1f),
-            ("headsmansleap.primary", Hovl + "Spikes attack", "Spikes attack|Spikes|SparksLong|SmokeDark", 1.5f),
-            ("headsmansleap.foe", Toolkit + "Purple Impact", "Purple Impact|Sparks", 1f),
-            ("headsmansleap.ground", Particles + "MagicBlast_02", "FX_MagicBlast_Ground_02", 1f),
-            ("rendingflurry.primary", Hovl + "Sword Slash 11", "Sword Slash 11|SlashSmoke|Sparks", 1.3f),
-            ("rendingflurry.foe", Sigil + "hit_sword_crit", "fin_line|fin_sparks", 1f),
-            ("bonebreaker.primary", Sigil + "gate_open", "dust|fall", 1f),
-            ("bonebreaker.boot", Rivals + "FX_Sparks_01", "FX_Sparks_01", 1f),
-            ("bonebreaker.foe", Sigil + "bone_chips", "chips", 1.3f),
-            ("gravequake.ground", Particles + "GroundCrack_Blast_01", "FX_GroundCrack_01|FX_GroundCrack_Dust_01", 1.4f),
-            ("gravequake.primary", Particles + "ShardRock_Explosion_01",
-                "FX_ShardRock_Smaller_01|FX_ShardRock_Debris_End_01|FX_ShardRock_Debris_End_02", 1f),
-            ("gravequake.spikes", Sigil + "bone_burst_t3", "main|sides|clods|crumbs", 1f),
-            ("gravequake.foe", Particles + "Impact_Stone_01", "FX_Impact_Stone_01|FX_Impact_Dust_01", 1f),
-            ("harvest.primary", Hovl + "Sword Slash 7", "Sword Slash 7|Slash|Slashes", 1f),
-            ("harvest.foe", Particles + "Explosion_Body_Bloody_01", "FX_Explosion_Body_Bloody_01|FX_Explosion_Body_Blood_01", 1f),
-            ("cleave.primary", Toolkit + "Slash Blue", "Slash|Core|Sparks", 1f),
-            ("cleave.foe", Sigil + "hit_spark", "fin_flash|fin_sparks", 1.5f),
-            ("cleave.ground", Sigil + "hit_gs_push", "dust|streaks", 1f)
+        static string Step8(string key)
+        {
+            var path = Gravemarch.FXEditor.GMStep8Fx.PathFor(key, "original");
+            return path.Substring(0, path.Length - ".prefab".Length);
+        }
+
+        internal static readonly (string key, string path)[] Kits = {
+            ("rimesweep.primary", Hovl + "Sword Slash 13"),
+            ("rimesweep.foe", Fx + "Hewn/FX_Hewn_frost_hit"),
+            ("rimesweep.ground", Fx + "Knight/RimeWake"),
+            ("shatterblow.primary", Particles + "ShardIce_Shooting_01"),
+            ("shatterblow.blade", Hovl + "Sword Slash 8"),
+            ("shatterblow.foe", Brush + "frost_hit"),
+            ("shatterblow.frozen", Particles + "ShardIce_Explosion_01"),
+            ("markingthrust.primary", Step8("swing_sword_thrust")),
+            ("markingthrust.tip", Hovl + "Prick 5"),
+            ("markingthrust.foe", Fx + "Hewn/FX_Hewn_curse_hit"),
+            ("headsmansleap.primary", Hovl + "Spikes attack"),
+            ("headsmansleap.foe", Toolkit + "Purple Impact"),
+            ("rendingflurry.primary", Hovl + "Sword Slash 11"),
+            ("rendingflurry.foe", Step8("hit_sword_crit")),
+            ("bonebreaker.primary", Step8("gate_open")),
+            ("bonebreaker.boot", Rivals + "FX_Sparks_01"),
+            ("bonebreaker.foe", Step8("bone_chips")),
+            ("gravequake.ground", Particles + "GroundCrack_Blast_01"),
+            ("gravequake.primary", Particles + "ShardRock_Explosion_01"),
+            ("gravequake.spikes", Step8("bone_burst_t3")),
+            ("gravequake.foe", Particles + "Impact_Stone_01"),
+            ("harvest.primary", Hovl + "Sword Slash 7"),
+            ("harvest.foe", Particles + "Explosion_Body_Bloody_01"),
+            ("cleave.primary", Toolkit + "Slash Blue"),
+            ("cleave.foe", Fx + "Knight/CleaveContact"),
+            ("cleave.ground", Fx + "Knight/CleaveWave"),
+            ("weapon.slash", Hovl + "Sword Slash 1"),
+            ("weapon.hit", Toolkit + "Blue Impact"),
+            ("rimestomp.ring", Fx + "Knight/StompRing"),
+            ("rimestomp.ice", Fx + "Knight/StompIce"),
+            ("aegis.shell", Step8("ward_blood")),
+            ("aegis.break", Step8("burst_blood")),
+            ("warcry.ring", Step8("burst_hex")),
+            ("doomingblow.mark", Step8("curse_hit"))
         };
 
         public int callbackOrder => 1;
@@ -60,32 +68,29 @@ namespace Gravemarch.CoreEditor
         public void OnProcessScene(Scene scene, BuildReport report)
         {
             if (report != null && scene.path == KnightLooksBuild.Boot &&
-                !PlayerSettings.productName.EndsWith(" Knight Sandbox", StringComparison.Ordinal))
+                !PlayerSettings.productName.EndsWith(Gravemarch.CoreEditor.GMSandboxBuild.ProductSuffix, StringComparison.Ordinal))
                 Install(scene);
         }
 
         internal static GameObject Install(Scene scene)
         {
+            Gravemarch.FXEditor.GMStep8Fx.EnsureSigilSources();
             var go = new GameObject("Knight effect sources");
             SceneManager.MoveGameObjectToScene(go, scene);
             var catalogue = go.AddComponent<KnightFxSources>();
             catalogue.sources = new KnightFxSources.Source[Kits.Length];
             for (int i = 0; i < Kits.Length; i++)
             {
-                var (key, path, layers, cap) = Kits[i];
+                var (key, path) = Kits[i];
                 path += ".prefab";
                 var prefab = Require<GameObject>(path);
-                var renderers = prefab.GetComponentsInChildren<Renderer>(true);
-                foreach (string layer in layers.Split('|'))
-                    if (!renderers.Any(r => r.name == layer && r.sharedMaterial))
-                        throw new BuildFailedException($"{key}: missing renderer/material {layer} in {path}");
                 catalogue.sources[i] = new KnightFxSources.Source {
                     key = key, path = path, guid = AssetDatabase.AssetPathToGUID(path),
-                    prefab = prefab, layers = layers.Split('|'), scaleCap = cap
+                    prefab = prefab
                 };
             }
-            catalogue.spriteShader = Require<Shader>(Fx + "Shaders/GMFxSprite.shader");
-            catalogue.facetShader = Require<Shader>(Fx + "Shaders/GMFxFacet.shader");
+            catalogue.wardBand = Require<Texture>(Fx + "Textures/T_BrushBand.asset");
+            catalogue.wardRing = Require<Texture>(Fx + "Textures/T_Ring.asset");
             return go;
         }
 

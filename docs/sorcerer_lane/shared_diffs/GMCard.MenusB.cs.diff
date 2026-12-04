@@ -1,0 +1,32 @@
+diff --git a/Assets__Gravemarch__UI__Scripts__GMCard.MenusB.cs.main b/Assets__Gravemarch__UI__Scripts__GMCard.MenusB.cs.lane
+index 357720a..7921baf 100644
+--- a/Assets__Gravemarch__UI__Scripts__GMCard.MenusB.cs.main
++++ b/Assets__Gravemarch__UI__Scripts__GMCard.MenusB.cs.lane
+@@ -179,5 +179,6 @@ public partial class GMCard
+         bool learn = card.kind == CardKind.NewSkill;
+         bool upgrade = card.kind == CardKind.SkillLevel;
+-        bool passive = card.kind == CardKind.Passive;
++        bool gift = GameState.ChoiceKind == "gift";
++        bool passive = card.kind == CardKind.Passive || gift;
+         body.color = LeatherTint(InkDomain);
+         int domainIndex = (int)card.domain;
+@@ -211,4 +212,5 @@ public partial class GMCard
+         if (!icon.sprite) icon.sprite = ironStyle.DressingSprite(Piece.Pip);
+         icon.color = GMMenuStyle.SpriteInk(icon.sprite, GMMenuStyle.Parchment);
++        GMRuleMarkers.ShowLeechDrop(icon, gift && card.icon == ShrineGifts.Icon(Gift.Leech));
+ 
+         kindLabel.text = tag;
+@@ -228,4 +230,7 @@ public partial class GMCard
+         SetText(subtitleLabel, summary);
+         string sentence = Plain(card.effect);
++        const string giftDuration = " Until this battle ends.";
++        if (gift && summary == "Until this battle ends" && sentence.EndsWith(giftDuration, System.StringComparison.Ordinal))
++            sentence = sentence.Substring(0, sentence.Length - giftDuration.Length);
+         string cost = "";
+         if ((tag == "PACT" && rarity > 0) || tag == "CURSE")
+@@ -241,4 +246,5 @@ public partial class GMCard
+         var rows = GMSkillStats.For(card);
+         bool heroNumber = passive && rows.Count == 1;
++        if (heroNumber && gift) sentence = "";
+         SetText(costLabel, cost);
+         SetText(numberLabel, heroNumber ? rows[0].label : "");

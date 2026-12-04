@@ -16,9 +16,9 @@ public class BattleMarkers : MonoBehaviour
     public Transform[] edgeSpawns = new Transform[0];    // mouths on the rim; forward points into the field
     public Transform[] graveSpawns = new Transform[0];   // burst points inside the field (open graves, spirit pools)
 
-    // (lead, additive 2026-11-17) MARCH battles. kind = "March": the hero fights along `route` (ordered waypoints on the
-    // road, first near heroStart, last at the site) and ends at `site`. kind = "Hold": the arena battle as before.
-    public string kind = "Hold";
+    // Road fields use the landing as the centre of their arena.
+    public bool IsRoad => route != null && route.Length > 1;
+    public string kind = "Arena";
     public Transform[] route = new Transform[0];         // forward of each waypoint points along the road
     public Transform site;                               // the province's site at the march's end (shrine, crypt door...)
     public Transform[] ambushSpawns = new Transform[0];  // spawn points beside the road (ruins, reeds, graves); Core picks ones ahead of the hero

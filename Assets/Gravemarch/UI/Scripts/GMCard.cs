@@ -116,7 +116,6 @@ public partial class GMCard : MonoBehaviour
             bool own = c.icon != null;
             icon.sprite = own ? c.icon : choice ? ChoiceIcon(c) : neutral && neutralIcon ? neutralIcon : GMUIStyle.DomainIcon(c.domain);
             icon.color = own ? Color.white : accent;
-            GMRuleMarkers.ShowLeechDrop(icon, tag == "GIFT" && own && c.icon == Gravemarch.Core.ShrineGifts.Icon(Gravemarch.Core.Gift.Leech));
         }
         if (iconGlow) iconGlow.color = A(accent, iconGlow.color.a);
         if (domainIcon) { domainIcon.sprite = GMUIStyle.DomainIcon(c.domain); domainIcon.color = accent; }
@@ -139,7 +138,7 @@ public partial class GMCard : MonoBehaviour
         var bodyC = GMUIStyle.CardBody(c.domain, neutral);
         var edge = GMUIStyle.CardEdge(c.domain, neutral);
         if (body) body.color = bodyC;
-        if (litPool) litPool.color = GameState.ChoiceKind == "gift" ? new Color(.07f, .38f, .38f, .85f) : choice ? new Color(0.56f, 0.08f, 0.13f, 0.85f) : A(lit, rarity == 0 ? 0.85f : 1f);   // the altar's crimson light
+        if (litPool) litPool.color = choice ? new Color(0.56f, 0.08f, 0.13f, 0.85f) : A(lit, rarity == 0 ? 0.85f : 1f);   // the altar's crimson light
         if (lowerFall) lowerFall.color = A(edge, 0.7f);
         if (fireLight) fireLight.gameObject.SetActive(rarity == 2);
         if (wear) wear.color = A(accent, 0.07f);

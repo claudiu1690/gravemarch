@@ -8,7 +8,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.UI;
 
 namespace Gravemarch.Core
 {
@@ -106,7 +105,7 @@ namespace Gravemarch.Core
                 Time.captureDeltaTime = previousDelta;
             }
 
-            const int expected = 52; // Fourteen RUNES states at each size, plus 24 battle glow shots.
+            const int expected = 50; // Thirteen Runes states at each size, plus 24 battle glow shots.
             if (images != expected) audit.Add($"INCOMPLETE: Captured {images}/{expected} images.");
             audit.Add($"VIOLATIONS: {violations}");
             File.WriteAllLines(Path.Combine(folder, "layout-audit.txt"), audit);
@@ -148,9 +147,6 @@ namespace Gravemarch.Core
                 tab.TestPointSocket(false);
                 yield return end;
                 CaptureTab(width, height, "empty_socket_tooltip");
-                tab.TestPointSwap();
-                yield return end;
-                CaptureTab(width, height, "disabled_swap_tooltip");
                 tab.TestClearPoint();
 
                 var frost = RuneBook.GrantSandboxRune(Domain.Frost, RuneGrade.Greater);
@@ -186,13 +182,12 @@ namespace Gravemarch.Core
                 CaptureTab(width, height, "held");
                 tab.TestRelease();
 
-                int frostPoints = RuneBook.DomainPoints(Domain.Frost), hexPoints = RuneBook.DomainPoints(Domain.Hex);
-                tab.TestSwap();
+                tab.TestHold(blood);
+                tab.TestSeat(true);
                 foreach (var frame in Settle(.46f)) yield return frame;
-                if (RuneBook.Socketed(0) != hex || RuneBook.Socketed(1) != frost ||
-                    RuneBook.DomainPoints(Domain.Frost) != frostPoints || RuneBook.DomainPoints(Domain.Hex) != hexPoints)
-                    throw new InvalidOperationException("The swap button must reverse the sockets and preserve their points.");
-                CaptureTab(width, height, "swapped");
+                if (RuneBook.Socketed(0) != frost || RuneBook.Socketed(1) != blood || RuneBook.Available(hex) != 1)
+                    throw new InvalidOperationException("Replacing the tip must return its rune and preserve the hilt.");
+                CaptureTab(width, height, "replaced_tip");
                 foreach (var rune in RuneBook.Catalog)
                     if (RuneBook.Available(rune) == 0) RuneBook.GrantSandboxRune(rune.Domain, rune.Grade);
                 tab.TestClearPoint();
@@ -209,10 +204,9 @@ namespace Gravemarch.Core
                 root.gameObject.SetActive(true);
                 root.Apply(GameState.Flow);
                 yield return end;
-                var pauseButton = root.pause.transform.Find("Pause tabs/RUNES")?.GetComponent<Button>();
-                if (!pauseButton || !pauseButton.isActiveAndEnabled)
+                if (!root.pause || !root.pause.isActiveAndEnabled)
                     throw new InvalidOperationException("The pause RUNES tab was not available.");
-                pauseButton.onClick.Invoke();
+                root.pause.SelectTab(3);
                 foreach (var frame in Settle()) yield return frame;
                 CaptureTab(width, height, "pause_read_only");
                 CloseSandboxRunes();

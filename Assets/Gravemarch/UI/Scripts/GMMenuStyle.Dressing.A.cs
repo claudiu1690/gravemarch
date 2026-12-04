@@ -30,7 +30,7 @@ internal sealed partial class GMMenuStyle
     internal void FitDressedAction(GMMenuButton button, bool trailing = false)
     {
         var rect = (RectTransform)button.transform;
-        var label = button.GetComponentInChildren<TMP_Text>(true);
+        var label = button.Caption;
         float glyphSize = rect.rect.height >= 72 ? 36 : 30;
         float width = ActionWidth(label, glyphSize);
         float x = rect.anchoredPosition.x;
@@ -41,8 +41,8 @@ internal sealed partial class GMMenuStyle
         Action action, Piece? icon, float height = ButtonHeight, bool primary = false, bool toggle = false)
     {
         var button = Button(parent, text, x, y, width, action, height, primary, tab: toggle, compact: toggle,
-            icon: icon, dressed: true);
-        button.GetComponentInChildren<TMP_Text>(true).fontSizeMin = 18;
+            icon: icon);
+        button.Caption.fontSizeMin = 18;
         return button;
     }
 
@@ -57,7 +57,7 @@ internal sealed partial class GMMenuStyle
     {
         var rect = (RectTransform)button.transform;
         GMBuildSheet.TL(rect, x, y, width, rect.rect.height);
-        button.SetCaption(button.GetComponentInChildren<TMP_Text>(true).text);
+        button.SetCaption(button.Caption.text);
     }
 
     internal GMMenuButton DressedQuitDialog(Transform parent, Canvas canvas, string title, string message,
@@ -82,8 +82,8 @@ internal sealed partial class GMMenuStyle
         float y = height - ButtonHeight - 48;
         var safe = DressedAction(window, stayLabel, 0, y, 270, stay, stayIcon, primary: true);
         leave = DressedAction(window, title, 0, y, 270, quit, Piece.Quit);
-        float width = Mathf.Max(ActionWidth(safe.GetComponentInChildren<TMP_Text>(true), 30),
-            ActionWidth(leave.GetComponentInChildren<TMP_Text>(true), 30));
+        float width = Mathf.Max(ActionWidth(safe.Caption, 30),
+            ActionWidth(leave.Caption, 30));
         const float gap = 20;
         float left = (Small.x - 2 * width - gap) / 2;
         TLAction(safe, left, y, width);
@@ -99,11 +99,9 @@ internal sealed partial class GMMenuStyle
         const float textHeight = WindowTitleSize + 12, height = textTop + textHeight + TextPadding;
         var plate = Node(parent, text + " caption", 0, 0, width, height);
         plate.gameObject.AddComponent<GMMenuDressingWindow>();
-        Dress(plate, Piece.Glow, -.2f * width, -42, 1.4f * width, height + 84,
-            WithAlpha(TitleShade, .45f), stretch: true);
-        DressedLayer(plate, null, Iron);
-        DressedLayer(plate, Art.plateBack, Iron, true, BarTrimScale);
-        DressedLayer(plate, Art.plate, IronTrim, true, BarTrimScale);
+        Layer(plate, null, Iron);
+        Layer(plate, Art.plateBack, Iron, true, BarTrimScale);
+        Layer(plate, Art.plate, IronTrim, true, BarTrimScale);
         var crown = Dress(plate, Piece.Crown, (width - 180) / 2, -crownHeight / 2, 180, crownHeight, IronTrim);
         Mark(crown.rectTransform, GMMenuOrnament.Top);
         if (loading)
@@ -127,14 +125,8 @@ internal sealed partial class GMMenuStyle
     internal Image NeutralPicture(RectTransform parent, Sprite sprite, float x, float y, float size, Color ink)
     {
         var image = Picture(parent, sprite, x, y, size, size, ink);
-        image.material = Dressing.MaterialFor(Finish.Neutral);
         return image;
     }
 
-    internal void Neutralize(Transform group)
-    {
-        foreach (var image in group.GetComponentsInChildren<Image>(true))
-            if (image.sprite) image.material = Dressing.MaterialFor(Finish.Neutral);
-    }
 
 }

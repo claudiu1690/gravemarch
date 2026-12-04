@@ -497,18 +497,6 @@ namespace Gravemarch.Core
         {
             var fx = FxPool.Play("bone_burst", Hero.I.transform.position + Hero.I.transform.forward * 2, 1.4f, 2);
             Check(fx, "owned Bone effect"); yield return new WaitForSecondsRealtime(.2f); yield return Photo("bone_effect");
-            // Accelerate the existing Purge roll. The battle raises its own captain, enters act III and fades its sky.
-            while (GameState.ActIndex != 3 || !GameState.CaptainCame)
-            {
-                if (GameState.Flow == FlowState.LevelUp) GameRequests.ChooseCard(0);
-                if (GameState.Flow == FlowState.Battle)
-                {
-                    AutoPilot.I.DrivePurge(Hero.I, Battle.I);
-                    var enemy = Enemy.All.FirstOrDefault(e => e && e.Alive && !e.inTell && e.pack != null && !e.pack.captain);
-                    if (enemy && Battle.I.shareAge < 0) { Battle.I.OpeningHit(enemy); enemy.Die(Hero.I.transform.position); }
-                }
-                yield return null;
-            }
             float until = Battle.I.time + 6.5f;
             while (Battle.I.time < until) { if (GameState.Flow == FlowState.LevelUp) GameRequests.ChooseCard(0); yield return null; }
             GameRequests.Pause(); yield return null; yield return Click(root.pause.armoury);

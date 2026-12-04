@@ -10,8 +10,8 @@ using Unity.Profiling.LowLevel.Unsafe;
 
 namespace Gravemarch.Core
 {
-    /// Player autotest: `Gravemarch.exe -autotest <dir> [-crowd 140] [-plan random|bone|frost|hex|blood] [-battles 1]`.
-    /// Plays Title -> create hero -> map -> battle -> result -> map, picks cards, writes report.txt (fps, kills, level,
+    /// Player autotest: `Gravemarch.exe -autotest <dir> -savedir <dir> [-knightlook N] [-autotestStep 1] [-battles 1] [-fxshots all] [-rostershots]`.
+    /// Plays Title -> create hero -> march route -> battle, picks cards, writes report.txt (fps, kills, level,
     /// level-up timing, errors) and screenshots into <dir>, then quits. A weak player on purpose: it tests systems.
     public partial class AutoPilot : MonoBehaviour
     {
@@ -108,6 +108,7 @@ namespace Gravemarch.Core
             if (int.TryParse(Arg("-seed") ?? "", out var sd)) { Seed = sd; rng = new System.Random(sd); GM.I?.SeedOffers(sd); }
             int.TryParse(Arg("-crowd") ?? "0", out CrowdCap);
             NoPrewarm = Environment.GetCommandLineArgs().Any(a => a == "-noprewarm");
+            Application.runInBackground = true;
             recDir = Arg("-recordclips");
             ReadSwap();
             if (recDir != null && !Path.IsPathRooted(recDir)) recDir = Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, recDir));
@@ -157,24 +158,37 @@ namespace Gravemarch.Core
             if (!PrepareCombatProof()) return;
             if (Arg("-carrytest") != null) { StartCoroutine(RunCarryProof()); return; }
 #endif
-            StartCoroutine(Run());
+            StartCoroutine(RunWithReport(Run()));
         }
 
         IEnumerator WaitFlow(FlowState f, float timeout = 30f)
         {
             float end = Time.realtimeSinceStartup + timeout;
-            while (GameState.Flow != f && Time.realtimeSinceStartup < end) yield return null;
-            if (GameState.Flow != f) Note($"TIMEOUT waiting for {f} (flow is {GameState.Flow})");
+            while ((GameState.Flow != f || GM.I.LoadingScene) && Time.realtimeSinceStartup < end) yield return null;
+            if (GameState.Flow != f || GM.I.LoadingScene) Note($"TIMEOUT waiting for {f} (flow is {GameState.Flow})");
         }
 
         IEnumerator Run()
         {
+            ReadKnightLook();
+            ReadFxShots();
             yield return WaitFlow(FlowState.Title);
+            RequireFlow(FlowState.Title);
             yield return new WaitForSecondsRealtime(2.5f);
             Shot("01_title");
             yield return new WaitForSecondsRealtime(0.5f);   // the capture happens at the end of the frame: let it land first
             GameRequests.StartNewGame?.Invoke();
+            yield return WaitFlow(FlowState.ChooseHero);
+            RequireFlow(FlowState.ChooseHero);
+            if (SorcererProof)
+            {
+                yield return PlaySorcererProof();
+                FinishPlayerTest();
+                yield break;
+            }
+            GM.I.HeroPicker.Select(0, true);
             yield return WaitFlow(FlowState.CreateHero);
+            RequireFlow(FlowState.CreateHero);
             yield return new WaitForSecondsRealtime(1.0f);
             Shot("02_create_default");
             SaveRT("02_preview_default");
@@ -185,8 +199,18 @@ namespace Gravemarch.Core
             Shot("02_create_edited");
             SaveRT("02_preview_edited");
             if (QuickSaveProof) Gear.ForcePersist = true;
+#if (GM_DEBUG || DEBUG) && !UNITY_EDITOR && !GM_SANDBOX
+            if (wantProvince != null) GM.I.AuditConquest = true;
+#endif
             GameRequests.ConfirmHero?.Invoke(look);
+            if (!GM.I.AuditConquest)
+            {
+                yield return PlayPlayerMarch();
+                FinishPlayerTest();
+                yield break;
+            }
             yield return WaitFlow(FlowState.ConquestMap);
+            RequireFlow(FlowState.ConquestMap);
             yield return new WaitForSecondsRealtime(2f);
             Shot("03_map");
 #if GM_DEBUG
@@ -219,7 +243,6 @@ namespace Gravemarch.Core
             for (int b = 0; b < battles; b++)
             {
                 // round 12: choose by points: the attackable province (not the Boss) paying the most Domain points; a Lord wins ties
-                bool wantMarch = false;
                 var open = GameState.Provinces.Where(p => p.attackable && !p.isStronghold).ToList();
                 ProvinceView target = null;   // (declared here so the per-battle line can name it)
                 if (b == 0 && !string.IsNullOrEmpty(wantProvince))
@@ -255,19 +278,24 @@ namespace Gravemarch.Core
 #endif
                 GameRequests.AttackProvince?.Invoke(target.id);
                 yield return WaitFlow(FlowState.Battle, 60f);
+                if (b == 0)
+                {
+                    if (StartKnightLookIndex.HasValue) yield return CaptureArmour();
+                    if (fxShots.Count > 0) yield return CaptureKnightEffects();
+                    if (RosterShots) yield return CaptureRoster();
+                    if (RosterShots || fxShots.Count > 0) { FinishPlayerTest(); yield break; }
+                }
                 yield return Fight();
                 FlushAimSecond();
                 {
                     var ms = battleMs.OrderBy(x => x).ToList();
-                    string kind = Battle.I && Battle.I.arena ? "ARENA" : Battle.I && Battle.I.march ? "MARCH" : "HOLD";
+                    string kind = Battle.I && Battle.I.regent ? "BOSS" : "ARENA";
                     if (ms.Count > 0) battleStats.Add($"battle {b + 1} ({kind} {target.name}): fps average {1000f / ms.Average():0}, 1% low {1000f / ms[Mathf.Min(ms.Count - 1, (int)(ms.Count * 0.99f))]:0}, worst frame with 100+ alive {(battleWorstHeavy < 999 ? battleWorstHeavy.ToString("0") : "-")} fps at {worstAt}, frames under 60 fps with 100+ alive: {slowHeavy}, hitches (frames over {hitchSec * 1000f:0.0} ms) with 100+ alive: {hitchHeavy}");
-                    if (Battle.I) battleStats.Add($"battle {b + 1} crowd: peak alive {Battle.I.peakAlive} of a target of {Battle.I.peakTarget:0}");
                     if (Battle.I)
                     {
                         var bi = Battle.I;
                         battleStats.Add($"battle {b + 1} walk grid: {(bi.nav != null ? $"{bi.nav.Walkable} m2, built {bi.nav.BuildMs:0} ms, last flow {bi.nav.LastFlowMs:0.00} ms" : "none")}; gap walls {bi.gapWalls}, solid props {bi.solidProps}; enemies off the grid: max {bi.offGridMax} at once, {bi.offGridSamples} body-seconds; hero's farthest from his start {bi.heroFarthest:0} m");
                         battleStats.Add($"battle {b + 1} faction {bi.faction}: bodies of the other faction {bi.wrongFaction}; spawned by kind: {string.Join(", ", bi.spawnedByKind.OrderByDescending(kv => kv.Value).Select(kv => kv.Key + " " + kv.Value))}");
-                        battleStats.Add($"battle {b + 1} spawns: off-screen ring {bi.ringSpawns}, at sources in view {bi.sourceSpawns}, marching files {bi.fileSpawns}, fallback {bi.fallbackSpawns}; peak live tells {Horde.I?.PeakTells ?? 0}");
                         // round 19 (brief r19_gear, test hooks): gear worn, the sword's reach, and the swings
                         battleStats.Add($"battle {b + 1} gear: {Gear.WornLine()}; budget {Gear.BudgetWorn():0.#}; gear Domain points {string.Join(", ", Gear.DomainPoints().Select(kv => kv.Key + " " + kv.Value))}{(Stats.OldStart ? "; -oldstart" : "")}");
                         battleStats.Add($"battle {b + 1} swings: {Hero.SwingsN}, average foes hit per swing {(Hero.SwingsN > 0 ? Hero.SwingFoes / (float)Hero.SwingsN : 0):0.00}, swings that killed 3+: {Hero.SwingCount3}, the first at {(Hero.FirstTriple >= 0 ? $"{(int)(Hero.FirstTriple / 60)}:{(int)(Hero.FirstTriple % 60):00}" : "never")}");
@@ -275,9 +303,6 @@ namespace Gravemarch.Core
                         battleStats.Add($"battle {b + 1} cards offered by Domain: {string.Join(", ", offeredDomains.Select(kv => kv.Key + " " + kv.Value))}; battle Domains {(GameState.BattleDomains.Count > 0 ? string.Join("/", GameState.BattleDomains) : "no row")}");   // round 27
                         if (bi.regent) { battleStats.Add($"battle {b + 1} REGENT: banners broken {bi.bannersBroken} of 3, level {(Battle.Build != null ? Battle.Build.level : 0)} at {bi.time:0} s"); foreach (var l in Battle.RegentLog) battleStats.Add("    regent " + l); }   // round 27
                         if (bi.arena) { battleStats.Add($"battle {b + 1} ARENA: reached wave {bi.wave} of {Battle.ArenaWaveCount}, level {(Battle.Build != null ? Battle.Build.level : 0)} at {bi.time:0} s, wagers {bi.wagers.Count}"); foreach (var l in Battle.ArenaLog) battleStats.Add("    arena " + l); foreach (var l in Battle.PortalLog) battleStats.Add("    portal " + l); }   // round 26
-                        if (bi.march) battleStats.Add($"battle {b + 1} MARCH: road {bi.RoadLength:0} m, reached {bi.MarchProgress01:P0}, walls open {bi.WallsOpen}/3, site {(bi.InClimax ? "reached" : "not reached")}, level {(Battle.Build != null ? Battle.Build.level : 0)} at {bi.time:0} s; XP from the road {Battle.RoadXp}, from pursuers {Battle.PursuerXp} ({Battle.PursuerKills} pursuers killed), from the raised {Battle.RaisedXp}{(MarchStall ? "; -marchstall" : "")}; walls opened at {string.Join(" / ", Battle.WallOpenedAt.Select(x => x < 0 ? "-" : x.ToString("0")))} s, the Pursuit's front {string.Join(" / ", Battle.WallFrontGap.Select(x => x < 0 ? "-" : x.ToString("0")))} m behind the hero at its closest before each wall fell, Pursuit woke at {(Battle.PursuitWokeAt < 0 ? "-" : Battle.PursuitWokeAt.ToString("0"))} s, first reached the hero at {(Battle.PursuitFirstContact < 0 ? "never" : Battle.PursuitFirstContact.ToString("0") + " s")}");   // round 23, round 25
-                        if (FieldPlaces.I) battleStats.AddRange(FieldPlaces.I.Lines(b + 1));   // round 21 (Core C): places, XP by source and act, level by minute, run speed
-                        if (bi.reaping != null) battleStats.Add(bi.reaping.Line(b + 1));
                         battleStats.Add($"battle {b + 1} motion: {Hero.MotionLine()}");   // round 21: jerk
                         battleStats.Add($"battle {b + 1} {gaitLine}"); gaitChecked = false;
                         // round 20 (brief r19_weapon_types, test hooks): the weapon type and how it did
@@ -305,8 +330,8 @@ namespace Gravemarch.Core
                 }
                 var r = GM.I.LastResult;
                 if (Hero.DamageBy.Count > 0) Note("damage taken by source: " + string.Join(", ", Hero.DamageBy.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value:0}")));
-                if (r != null) Note($"RESULT {(r.battle == "Arena" ? "ARENA" : Battle.I && Battle.I.march || GameState.Provinces.Any(p => p.name == r.provinceName && p.battle == "March") ? "MARCH" : "HOLD")} {(r.won ? "WON" : "LOST")} {r.provinceName} time {r.time:0} level {r.level} kills {r.kills} elites {r.elitesSlain} damageTaken {r.damageTaken} flasks {r.flasksUsed} ranks {string.Join(" ", r.ranks.Select(k => k.Key + "=" + k.Value))} share {string.Join(", ", r.damageShare.Select(s => $"{s.skill} {s.share:P0}"))}");
-                if (r != null && r.fieldLines.Count > 0) Note($"field: {string.Join("; ", r.fieldLines)}; XP from places {r.xpFromPlaces}");   // round 21 (Core C)
+                if (r != null) Note($"RESULT {r.battle.ToUpperInvariant()} {(r.won ? "WON" : "LOST")} {r.provinceName} time {r.time:0} level {r.level} kills {r.kills} elites {r.elitesSlain} damageTaken {r.damageTaken} flasks {r.flasksUsed} ranks {string.Join(" ", r.ranks.Select(k => k.Key + "=" + k.Value))} share {string.Join(", ", r.damageShare.Select(s => $"{s.skill} {s.share:P0}"))}");
+                if (r != null && r.fieldLines.Count > 0) Note($"field: {string.Join("; ", r.fieldLines)}");   // round 21 (Core C)
                 if (r != null) Note($"gear found: {(r.gearFound.Count > 0 ? string.Join(", ", r.gearFound.Select(g => $"{g.title} [{g.source}]")) : "none")}");
                 Note($"after {target.name}: {(r != null && r.won ? "taken" : "not taken")}{(r != null && r.won && !string.IsNullOrEmpty(GM.I.lastLoot) ? ", loot " + GM.I.lastLoot : "")}; loot kept {string.Join(", ", GameState.Loot)}; Domain points {string.Join(", ", GameState.DomainPoints.Where(kv => kv.Value > 0).Select(kv => kv.Key + " " + kv.Value))}; Sigils {string.Join(", ", GameState.Sigils.Select(s => s.name))} (carried {GameState.CarriedSigilId})");
                 GameRequests.ReturnToMap?.Invoke();
@@ -424,7 +449,7 @@ namespace Gravemarch.Core
             var stamps = paths.Select(File.GetLastWriteTimeUtc).ToArray();
             foreach (bool won in new[] { true, false })
             {
-                gm.QuickPlay("cold_harrow", "", "", "", -1, 0, 1, 6);
+                gm.QuickPlay("cold_harrow", "", "", "", 1, 6);
                 yield return WaitFlow(FlowState.Battle, 90f);
                 if (!GM.QuickPlayActive || gm.campaign == original || !Battle.I || Battle.Build.level != 6) { Note("Quick Play entry failed"); yield break; }
                 Gear.AddGraveIron(31);
@@ -506,20 +531,24 @@ namespace Gravemarch.Core
             if (vs || cap > 0) Note($"frame pacing: {(vs ? "vsync on" : $"capped at {cap} fps")}, display {Screen.currentResolution.refreshRateRatio.value:0.#} Hz");
             float startReal = Time.realtimeSinceStartup;
             nextShot = Time.time + 6f;
-            bool tookPeak = false, tookLevel = false, mStart = false, mMid = false, mSite = false, inPocket = false;
-            float wardShotAt = -1; int wards = 0;
+            bool tookPeak = false, tookLevel = false;
             float battleStart = Time.time;
-            bool endNoted = false; float battleMin = 1f;
             if (Battle.I && Battle.Build != null)
                 Note($"battle start: threat {Battle.I.threat}, plan {plan}, depth {Battle.I.depth}, skills {string.Join(", ", Battle.Build.skills.Select(s => s.def.name + " L" + s.level))}, card pool {string.Join("/", (Build.AllowedDomains ?? new Domain[0]).Select(d => d.ToString()))}, level {Battle.Build.level}");
             while (GameState.Flow == FlowState.Battle || GameState.Flow == FlowState.LevelUp)
             {
-                float wallLimit = Battle.I && (Battle.I.arena || Battle.I.regent) ? 1500f : Mathf.Max(420f, (Battle.I ? Battle.I.duration : 210f) + 360f);
+                float wallLimit = 1500f;
                 if (Time.realtimeSinceStartup - startReal > wallLimit)
                 {
                     if (Battle.I && Battle.I.regent) Battle.I.LogRegentResult("timeout");
                     Note("battle wall-clock timeout");
                     break;
+                }
+                if (MarchRun.Active && GameState.SigilChoiceOpen)
+                {
+                    GameRequests.ResolveSigilChoice?.Invoke(true);
+                    yield return null;
+                    continue;
                 }
                 if (GameState.Flow == FlowState.LevelUp)
                 {
@@ -533,27 +562,15 @@ namespace Gravemarch.Core
                         yield return null; // capture at frame end before Pick closes the screen
                     }
 #endif
+                    if (SorcererProof && !sorcererCardShot && GM.I.CurrentCards.Any(c => Spells.Owns(c.skillId)))
+                    {
+                        yield return new WaitForEndOfFrame();
+                        SaveProofFrame("levelup_sorcerer", 1920, 1080);
+                        sorcererCardShot = true;
+                    }
                     if (!tookLevel) { tookLevel = true; Shot("05_levelup"); }
-                    bool gift = GameState.ChoiceKind == "gift";
-                    if (gift) { Shot("37_shrine_cards"); yield return new WaitForEndOfFrame(); }
                     Pick();
                     yield return null;
-                    if (gift)
-                    {
-                        yield return new WaitForSecondsRealtime(.5f);
-                        if (Battle.I && Battle.I.gifts.Held.Count == 2 && Environment.GetCommandLineArgs().Contains("-giftpause"))
-                            GMRuleMarkers.LogGiftLayout(GMUIRoot.Instance ? GMUIRoot.Instance.battle : null);
-                        Shot("37_shrine_hud");
-                        yield return new WaitForEndOfFrame();
-                        if (GameState.Flow == FlowState.Battle && Environment.GetCommandLineArgs().Contains("-giftpause"))
-                        {
-                            GameRequests.Pause?.Invoke();
-                            yield return new WaitForSecondsRealtime(.25f);
-                            Shot("37_shrine_pause");
-                            yield return new WaitForEndOfFrame();
-                            GameRequests.Resume?.Invoke();
-                        }
-                    }
                     continue;
                 }
                 float dt = Time.unscaledDeltaTime;
@@ -563,6 +580,11 @@ namespace Gravemarch.Core
                 if (shotFramesLeft > 0) { if (dt > hitchSec) shotStalls.Add($"{(Battle.I ? Battle.I.time : 0):0.0}s {dt * 1000f:0} ms"); shotFramesLeft--; }
                 if (Time.time > 2f && !shotFrame) { frameMs.Add(dt * 1000f); battleMs.Add(dt * 1000f); }
                 int alive = Horde.I ? Horde.I.Alive : 0;
+                if (SorcererProof && !sorcererBattleShot && spellRenderers.Count >= 3)
+                {
+                    yield return new WaitForEndOfFrame();
+                    CaptureOverlappingSpells();
+                }
                 if (alive > peakAlive) peakAlive = alive;
                 int gc = GC.CollectionCount(0), ei = Horde.Instantiated, fi = FxPool.Instantiated, ki = Battle.I ? Battle.I.kills : 0;
                 string frameNote = $"gc+{gc - lastGc} newEnemies+{ei - lastEnemyInst} newFx+{fi - lastFxInst} kills+{ki - lastKills}";
@@ -591,15 +613,6 @@ namespace Gravemarch.Core
                 if (!tookPeak && alive >= Mathf.Min(100, CrowdCap > 0 ? CrowdCap - 5 : 100)) { tookPeak = true; Shot($"06_crowd_{alive}"); }
                 if (Time.time >= nextShot) { nextShot = Time.time + 40f; Shot($"04_battle_{Mathf.RoundToInt(Battle.I ? Battle.I.time : 0):000}s"); }
                 var bt = Battle.I;
-                if (bt && bt.march)
-                {
-                    if (!mStart && Time.time - battleStart > 3f) { mStart = true; Shot("07m_march_start"); }
-                    if (!mMid && bt.MarchProgress01 >= 0.5f) { mMid = true; Shot("07m_march_mid"); }
-                    if (!mSite && bt.InClimax) { mSite = true; Shot("07m_site"); Note($"march reached the site at {bt.time:0} s"); }
-                    if (bt.InPocket && !inPocket) { inPocket = true; wardShotAt = Time.time + 1.2f; wards++; Note($"march: ambush at {bt.time:0} s"); }
-                    if (wardShotAt > 0 && Time.time >= wardShotAt) { wardShotAt = -1; Shot($"07m_ward_{wards}"); }
-                    if (!bt.InPocket && inPocket) { inPocket = false; Note($"march: ambush broken at {bt.time:0} s"); }
-                }
                 if (AutoZoom >= 0f && !r36LightStarted && CameraRig.I) CameraRig.I.SetZoom(AutoZoom, true);   // round 24 (-autozoom 0 = close third person)
                 // round 26: the Arena's waves 1, 5, 10, 15 and 20, 4 s after each starts (and the break after wave 1)
                 if (bt && bt.arena && !portalHooked) { portalHooked = true; Battle.ArenaPortal += OnPortal; }
@@ -635,14 +648,8 @@ namespace Gravemarch.Core
                     }
                     if (regentShotAt > 0f && Time.time >= regentShotAt) { regentShotAt = -1f; regentShots++; Shot(GameState.RegentBannersBroken >= 3 ? "12_regent_final" : $"12_regent_duel_{regentShots}"); }
                 }
-                if (bt && bt.march && Time.time >= nextMarchNote)
-                {
-                    nextMarchNote = Time.time + 30f;
-                    Note($"march {bt.time:0} s: road {bt.MarchProgress01:P0}, walls open {bt.WallsOpen}/3, pursuers alive {bt.PursuersAlive}{(bt.PursuitEnraged ? " (ENRAGED)" : "")}, level {(Battle.Build != null ? Battle.Build.level : 0)}, XP from the road {Battle.RoadXp}, from pursuers {Battle.PursuerXp} ({Battle.PursuerKills} killed), from the raised {Battle.RaisedXp}");
-                }
                 if (bt) DuelNotes(bt, hero, alive);
                 R31Tick(bt, hero, alive);   // round 31 (AutoPilotR31.cs)
-                if (!endNoted && bt && hero && bt.time >= bt.duration) { endNoted = true; Note($"8:00: swinging {Hero.StrikeTime:0} s, of it with move input {Hero.MoveInputInStrike:0.0} s, rooted {Hero.RootedInStrike:0.0} s; hero at {hero.Hp / hero.HpMax:P0} ({hero.Hp:0}/{hero.HpMax:0}), lowest in the hold {battleMin:P0}, level {(Battle.Build != null ? Battle.Build.level : 0)}, damage taken {hero.damageTaken}, flasks used {hero.flasksUsed}, left {hero.Flasks}"); }
                 if (Time.realtimeSinceStartup > nextBeat) { nextBeat = Time.realtimeSinceStartup + 30f; Note($"beat: battle time {(bt ? bt.time : -1):0} s, flow {GameState.Flow}, timeScale {Time.timeScale}, dt {Time.deltaTime:0.000}, alive {alive}, hero {(hero ? (hero.Dead ? "dead" : hero.state.ToString()) : "none")}"); }
                 if (recDir != null && bt && hero && !recording) RecordTriggers(bt, hero, alive);
                 // round 20 (-swapweapon <sec>:<type>): the weapon changes mid-battle, as a chest pickup would (owner's clip)
@@ -659,7 +666,12 @@ namespace Gravemarch.Core
                     foreach (var e in Enemy.All) { if (!e || !e.Alive || e.state != Enemy.State.Chase || e.anim == null) continue; float ph = e.anim.GaitPhase * Mathf.PI * 2f; cx += Mathf.Cos(ph); cy += Mathf.Sin(ph); gn++; }
                     gaitLine = gn > 1 ? $"gait at 60 s: {gn} bodies chasing, phase spread R = {Mathf.Sqrt(cx * cx + cy * cy) / gn:0.00} (1 = all in step, about {1f / Mathf.Sqrt(gn):0.00} = random)" : "gait at 60 s: too few bodies";
                 }
-                if (hero) { Drive(hero); if (!hero.Dead) { minHp01 = Mathf.Min(minHp01, hero.Hp / hero.HpMax); if (!bt || bt.time < bt.duration) battleMin = Mathf.Min(battleMin, hero.Hp / hero.HpMax); } }
+                if (hero)
+                {
+                    Drive(hero);
+                    if (MarchRun.Active) FollowMarchAim(hero);
+                    if (!hero.Dead) { minHp01 = Mathf.Min(minHp01, hero.Hp / hero.HpMax); }
+                }
                 yield return null;
             }
         }
@@ -685,15 +697,25 @@ namespace Gravemarch.Core
                 cardLog.Add($"L{GameState.Level} wager: {string.Join(" | ", cards.Select(c => c.title))} -> {cards[wi].title}");
                 GameRequests.ChooseCard?.Invoke(wi); return;
             }
-            if (FieldPlaces.choiceOpen) { int ci = FieldPlaces.AutoChoice(); cardLog.Add($"L{GameState.Level} {GameState.ChoiceKind}: {string.Join(" | ", cards.Select(c => c.title))} -> {cards[Mathf.Clamp(ci, 0, cards.Count - 1)].title}"); GameRequests.ChooseCard?.Invoke(Mathf.Clamp(ci, 0, cards.Count - 1)); return; }   // round 21 (Core C)
             foreach (var c in cards) if (!c.noDomain && c.kind != CardKind.Boon) { offeredDomains.TryGetValue(c.domain, out var nn); offeredDomains[c.domain] = nn + 1; }   // round 27
             int best = StartingPick(cards, GameState.Level, rng);
+            if (SorcererProof && string.IsNullOrEmpty(GameState.ChoiceKind))
+            {
+                int learn = cards.FindIndex(c => c.kind == CardKind.NewSkill && Spells.Owns(c.skillId));
+                if (learn >= 0) best = learn;
+            }
             cardLog.Add($"L{GameState.Level}: {string.Join(" | ", cards.Select(c => c.kind + ":" + c.title))} -> {cards[best].title}");
 #if GM_DEBUG
             if (waitForLossCard && Battle.Build.level > lossEntry)
                 lossCard = cards[best].title;
 #endif
+            int picksBefore = MarchRun.Picks;
             GameRequests.ChooseCard?.Invoke(best);
+            if (SorcererProof)
+            {
+                sorcererPicks += MarchRun.Picks - picksBefore;
+                RecordHeldSpells();
+            }
         }
 
         // ------------------------------------------------------------------ driving the hero
@@ -746,18 +768,12 @@ namespace Gravemarch.Core
         // round 20: the mid-battle weapon swap and the Warden's lifetime (dps on the Warden)
         float swapAt = -1f, wardenAlive; bool swapped; WeaponType swapTo;
         bool gaitChecked; string gaitLine = "";
-        // round 23 (-marchstall): the bot fights where it stands and never walks up the road (the Pursuit must not be farmable)
         static readonly float AutoZoom = AutoZoomArg();
         static float AutoZoomArg() { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-autozoom"); return i >= 0 && i + 1 < a.Length && float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var z) ? z : -1f; }
-        // round 25 (-marchslow N): a slower player; after each wall falls the bot holds where it stands for N seconds
-        static readonly float MarchSlow = MarchSlowArg();
-        static float MarchSlowArg() { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-marchslow"); return i >= 0 && i + 1 < a.Length && float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var z) ? z : 0f; }
-        static bool MarchSlowHold(Battle b) { if (MarchSlow <= 0f) return false; foreach (var t in Battle.WallOpenedAt) if (t >= 0f && b.time - t < MarchSlow) return true; return false; }
         static readonly int ArenaWagersArg = ArenaWagersParse();
         static int ArenaWagersParse() { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-wagers"); return i >= 0 && i + 1 < a.Length && int.TryParse(a[i + 1], out var n) ? n : 0; }
         int lastArenaWave = -1; float arenaShotAt = -1f; bool portalHooked;
         readonly Dictionary<Domain, int> offeredDomains = new();   // round 27: the Domains of every skill card offered (bring three)
-        static readonly bool RoundsStand = (Arg("-roundsbot") ?? "") == "stand";
         bool regentMin1; string lastRegentObj = ""; float regentShotAt = -1f; int regentShots;
         bool r30At20, r30BearerWas, r30HexShot, r30FinalDone; float r30BearerShotAt = -1f, r30HexAt = -1f, r30FinalAt = -1f; int r30Bearers, r30FinalN;
         static List<Domain> DomainsArg()
@@ -766,9 +782,7 @@ namespace Gravemarch.Core
             var l = new List<Domain>(); foreach (var n in a[i + 1].Split(',')) if (Enum.TryParse<Domain>(n.Trim(), true, out var d)) l.Add(d);
             return l.Count == 3 ? l : null;
         }
-        public static int ArgInt(string name, int def) { if (GM.QuickArgs.TryGetValue(name, out var qv)) return qv; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, name); return i >= 0 && i + 1 < a.Length && int.TryParse(a[i + 1], out var n) ? n : def; }
-        static readonly bool MarchStall = Environment.GetCommandLineArgs().Contains("-marchstall");
-        int lastPursuers; float nextMarchNote;
+        public static int ArgInt(string name, int def) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, name); return i >= 0 && i + 1 < a.Length && int.TryParse(a[i + 1], out var n) ? n : def; }
         static readonly bool hitShots = Environment.GetCommandLineArgs().Contains("-hitshots"); int lastHitN, hitShotN;
         void ReadSwap()
         {
@@ -799,7 +813,6 @@ namespace Gravemarch.Core
             // round 19 (-chestclip): the Warden's chest piece: from the drop to the pickup
             if (Environment.GetCommandLineArgs().Any(a => a == "-chestclip"))
             {
-                if (!recorded.Contains("chest_pickup") && (bt.PickupActive || GameState.BossName == "The Warden" && GameState.Boss01 >= 0f && GameState.Boss01 < 0.06f)) StartCoroutine(Record("chest_pickup", 14f));
                 return;
             }
             // round 19 (-startclip): the start cut's before / after clip of map 1 battle 1: 0:40-0:52 and 2:20-2:32
@@ -911,13 +924,11 @@ namespace Gravemarch.Core
                 if (!e.Alive || e.state == Enemy.State.Rising) continue;
                 Vector3 d = e.Pos - p; d.y = 0; float m = d.magnitude;
                 float score = m - (e.kind.elite || e.kind.boss || e.kind.captain ? 3f : 0f);
-#if GM_SANDBOX
                 if (MarchRun.Active && Battle.I.regent)
                 {
                     if (e.warded) continue;
                     if (e == Battle.I.ExposedRegent || e.kind.id == "oathbearer") score -= 50f;
                 }
-#endif
                 if (score < bd) { bd = score; target = e; }
                 if (m < 3f) { close++; crowd += d; }
                 if (e.state == Enemy.State.Tell && m < e.kind.range * e.scaleMul + 1.2f && e.timer > e.hitTime - 0.3f) danger = true;
@@ -946,37 +957,6 @@ namespace Gravemarch.Core
             }
             var build = Battle.Build;
             bool lowHp = h.Hp < h.HpMax * 0.3f && h.Flasks == 0;
-            var bm = Battle.I;
-            if (bm && bm.march && !MarchStall && !MarchSlowHold(bm) && GameState.HasObjectivePoint && !bm.InPocket && !(bm.InClimax && (GameState.ObjectivePoint - p).magnitude < 8f))
-            {
-                // march: walk the road toward the next waypoint; strike only what stands in the way; dodge forward
-                Vector3 toGoal = GameState.ObjectivePoint - p; toGoal.y = 0;
-                Vector3 goalDir = toGoal.sqrMagnitude > 0.01f ? toGoal.normalized : h.transform.forward;
-                Enemy blocker = null; float bb = 3.0f;
-                foreach (var e in Enemy.All)
-                {
-                    if (!e.Alive || e.state == Enemy.State.Rising) continue;
-                    Vector3 d = e.Pos - p; d.y = 0; float m = d.magnitude;
-                    if (m < bb && Vector3.Angle(goalDir, d) < 60f) { bb = m; blocker = e; }
-                }
-                it.move = goalDir;
-                if ((danger || close >= 6) && h.Dodges > 0) { it.dodge = true; return; }
-                if (blocker && rng.NextDouble() < 0.7)
-                {
-                    Vector3 bd2 = blocker.Pos - p; bd2.y = 0; it.aim = bd2.normalized;
-                    if (rng.NextDouble() < 0.1) it.heavy = true; else it.attack = true;
-                }
-                else it.aim = goalDir;
-                for (int i = 0; build != null && i < build.skills.Count; i++)
-                {
-                    var s = build.skills[i];
-                    if (s.cd > 0) continue;
-                    bool useful = close > 0 || s.def.form == Form.Ward && h.Hp < h.HpMax * 0.6f || s.def.form == Form.Projectile && blocker;
-                    if (useful) { it.skill[i] = true; if (s.def.form != Form.Ward) it.aim = goalDir; break; }
-                }
-                if (h.ultimate01 >= 1f && close > 0) it.ult = true;
-                return;
-            }
             if ((danger || close >= 7) && h.Dodges > 0 && rng.NextDouble() < 0.5)
             {
                 Vector3 away = crowd.sqrMagnitude > 0.01f ? -crowd.normalized : -it.aim;
@@ -1008,42 +988,6 @@ namespace Gravemarch.Core
                     Enemy arch = null; float ad = 16f;
                     foreach (var e in Enemy.All) { if (!e.Alive || e.kind.behaviour != "archer") continue; Vector3 dv = e.Pos - p; dv.y = 0; float m = dv.magnitude; if (m < ad) { ad = m; arch = e; } }
                     if (arch) { Vector3 ta = arch.Pos - p; ta.y = 0; it.move = (ta.normalized * 0.8f + it.move * 0.3f).normalized; }
-                }
-                // round 21 (Core C, -field explore): walk to the places on the field (urns, a shrine about to wake, the Reliquary, the altar)
-                if (FieldPlaces.Explore && FieldPlaces.I && !lowHp && FieldPlaces.I.Goal(h, out var pg, out var pk))
-                {
-                    Vector3 toG = pg - p; toG.y = 0;
-                    if (toG.magnitude > 0.5f) it.move = (toG.normalized * (pk == "reliquary" && toG.magnitude < 6f ? 0.3f : 0.8f) + it.move * 0.3f).normalized;
-                    if (pk == "altar" && toG.magnitude < 8f && h.Hp < h.HpMax * 0.6f && h.Flasks > 0) it.flask = true;   // a player drinks before the blood pact
-                }
-                // round 17: an active shrine: head for its circle (as a player would for the gift) unless in trouble
-                var bt0 = Battle.I;
-                // round 32 (The Rounds): the rounds bot follows the main lit ground; -roundsbot stand keeps to the start
-                if (bt0 && bt0.rounds && RoundsStand)
-                {
-                    Vector3 toS0 = bt0.heroStart - p; toS0.y = 0;
-                    if (toS0.magnitude > 5f) it.move = (toS0.normalized * 0.8f + it.move * 0.3f).normalized;
-                    if (rng.NextDouble() < 0.004) circleSign = -circleSign;
-                    return;
-                }
-                // (the Reliquary's camp is late-Act-II strong: like round 21's explore bot, it goes there from level 6 or 2:30)
-                if (bt0 && bt0.rounds && !lowHp && h.Hp >= h.HpMax * 0.45f && !bt0.shrineActive && bt0.RoundsMain(out var mg, out var mk) && (mk != "reliquary" || (Battle.Build?.level ?? 1) >= 6 || bt0.time >= 150f))   // like a player: under 45% health, fight where you stand
-                {
-                    // round 32: follow the main lit ground (a player walks to it, fighting on the way); firmly while far
-                    Vector3 toG = mg - p; toG.y = 0; float dg = toG.magnitude;
-                    bool pressed = close >= 3;   // crowded: keep fighting your way (circling) and drift toward the ground
-                    if (dg > 3f) it.move = (toG.normalized * (pressed ? 0.55f : dg > 12f ? 1f : 0.8f) + it.move * (pressed ? 0.6f : dg > 12f ? 0.15f : 0.3f)).normalized;
-                }
-                if (bt0 && bt0.shrineActive && !lowHp)
-                {
-                    Vector3 toS = bt0.shrinePos - p; toS.y = 0;
-                    if (toS.magnitude > 3.5f) it.move = (toS.normalized * 0.75f + it.move * 0.35f).normalized;
-                }
-                // round 19: the Warden's chest piece lies on the ground: walk over it (a player would)
-                if (bt0 && bt0.PickupActive)
-                {
-                    Vector3 toP = bt0.PickupPos - p; toP.y = 0;
-                    if (toP.magnitude > 0.6f) it.move = (toP.normalized * 0.85f + it.move * 0.25f).normalized;
                 }
                 if (rng.NextDouble() < 0.004) circleSign = -circleSign;
                 return;
@@ -1127,6 +1071,7 @@ namespace Gravemarch.Core
             t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); t.Apply();
             RenderTexture.active = prev;
             File.WriteAllBytes(Path.Combine(dir, name + ".png"), t.EncodeToPNG());
+            Note($"shot {name}");
             Destroy(t);
         }
 
@@ -1198,6 +1143,8 @@ namespace Gravemarch.Core
             sb.AppendLine($"level-up offers: {offerDelays.Count}, delay after the levelling kill: {(offerDelays.Count > 0 ? string.Join(", ", offerDelays.Select(d => d.ToString("0.00"))) : "-")} s");
             sb.AppendLine($"cards shown after the last levelling-blow victim landed by: {(landMargins.Count > 0 ? string.Join(", ", landMargins.Select(d => d.ToString("0.00"))) : "-")} s (must be >= 0)");
             sb.AppendLine("cards:"); foreach (var c in cardLog) sb.AppendLine("  " + c);
+            if (fxShots.Count > 0)
+                sb.AppendLine("FX cases with 0 live particles at peak: " + (zeroParticleFx.Count == 0 ? "none" : string.Join(", ", zeroParticleFx)));
             sb.AppendLine($"errors: {errors.Count}"); foreach (var e in errors) sb.AppendLine("  " + e);
             sb.AppendLine("log:"); foreach (var l in log) sb.AppendLine("  " + l);
             File.WriteAllText(Path.Combine(dir, "report.txt"), sb.ToString());

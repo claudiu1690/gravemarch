@@ -7,10 +7,9 @@ using UnityEngine;
 
 /// Gravemarch UI: lists every UI component field in GMUIRoot.prefab that is left empty (null object reference or an
 /// array holding nulls), so a build never ships with an unwired HUD part. Writes docs/ui_prefab_check.txt.
-///   Tools/RunUnity.ps1 -Method GMUIPrefabCheck.Run   (or PlacesAndCheck: rebuild, shoot the places, then check)
+///   Tools/RunUnity.ps1 -Method GMUIPrefabCheck.Run
 public static class GMUIPrefabCheck
 {
-    public static void PlacesAndCheck() { GMUIHarnessPlaces.BuildAndShoot(); Run(); }
 
     public static void Run()
     {

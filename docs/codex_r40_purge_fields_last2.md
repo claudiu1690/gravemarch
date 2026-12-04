@@ -1,0 +1,7 @@
+Fixed the Cold Harrow cliff check in [R40Edges.cs](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/World/Editor/R40Edges.cs). The old check missed a wide neighbouring cliff because its centre fell outside the search strip. The new check tests the mesh surface. Replaying the saved geometry found backing at `(68.49, 12.24, 29.95)`. The dressing band remains 50–80 m and the skirt reaches 150 m.
+
+The `Inventory` and `Retire` stacks are expected `Debug.Log` entries. They record the rim inventory and each prop thinned. Growth saved both fields before the edge exception, with **6,688 m²** walkable on Cold Harrow and **7,367 m²** on Gallows Heath. The earlier warnings came from campaign checks for neighbouring provinces sharing a scene. Those checks passed.
+
+Updated [R40Grow.cs](E:/Projects/Gravemarch_lanes/carry/Assets/Gravemarch/World/Editor/R40Grow.cs) to verify that a second growth and edge pass reproduces both fields. Updated the [proof runner](E:/Projects/Gravemarch_lanes/carry/docs/shots/round40/r40_fields_run.ps1) and [runbook](E:/Projects/Gravemarch_lanes/carry/docs/r40_purge_fields_commands.md) to reuse the passed Before captures. Both C# assemblies compiled against Unity 6000.6.5f1, and `-CheckBefore` verified all seven baseline files by SHA-256.
+
+**Core A rerun:** `.\docs\shots\round40\r40_fields_run.ps1`. The Unity After build, player shots and repeat-pass results are pending that run.

@@ -49,7 +49,7 @@ namespace Gravemarch.Core
         IEnumerator Run()
         {
             yield return WaitFlow(FlowState.Title); yield return new WaitForSecondsRealtime(1f);
-            GameRequests.StartNewGame?.Invoke(); yield return WaitFlow(FlowState.CreateHero);
+            GM.I.StartKnightForTest(); yield return WaitFlow(FlowState.CreateHero);
             GameRequests.ConfirmHero?.Invoke(GameState.HeroDraft); yield return WaitFlow(FlowState.ConquestMap);
             yield return new WaitForSecondsRealtime(1f);
             string prov = GameState.Provinces.FirstOrDefault(p => p.attackable)?.id ?? "cold_harrow";

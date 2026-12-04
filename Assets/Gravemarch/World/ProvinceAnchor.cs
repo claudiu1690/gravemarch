@@ -18,7 +18,7 @@ public class ProvinceAnchor : MonoBehaviour
     public bool isStronghold;               // the faction's seat: the last battle of the region
     public bool isStart;                    // the player's foothold: held from the first turn
     public string battleScene;              // scene name to load for the battle, e.g. "Battle_ColdHarrow"
-    public string battle = "Hold";          // (lead, additive 2026-11-17) "March" or "Hold"; Core copies it to ProvinceView.battle
+    public string battle = "Arena";
 
     // (World, additive 2026-11-18) the wide map: what kind of province this is and which two Domains it can pay in.
     public string kind = "Treasure";        // "Home", "Lord", "Treasure", "Elite" or "Boss" (matches ProvinceView.kind)

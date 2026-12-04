@@ -1,0 +1,268 @@
+diff --git a/Assets__Gravemarch__UI__Scripts__GMUIAuditRunner.cs.main b/Assets__Gravemarch__UI__Scripts__GMUIAuditRunner.cs.lane
+index 48e0742..fe8bdef 100644
+--- a/Assets__Gravemarch__UI__Scripts__GMUIAuditRunner.cs.main
++++ b/Assets__Gravemarch__UI__Scripts__GMUIAuditRunner.cs.lane
+@@ -47,5 +47,5 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+     {
+         "battle_auto_aim_on", "level_up", "level_up_mid_deal", "level_up_hover", "level_up_burst", "level_up_fly",
+-        "level_up_tiers", "arena_wager"
++        "level_up_tiers", "shrine_gift", "altar_pact", "arena_wager"
+     };
+     readonly WaitForEndOfFrame endOfFrame = new();
+@@ -267,10 +267,14 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+         else yield return Attempt(Map(), MapScreens());
+ 
+-        yield return Attempt(Arena(), new[]
++        yield return Attempt(Hold(), new[]
+         {
+-            "loading_battle_transition", "battle_arena", "battle_damage_numbers", "battle_rune_notice",
+-            "arena_wager", "level_up", "result_defeat", "confirm_defeat_report", "result_quit_dialog"
++            "loading_battle_transition", "battle_opening_notice", "battle_hold", "battle_damage_numbers",
++            "battle_rune_notice", "level_up", "shrine_gift", "altar_pact", "result_defeat", "confirm_defeat_report", "result_quit_dialog",
+         }.Concat(PauseScreens).ToArray());
+-        if (!menusAOnly) yield return Attempt(ArenaVictory(), "result_victory", "result_rune_finds");
++        if (!menusAOnly)
++        {
++            yield return Attempt(March(), "battle_march", "result_victory", "result_rune_finds");
++            yield return Attempt(Arena(), "battle_arena", "arena_wager");
++        }
+         yield return Attempt(Lord(), "confirm_sigil", "result_lord_rune");
+         yield return Attempt(Regent(), "battle_regent_boss_bar", "regent_fall", "regent_courtyard",
+@@ -525,7 +529,7 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+         var campaign = GM.I.campaign;
+         var opening = campaign.Find("cold_harrow");
+-        if (!campaign.Attackable(opening) || opening.stronghold)
+-            opening = campaign.provinces.FirstOrDefault(p => !p.stronghold && campaign.Attackable(p));
+-        Require(opening != null, "Fixture has no opening arena for level-up picks.");
++        if (!campaign.Attackable(opening) || opening.battle != "Hold")
++            opening = campaign.provinces.FirstOrDefault(p => p.battle == "Hold" && campaign.Attackable(p));
++        Require(opening != null, "Fixture has no opening Hold for level-up picks.");
+ 
+         // Socket two Domains outside the opening province's main Domain to widen its card pool.
+@@ -556,10 +560,10 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+         yield return MapReady();
+         var campaign = GM.I.campaign;
+-        // Leave unclaimed arenas and a Lord on the map for capture.
++        // The sixth battle unlocks risks. Keep a Hold, March, Arena and Lord on the map for capture.
+         while (campaign.taken < 5)
+         {
+             var next = campaign.provinces.Where(p => !p.start && !p.stronghold && campaign.Attackable(p) &&
+                     p.battle != "Arena" && p.kind != "Lord")
+-                .Where(p => campaign.provinces.Count(q => !q.held && !q.stronghold && q.kind != "Lord") > 1)
++                .Where(p => campaign.provinces.Count(q => !q.held && !q.stronghold && q.battle == p.battle && q.kind != "Lord") > 1)
+                 .OrderBy(p => p.id == "mirewake").ThenBy(p => campaign.Depth(p))
+                 .ThenBy(p => p.id, StringComparer.Ordinal).FirstOrDefault();
+@@ -632,35 +636,9 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+     }
+ 
+-    IEnumerator DamageNumbers()
+-    {
+-        root.damageNumbers.show = true;
+-        Vector3 TextPoint(float x) => GM.I.cam.ViewportToWorldPoint(new Vector3(x, .57f, 18f)) - 1.8f * Vector3.up;
+-        GameEvents.DamageNumber?.Invoke(TextPoint(.43f), 72, false);
+-        GameEvents.DamageNumber?.Invoke(TextPoint(.59f), 183, true);
+-        yield return new WaitForSecondsRealtime(.18f);
+-        yield return Shot("battle_damage_numbers");
+-    }
+-
+-    IEnumerator RuneNotice()
+-    {
+-        RuneBook.GrantFromChest(1, Hero.I.transform.position);
+-        Transform Notice() => root.canvas.transform.Find("Rune finds/Rune found notice");
+-        yield return Until(() => Notice(), "rune found notice", 5);
+-        yield return new WaitForSecondsRealtime(.4f);
+-        yield return Shot("battle_rune_notice", Notice());
+-    }
+-
+-    IEnumerator DefeatReport()
+-    {
+-        yield return Until(() => root.map.DefeatClose, "defeat acknowledgement", 5);
+-        yield return Shot("confirm_defeat_report", root.map.DefeatClose.transform.parent.parent);
+-        Click(root.map.DefeatClose);
+-    }
+-
+-    IEnumerator Arena()
++    IEnumerator Hold()
+     {
+         yield return MapReady();
+-        var arena = FindBattle(p => !p.isStronghold && p.kind != "Lord", "Arena", "mirewake");
+-        yield return Attack(arena.id, loadingShot: true, autoplay: false);
++        var hold = FindBattle(p => !p.isStronghold && p.battle == "Hold" && p.kind != "Lord", "Hold", "mirewake");
++        yield return Attack(hold.id, loadingShot: true, autoplay: false);
+         yield return new WaitForSecondsRealtime(1.3f);
+         if (menusAOnly)
+@@ -676,14 +654,18 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+             yield break;
+         }
+-
+-        yield return Shot("battle_arena");
+-        bool autoAim = GameState.AutoAim;
+-        try
++        root.banner.ShowNow(GameState.ProvinceName, "Clear the field.");
++        yield return Shot("battle_opening_notice");
++        if (!menusAOnly)
+         {
+-            GameState.AutoAim = true;
+-            yield return null;
+-            yield return Shot("battle_auto_aim_on", root.battle.transform);
++            bool autoAim = GameState.AutoAim;
++            try
++            {
++                GameState.AutoAim = true;
++                yield return null;
++                yield return Shot("battle_auto_aim_on", root.battle.transform);
++            }
++            finally { GameState.AutoAim = autoAim; }
+         }
+-        finally { GameState.AutoAim = autoAim; }
++        yield return Attempt(HoldHud(), "battle_hold");
+         yield return Attempt(DamageNumbers(), "battle_damage_numbers");
+         yield return Attempt(RuneNotice(), "battle_rune_notice");
+@@ -691,6 +673,13 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+         root.CloseOverlays();
+         if (Is(FlowState.Paused)) GameRequests.Resume();
+-        yield return Attempt(OfferCards("level_up", "", () => GM.I.OfferCards(null, null), 0), "level_up");
+-        yield return Attempt(OfferCards("arena_wager", "wager", () => Battle.I.AuditOfferWager(), -1), "arena_wager");
++
++        yield return Attempt(OfferCards("level_up", "", () => Battle.I.GiveLevels(1), 0), "level_up");
++        yield return Attempt(OfferCards("shrine_gift", "gift", () => Battle.I.gifts.Offer(), 0), "shrine_gift");
++        yield return Attempt(OfferCards("altar_pact", "altar", () =>
++        {
++            var altar = FindAnyObjectByType<FieldPlaces>();
++            Require(altar, "The battlefield's place controller is missing.");
++            altar.AuditOfferAltar();
++        }, -1), "altar_pact");
+ 
+         ResolveCards();
+@@ -702,8 +691,42 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+     }
+ 
+-    IEnumerator ArenaVictory()
++    IEnumerator HoldHud()
++    {
++        yield return Until(() => GameState.RunTime >= 15, "Hold HUD after the opening camera", 35);
++        yield return Shot("battle_hold");
++    }
++
++    IEnumerator DamageNumbers()
++    {
++        root.damageNumbers.show = true;
++        Vector3 TextPoint(float x) => GM.I.cam.ViewportToWorldPoint(new Vector3(x, .57f, 18f)) - 1.8f * Vector3.up;
++        GameEvents.DamageNumber?.Invoke(TextPoint(.43f), 72, false);
++        GameEvents.DamageNumber?.Invoke(TextPoint(.59f), 183, true);
++        yield return new WaitForSecondsRealtime(.18f);
++        yield return Shot("battle_damage_numbers");
++    }
++
++    IEnumerator RuneNotice()
++    {
++        RuneBook.GrantFromChest(1, Hero.I.transform.position);
++        Transform Notice() => root.canvas.transform.Find("Rune finds/Rune found notice");
++        yield return Until(() => Notice(), "rune found notice", 5);
++        yield return new WaitForSecondsRealtime(.4f);
++        yield return Shot("battle_rune_notice", Notice());
++    }
++
++    IEnumerator DefeatReport()
++    {
++        yield return Until(() => root.map.DefeatClose, "defeat acknowledgement", 5);
++        yield return Shot("confirm_defeat_report", root.map.DefeatClose.transform.parent.parent);
++        Click(root.map.DefeatClose);
++    }
++
++    IEnumerator March()
+     {
+         yield return MapReady();
+-        yield return Attack(FindBattle(p => !p.isStronghold && p.kind != "Lord", "Arena").id, autoplay: false);
++        yield return Attack(FindBattle(p => !p.isStronghold && p.battle == "March", "March").id);
++        yield return new WaitForSecondsRealtime(1.3f);
++        yield return Shot("battle_march");
+         RuneBook.GrantFromChest(1, Hero.I.transform.position);
+         ResolveCards();
+@@ -716,4 +739,16 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+     }
+ 
++    IEnumerator Arena()
++    {
++        yield return MapReady();
++        yield return Attack(FindBattle(p => !p.isStronghold && p.battle == "Arena", "Arena").id);
++        yield return new WaitForSecondsRealtime(1.3f);
++        yield return Shot("battle_arena");
++        yield return Attempt(OfferCards("arena_wager", "wager", () => Battle.I.AuditOfferWager(), -1), "arena_wager");
++        ResolveCards();
++        Battle.I.DebugFinish(false);
++        yield return ReturnToMap();
++    }
++
+     IEnumerator Lord()
+     {
+@@ -756,4 +791,5 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+         ("unlock/", "conquest_unlock_tooltip"),
+         ("sigil", "conquest_sigil_tooltip"),
++        ("risk/", "conquest_risk_tooltip"),
+         ("toggle/", "conquest_battle_domain_tooltip"),
+     };
+@@ -762,5 +798,5 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+     {
+         "conquest_map", "conquest_key", "conquest_key_tooltip", "conquest_domain_drawer", "conquest_domain_tooltip", "conquest_domain_bonus_tooltip",
+-        "conquest_province_tooltip", "conquest_runes", "conquest_runes_tooltip",
++        "conquest_province_tooltip", "conquest_risks_on", "conquest_risk_enabled_tooltip", "conquest_runes", "conquest_runes_tooltip",
+     }.Concat(ProvinceTips.Select(t => t.state)).Concat(GameState.Provinces.Select(p => "province_" + p.id)).ToArray();
+ 
+@@ -794,4 +830,5 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+ 
+         ui.ResetView();
++        yield return Attempt(MapRisk(ui), "conquest_risks_on", "conquest_risk_enabled_tooltip");
+         ui.ResetView();
+         yield return Attempt(MapRunes(ui), "conquest_runes", "conquest_runes_tooltip");
+@@ -853,4 +890,29 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+     }
+ 
++    IEnumerator MapRisk(GMConquestUI ui)
++    {
++        var province = GameState.Provinces.FirstOrDefault(p => p.attackable && p.risks.Count > 0);
++        Require(province != null, "no attackable province with risks");
++        GameRequests.SelectProvince(province.id);
++        ui.Sync();
++        yield return null;
++        // The risk row can be on a later page at the smaller resolution.
++        var risk = FindTip(ui, "risk/");
++        for (int page = 1; !risk && page < ui.pageRows.Count; page++)
++        {
++            if (!ui.hits.TryGetValue("battle/Next", out var next) || !next.IsInteractable()) break;
++            Click(next);
++            yield return null;
++            risk = FindTip(ui, "risk/");
++        }
++        Require(risk, "no visible risk toggle on " + province.id);
++        string key = risk.id;
++        Click(risk);
++        yield return null;
++        yield return Shot("conquest_risks_on");
++        yield return Attempt(MapTip(ui, key, "conquest_risk_enabled_tooltip"), "conquest_risk_enabled_tooltip");
++        Click(ui.hits["risk-off/" + key.Substring("risk/".Length)]);
++    }
++
+     IEnumerator MapRewardFixture(GMConquestUI ui)
+     {
+@@ -1344,5 +1406,5 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+                 }
+             }
+-            if (state is "level_up" or "level_up_tiers" or "arena_wager")
++            if (state is "level_up" or "level_up_tiers" or "shrine_gift" or "altar_pact" or "arena_wager")
+                 violations += AuditPickerGeometry(state, audit);
+             int layering = AuditModalLayers(state, scope, audit);
+@@ -1521,5 +1583,5 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+         while (GameState.Flow == FlowState.LevelUp && GM.I.CurrentCards?.Count > 0)
+         {
+-            int pick = GameState.ChoiceKind == "wager" ? GM.I.CurrentCards.Count - 1 : 0;
++            int pick = GameState.ChoiceKind is "altar" or "wager" ? GM.I.CurrentCards.Count - 1 : 0;
+             GameRequests.ChooseCard(pick);
+         }
+@@ -1637,5 +1699,5 @@ internal sealed class GMUIAuditRunner : MonoBehaviour
+         (state.StartsWith("conquest_", StringComparison.Ordinal) && !state.StartsWith("conquest_runes", StringComparison.Ordinal)) ||
+         state.StartsWith("result_", StringComparison.Ordinal) || PickerProofs.Contains(state) ||
+-        state is "battle_arena" or
++        state is "battle_opening_notice" or "battle_hold" or "battle_march" or "battle_arena" or
+             "battle_damage_numbers" or "battle_rune_notice" or "battle_regent_boss_bar" or "war_belt_skill_tooltip" or
+             "confirm_defeat_report" or

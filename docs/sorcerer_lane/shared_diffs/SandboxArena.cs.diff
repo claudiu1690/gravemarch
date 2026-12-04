@@ -1,0 +1,306 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__Sandbox__SandboxArena.cs.main b/Assets__Gravemarch__Core__Scripts__Sandbox__SandboxArena.cs.lane
+index 7748bb8..7e966a9 100644
+--- a/Assets__Gravemarch__Core__Scripts__Sandbox__SandboxArena.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__Sandbox__SandboxArena.cs.lane
+@@ -21,5 +21,30 @@ namespace Gravemarch.Core
+         internal static ShakeMode SkillShake { get; private set; }
+         internal static string DefaultSaveFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "save"));
+-        internal static string SaveFolder => AutoPilot.IsolatedSaveFolder ?? DefaultSaveFolder;
++        internal static string ProjectFolder
++        {
++            get
++            {
++                var directory = new DirectoryInfo(Application.dataPath);
++                while (directory != null && !File.Exists(Path.Combine(directory.FullName,"ProjectSettings","ProjectVersion.txt")))
++                    directory = directory.Parent;
++                return directory?.FullName ?? throw new IOException("Sandbox proof requires the player inside the lane copy.");
++            }
++        }
++        internal static string SaveFolder
++        {
++            get
++            {
++                if (AutoPilot.IsolatedSaveFolder != null) return AutoPilot.IsolatedSaveFolder;
++                var args = Environment.GetCommandLineArgs();
++                int index = Array.FindIndex(args,a => string.Equals(a,"-savedir",StringComparison.OrdinalIgnoreCase));
++                if (index < 0) return DefaultSaveFolder;
++                if (index+1 >= args.Length) throw new IOException("Missing -savedir directory.");
++                string root=ProjectFolder;
++                string path=Path.GetFullPath(Path.Combine(root,args[index+1]));
++                if (!path.StartsWith(root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
++                    throw new IOException("The sandbox save directory must be inside the lane copy.");
++                return path;
++            }
++        }
+         internal static void OpenSaveFolder()
+         {
+@@ -54,71 +79,29 @@ namespace Gravemarch.Core
+             battle = owner;
+             Auto = false;
+-            for (int i = 0; i < Hotbar.Length; i++)
++            for (int i = 0; i < SpellIds.Length; i++)
+             {
+-                var skill = Battle.Build.Owned(Hotbar[i]);
+-                if (skill == null) continue;
+-                Add(skill.def.id, "F" + (i + 1), skill.def.name, skill);
++                var skill = i == 0 ? Battle.Build.attack : Battle.Build.Owned(SpellIds[i]);
++                Add(SpellIds[i], i == 0 ? "LMB" : "F" + i, i == 0 ? "Staff Bolt" : skill.def.name, skill);
+             }
+-            Add("weapon", "Mouse", Battle.Build.attack.def.name, Battle.Build.attack);
+-            if (Battle.Build.attack.mastery) Add("cleave", "", "Cleave", Battle.Build.attack);
+             Current = this;
+             try
+             {
+                 log = new StreamWriter(Path.Combine(SaveFolder, "sandbox_casts.log"), true);
+-                log.WriteLine("# Knight sandbox " + DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
++                log.WriteLine("# " + HeroKit.Current.name + " sandbox " + DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                 log.WriteLine("# game_seconds\tweapon\tskill\tevent\treason");
+                 log.Flush();
+             }
+             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { LogFailed(e); }
+-            GameEvents.SkillFired += OnAbilityFired;
+             battle.PrepareSandbox();
+             var args = Environment.GetCommandLineArgs();
+             bool Requested(string flag) => Array.Exists(args, arg => string.Equals(arg, flag, StringComparison.OrdinalIgnoreCase));
+-            bool testFx = Requested("-sandboxfxtest");
+-            bool validFx = KnightFx.Begin(testFx);
+-            if (Requested("-sandboxrunetest"))
+-            {
+-                runeTest = true;
+-                StartCoroutine(RunRuneTest());
+-                return;
+-            }
+-            if (Requested("-sandboxlooktest"))
+-            {
+-                StartLookTest();
+-                return;
+-            }
+-            if (Requested("-sandboxanimtest"))
+-            {
+-                StartAnimTest();
+-                return;
+-            }
+-            if (Requested("-sandboxmovetest"))
+-            {
+-                StartMoveTest();
+-                return;
+-            }
+-            bool testHorde = Requested("-sandboxhordetest");
+-            if (testFx) fxTest = new FxTest(this, validFx);
+-            else if (testHorde || Requested("-sandboxtest"))
+-            {
+-                Auto = true;
+-                Hero.AutoAim = true;
+-                Hero.ClipInvulnerable = true;
+-                Application.runInBackground = true;
+-                if (testHorde)
+-                {
+-                    hordeTest = new HordeTest(this);
+-                    hordeTest.Begin();
+-                }
+-                else
+-                {
+-                    selfTest = new SelfTest(this);
+-                    selfTest.Tick();
+-                }
+-            }
+-            else
++            SorcererFx.Reset();
++            ShowSorcLook(Mathf.Max(GM.I.SandboxLook("sorcerer"), GM.I.campaign.KnightLookIndex));
++            RuneBook.Changed += RefreshStaff;
++            Respawn();
++            if (Requested("-sandboxsorctest") || Requested("-sandboxsorclooktest"))
+             {
+-                Respawn();
+-                if (StartKnightLookMode()) ShowKnightLook(0);
++                sorcTest = true;
++                StartCoroutine(SorcererTest(Requested("-sandboxsorclooktest")));
+             }
+         }
+@@ -126,22 +109,9 @@ namespace Gravemarch.Core
+         void Add(string id, string key, string name, OwnedSkill skill)
+         {
+-            string shortName = id switch
+-            {
+-                KnightFx.Rime => "Rime Sweep", KnightFx.Shatter => "Shatterblow",
+-                KnightFx.Thrust => "Mark Thrust", KnightFx.Leap => "Leap",
+-                KnightFx.Flurry => "Flurry", KnightFx.Bone => "Bonebreaker",
+-                KnightFx.Quake => "Grave Quake", KnightFx.Harvest => "Harvest", _ => name
+-            };
+-            var row = new Row { id = id, key = key, name = name, shortName = shortName, skill = skill };
++            var row = new Row { id = id, key = key, name = name, shortName = name, skill = skill };
+             byId.Add(id, row);
+             rows.Add(row);
+         }
+ 
+-        void OnAbilityFired(string id)
+-        {
+-            // Techniques report at their animation contact. These two use the game's proc event.
+-            if (id == "harvest" || id == "cleave") Record(id, null);
+-        }
+-
+         internal void Record(string id, string reason)
+         {
+@@ -163,5 +133,5 @@ namespace Gravemarch.Core
+             {
+                 log.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0:F3}\t{1}\t{2}\t{3}\t{4}",
+-                    Time.time, "greatsword", id, eventName, reason));
++                    Time.time, IsSorcerer ? "staff" : "greatsword", id, eventName, reason));
+             }
+             catch (IOException e) { LogFailed(e); }
+@@ -185,5 +155,5 @@ namespace Gravemarch.Core
+                 float sq = d.x * d.x + d.z * d.z;
+                 if (sq < livingSq) { livingSq = sq; nearestLiving = foe; }
+-                if (sq < validSq && Techniques.Targetable(foe))
++                if (sq < validSq && Techniques.Targetable(foe) && !Horde.HiddenFromQuery(foe))
+                 { validSq = sq; nearestValid = foe; }
+             }
+@@ -208,8 +178,9 @@ namespace Gravemarch.Core
+                 string filter;
+                 if (foe.InTell) filter = "spawn tell";
++                else if (Horde.HiddenFromQuery(foe)) filter = "waiting target";
+                 else if (sq > limit * limit) filter = "outside reach";
+                 else if (!queried.Contains(foe)) filter = "spatial grid";
+                 else if (foe.warded) filter = "warded";
+-                else if (foe.state == Enemy.State.Rising) filter = foe.state.ToString();
++                else if (foe.state == Enemy.State.Wander || foe.state == Enemy.State.Rising) filter = foe.state.ToString();
+                 else filter = "aim selection";
+                 return FormattableString.Invariant($"{foe.kind.id}#{foe.serial} centre_m={centre:F3} edge_m={edge:F3} triggerCentre_m={limit:F3} angle_deg={angle:F1} filter={filter}");
+@@ -233,5 +204,5 @@ namespace Gravemarch.Core
+         void OnDestroy()
+         {
+-            GameEvents.SkillFired -= OnAbilityFired;
++            RuneBook.Changed -= RefreshStaff;
+             if (Current == this) Current = null;
+             if (knightLookMode) Weapons.Override = previousWeaponOverride;
+@@ -253,10 +224,10 @@ namespace Gravemarch.Core
+                 try { log.Flush(); } catch (IOException e) { LogFailed(e); }
+             }
+-            if (runeTest || UpdateRuneControls()) return;
++            if (picker || sorcTest || runeTest || UpdateRuneControls()) return;
+             var hero = Hero.I;
+             if (!hero || GameState.Flow != FlowState.Battle) return;
+             if (fxTest != null) { fxTest.Tick(hero); return; }
+             if (moveTest || animTest != null || lookTest) return;
+-            if (battle.SandboxCaptainArrived) battle.TickCaptainCalls();
++            if (GameState.CaptainCame) battle.TickCaptainCalls();
+             battle.TickSandboxHorde();
+             if (hordeTest != null) return;
+@@ -265,13 +236,15 @@ namespace Gravemarch.Core
+             if (kb == null) return;
+             if (kb.tabKey.wasPressedThisFrame) overlayShown = !overlayShown;
++            if (kb.pKey.wasPressedThisFrame) { OpenHeroPicker(); return; }
+             if (kb.escapeKey.wasPressedThisFrame) { Application.Quit(); return; }
+-            if (kb.vKey.wasPressedThisFrame) SkillShake = (ShakeMode)(((int)SkillShake + 1) % 3);
+             if (kb.tKey.wasPressedThisFrame)
+             {
+                 Auto = !Auto;
+-                if (!Auto) hero.SandboxStopAuto();
++                if (!Auto) { hero.SandboxStopAuto(); if (IsSorcerer) stonesActive=false; }
+             }
+-            if (knightLooks && kb.kKey.wasPressedThisFrame)
+-                ShowKnightLook((lookIndex + 1) % knightLooks.sets.Length);
++            if (kb.bKey.wasPressedThisFrame) hangingTree = !hangingTree;
++            if (kb.kKey.wasPressedThisFrame) ShowSorcLook((sorcLook + 1) % 4);
++            if (kb.nKey.wasPressedThisFrame) CycleSocket(0);
++            if (kb.mKey.wasPressedThisFrame) CycleSocket(1);
+             if (kb.gKey.wasPressedThisFrame) Hero.ClipInvulnerable = !Hero.ClipInvulnerable;
+             if (kb.equalsKey.wasPressedThisFrame || kb.numpadPlusKey.wasPressedThisFrame) ChangeLevel(hero, 1);
+@@ -294,7 +267,6 @@ namespace Gravemarch.Core
+             }
+             if (kb.backspaceKey.wasPressedThisFrame) { battle.ClearSandboxFoes(); status = "Field cleared"; }
+-            for (int i = 0; i < Hotbar.Length; i++)
+-                if (kb[Key.F1 + i].wasPressedThisFrame && byId.TryGetValue(Hotbar[i], out var row))
+-                    hero.SandboxFire(row.skill);
++            for (int i = 1; i < SpellIds.Length; i++)
++                if (kb[Key.F1 + i - 1].wasPressedThisFrame) CastSpell(byId[SpellIds[i]].skill);
+         }
+ 
+@@ -303,4 +275,18 @@ namespace Gravemarch.Core
+             hordeTest?.Tick();
+             if (!Hero.I) return;
++            if (IsSorcerer && SorcererCatalogue.Current)
++            {
++                var art=SorcererCatalogue.Current;
++                if (rayBeam)
++                {
++                    Hero.I.body.SeatRay(art.looks[sorcLook],art,rayAim,Time.time);
++                    PositionRay(rayBeam, rayAim);
++                }
++                else if(rayLoadStart>=0 && !Caster.Dead && Caster.state!=Hero.State.Dodge)
++                    Caster.body.SeatRay(art.looks[sorcLook],art,rayAim,Time.time,Mathf.SmoothStep(0,1,(Time.time-rayLoadStart)/.30f));
++                else if(rayExitStart>=0 && Time.time-rayExitStart<.2f && !Caster.Dead && Caster.state!=Hero.State.Dodge)
++                    Caster.body.SeatRay(art.looks[sorcLook],art,rayAim,Time.time,Mathf.SmoothStep(1,0,(Time.time-rayExitStart)/.2f));
++                else Hero.I.body.SeatStaff(art.looks[sorcLook]);
++            }
+             if (knightLookMode) CloseKnightLeftHand(Hero.I);
+         }
+@@ -317,7 +303,16 @@ namespace Gravemarch.Core
+         }
+ 
++        static readonly string[] HelpLines = {
++            "WASD  Move     Space  Roll     Left mouse  Staff Bolt     F1-F12  Cast listed spell     Wheel  Zoom     Tab  Show or hide controls     Esc  Quit",
++            "H  Start or stop horde     [  Fewer foes     ]  More foes     R  Respawn crowd     Backspace  Clear field     C  Spawn captain",
++            "G  Toggle invincibility     +  Raise level     -  Lower level     J  Grant rune     U  Open or close runes"
++        };
++
+         void OnGUI()
+         {
+-            if (!overlayShown || runeTest || sandboxRuneRoot || RunningFxTest || animTest != null || lookTest || !battle || !Hero.I ||
++            if (overlayShown && !picker && !sorcTest && !runeTest && !sandboxRuneRoot && !RunningFxTest &&
++                !lookTest && animTest == null && hordeTest == null && selfTest == null && !moveTest &&
++                battle && GameState.Flow == FlowState.Battle) DrawModeControls();
++            if (picker || sorcTest || !overlayShown || runeTest || sandboxRuneRoot || RunningFxTest || animTest != null || lookTest || !battle || !Hero.I ||
+                 Event.current.type != EventType.Repaint) return;
+             if (label == null)
+@@ -338,6 +333,6 @@ namespace Gravemarch.Core
+             {
+                 const float x = 12f, top = 12f, width = 334f, rowHeight = 18f;
+-                string notice = logError ?? (Hero.I.Dead ? "Knight down · Respawning" : status);
+-                float panelHeight = 43f + (rows.Count - 1) * rowHeight + (notice.Length > 0 ? rowHeight : 0f);
++                string notice = logError ?? (Hero.I.Dead ? HeroKit.Current.name + " down - Respawning" : status);
++                float panelHeight = 43f + rows.Count * rowHeight + (notice.Length > 0 ? rowHeight : 0f);
+                 var plate = new Color(.065f, .081f, .085f, .91f);
+                 Fill(x, top, width, panelHeight, plate);
+@@ -347,5 +342,5 @@ namespace Gravemarch.Core
+                 string horde = battle.SandboxHordeBroken ? "Horde clear" :
+                     battle.SandboxHordeRunning ? $"Horde {seconds / 60}:{seconds % 60:00} · {battle.SandboxLiving} foes · ×{battle.SandboxScale:0.##}" : "Horde off";
+-                string look = lookIndex >= 0 && knightLooks ? knightLooks.sets[lookIndex].name : "Look unavailable";
++                string look = Hero.I.body.StaffName;
+                 Cell(7, width - 14, horde + "   |   " + look, label);
+                 y += rowHeight;
+@@ -355,21 +350,22 @@ namespace Gravemarch.Core
+                 foreach (var row in rows)
+                 {
+-                    if (row.id == "weapon") continue;
+-                    Cell(7, 30, row.key, muted);
+-                    Cell(36, 115, row.shortName, label);
++                    Cell(7, 49, row.key, muted);
++                    Cell(56, 140, row.shortName, label);
+                     float remaining = Abilities.Cooldown01(row.skill);
+-                    Fill(x + 155f, y + 8f, 117f, 3f, new Color(.24f, .28f, .27f));
+-                    Fill(x + 155f, y + 8f, 117f * (1f - remaining), 3f, new Color(.72f, .76f, .60f));
++                    Fill(x + 202f, y + 8f, 68f, 3f, new Color(.24f, .28f, .27f));
++                    Fill(x + 202f, y + 8f, 68f * (1f - remaining), 3f, new Color(.72f, .76f, .60f));
+                     Cell(274, 52, "×" + row.casts, count);
+                     y += rowHeight;
+                 }
+-                if (notice.Length > 0) Cell(7, width - 14, notice, muted);
++                if (notice.Length > 0) { Cell(7,width-14,notice,muted); y+=rowHeight; }
+ 
+-                string help = "Tab HUD  |  WASD Move  Space Dodge  L/RMB Attack  F1–F8 Cast  K Look  H Horde  [ ] Size  " +
+-                    "Backspace Clear  R Respawn  C Captain  T Auto  V Shake  G Invincible  J Grant rune  U Runes  +/− Level  Wheel Zoom  Esc Quit";
+-                float bottom = Screen.height / scale - 25f;
+-                float helpWidth = muted.CalcSize(new GUIContent(help)).x + 14f;
+-                Fill(x, bottom, helpWidth, 20f, plate);
+-                GUI.Label(new Rect(x + 5f, bottom, helpWidth - 10f, 20f), help, muted);
++                float bottom = Screen.height / scale - (HelpLines.Length * rowHeight + 8);
++                foreach (string line in HelpLines)
++                {
++                    float w = muted.CalcSize(new GUIContent(line)).x + 14;
++                    Fill(x, bottom, w, rowHeight, plate);
++                    GUI.Label(new Rect(x + 5, bottom, w - 10, rowHeight), line, muted);
++                    bottom += rowHeight;
++                }
+ 
+                 void Cell(float dx, float cellWidth, string value, GUIStyle style)

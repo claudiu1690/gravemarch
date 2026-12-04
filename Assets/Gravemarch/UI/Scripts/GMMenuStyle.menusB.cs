@@ -29,8 +29,11 @@ internal sealed partial class GMMenuStyle
         var font = heading ? display : body;
         if (font)
         {
-            text.font = font;
-            text.fontSharedMaterial = font.material;
+            if (text.font != font)
+            {
+                text.font = font;
+                text.fontSharedMaterial = Dressing.TextPreset(font);
+            }
         }
         text.fontStyle = FontStyles.Normal;
         text.characterSpacing = 0;
@@ -57,15 +60,4 @@ internal sealed partial class GMMenuStyle
         foreach (Transform child in parent) child.gameObject.SetActive(false);
     }
 
-    internal void RestyleBar(Image image, float nativeScale = 1)
-    {
-        if (!image) return;
-        image.sprite = Art.plateBack;
-        image.material = null;
-        image.type = Image.Type.Sliced;
-        image.pixelsPerUnitMultiplier = BarTrimScale / nativeScale;
-        image.color = Iron;
-        var edge = Edge(image.rectTransform, IronTrim, BarTrimScale / nativeScale);
-        edge.transform.SetAsFirstSibling();
-    }
 }

@@ -23,7 +23,7 @@ namespace Gravemarch.Core
         readonly List<CueState> pendingContacts = new List<CueState>(3);
 #if GM_DEBUG
         internal static event Action<string, float> CueStarted;
-        static float Now => R39SignalMovie.AudioTime;
+        static float Now => R36SoundVideo.AudioTime;
         internal static void CloseCaptureLog() { if (instance) instance.CloseBattle("sound video"); }
 #else
         static float Now => Time.unscaledTime;

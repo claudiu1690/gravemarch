@@ -32,14 +32,9 @@ public static class R36Regent
     const float MinSpikeGap = .010f;
     const string Shots = "docs/shots/round36/regent";
     const string ExeDir = "Builds/Player_r36_regent";
-    const string BladeMat = GMCoreBuild.Root + "Generated/Materials/enemy_weapon_regent.mat";
     const string LibPath = GMCoreBuild.Root + "Resources/GMCoreLibrary.asset";
     const float StartScale = 1.85f, CrownHeight = 3.20f, Reach = 2.7f;
     static float RootScale => Battle.RegentCombatScale;
-    static readonly Color32 Soot = new(28,26,32,255), Gunmetal = new(58,56,66,255), Bronze = new(107,82,48,255),
-        Velvet = new(30,20,48,255), Binding = new(58,36,86,255), Leather = new(42,30,28,255), Mail = new(36,32,42,255),
-        AgedBone = new(94,84,68,255);
-
     static T Need<T>(string path) where T : Object => AssetDatabase.LoadAssetAtPath<T>(path) ??
         throw new FileNotFoundException("R36 Regent requires " + path);
     static Animator Rig(GameObject go)
@@ -144,101 +139,32 @@ public static class R36Regent
     static float Shoulder(GameObject go) => Arms(Rig(go)).y - go.transform.position.y;
     static float Crown(GameObject go) => SkinBounds(go).max.y-go.transform.position.y;
 
-    // round 36 (owner note 10): replace all 256 cells, including the face below the visor.
-    // 8,8 and 8,9 are the outfit's original dark and light metal facets from helm to sabatons.
-    static Color32 Swatch(int x, int y)
+    static string AuditOutfit(GameObject go)
     {
-        if (x == 8 && (y == 6 || y == 10) || x == 10 && y == 4) return Bronze;
-        if (x == 8 && y == 9) return Gunmetal;
-        if (x == 8 && y == 8 || x == 5 && y == 10 || y == 15 && (x == 1 || x == 2)) return Soot;
-        if (x == 0 && y == 8) return Binding;
-        if ((x == 7 || x == 0) && (y == 9 || y == 10)) return Velvet;
-        if (x == 10 && (y == 5 || y == 6) || y == 14 && x > 0 && x < 5) return Leather;
-        if (x == 14 && y == 14) return AgedBone; // unused native cell, reserved for the shoulder fangs
-        return Mail;
+        var stock = Outfit(Need<GameObject>(Knights+"FantasyKnights_03.prefab"));
+        if (!Outfit(go).sharedMaterials.SequenceEqual(stock.sharedMaterials))
+            throw new InvalidDataException("Regent outfit lost its Sidekick material slots");
+        var spikes = Spikes(go);
+        var fang = Need<GameObject>(Fang).GetComponentInChildren<MeshRenderer>().sharedMaterial;
+        if (spikes.Length == 0 || spikes.Any(r => r.sharedMaterial != fang))
+            throw new InvalidDataException("Missing pack slots on the fitted pauldron fangs");
+        return "Knight 03 keeps its original Sidekick plate and fitted pack fang materials.";
     }
-    static Color32 Finish(Color32 swatch)
+
+    static Material VisorOverlay()
     {
-        // URP metal workflow reads metallic from red and smoothness from alpha, both linear.
-        if (swatch.Equals(Soot) || swatch.Equals(Gunmetal)) return new Color32(153,0,0,168);
-        if (swatch.Equals(Bronze)) return new Color32(158,0,0,128);
-        if (swatch.Equals(Mail)) return new Color32(84,0,0,94);
-        return new Color32(0,0,0,51);
-    }
-    static string AuditOutfit(GameObject go,Material plate)
-    {
-        var colour=(Texture2D)plate.GetTexture("_BaseMap"); var finish=(Texture2D)plate.GetTexture("_MetallicGlossMap");
-        var pixels=colour.GetPixels32(); var gloss=finish.GetPixels32();
-        if (colour.width!=32 || colour.height!=32 || finish.width!=32 || finish.height!=32)
-            throw new InvalidDataException("Blackened King atlas dimensions changed");
-        for (int i=0;i<pixels.Length;i++)
+        var path = Art + "RegentVisorOverlay.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!mat)
         {
-            int x=i%32/2,y=i/32/2; var expected=Swatch(x,y);
-            if (!pixels[i].Equals(expected) || !gloss[i].Equals(Finish(expected)))
-                throw new InvalidDataException($"Run R36Regent.Build: Blackened King palette/finish differs in cell {x},{y}");
+            mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(mat, path);
         }
-        var mesh=Outfit(Need<GameObject>(Knights+"FantasyKnights_03.prefab")).sharedMesh; var uv=mesh.uv;
-        int cells=mesh.triangles.Select(i=>new Vector2Int(Mathf.FloorToInt(uv[i].x*16),Mathf.FloorToInt(uv[i].y*16))).Distinct().Count();
-        var spikes=Spikes(go);
-        if (spikes.Length==0 || spikes.Any(r=>r.sharedMaterial!=plate))
-            throw new InvalidDataException("Missing fitted pauldron fangs or their body material. Run R36Regent.Build.");
-        return $"Verified all 256 palette and finish cells; {cells} sampled by the native outfit. Plate #1C1A20/#3A3842, metallic .60, smoothness .66, normal self-light 0. Bronze #6B5230/.50, cloth #1E1430/#3A2456. Equipped #5E5444 points from {Fang}: {string.Join(", ",spikes.Select(r=>r.name))}.";
-    }
-    static Texture2D Map(string name, int w, int h, Func<int,int,Color32> cell, bool linear = false)
-    {
-        var t = new Texture2D(w,h,TextureFormat.RGBA32,false,linear) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-        var px = new Color32[w*h];
-        for (int y=0;y<h;y++) for (int x=0;x<w;x++) px[y*w+x] = cell(x,y);
-        t.SetPixels32(px); t.Apply(); return Store(t,name);
-    }
-    static void Materials(Library.Model m, Library.Model old, string label, Texture2D map, Texture2D finish = null)
-    {
-        Material Variant(Material source, string state)
-        {
-            if (!source) throw new InvalidDataException("Missing Colossus " + state + " material");
-            var mat = new Material(source);
-            mat.SetTexture("_BaseMap", map);
-            mat.SetTexture("_MainTex",map);
-            mat.SetColor("_BaseColor",Color.white);
-            // Ordinary plate has zero self-light. Only a hit lifts its textured facets.
-            float lift=label=="Visor" ? 2.8f :   /* round 36 Core A (lead): was 2, the slit now reads at the normal camera distance */ state=="flash" ? (label=="Cape" ? .18f : .75f) : 0f;
-            mat.SetTexture("_EmissionMap",map); mat.SetColor("_EmissionColor",Color.white*lift);
-            if (lift>0) mat.EnableKeyword("_EMISSION"); else mat.DisableKeyword("_EMISSION");
-            mat.SetFloat("_Smoothness", finish ? 1f : label == "Cape" ? 0.2f : 0.35f);
-            if (finish)
-            {
-                mat.SetFloat("_WorkflowMode",1); mat.SetFloat("_Metallic",1);
-                mat.SetFloat("_SmoothnessTextureChannel",0); mat.DisableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
-                mat.SetTexture("_MetallicGlossMap",finish); mat.EnableKeyword("_METALLICSPECGLOSSMAP");
-            }
-            if (label=="Cape")
-            {
-                // Keep the violet-black cloth matte through a hit and the transparent death pass.
-                mat.SetFloat("_Cull",(float)CullMode.Off);
-                mat.SetFloat("_SpecularHighlights",0); mat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
-                mat.SetFloat("_EnvironmentReflections",0); mat.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
-            }
-            return Store(mat,label+"_"+state);
-        }
-        m.normals.Add(Variant(old.normal,"normal")); m.tells.Add(Variant(old.tell,"tell"));
-        m.flashes.Add(Variant(old.flash,"flash")); m.frosts.Add(Variant(old.frost,"frost")); m.fades.Add(Variant(old.fade,"fade"));
-    }
-    static Library.Model OutfitMaterials(Library.Model old)
-    {
-        var m = new Library.Model { key = Key };
-        var original = Need<Texture2D>(Knights+"Textures/T_FantasyKnights_03ColorMap.png");
-        if (original.width!=32 || original.height!=32) throw new InvalidDataException("Changed Knight 03 palette layout");
-        var plate = Map("Knight03_Colour",original.width,original.height,(x,y)=>Swatch(x/2,y/2));
-        var gloss = Map("Knight03_Finish",32,32,(x,y)=>Finish(Swatch(x/2,y/2)),true);
-        Materials(m,old,"Plate",plate,gloss);
-        Materials(m,old,"Cape",Map("Cape_Cloth",128,128,(x,y)=> y < 2 || x < 2 || x >= 126 ? Binding : Velvet));
-        Materials(m,old,"Visor",Map("Visor_Glints",2,2,(x,y)=>Battle.RegentViolet));
-        var blade=new Material(Need<Material>(BladeMat));
-        if (!blade.GetTexture("_EmissionMap")) throw new InvalidDataException("Missing Regent sword edge mask");
-        blade.SetColor("_EmissionColor",Battle.RegentEdgeLight); blade.EnableKeyword("_EMISSION");
-        Store(blade,"BlackenedKing_Blade");
-        m.normal=m.normals[0]; m.tell=m.tells[0]; m.flash=m.flashes[0]; m.frost=m.frosts[0]; m.fade=m.fades[0];
-        return m;
+        mat.SetColor("_BaseColor", Battle.RegentViolet);
+        mat.SetColor("_EmissionColor", ((Color)Battle.RegentViolet).linear * 2.8f);
+        mat.EnableKeyword("_EMISSION");
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 
     // Compare owns its temporary meshes. Only Build passes null to publish them as assets.
@@ -255,6 +181,7 @@ public static class R36Regent
         mesh.boneWeights = weights; mesh.RecalculateBounds();
         var r = node.AddComponent<SkinnedMeshRenderer>(); r.bones = bones; r.rootBone = bones[0];
         r.sharedMesh = WorkingMesh(mesh,name,temporary); r.sharedMaterial = mat;
+        if (name == "RegentVisor") r.shadowCastingMode = ShadowCastingMode.Off;
         var toBone = r.sharedMesh.bindposes[0];
         var bounds = BoundsOf(r.sharedMesh.vertices.Select(toBone.MultiplyPoint3x4));
         bounds.Expand(0.5f); r.localBounds=bounds;
@@ -285,7 +212,7 @@ public static class R36Regent
     static SkinnedMeshRenderer[] Spikes(GameObject go) => go.GetComponentsInChildren<SkinnedMeshRenderer>()
         .Where(r=>r.name.StartsWith(SpikeName,StringComparison.Ordinal)).ToArray();
 
-    static void AttachBack(GameObject go,Back back,Material mat,List<Object> temporary)
+    static void AttachBack(GameObject go,Back back,List<Object> temporary)
     {
         if (back==Back.D) return;
         var stock=Outfit(go); var targetRig=Rig(go).transform;
@@ -351,12 +278,12 @@ public static class R36Regent
         var stitches=new Dictionary<Vector3,Vector3>(); int hem=0;
         for (int i=0;i<v.Length;i++)
         {
-            var p=v[i]; var (low,high)=outline[p.x];
+            var p=v[i]; var (_,high)=outline[p.x];
             // Mark the whole authored collar in the upper 16 cm of the part, including both
             // faces of the rolled lip. UV2 retains its identity throughout retargeting.
             bool collar=p.y>=bound.max.y-.16f && high-p.y<=.012f;
             seam[i]=new Vector2(collar ? 1 : 0,Mathf.InverseLerp(bound.min.y,bound.max.y,p.y));
-            uv[i]=new Vector2(Mathf.InverseLerp(bound.min.x,bound.max.x,p.x),Mathf.InverseLerp(low,high,p.y));
+            uv[i]=sourceUV[used[i]];
             var w=donorW[used[i]];
             if (collar)
             {
@@ -398,7 +325,7 @@ public static class R36Regent
         mesh.RecalculateBounds();
         var node=new GameObject("RegentCape"); node.transform.SetParent(stock.transform,false);
         var skin=node.AddComponent<SkinnedMeshRenderer>(); skin.bones=bs.ToArray(); skin.rootBone=stock.rootBone;
-        skin.sharedMesh=WorkingMesh(mesh,"RegentCape_"+back,temporary); skin.sharedMaterial=mat;
+        skin.sharedMesh=WorkingMesh(mesh,"RegentCape_"+back,temporary); skin.sharedMaterials=source.sharedMaterials;
         skin.quality=stock.quality; skin.localBounds=stock.localBounds; skin.updateWhenOffscreen=stock.updateWhenOffscreen;
         var emitter=new GameObject("RegentHem").transform; int h=weights[hem].boneIndex0;
         emitter.SetParent(bs[h],false); emitter.localPosition=bind[h].MultiplyPoint3x4(v[hem]);
@@ -457,7 +384,7 @@ public static class R36Regent
         stock.sharedMesh=WorkingMesh(outfit,"Knight03_Outfit",temporary);
     }
 
-    static void DressPauldrons(Animator a,SkinnedMeshRenderer stock,Material plate,List<Object> temporary)
+    static void DressPauldrons(Animator a,SkinnedMeshRenderer stock,List<Object> temporary)
     {
         // round 36 (owner note 10): the Dark Fantasy attachment has two disconnected downward fangs.
         // Keep one complete authored tooth and splay it away from the helm at each seat.
@@ -478,7 +405,7 @@ public static class R36Regent
         var map=used.Select((id,i)=>(id,i)).ToDictionary(p=>p.id,p=>p.i);
         var tri=ids.Select(i=>map[i]).ToArray();
         var original=used.Select(i=>all[i]).ToArray(); var size=BoundsOf(original);
-        var normals=source.normals; var normalMatrix=toProp.inverse.transpose;
+        var normals=source.normals; var sourceUv=source.uv; var normalMatrix=toProp.inverse.transpose;
         var n=used.Select(i=>normalMatrix.MultiplyVector(normals[i]).normalized).ToArray();
         var basePoint=BoundsOf(original.Where(p=>p.y>=size.max.y-.15f*size.size.y)).center;
         var armour=WorldSkin(stock).Select(a.transform.InverseTransformPoint).ToArray();
@@ -503,20 +430,20 @@ public static class R36Regent
                 var fit=Matrix4x4.TRS(seat-axis*.014f,rotate,new Vector3(.69f,1,.69f)*(length/size.size.y));
                 var v=original.Select(p=>fit.MultiplyPoint3x4(p-basePoint)).ToArray();
                 var mesh=new Mesh { vertices=v,triangles=tri,normals=n.Select(fit.inverse.transpose.MultiplyVector).Select(p=>p.normalized).ToArray(),
-                    uv=Enumerable.Repeat(new Vector2(14.5f/16,14.5f/16),v.Length).ToArray() };
-                Skin(a,mesh,SpikeName+"_"+side+"_"+seats.Count,plate,new[]{mount},
+                    uv=used.Select(i=>sourceUv[i]).ToArray() };
+                Skin(a,mesh,SpikeName+"_"+side+"_"+seats.Count,mf.GetComponent<MeshRenderer>().sharedMaterial,new[]{mount},
                     Enumerable.Repeat(new BoneWeight{weight0=1},v.Length).ToArray(),temporary);
             }
         }
     }
 
-    static GameObject BareBody(Material plate,Material visor,List<Object> temporary)
+    static GameObject BareBody(Material visor,List<Object> temporary)
     {
         var body=Object.Instantiate(Need<GameObject>(Knights+"FantasyKnights_03.prefab"));
         try
         {
             body.name="PaleRegentKnight"; var a=Rig(body); a.runtimeAnimatorController=null;
-            var stock=Outfit(body); stock.sharedMaterial=plate;
+            var stock=Outfit(body);
             ReplaceBackCloth(stock,temporary);
             DressVisor(a,stock,visor,temporary);
             return body;
@@ -547,7 +474,7 @@ public static class R36Regent
         float roll=Vector3.SignedAngle(w.TransformDirection(edge),travel,w.up);
         return Mathf.Repeat(roll+90f,180f)-90f;
     }
-    static void FitBlade(Animator a,float visualScale,Material mat)
+    static void FitBlade(Animator a,float visualScale)
     {
         var sword=Need<GameObject>(Sword);
         GMCoreBuild.SeatEnemySword(a,sword,out var seat,out var rotation,out string info);
@@ -558,13 +485,12 @@ public static class R36Regent
         float factor=Reach/(visualScale*BladeReach(w,hand.TransformPoint(fist)));
         w.localScale*=factor; w.localPosition=fist+factor*(seat-fist);
         var grip=new GameObject("RegentGrip").transform; grip.SetParent(hand,false); grip.localPosition=fist;
-        if (!mat.GetTexture("_EmissionMap")) throw new InvalidDataException("Missing Regent blade edge mask");
-        foreach(var mr in w.GetComponentsInChildren<MeshRenderer>()) mr.sharedMaterials=Enumerable.Repeat(mat,mr.sharedMaterials.Length).ToArray();
+        GMCoreBuild.AddRegentBladeGlow(w.gameObject);
         foreach(var c in w.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
         Debug.Log($"[R36Regent] {info}; grip-centred sword scale {factor:F4}");
     }
 
-    static GameObject WrapKnight(Library lib,GameObject source,out float yaw,Material previewBlade=null)
+    static GameObject WrapKnight(Library lib,GameObject source,out float yaw)
     {
         var root=new GameObject("GM_PaleRegent");
         try
@@ -582,7 +508,7 @@ public static class R36Regent
                 if (!(scale>0 && scale<5)) throw new InvalidDataException("Invalid crown calibration "+scale);
             }
             finally { Object.DestroyImmediate(probe); }
-            FitBlade(a,scale,previewBlade ? previewBlade : Need<Material>(Art+"BlackenedKing_Blade.mat"));
+            FitBlade(a,scale);
             body.transform.localRotation=Quaternion.Euler(0,yaw,0);
             marker.localScale=Vector3.one*(scale/RootScale);
             var swing=Object.Instantiate(root);
@@ -595,12 +521,12 @@ public static class R36Regent
 
     static void BuildKnight(Library lib,Library.Model m,Library.Model old)
     {
-        var body=BareBody(m.normal,m.normals[2],null);
+        var body=BareBody(VisorOverlay(),null);
         GameObject root=null,probe=null,oldProbe=null;
         var fittings=new List<Object>();
         try
         {
-            DressPauldrons(Rig(body),Outfit(body),m.normal,fittings);
+            DressPauldrons(Rig(body),Outfit(body),fittings);
             root=WrapKnight(lib,body,out m.yawFix);
             var report=new List<string>();
             var blocked=ShoulderClearance(root,lib,report,false);
@@ -617,10 +543,10 @@ public static class R36Regent
                 }
             }
             report.Add("Equipped pauldron points: "+string.Join(", ",equipped));
-            var selected=ChooseBack(lib,root,m.normals[1],report);
+            var selected=ChooseBack(lib,root,report);
             Debug.Log("[R36Regent] "+string.Join("\n",report));
             if (equipped.Count==0) throw new InvalidDataException("No fang cleared both guard silhouettes and the sword in all three attacks. See the seat measurements above.");
-            AttachBack(body,selected,m.normals[1],null);
+            AttachBack(body,selected,null);
             Save(body,Body);
             // Use the same published source for the Library wrapper and the calibrated sword seat.
             Object.DestroyImmediate(root); root=WrapKnight(lib,Need<GameObject>(Body),out m.yawFix);
@@ -634,11 +560,8 @@ public static class R36Regent
             if (Mathf.Abs(crown-CrownHeight)>.025f || Mathf.Abs(tip-Reach)>.025f) throw new InvalidDataException(measured);
             Debug.Log("[R36Regent] "+measured);
             m.height=SkinBounds(root).size.y; m.prefab=Save(root,Wrapper);
-            m.smrSet=m.prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r=>m.normals.IndexOf(r.sharedMaterial)).ToArray();
-            var slots=Enumerable.Repeat(0,1+equipped.Count).Concat(selected==Back.D ? new[]{2} : new[]{1,2});
-            if (!m.smrSet.OrderBy(i=>i).SequenceEqual(slots))
-                throw new InvalidDataException("Missing material state set for "+selected);
-            Debug.Log("[R36Regent] "+AuditOutfit(m.prefab,m.normal));
+            Library.Model.RecordPackSlots(m, m.prefab);
+            Debug.Log("[R36Regent] " + AuditOutfit(m.prefab));
         }
         finally
         {
@@ -657,7 +580,7 @@ public static class R36Regent
         if (old==null || !old.prefab || old.prefab.transform.Find(Battle.RegentKnightMarker))
             throw new InvalidDataException("Missing dressed round-35 Regent for measurement and fallback");
         Folder(Art.TrimEnd('/'));
-        var m=OutfitMaterials(old); BuildKnight(lib,m,old);
+        var m=new Library.Model { key=Key }; BuildKnight(lib,m,old);
         // BuildModel hard-codes Core/Generated asset paths. Derive its state sets and reuse its seat and yaw
         // in this lane instead. The original Core prefab and its materials stay the Colossus fallback.
         Replace(lib,m);
@@ -688,17 +611,8 @@ public static class R36Regent
         {
             var model=lib.models.Single(m=>m.key==id);
             var go=Object.Instantiate(model.prefab,row,false);
-            // Use the same normal slots and renderer order as Enemy.Setup. Keep the attached weapons' own materials.
-            int bodyIndex=0;
-            foreach(var skin in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                bool prop=false;
-                for (var t=skin.transform;t && t!=go.transform;t=t.parent)
-                    if (t.name.StartsWith("GM_Weapon") || t.name.StartsWith("GM_Bow") || t.name.StartsWith("GM_Extra")) { prop=true; break; }
-                if (prop) continue;
-                skin.sharedMaterials=Enumerable.Repeat(model.Pick(0,bodyIndex++),skin.sharedMaterials.Length).ToArray();
+            foreach (var skin in go.GetComponentsInChildren<SkinnedMeshRenderer>())
                 skin.updateWhenOffscreen=true;
-            }
             return go;
         }
         var root=new GameObject("Hero"); root.transform.SetParent(row,false);
@@ -768,7 +682,7 @@ public static class R36Regent
         return Mathf.Sqrt(worst);
     }
 
-    static Back ChooseBack(Library lib,GameObject template,Material mat,List<string> report,bool compare=false)
+    static Back ChooseBack(Library lib,GameObject template,List<string> report,bool compare=false)
     {
         var selected=CapeChoice;
         if (!compare && selected!=Back.Auto) { report.Add("Explicit back-piece choice "+selected); return selected; }
@@ -783,7 +697,7 @@ public static class R36Regent
             var meshCopies=new List<Object>(); var go=Object.Instantiate(template);
             try
             {
-                AttachBack(go,back,mat,meshCopies); go.transform.localScale=Vector3.one*RootScale;
+                AttachBack(go,back,meshCopies); go.transform.localScale=Vector3.one*RootScale;
                 var cape=Cloth(go); var stock=Outfit(go); var a=Rig(go);
                 float maxGap=0f, minY=float.PositiveInfinity;
                 foreach (var (key,fraction,label) in new[]{("l_idle",.32f,"guard"),("l_sweep",0f,"sweep contact"),
@@ -1137,40 +1051,46 @@ public static class R36Regent
     }
     static void MaterialPose(GameObject go,Library lib,int pose,List<Object> temp)
     {
-        var m=lib.models.Single(x=>x.key==Key); var skins=go.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-        for(int i=0;i<skins.Length;i++)
+        foreach (var source in go.GetComponentsInChildren<Renderer>())
         {
-            var mat=m.Pick(pose==2 ? 2 : pose==4 ? 3 : 0,i);
-            if (pose==4)
+            var block = new MaterialPropertyBlock();
+            if (source.name == "RegentVisor" || source.name == "RegentBladeGlow")
             {
-                mat=new Material(mat); temp.Add(mat);
-                var color=mat.GetColor("_BaseColor"); color.a=0.38f; mat.SetColor("_BaseColor",color);
+                if (pose == 4) source.enabled = false;
+                else if (pose == 5)
+                {
+                    block.SetColor("_BaseColor", Battle.RegentMagenta);
+                    block.SetColor("_EmissionColor", Battle.RegentMagenta * 2f);
+                    block.SetVector("_CombatColor", Battle.RegentMagenta * 2.2f);
+                    source.SetPropertyBlock(block);
+                }
+                continue;
             }
-            if (pose==5 && skins[i].name=="RegentVisor")
+            switch (pose)
             {
-                mat=new Material(mat); temp.Add(mat);
-                mat.SetTexture("_BaseMap",Texture2D.whiteTexture); mat.SetTexture("_EmissionMap",Texture2D.whiteTexture);
-                mat.SetColor("_BaseColor",Battle.RegentMagenta); mat.SetColor("_EmissionColor",Battle.RegentMagenta*2);
+                case 2:
+                    var map = GMCoreBuild.SourceTexture(source.sharedMaterial);
+                    block.SetTexture("_CombatMap", map ? map : Texture2D.whiteTexture);
+                    block.SetVector("_CombatColor", new Color(.62f,.72f,.95f));
+                    EnemyOverlayDraw.Create(source, lib.combatOverlay, "Flash overlay")?.SetPropertyBlock(block);
+                    break;
+                case 3:
+                    block.SetFloat("_Amount", 1f);
+                    Battle.RegentFrost(block, source.name=="RegentCape");
+                    EnemyOverlayDraw.Create(source, lib.frostSkin, "Frost overlay")?.SetPropertyBlock(block);
+                    break;
+                case 4:
+                    var ash = new Material(Need<Shader>(GMCoreBuild.Root + "Resources/RegentEndingDustSkin.shader"));
+                    temp.Add(ash);
+                    block.SetFloat("_Dissolve", .62f);
+                    block.SetColor("_BaseColor", new Color(.14f,.13f,.16f));
+                    EnemyOverlayDraw.Create(source, ash, "Ash dissolve")?.SetPropertyBlock(block);
+                    source.forceRenderingOff = true;
+                    break;
             }
-            skins[i].sharedMaterial=mat;
-            if (pose==3)
-            {
-                if (!lib.frostSkin) throw new InvalidDataException("Missing runtime FrostSkin overlay");
-                skins[i].sharedMaterials=new[]{mat,lib.frostSkin};
-                var block=new MaterialPropertyBlock(); block.SetFloat("_Amount",1f);
-                Battle.RegentFrost(block,skins[i].name=="RegentCape");
-                skins[i].SetPropertyBlock(block,1);
-            }
-        }
-        foreach(var edge in Named(go,"GM_Weapon").GetComponentsInChildren<MeshRenderer>())
-        {
-            if (pose==4) edge.enabled=false;
-            if (pose!=1 && pose!=5) continue;
-            var bright=new Material(edge.sharedMaterial); temp.Add(bright);
-            bright.SetColor("_EmissionColor",(pose==5 ? Battle.RegentMagenta : bright.GetColor("_EmissionColor"))*2.2f);
-            edge.sharedMaterial=bright;
         }
     }
+
     static D.Bitmap Sheet(Library lib,Camera cam,Material ink,string label,float pitch,float yaw,string attack,bool black,List<string> report)
     {
         var temp=new List<Object>(); var row=new GameObject(label+" lineup");
@@ -1276,25 +1196,23 @@ public static class R36Regent
         {
             // Borrow already generated palette materials read-only. Body, socket, drape, sword
             // and sampled rigs remain scene instances, even when Generate restored the old entry.
-            var mat=Need<Material>(Art+"Cape_normal.mat");
-            body=BareBody(Need<Material>(Art+"Plate_normal.mat"),Need<Material>(Art+"Visor_normal.mat"),temporary);
+            body=BareBody(VisorOverlay(),temporary);
             var equipped=Spikes(lib.models.Single(m=>m.key==Key).prefab).Select(r=>r.name).ToHashSet();
             if (equipped.Count>0)
             {
-                DressPauldrons(Rig(body),Outfit(body),Outfit(body).sharedMaterial,temporary);
+                DressPauldrons(Rig(body),Outfit(body),temporary);
                 foreach (var r in Spikes(body)) if (!equipped.Contains(r.name)) Object.DestroyImmediate(r.gameObject);
             }
-            var blade=AssetDatabase.LoadAssetAtPath<Material>(Art+"BlackenedKing_Blade.mat");
-            template=WrapKnight(lib,body,out _,blade ? blade : Need<Material>(BladeMat));
+            template=WrapKnight(lib,body,out _);
             report.Add("A: Knight 03 original 666 fabric triangles. B: Knight 02 back cloak and mantle. Both retain their native drape weights below the fitted collar. D: Knight 03 back plate, clasps and tabard.");
             report.Add("C omitted after the detached Dark Lord cape in pass 3. Left to right in every view: A, B, D.");
             report.Add("Distances are world metres from the tagged, fitted upper rim to the nearest drawn armour/clasp vertex. Pass requires <0.030 m in every listed pose and no sampled floor penetration. Within 1 mm, prefer the original outfit.");
-            ChooseBack(lib,template,mat,report,true);
+            ChooseBack(lib,template,report,true);
             var figures=new List<GameObject>(); var block=new MaterialPropertyBlock(); block.SetFloat("_R36Proof",1);
             foreach (var back in Candidates)
             {
                 var go=Object.Instantiate(template,row.transform,false); figures.Add(go);
-                AttachBack(go,back,mat,temporary); go.transform.localScale=Vector3.one*RootScale;
+                AttachBack(go,back,temporary); go.transform.localScale=Vector3.one*RootScale;
                 foreach (var r in go.GetComponentsInChildren<SkinnedMeshRenderer>())
                 { r.updateWhenOffscreen=true; r.forceMatrixRecalculationPerRender=true; }
                 foreach (var r in go.GetComponentsInChildren<MeshRenderer>()) r.SetPropertyBlock(block);
@@ -1353,11 +1271,11 @@ public static class R36Regent
         string dir=Path.Combine(Shots,"pass"+n); Directory.CreateDirectory(dir);
         var report=new List<string> { "Left to right: hero (Lordly Frost C gear), Colossus Regent, Blackened King, Warden, Champion, Lord.",
             "Labels give the posed body's sole-to-top height in world metres, excluding weapons. The common floor is root Y=0. Both Regents use l_idle at 32% for the crown and shoulder measurements. High camera is 57 degrees.",
-            "Material states, front above and rear below. Normal, blade tell, hit flash, full FrostSkin, 38% opacity death fade, final enrage. Frost uses the player's material blocks." };
+            "Material states, front above and rear below. Normal, blade tell, hit flash, full FrostSkin, ash dissolve at 62%, final enrage. Frost uses the player's material blocks." };
         if (n>=5 && !comparison)
         {
             var model=lib.models.Single(m=>m.key==Key);
-            report.Add(AuditOutfit(model.prefab,model.normal));
+            report.Add(AuditOutfit(model.prefab));
             var cloth=Cloth(model.prefab);
             report.Add("Equipped "+(cloth ? cloth.sharedMesh.name : "D: exposed back plate")+".");
         }

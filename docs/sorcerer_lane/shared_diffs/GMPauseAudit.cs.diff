@@ -1,0 +1,11 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__GMPauseAudit.cs.main b/Assets__Gravemarch__Core__Scripts__GMPauseAudit.cs.lane
+index 23522cb..cc854d3 100644
+--- a/Assets__Gravemarch__Core__Scripts__GMPauseAudit.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__GMPauseAudit.cs.lane
+@@ -105,4 +105,6 @@ namespace Gravemarch.Core
+             Stats.PublishPassives();
+             build.keystones.Add(BuildData.Keystones[0]);
++            Battle.I.gifts.Offer();
++            GameRequests.ChooseCard(0);
+             foreach (var rune in RuneBook.Catalog)
+             {

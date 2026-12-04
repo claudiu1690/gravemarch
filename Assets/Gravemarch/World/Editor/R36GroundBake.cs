@@ -400,6 +400,7 @@ namespace Gravemarch.WorldEditor
                         colour=Vector3.Lerp(colour,new Vector3(171,108,38),heat*.80f);
                     }
                 }
+                if (!site.abbey) colour += new Vector3(12, 12, 10); // Ash and soot retain detail between house fires.
                 albedo=new Color32(Byte(colour.x),Byte(colour.y),Byte(colour.z),255);
                 float nz=Mathf.Sqrt(Mathf.Max(.001f,1-slope.sqrMagnitude));
                 normal=new Color32(Byte(127.5f+127.5f*slope.x),Byte(127.5f+127.5f*slope.y),Byte(nz*127.5f+127.5f),255);

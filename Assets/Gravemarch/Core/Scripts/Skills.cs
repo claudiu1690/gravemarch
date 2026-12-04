@@ -44,8 +44,11 @@ namespace Gravemarch.Core
         static void Strike(Hero h, OwnedSkill s, Vector3 origin, Vector3 aim, float power, bool repeat)
         {
             if (s.Has("onslaught") && h && !repeat) h.Lunge(aim, 4f, 0.18f, power * 0.5f, s.def.name);
+            bool kit = h && HeroKit.Current == HeroKit.Knight && KnightFx.IsOwned(s.def.id + ".primary");
+            using var impacts = FxPool.SuppressKnightImpact(kit);
             if (s.def.id == "cleave")
             {
+                if (kit) h.ShowKnightCleaveFx(origin,aim,4.2f * Stats.Area,150f);
                 if (s.evolved)
                 {
                     for (int i = 0; i < 3; i++)
@@ -55,15 +58,17 @@ namespace Gravemarch.Core
                         {
                             Vector3 c = origin + aim * d;
                             GMAudio.Play("verdict.wave", c);
-                            FxPool.Play(!Hero.LegacyAnim && Library.Fx("crack_evo") ? "crack_evo" : "crack", c, Quaternion.LookRotation(aim), Hero.LegacyAnim ? 1.1f : 1.7f, 1.6f);   // round 15: Verdict's own crack
+                            if (kit) KnightFx.CleaveGround(c,aim,2.4f * Stats.Area);
+                            else FxPool.Play(!Hero.LegacyAnim && Library.Fx("crack_evo") ? "crack_evo" : "crack", c, Quaternion.LookRotation(aim), Hero.LegacyAnim ? 1.1f : 1.7f, 1.6f);   // round 15: Verdict's own crack
                             Area(c, 2.4f, power * 0.8f, origin, s, stagger: true, knock: 2.2f);
                         });
                     }
                     CameraRig.Shake(2, origin, 30f);
                 }
-                if (Hero.LegacyAnim) FxPool.Play("slash_big", origin + Vector3.up * 1.1f + aim * 1.2f, Quaternion.LookRotation(aim) * Quaternion.Euler(0, 0, 80f), 1.3f, 1.2f, BuildData.DomainColour(Domain.Iron));
-                else FxPool.Play("k_wave", origin + Vector3.up * 0.2f + aim * 1.0f, Quaternion.LookRotation(aim), 1.0f, 1.0f, BuildData.DomainColour(Domain.Iron));
+                if (!kit && Hero.LegacyAnim) FxPool.Play("slash_big", origin + Vector3.up * 1.1f + aim * 1.2f, Quaternion.LookRotation(aim) * Quaternion.Euler(0, 0, 80f), 1.3f, 1.2f, BuildData.DomainColour(Domain.Iron));
+                else if (!kit) FxPool.Play("k_wave", origin + Vector3.up * 0.2f + aim * 1.0f, Quaternion.LookRotation(aim), 1.0f, 1.0f, BuildData.DomainColour(Domain.Iron));
                 Arc(origin, aim, 4.2f, 150f, power, s, stagger: true, knock: 2.0f);
+                if (kit) KnightFx.Hits(KnightFx.Cleave,Struck,origin,aim);
                 CameraRig.Shake(1, origin, 30f);
             }
             else if (s.def.id == "spikes")
@@ -85,7 +90,8 @@ namespace Gravemarch.Core
                 // round 6 (owner: "reads pinkish"): an alpha-blended copy of the arc (k_slash_blood) in deep blood crimson;
                 // the additive original summed crimson with the warm ground into pink
                 // round 15 (VFX): one Sigil harvest effect at the feet, tiered by level, radius / 4, no tint
-                if (!Hero.LegacyAnim && Library.Fx("harvest")) FxPool.Play(FxPool.FxKey("harvest", s.level, s.evolved), origin, Quaternion.identity, 3.9f / 4f, 1.2f);
+                if (kit) KnightFx.HarvestSpin(h,origin,aim);
+                else if (!Hero.LegacyAnim && Library.Fx("harvest")) FxPool.Play(FxPool.FxKey("harvest", s.level, s.evolved), origin, Quaternion.identity, 3.9f / 4f, 1.2f);
                 else
                 {
                     bool deep = !Hero.LegacyAnim && Library.Fx("k_slash_blood");
@@ -95,6 +101,7 @@ namespace Gravemarch.Core
                     FxPool.Play(arc, origin + Vector3.up * 1.0f, Quaternion.LookRotation(-aim), 1.4f, 1.0f, col);
                 }
                 int n = Arc(origin, aim, 3.9f, 360f, power, s, stagger: false, knock: 1.0f, bleed: power * 0.35f);
+                if (kit) KnightFx.Hits(KnightFx.Harvest,Struck,origin,aim);
                 if (h) h.Heal(h.HpMax * Mathf.Min(0.1f, 0.02f * n));
             }
             if (s.Has("sundering"))
@@ -160,7 +167,14 @@ namespace Gravemarch.Core
                 if (s == null && SwingType.HasValue && WeaponFx.Hit != null)
                 {
                     Vector3 dir = e.Pos - origin; dir.y = 0;
-                    drawn = WeaponFx.Hit(new HitCall { type = SwingType.Value, move = SwingMove, at = e.Pos + Vector3.up * 1.1f, dir = dir.sqrMagnitude > 0.01f ? dir.normalized : aim, crit = LastCrit, killed = killed, first = n == 0, rarity = Weapons.Rarity, domain = Weapons.Domain });
+                    drawn = WeaponFx.Hit(new HitCall
+                    {
+                        type = SwingType.Value, move = SwingMove, at = e.Pos + Vector3.up * 1.1f,
+                        dir = dir.sqrMagnitude > .01f ? dir.normalized : aim, crit = LastCrit, killed = killed,
+                        first = n == 0, rarity = Weapons.Rarity, domain = Weapons.Domain,
+                        skeleton = e.kind == EnemyKind.SkeletonArcher ||
+                            e.kind.id is "skeleton" or "armoured" or "captain" or "champion" or "oathbearer"
+                    });
                 }
                 // sword hits: a small impact on the first two struck, so a crowd never whites out
                 if (!drawn && s == null && n < 2 && !Hero.LegacyAnim) FxPool.Play("k_hit", e.Pos + Vector3.up * 1.1f, Quaternion.identity, 0.495f, 0.6f, ImpactTint);   // 5b: 0.55 to 0.495
@@ -229,7 +243,7 @@ namespace Gravemarch.Core
         }
 
         /// One hit with statuses. Returns true if it killed.
-        public static bool HitOne(Enemy e, Vector3 from, float dmg, OwnedSkill s, bool stagger, float knock, float bleed, int chill, float curse)
+        public static bool HitOne(Enemy e, Vector3 from, float dmg, OwnedSkill s, bool stagger, float knock, float bleed, int chill, float curse, float tideTravel = 0)
         {
             if (!e.Alive) return false;
             bool crit = Random.value < 0.1f + Stats.Crit + (s == null ? ExtraCrit : 0f);   // round 12: Hex points; round 20: the sword's own +10%
@@ -244,7 +258,7 @@ namespace Gravemarch.Core
             if (s == null && StaggerSec > 0f && special) dmg *= 1f + StaggerTaken;
             if (s == null && WeaponBleed > 0f) bleed += dmg * WeaponBleed;   // round 20: the axe (15% of the hit over 3 s)
             if (bleed > 0) e.ApplyBleed(bleed / 3f, 3f);
-            bool killed = dmg > 0 && e.Hurt(dmg, from, stagger, knock, crit, s != null ? Battle.Build?.Name(s) : null);
+            bool killed = dmg > 0 && e.Hurt(dmg, from, stagger, knock, crit, s != null ? Battle.Build?.Name(s) : null, tideTravel);
             if (!killed && s == null && StaggerSec > 0f && !special) e.Stagger(StaggerSec);
             if (!killed && s == null && FoeFreeze > 0f && e.anim) e.anim.HitStop(FoeFreeze);   // round 20: the mace's weight
             if (!killed && chill > 0) e.ApplyChill(chill);

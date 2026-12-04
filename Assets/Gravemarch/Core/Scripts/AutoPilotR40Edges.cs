@@ -27,7 +27,7 @@ namespace Gravemarch.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         public static void Install()
         {
-            if (Arg("-r40edges") == null && Arg("-r40fields") == null) return;
+            if (Arg("-r40edges") == null) return;
             var go = new GameObject("R40 edge survey");
             DontDestroyOnLoad(go);
             go.AddComponent<AutoPilotR40Edges>();
@@ -99,15 +99,14 @@ namespace Gravemarch.Core
 
         IEnumerator Start()
         {
-            fieldsSurvey = Arg("-r40fields") != null;
-            field = Arg(fieldsSurvey ? "-r40fields" : "-r40edges"); phase = Arg("-edgephase"); after = phase == "after";
+            field = Arg("-r40edges"); phase = Arg("-edgephase"); after = phase == "after";
             Require(after || phase == "before","use -edgephase before or after");
             dir = Path.GetFullPath(Arg("-autotest") ?? throw new ArgumentException("-autotest"));
             string save = Arg("-savedir") ?? throw new ArgumentException("-savedir");
             string copy = Path.GetFullPath(Environment.CurrentDirectory) + Path.DirectorySeparatorChar;
-            string shotRoot = Path.Combine(copy,"docs","shots","round40",fieldsSurvey ? Path.Combine("purge","fields") : "edges");
+            string shotRoot = Path.Combine(copy,"docs","shots","round40","edges");
             Require(dir.StartsWith(shotRoot + Path.DirectorySeparatorChar,
-                StringComparison.OrdinalIgnoreCase) && Path.GetFullPath(save).StartsWith(Path.Combine(copy,"Logs",fieldsSurvey ? "r40_purge_fields" : "r40_edges") +
+                StringComparison.OrdinalIgnoreCase) && Path.GetFullPath(save).StartsWith(Path.Combine(copy,"Logs","r40_edges") +
                 Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase),"expected the lane's edge proof and persistent save directories");
             Directory.CreateDirectory(dir);
             photoBoth = field == "PaleKeep" || field == "ColdHarrow" || field == "RedwaterGate";
@@ -117,20 +116,19 @@ namespace Gravemarch.Core
             stage = "title load";
             while (!titleLoaded) yield return null;
             Require(GameState.Flow == FlowState.Title && GM.I.QuickReady,"expected the loaded title");
-            GameRequests.StartNewGame();
+            GM.I.StartKnightForTest();
             Require(GameState.Flow == FlowState.CreateHero && GameState.HeroDraft != null,"hero creation did not open");
             stage = "campaign map load";
             GameRequests.ConfirmHero(GameState.HeroDraft);
             while (GameState.Flow != FlowState.ConquestMap || !GM.I.QuickReady) yield return null;
-            string province = fieldsSurvey && field=="GallowsHeath" ? "brandholt" : "cold_harrow";
+            string province = "cold_harrow";
             var campaign = GM.I.campaign;
             Require(campaign?.Find(province) != null,"campaign map is missing "+province);
             Log($"map ready {field} provinces={campaign.provinces.Count} template={province}");
             stage = "battle load";
             Battle.Quiet = true;
-            string mode = field switch { "PaleKeep" => "Boss", "CinderSeat" or "KeepTerrace" => "Arena",
-                "ColdHarrow" or "GallowsHeath" or "VesperAbbey" => "Hold", _ => "March" };
-            GM.I.QuickPlay(province,"Battle_"+field,mode,null,0,0,40,1);
+            string mode = field == "PaleKeep" ? "Boss" : "Arena";
+            GM.I.QuickPlay(province,"Battle_"+field,mode,null,40,1);
             while (GameState.Flow != FlowState.Battle || !Battle.I || !Hero.I || Battle.I.nav == null) yield return null;
             yield return null;
             Require(Screen.width == 1920 && Screen.height == 1080,"expected a 1920x1080 framebuffer");
@@ -139,7 +137,7 @@ namespace Gravemarch.Core
             hero = Hero.I; rig = CameraRig.I; cam = GM.I.cam; cc = hero.GetComponent<CharacterController>();
             nav = Battle.I.nav;
             var edge = scene.GetRootGameObjects().SingleOrDefault(o => o.name == "R40_Edge");
-            Require((edge != null) == (fieldsSurvey || after),"edge root does not match requested phase");
+            Require((edge != null) == after,"edge root does not match requested phase");
             Log($"battle ready {field} scene={scene.name} walkable={nav.Walkable}");
             stage = "edge survey";
             if (edge)
@@ -149,16 +147,11 @@ namespace Gravemarch.Core
             }
             tall = scene.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<MeshRenderer>())
                 .Where(r => r.enabled && r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly &&
-                    r.bounds.size.y > (fieldsSurvey ? .1f : 8f) && r.bounds.size.x < 100 && r.bounds.size.z < 100).ToArray();
+                    r.bounds.size.y > 8f && r.bounds.size.x < 100 && r.bounds.size.z < 100).ToArray();
             hero.autopilot = true; hero.intent.Clear();
             QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; Time.captureFramerate = 0;
             foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
             var marks = FindAnyObjectByType<BattleMarkers>();
-            if (fieldsSurvey)
-            {
-                yield return SurveyFields(marks);
-                yield break;
-            }
             var stations = Stations(marks);
             string poseFile = Path.Combine(dir,"poses.csv");
             var views = new List<string>();
@@ -292,10 +285,10 @@ namespace Gravemarch.Core
             var colour = cam.backgroundColor;
             if (after)
             {
-                Require(cam.clearFlags == CameraClearFlags.SolidColor && RenderSettings.fog &&
-                    RenderSettings.fogMode == FogMode.Linear && colour == RenderSettings.fogColor &&
-                    Mathf.Abs(RenderSettings.fogStartDistance-38)<.01f && Mathf.Abs(RenderSettings.fogEndDistance-85)<.01f,
-                    "camera clear and linear fog diverged");
+                Require(cam.clearFlags == CameraClearFlags.Skybox && RenderSettings.skybox && RenderSettings.fog &&
+                    RenderSettings.fogMode == FogMode.ExponentialSquared && RenderSettings.fogDensity > 0,
+                    "battle skybox or authored distance fog missing");
+
             }
             // Calibrate through the same camera, colour space, tone mapper and vignette. A direct
             // comparison with Color32(camera.backgroundColor) misses post-processed clear pixels.
@@ -305,12 +298,11 @@ namespace Gravemarch.Core
             try
             {
                 Time.timeScale = 0; rig.enabled = false;
-                cam.cullingMask = 0; probeClear = true; probeColour = colour;
+                cam.cullingMask = 0; probeClear = false;
                 yield return endFrame;
                 reference = ReadFrame();
-                // The old skybox can be a different colour from the camera clear. With the actual
-                // geometry back on, two contrasting clears expose holes even through colour grading.
-                cam.cullingMask = mask; probeColour = Color.black;
+                // Compare the actual sky first, then expose geometry holes with two graded solid clears.
+                cam.cullingMask = mask; probeClear = true; probeColour = Color.black;
                 yield return endFrame;
                 dark = ReadFrame();
                 probeColour = new Color(.1f,.9f,.85f);
@@ -347,7 +339,6 @@ namespace Gravemarch.Core
                     var intercept = ray.GetPoint(t);
                     return t >= Vector3.Dot(tip-ray.origin,ray.direction)-.05f &&
                         intercept.x>bed.min.x && intercept.x<bed.max.x && intercept.z>bed.min.z && intercept.z<bed.max.z &&
-                        (!fieldsSurvey || Vector2.Distance(new Vector2(intercept.x,intercept.z),new Vector2(bed.center.x,bed.center.z)) < bed.extents.x-.2f) &&
                         cam.WorldToViewportPoint(intercept).z < cam.farClipPlane;
                 }
                 foreach (float u in new[]{0f,1f})
@@ -367,7 +358,7 @@ namespace Gravemarch.Core
                     }
                 }
             }
-            Log($"{field} {(fieldsSurvey ? point : tag)} flat={flat:F4}% top={upper:F4}% uncovered={uncovered:F4}% uncoveredTop={openTop:F4}% tips={tips} rayMiss={missed} distance={actual:F3} feet={hero.transform.position:F2} camera={cam.transform.position:F2}");
+            Log($"{field} {tag} flat={flat:F4}% top={upper:F4}% uncovered={uncovered:F4}% uncoveredTop={openTop:F4}% tips={tips} rayMiss={missed} distance={actual:F3} feet={hero.transform.position:F2} camera={cam.transform.position:F2}");
             if (after && (flat>=.5f || upper>=.5f || uncovered>=.5f || openTop>=.5f || missed!=0)) failed=true;
         }
     }

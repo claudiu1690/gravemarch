@@ -44,7 +44,7 @@ namespace Gravemarch.CoreEditor
         }
 
         static string Plans(Campaign c) => string.Join(" | ", c.provinces.OrderBy(p => p.id, StringComparer.Ordinal)
-            .Select(p => $"{p.id}={p.army}/{p.eventName}/{string.Join(",", p.risksTaken)}"));
+            .Select(p => $"{p.id}={p.eventName}"));
 
         public static void MapProof()
         {
@@ -66,11 +66,10 @@ namespace Gravemarch.CoreEditor
                 Campaign.SavePathOverride = Path.Combine(saves, $"plan_map_{seed}.json");
                 var c = new Campaign { mapSeed = seed }; c.SyncFromMap(map);
                 var depths = Earliest(c);
-                var sites = c.provinces.Where(p => p.kind == "Lord" || p.battle == "Arena").OrderBy(p => p.id, StringComparer.Ordinal).ToList();
-                Require(sites.Count(p => p.kind == "Lord") == 5 && sites.Count(p => p.battle == "Arena") == 3, "Encounter lost");
-                foreach (var p in sites)
-                    Require(depths[p.id] >= (p.battle == "Arena" ? 6 : 4) && p.army == BattlePlan.Muster, "Early or non-Muster " + p.id);
-                if (seed == 1) table.Add("seed\t" + string.Join("\t", sites.Select(p => p.id + " " + (p.kind == "Lord" ? "Lord" : "Arena"))));
+                var sites = c.provinces.Where(p => !p.start && !p.stronghold).OrderBy(p => p.id, StringComparer.Ordinal).ToList();
+                Require(sites.All(p => p.battle == "Arena") && c.provinces.Single(p => p.stronghold).battle == "Boss",
+                    "Unexpected battle kind");
+                if (seed == 1) table.Add("seed\t" + string.Join("\t", sites.Select(p => p.id + " " + p.kind)));
                 table.Add(seed + "\t" + string.Join("\t", sites.Select(p => depths[p.id])));
                 var openings = c.provinces.Where(p => !p.start && !p.stronghold).OrderBy(p => depths[p.id]).Take(5).ToArray();
                 for (int held = 0; held <= openings.Length; held++)
@@ -78,21 +77,17 @@ namespace Gravemarch.CoreEditor
                     foreach (var v in c.Views())
                     {
                         var site = c.Find(v.id);
-                        if (held < 2) Require(v.army == "" && v.eventName == "", "Early army or event");
-                        else if (!site.start && !site.stronghold)
-                            Require(v.army == site.army && v.eventName == site.eventName && v.armyLine.Length > 0 && v.eventLine.Length > 0, "Missing map lines");
-                        bool offered = held >= 5 && site.battle == "Hold" && !site.start && !site.stronghold && !site.held;
-                        Require(v.risks.Count == (offered ? 2 : 0) && v.risks.Count == v.riskLines.Count && v.risksTaken.Count == 0, "Risk eligibility");
+                        if (held < 2) Require(v.eventName == "", "Early event");
+                        else if (!site.start && !site.stronghold && !string.IsNullOrEmpty(site.eventName))
+                            Require(v.eventName == site.eventName && v.eventLine.Length > 0, "Missing event line");
                     }
                     if (held < openings.Length) openings[held].held = true;
                 }
                 foreach (var p in openings) p.held = false;
-                var sample = c.provinces.First(p => p.kind == "Lord");
-                sample.risksTaken.AddRange(BattlePlan.Risks);
                 var before = Plans(c); c.Save();
                 var loaded = Campaign.Load(); Require(loaded != null, "Conquest did not load");
                 loaded.SyncFromMap(map);
-                Require(before == Plans(loaded), "Roll or risk changed after load");
+                Require(before == Plans(loaded), "Arena events changed after load");
                 var after = Earliest(loaded);
                 Require(depths.All(d => after[d.Key] == d.Value), "Roads changed on reload");
                 if (seed == 1) { Debug.Log("[Plan] before save " + before); Debug.Log("[Plan] after load " + Plans(loaded)); }

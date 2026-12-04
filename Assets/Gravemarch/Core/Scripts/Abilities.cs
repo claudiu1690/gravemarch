@@ -17,12 +17,12 @@ namespace Gravemarch.Core
         static int swings, harvestKills, circleLevel, shardCasts; static float seepAt;
         static ZoneFx circle; static float circlePulseAt, circleRenewAt;
         public static int bulwarkCharges; static float bulwarkAt; static GameObject bulwarkFx;
-        public static float aegisFill; static GameObject aegisFx; static string aegisKey = "", bulwarkKey = "";
+        public static float aegisFill; static GameObject aegisFx; static string bulwarkKey = "";
 
         public static void Reset()
         {
             next.Clear(); span.Clear(); swings = 0; shardCasts = 0; seepAt = 0f; harvestKills = 0; circle = null; circleLevel = 0;
-            bulwarkCharges = 0; bulwarkAt = 0; bulwarkFx = null; aegisFill = 0; aegisFx = null; aegisKey = bulwarkKey = "";
+            bulwarkCharges = 0; bulwarkAt = 0; bulwarkFx = null; aegisFill = 0; aegisFx = null; bulwarkKey = "";
         }
 
         internal static bool LaneOwns(string id) => Techniques.Owns(id) || Spells.Owns(id);
@@ -53,12 +53,11 @@ namespace Gravemarch.Core
             foreach (var skill in build.skills)
             {
                 string id = skill.def.id;
-                if (Techniques.Owns(id))
+                if (Techniques.Owns(id) || Spells.Owns(id))
                 {
                     if (skill.cd > 0f) { skill.cd = Mathf.Max(0f, skill.cd - seconds); changed++; }
                     continue;
                 }
-                if (Spells.Owns(id)) continue;
                 if (On && next.TryGetValue(id, out var due) && due > Time.time)
                 { next[id] = Mathf.Max(Time.time, due - seconds); changed++; }
                 if (!On && skill.cd > 0f) { skill.cd = Mathf.Max(0f, skill.cd - seconds); changed++; }
@@ -245,7 +244,7 @@ namespace Gravemarch.Core
                 // round 15 (VFX): the ward shows its charges: ward_iron_t2 holds two
                 string wk = bulwarkCharges >= 2 && Library.Fx("ward_iron_t2") ? "ward_iron_t2" : "ward_iron";
                 if (bulwarkFx && bulwarkCharges > 0 && wk != bulwarkKey) { FxPool.Stop(bulwarkFx, 0f); bulwarkFx = null; }
-                if (bulwarkCharges > 0 && !bulwarkFx) { bulwarkFx = FxPool.Play(wk, p + Vector3.up * 0.1f, Quaternion.identity, 1f, 30f, default, h.transform); bulwarkKey = wk; }
+                if (bulwarkCharges > 0 && (!bulwarkFx || !bulwarkFx.activeInHierarchy)) { bulwarkFx = FxPool.Play(wk, p + Vector3.up * 0.1f, Quaternion.identity, 1f, 30f, default, h.transform); bulwarkKey = wk; }
                 if (bulwarkCharges == 0 && bulwarkFx) { FxPool.Stop(bulwarkFx, 0f); bulwarkFx = null; }
             }
 
@@ -253,9 +252,10 @@ namespace Gravemarch.Core
             if (aeg != null)
             {
                 bool show = aegisFill > AegisCap(h, aeg) * 0.1f;
-                string ak = FxPool.FxKey("ward_blood", aeg.level, aeg.evolved);   // round 15 tiers; swap when the level crosses one
-                if (aegisFx && ak != aegisKey) { FxPool.Stop(aegisFx, 0f); aegisFx = null; }
-                if (show && !aegisFx) { aegisFx = FxPool.Play(ak, p + Vector3.up * 0.1f, Quaternion.identity, 1f, 30f, default, h.transform); aegisKey = ak; }
+                if (show && (!aegisFx || !aegisFx.activeInHierarchy))
+                {
+                    aegisFx = KnightFx.AegisShell(p,h.transform);
+                }
                 if (!show && aegisFx) { FxPool.Stop(aegisFx, 0f); aegisFx = null; }
                 if (aeg.mastery && aegisFill > 0f && Time.time >= seepAt)
                 {
@@ -391,7 +391,6 @@ namespace Gravemarch.Core
         {
             if (!On || dmg <= 0) return dmg;
             dmg = Techniques.OnHit(h, dmg);
-            dmg = Spells.OnHit(h, dmg);
             var bul = S("bulwark");
             if (bul != null && bulwarkCharges > 0)
             {
@@ -401,7 +400,7 @@ namespace Gravemarch.Core
                 Vector3 p = h.transform.position;
                 float r = SkillTracks.Radius(bul);
                 FxPool.Play("ward_iron_end", p + Vector3.up * 0.1f, Quaternion.identity, 1f, 2f);
-                FxPool.Play("burst_iron", p + Vector3.up * 0.5f, Quaternion.identity, r / 1.5f, 1.5f);
+                FxPool.PlayKnightPart("burst_iron", p + Vector3.up * 0.5f, Quaternion.identity, r / 1.5f, 1.5f);
                 Skills.Area(p, r, Power(bul, h) * 1.2f, p, bul, stagger: true, knock: 2f);
                 CameraRig.Shake(1, p, 30f);
                 return 0f;
@@ -435,12 +434,17 @@ namespace Gravemarch.Core
         {
             Vector3 p = h.transform.position;
             float r = SkillTracks.Radius(s);
-            FxPool.Play("burst_blood", p + Vector3.up * 0.8f, Quaternion.identity, 1f, 1.5f);
+            KnightFx.AegisBreak(p + Vector3.up * .8f,r);
             Skills.Area(p, r, cap * 0.8f + Power(s, h), p, s, knock: 1.2f, bleed: Power(s, h) * 0.6f);
         }
 
         public static void OnRoll(Hero h, Vector3 dir)
         {
+            if (SorcererCombat.IsSorcerer && SorcererCombat.Active)
+            {
+                SorcererCombat.Active.CastSpell(Battle.Build.Owned("spikes"),roll:true);
+                return;
+            }
             var s = S("spikes");
             if (On && s != null) { Fired("spikes", Power(s, h) * 0.7f); GMAudio.Play("spikes", pressed: true); SpikeLine(h, s, h.transform.position, dir, true); }
         }
@@ -451,7 +455,6 @@ namespace Gravemarch.Core
             var h = Hero.I;
             if (!On || !h || h.Dead) return;
             Techniques.OnKill(e);
-            Spells.OnKill(e);
             var s = S("harvest");
             if (s == null) return;
 #if GM_SANDBOX

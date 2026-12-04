@@ -1,0 +1,11 @@
+diff --git a/Assets__Gravemarch__FX__Editor__GMStep8Fx.cs.main b/Assets__Gravemarch__FX__Editor__GMStep8Fx.cs.lane
+index d27de99..a03dfe0 100644
+--- a/Assets__Gravemarch__FX__Editor__GMStep8Fx.cs.main
++++ b/Assets__Gravemarch__FX__Editor__GMStep8Fx.cs.lane
+@@ -551,5 +551,5 @@ namespace Gravemarch.FXEditor
+         {
+             if (report == null || scene.path != Boot ||
+-                !PlayerSettings.productName.EndsWith(" Knight Sandbox", StringComparison.Ordinal)) return;
++                !PlayerSettings.productName.EndsWith(Gravemarch.CoreEditor.GMSandboxBuild.ProductSuffix, StringComparison.Ordinal)) return;
+ 
+             Gravemarch.CoreEditor.KnightFxBuild.Install(scene);

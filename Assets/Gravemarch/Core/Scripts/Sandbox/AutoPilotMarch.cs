@@ -12,7 +12,10 @@ namespace Gravemarch.Core
         [Serializable] sealed class MarchBattleRecord
         {
             public int battle, stepIndex, entryLevel, entryXp, level, xp, wavesReached, picksMade;
+            public int farSpawns;
             public float seconds, damageTaken, duelSeconds;
+            public float averageFarDistance;
+            public float entryLifePercent, minimumLifePercent, averageEnemiesWithin6m, secondsWithoutEnemyInReach;
             public string battlefield, scene, faction, stepKind, outcome;
             public string[] waveLog;
             public MarchWaveResult[] waves;
@@ -86,10 +89,13 @@ namespace Gravemarch.Core
 
         Build previousBuild;
         string previousCards;
+        float marchEntryLifePercent, marchMinimumLifePercent, marchSampleTime, marchEnemySeconds, marchIdleSeconds;
 
         internal void CheckMarchEntry(Hero hero)
         {
             if (!marchTesting) return;
+            marchEntryLifePercent = marchMinimumLifePercent = Mathf.Clamp01(hero.Hp / hero.HpMax) * 100f;
+            marchSampleTime = marchEnemySeconds = marchIdleSeconds = 0f;
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             if (scene != MarchRun.Current.Scene)
                 StopMarchTest($"March loaded {scene}, expected {MarchRun.Current.Scene}.", 2);
@@ -100,12 +106,45 @@ namespace Gravemarch.Core
                 StopMarchTest("build changed between battles", 2);
         }
 
+        void SampleMarchBattle(Battle battle, Hero hero)
+        {
+            marchMinimumLifePercent = Mathf.Min(marchMinimumLifePercent, Mathf.Clamp01(hero.Hp / hero.HpMax) * 100f);
+            float elapsed = battle.time - marchSampleTime;
+            if (elapsed <= 0f) return;
+            marchSampleTime = battle.time;
+            int nearby = 0;
+            bool inReach = false;
+            var position = hero.transform.position;
+            float swing = hero.SwingReachForTrigger;
+            foreach (var foe in Enemy.All)
+            {
+                if (!foe || !foe.Alive) continue;
+                var offset = foe.Pos - position;
+                float distanceSquared = offset.x * offset.x + offset.z * offset.z;
+                if (distanceSquared <= 36f) nearby++;
+                float reach = swing + foe.Radius;
+                if (!inReach && distanceSquared <= reach * reach && !foe.inTell && !foe.warded &&
+                    !(foe.state == Enemy.State.Rising && foe.timer < .25f) &&
+                    (battle.nav == null || battle.nav.Clear(position, foe.Pos))) inReach = true;
+            }
+            marchEnemySeconds += nearby * elapsed;
+            if (!inReach) marchIdleSeconds += elapsed;
+        }
+
         internal void RecordMarchBattle(Battle battle, RunResult result)
         {
             if (!marchTesting) return;
+            if (Hero.I) SampleMarchBattle(battle, Hero.I);
             previousBuild = Battle.Build;
             previousCards = JsonUtility.ToJson(Carry.Capture(Battle.Build));
             var waves = battle.MarchWaveResults.ToArray();
+            int farSpawns = 0;
+            float farMetres = 0f;
+            foreach (var w in waves)
+            {
+                farSpawns += w.farSpawns;
+                farMetres += w.farSpawns * w.averageFarDistance;
+            }
             if (waves.Length > 0 && waves[waves.Length - 1].endReason == "in progress")
                 waves[waves.Length - 1].endReason = result.won ? "battle ended" : "hero died";
             marchReport.battles.Add(new MarchBattleRecord
@@ -115,6 +154,10 @@ namespace Gravemarch.Core
                 faction = battle.faction,
                 entryLevel = battle.entryLevel, entryXp = battle.entryXp, level = result.level, xp = Battle.Build.xp,
                 wavesReached = battle.MarchWavesReached, seconds = result.time, damageTaken = result.damageTaken,
+                entryLifePercent = marchEntryLifePercent, minimumLifePercent = marchMinimumLifePercent,
+                averageEnemiesWithin6m = marchSampleTime > 0f ? marchEnemySeconds / marchSampleTime : 0f,
+                secondsWithoutEnemyInReach = marchIdleSeconds,
+                farSpawns = farSpawns, averageFarDistance = farSpawns > 0 ? farMetres / farSpawns : 0f,
                 waves = waves, duelSeconds = battle.MarchDuelSeconds,
                 waveLog = battle.regent ? Battle.RegentLog.ToArray() : Battle.ArenaLog.ToArray(),
                 picksMade = MarchRun.Picks, outcome = result.won ? "win" : "loss"
@@ -147,9 +190,11 @@ namespace Gravemarch.Core
                 if (w.aliveAfterBreak + w.killsDuringBreak != w.leftoversCarriedIn)
                     errors.Add($"{label} carried {w.leftoversCarriedIn} enemies, credited {w.killsDuringBreak} break kills " +
                         $"and found {w.aliveAfterBreak} survivors at the first mark.");
+                if (w.marksDropped != 0 || w.marksPlaced != w.marksRevealed)
+                    errors.Add($"{label} placed {w.marksPlaced} marks, revealed {w.marksRevealed}, dropped {w.marksDropped}.");
                 if (w.endReason == "hero died") continue;
-                if (!clearedBySurvivors && (w.spawns == 0 || w.minSpawnDistance < 6f))
-                    errors.Add(label + " had no valid spawn stream or breached the 6 m minimum distance.");
+                if (!clearedBySurvivors && (w.marksPlaced == 0 || w.minMarkDistance < 7f))
+                    errors.Add(label + " had no valid marks or breached the 7 m minimum placement distance.");
                 if (MarchRun.Current.Keep && w.wave == 3 && w.seconds > 75f)
                     marchReport.RecordWarning(label + " exceeded the 75 s Champion playtest threshold.");
                 if (w.secondsWithZeroWithin10m >= .1f * w.seconds)
@@ -184,6 +229,7 @@ namespace Gravemarch.Core
             {
                 float now = Time.realtimeSinceStartup;
                 var flow = GameState.Flow;
+                if (flow == FlowState.Battle && Battle.I && Hero.I) SampleMarchBattle(Battle.I, Hero.I);
                 if (flow is FlowState.Battle or FlowState.LevelUp or FlowState.Paused)
                 {
                     var battle = Battle.I;

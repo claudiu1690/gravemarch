@@ -121,7 +121,7 @@ public class ProvinceView
     public string faction;                // "Pale Court" / "Cinder Host"
     public string site;                   // Forge, Crypt, Shrine, Armoury, Muster, Keep
     public bool held, attackable, isStronghold;
-    public string battle = "Hold";        // (lead, additive 2026-11-17) "March" (fight along a road to the site) or "Hold" (hold the arena)
+    public string battle = "Arena";
     public Vector3 mapPosition;           // world position of the province's banner on the conquest-map diorama
     // (lead, additive 2026-11-18, step 3) province type and its Domain-point reward, shown on the map before you attack
     public string kind = "Treasure";      // "Home", "Lord", "Treasure", "Elite", "Boss"
@@ -135,24 +135,7 @@ public class ProvinceView
     public List<string> loot = new();
     public bool lootChest;                // a Warden's chest is waiting (the map's chest mark)
     public string lootEnd = "";           // "vault", "champion", "lord", "boss" or "" (the ending's reward mark)
-    // (Core A, additive 2026-11-27, round 39, step 7) written by the Plan lane, shown by the Map lane. army: "The Muster",
-    // "The Flood", "The Rangers", "The Guard" ("" in battles 1-2); armyLine its map line; eventName / eventLine the battle's
-    // event ("" for none); risks: the opt-in risks this province offers ("No Shrine", "Two Captains"; empty when none),
-    // riskLines: the same order, the rule and what it pays in plain words; risksTaken: the ones chosen (kept in the save)
-    public string army = "", armyLine = "", eventName = "", eventLine = "";
-    public List<string> risks = new(), riskLines = new(), risksTaken = new();
-}
-
-/// (Core A, additive 2026-11-24, round 31, The Rounds, as agreed with UI through the lead) one ground of a Hold: kind
-/// (shrine1, captain, reliquary, warden, altar, shrine2, shrine_extra, gate), where, metres from the hero, the main
-/// (oldest unfinished) one, and its state ("lit", "done", "dark").
-[Serializable]
-public class GroundView
-{
-    public string kind = "", state = "";
-    public Vector3 pos;
-    public float metres;
-    public bool main;
+    public string eventName = "", eventLine = "";
 }
 
 /// (lead, additive 2026-11-18, step 3) one collected Lord's Sigil
@@ -171,33 +154,13 @@ public class RunResult
     public bool won;
     public string provinceName;
     public Domain domain;                 // (lead-approved, additive 2026-11-17) the attacked province's Domain
-    public string battle = "Hold";        // (lead, additive 2026-11-17 r4) "March" or "Hold"
+    public string battle = "Arena";
     public string siteName = "";          // (lead, additive 2026-11-17 r4) e.g. "the Hex Shrine"; empty when unknown
     public float time; public int level, kills, elitesSlain, damageTaken, flasksUsed;
     public Dictionary<Domain, int> ranks = new();
     public List<(string skill, float share)> damageShare = new();
     public List<GearView> gearFound = new();   // (Core, additive 2026-11-20, round 19) pieces taken this battle (mid-battle and at the end)
-    // (Core C, additive 2026-11-21, round 21: places on the field and the last minute) for the end screen, e.g. "Urns 7 / 12"
-    public int urnsBroken, urnsTotal;
-    public int reapKills, reapIron;          // the Reaping: kills from 5:00 to 6:00 and the Grave-iron they paid
-    public int xpFromPlaces;                 // XP from urns, the Reliquary and pacts (levels from a pact count as their XP)
-    public List<string> fieldLines = new();  // plain lines, e.g. "Urns 7 / 12", "Reliquary opened", "Pact: Lose 30% of your health now. Gain 2 levels."
-}
-
-/// (Core C, additive 2026-11-21, round 21) one place on the field (brief r21_explore_and_levels, option A).
-/// Round 22 (owner): no urns any more (kind "urn" never appears; UrnsBroken / UrnsTotal stay 0); a shrine is in
-/// GameState.Places ONLY while it is open (state "open"): nothing about a shrine shows before it wakes or after it ends.
-/// kind: "urn", "shrine", "reliquary", "altar". state:
-///   urn "intact" | "broken"; shrine "dark" (waits for its time) | "open" (active: the kill circle) | "taken" | "faded";
-///   reliquary "guarded" (its camp stands still) | "fighting" (the camp is awake) | "open" (the piece lies on the ground) | "taken" | "lost";
-///   altar "dormant" (until the Warden falls) | "awake" | "used".
-/// edge: Core's rule for the edge-of-screen arrow (owner 2026-11-21: the Reliquary and the altar while they matter, the
-/// shrines while dark or open, urns only within 20 m). metres: flat distance from the hero. label: a short name for the arrow.
-[Serializable]
-public class PlaceView
-{
-    public int id; public string kind = "", state = "", label = "";
-    public Vector3 pos; public bool edge; public float metres;
+    public List<string> fieldLines = new();
 }
 
 /// One hero and the conquest available from their selection panel.
@@ -225,7 +188,7 @@ public static class GameState
     public static Dictionary<Domain, int> Ranks = new();     // Domain rank (skills + held provinces)
     // battle
     public static string ProvinceName = "";
-    public static string BattleKind = "Hold";               // (lead, additive 2026-11-17 r4) the current battle's format: "March" or "Hold"
+    public static string BattleKind = "Arena";
     // (Core A, additive 2026-11-23, round 26) the Arena ("The Gauntlet"): BattleKind = "Arena"
     public static int ArenaWave;                            // the wave fighting now or just cleared (1..20; 0 before wave 1)
     public static int ArenaWaves = 20;                      // waves in the Arena
@@ -250,35 +213,15 @@ public static class GameState
     // (Core A, additive 2026-11-24, round 31, note 7) the Sigil key: SigilCooldownLeft in seconds (0 = ready), and
     // SigilDeniedAt = Time.time of the last press made while it was not ready (UI flashes the cooldown ring), -1 = none.
     public static float SigilCooldownLeft, SigilDeniedAt = -1f;
-    // (Core A, additive 2026-11-24, round 31, The Rounds) the Hold's lit grounds (lit ones only; empty outside The Rounds),
-    // how many are done of the total ("Grounds 6 / 7"), and whether the hero is within 12 m of the main one (+25% XP).
-    public static List<GroundView> Grounds = new();
-    public static int GroundsDone, GroundsTotal;
-    public static bool NearLitGround;
     public static float RunTime, ObjectiveTimeLeft;
-    public static string ObjectiveText = "";                 // e.g. "HOLD THE FIELD"
+    public static string ObjectiveText = "";
     public static float Objective01;
-    // (Core A, additive 2026-11-22, round 23: March) the road bar. Objective01 = how far up the road (0 start, 1 the site).
-    public static float[] MarchWalls01 = new float[0];       // the three rune walls' places on the road, 0-1
-    public static bool[] MarchWallsOpen = new bool[0];       // which walls are open
-    public static bool PursuitEnraged;                       // the Pursuit is enraged (from 6:00)
-    // (lead, additive 2026-11-17) where the HUD's objective arrow points (the march's next waypoint / the site); false hides it
-    public static bool HasObjectivePoint; public static Vector3 ObjectivePoint;
     public static int Kills;
     public static string BossName; public static float Boss01 = -1;   // < 0 hides the bar
     // (Core A, additive 2026-11-28, round 40) the one living captain / warden / lord / regent the top HUD's boss bar shows:
     // role is "captain", "warden", "lord" or "regent", name its display name, hp01 its health fraction; role null = none.
     // Published by HudBossFeed every frame; stable while that enemy lives. Champions and Banner-bearers are not included.
     public static (string role, string name, float hp01) HudBoss = (null, null, -1f);
-    // (Core A, additive 2026-11-28, round 40 Purge seam; docs/briefs/r40_purge_build.md section 5) a Purge battle:
-    // FieldLeft = alive plus the second line not yet placed (Core writes, HUD reads); FieldRoll = the battle's roll;
-    // CaptainCame = the captain has arrived (Core writes; Plan's Reaping and the HUD read); LastPacks = where the last packs
-    // stand after the captain dies (Core writes, Signals' edge markers read); KindWord = the shown word for the Hold kind
-    // (Plan writes "Purge"; HUD and Map read; code and saves keep "Hold").
-    public static int FieldLeft = -1, FieldRoll;
-    public static bool CaptainCame;
-    public static List<Vector3> LastPacks = new();
-    public static string KindWord = "Purge";
     public static bool HasLordSigil; public static float LordSigil01;
     public static bool AutoAim;
     public static float FlaskFill01;
@@ -297,25 +240,13 @@ public static class GameState
     public static List<Domain> BattleDomains = new();
     public static int HandSize = 1;
     public static List<string> HandPicks = new();
-    // (Core, additive 2026-11-19, round 17: option A, 6-minute battles in three acts) the act (1-3), the coming events for
-    // the timer bar (seconds from the start and a short name, same order), and the shrine objective
     public static int ActIndex;
-    public static List<float> EventTimes = new(); public static List<string> EventNames = new();
-    public static bool ShrineActive; public static int ShrineKills, ShrineNeed; public static float ShrineTimeLeft;
-    // (Core, additive 2026-11-20, round 18) the surge comes from one edge: where from (world point 24 m out), while it lasts
-    public static bool SurgeActive; public static Vector3 SurgeFrom;
     // (Core, additive 2026-11-20, round 18, brief C) the special enemies the UI marks: id (stable while alive), rank
     // (1 captain, 2 elite, 3 the Warden, 4 champion / lord / boss), the world point over the head (head bone + 0.35 m x scale).
     // Filled every frame in battle; bodies still in their spawn tell are left out.
     public struct RankMarker { public int id, rank; public Vector3 head; }
     public static List<RankMarker> RankMarkers = new();
-    // (Core C, additive 2026-11-21, round 21: places on the field, the Reaping, the lord's guard; docs/core_c_state_r21.md)
-    public static List<PlaceView> Places = new();         // every place on this field, filled every frame in battle (same objects, same order)
-    public static int UrnsBroken, UrnsTotal;
-    public static bool AltarStanding; public static float Altar01;   // the hero stands on the awake altar: 0..1 of the 2 s
-    public static bool ReapingActive; public static int ReapingKills, ReapingIron; public static float ReapingTimeLeft;   // 5:00 to 6:00
-    public static string ChoiceKind = "";                 // "altar" or "guard" while those cards show on the card screen; "" for a level-up
-    public static int EndRarityStep;                      // rarity steps the ending's reward gets this battle (the guard call, a pact)
+    public static string ChoiceKind = ""; // Wager choices use the level-up picker.
     public static int ProvinceDanger;                     // (Core, additive 2026-11-19, round 17) the attacked province's danger (see ProvinceView.danger)
     public static int ProvinceDepth;                      // how deep the attacked province is (sets enemy strength)                                    // round 11 (Core): progress to the next flask charge from kills                                         // round 10 (Core): auto-aim on (F toggles, saved)   // round 9 (Core): the Lord's Sigil key (R / right mouse) and its cooldown, 1 = ready
     // (Core, additive 2026-11-19, round 15) what Domain points give, in plain words: now (for your points) and per point
@@ -350,8 +281,6 @@ public static class GameState
     public static HeroLookLimits HeroLimits = new();
     // (Core, additive 2026-11-17) true when a saved march exists (JSON in Application.persistentDataPath)
     public static bool HasSave;
-    // (Core A, additive 2026-11-27, round 39, step 7) the battle has woken (first startle or 0:30); written by the Opening lane
-    public static bool BattleWoke;
 }
 
 /// Events Core raises for the UI.
@@ -366,17 +295,9 @@ public static class GameEvents
     public static Action<GearView, bool> GearFound;           // (Core, additive 2026-11-20, round 19) a piece was taken (true = mid-battle pickup)
     public static Action<List<GearView>, bool> SpoilsOffered; // (Core, additive 2026-11-20, round 19) after a battle: the pieces found; true = choose one (vault, boss)
     public static Action GearChanged;                         // (Core, additive 2026-11-20, round 19) worn / stash / Grave-iron changed
-    // (Core A, additive 2026-11-24, round 31, The Rounds) a ground lit or a Rounds line: kind (shrine1, captain, reliquary,
-    // warden, altar, shrine2, shrine_extra, gate, gate_open, captain_ignored, warden_ignored, elites_ignored, shrine_failed,
-    // opening), text (empty = UI uses the spec's line)
-    public static Action<string, string> GroundLit;
-    // (Core A, additive 2026-11-27, round 39, step 7) Startled: a wanderer saw the hero (where), raised by the Opening lane.
-    // Herald: kind ("captain", "shrine", "warden", "surge", "elites", "lord") and where, raised by the Plan lane 4 s before it.
-    public static Action<Vector3> Startled;
-    public static Action<string, Vector3> Herald;
-    // (Core A, round 40 Purge seam) the captain's call: where and how many he summons (Core raises; Signals plays sound and flash).
+    // Sandbox captain summons.
     public static Action<Vector3, int> CaptainCall;
-    public static Action<string, Vector3, string> PlaceEvent; // (Core C, additive 2026-11-21, round 21) kind ("urn", "shrine", "reliquary", "altar", "reaping", "guard"), where, short text ("+40 XP", "+1 flask", "+2 Grave-iron")               // (Core, additive 2026-11-19) an always-on ability fired (its id), for the socket flash
+    public static Action<string, Vector3, string> PlaceEvent; // Floating combat feedback.
 }
 
 /// Requests the UI makes; Core implements them by assigning the delegates.
@@ -400,7 +321,6 @@ public static class GameRequests
     public static Action<GearSlot> TakeOff;                // to the stash (refused when it is full)
     public static Action<string> ToStash;                  // the Spoils "To the stash" button: takes a just-worn piece off; a stash piece stays
     public static Action<int> ChooseSpoil;
-    public static Action<List<string>> ChooseRisks;        // (Core A, additive 2026-11-27, round 39, step 7) the risks taken for the selected province (Map -> Plan)                 // the vault / boss offer: keep GameState.SpoilsChoice[i]
 }
 
 /// The player's chosen look at hero creation (Sidekick base body, no gear).

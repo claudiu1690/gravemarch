@@ -348,8 +348,6 @@ namespace Gravemarch.WorldEditor
             var fx=Put(Resolve(DFO+"FX/FX_Fire_01",DFA+"FX/FX_Fire_01"),group,position,0,scale,false,true);
             fx.name=name;
             TintParticles(fx,Hex("FFE3AD"));
-            foreach(var r in fx.GetComponentsInChildren<ParticleSystemRenderer>(true))
-                r.sharedMaterials=r.sharedMaterials.Select(m=>FlameFinish(m)).ToArray();
         }
         static void Practical(Transform parent,string name,Vector3 p,string color,float range,float power)
             => PointLight(parent,name,p,Hex(color),range,power,false);

@@ -211,6 +211,7 @@ namespace Gravemarch.Core
         public string move;
         public Vector3 at, dir;      // the foe's chest, the blow's direction (flat)
         public bool crit, killed, first;
+        public bool skeleton;
         public int rarity;
         public Domain? domain;       // the worn weapon's Domain (Ancient hit marks), null = none
     }

@@ -1,0 +1,148 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__Enemy.cs.main b/Assets__Gravemarch__Core__Scripts__Enemy.cs.lane
+index 462916e..4281a9b 100644
+--- a/Assets__Gravemarch__Core__Scripts__Enemy.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__Enemy.cs.lane
+@@ -184,8 +184,37 @@ namespace Gravemarch.Core
+     public class Enemy : MonoBehaviour
+     {
+-        public enum State { Rising, Chase, Tell, Recover, Flinch, Dead }
+-#if GM_SANDBOX
+-        internal int captainGuardSlot;
+-#endif
++        public enum State { Rising, Chase, Tell, Recover, Flinch, Dead, Wander, Startle }
++        internal Battle.FieldPack pack;
++        internal bool returningHome;
++        internal float fieldTickDt;
++        internal int purgeMarchGroup, purgeGuardSlot; // zero means outside the captain's front rank
++        int fieldViewFrame = -1;
++        bool farFromView, fieldAsleep;
++
++        internal bool FarStanding(Vector3 hero)
++        {
++            if (pack == null || pack.alert || returningHome || state != State.Wander || !Battle.I || !Battle.I.purge) return false;
++            if (fieldViewFrame != Time.frameCount)
++            {
++                fieldViewFrame = Time.frameCount;
++                farFromView = (Pos - hero).sqrMagnitude > 900f && !Battle.FieldVisible(Pos);
++            }
++            return farFromView;
++        }
++
++        internal void SleepFieldAnimation(bool asleep)
++        {
++            if (fieldAsleep == asleep) return;
++            fieldAsleep = asleep;
++            anim.enabled = !asleep;
++        }
++        internal readonly List<Vector3> routeHome = new();
++        internal int routeStep;
++        internal bool WaitingTarget => state == State.Wander || returningHome || pack != null && !pack.alert;
++        internal int openingGroup;
++        internal Vector3 wanderHome, wanderGoal, patrolEnd;
++        internal float pauseUntil, alarmAt, alarmSent, alarmRange, leftoverAt, startleAt, clipFrom;
++        internal int alarmSource;
++        internal Quaternion startleFacing;
+ 
+         public static readonly List<Enemy> All = new();     // alive and dying
+@@ -303,4 +332,9 @@ namespace Gravemarch.Core
+         /// Round 18 probe: the body material in use (0 normal, 1 tell, 2 hit flash, 3 fade) and the frost overlay.
+         public string MatProbe => $"{state},mat{curMat},{(curFrost ? "frost" : "-")},chill{chill},{(Frozen ? "frozen" : "-")},{(hidden ? "hidden" : "-")},{(inTell ? "tell" : "-")},slots{(rends != null && rends.Length > 0 && rends[0] ? rends[0].sharedMaterials.Length : 0)}";
++#if GM_SANDBOX
++        internal bool sorcProofStation;
++        internal float tideAge, tideRecovery;
++        internal Vector3 tideOffset;
++#endif
+         internal Vector3 vel, knock;
+         internal float timer, cooldownUntil, nextGround, poiseDmg, flashUntil, specialAt, special2At, slamNextAt;
+@@ -362,10 +396,14 @@ namespace Gravemarch.Core
+             dmgMult = dmgMul;
+             state = State.Chase;
+-#if GM_SANDBOX
+-            captainGuardSlot = 0;
+-#endif
+-            walkUntil = 0f;
++            SleepFieldAnimation(false); fieldViewFrame = -1; purgeMarchGroup = purgeGuardSlot = 0;
++            fieldTickDt = 0; walkUntil = 0f;
++            pack = null; returningHome = false; routeHome.Clear(); routeStep = 0;
++            openingGroup = -1;
++            alarmAt = leftoverAt = float.PositiveInfinity;
+             slowShare = slowUntil = 0f;
+             chill = 0; chillUntil = frozenUntil = curseUntil = bleedUntil = staggerUntil = brittleUntil = 0; poiseDmg = 0;
++#if GM_SANDBOX
++            sorcProofStation=false; tideAge = tideRecovery = 0; tideOffset = Vector3.zero;
++#endif
+             vel = knock = Vector3.zero; hasToken = false; fadeT = 0;
+             slotAngleSeed = Random.Range(0, 360);
+@@ -562,5 +600,5 @@ namespace Gravemarch.Core
+ 
+         /// Damage from the hero. Returns true if it killed.
+-        public bool Hurt(float amount, Vector3 from, bool stagger, float knockback, bool crit = false, string source = null)
++        public bool Hurt(float amount, Vector3 from, bool stagger, float knockback, bool crit = false, string source = null, float tideTravel = 0)
+         {
+             if (!Alive || inTell || state == State.Rising && timer < 0.25f) return false;
+@@ -570,6 +608,6 @@ namespace Gravemarch.Core
+                 return false;
+             }
+-#if GM_SANDBOX
+-            if (kind.captain && amount > 0f && Battle.I)
++            if (pack != null && WaitingTarget && Battle.I && Battle.I.purge && !Battle.FieldVisible(Pos)) return false;
++            if (kind.captain && amount > 0f && Battle.I && Battle.I.purge)
+             {
+                 var guard = Battle.I.InterceptingGuard(this, from);
+@@ -577,8 +615,7 @@ namespace Gravemarch.Core
+                 {
+                     guard.Hurt(amount, from, stagger, knockback, crit, source);
+-                    return !Alive;
++                    return !Alive; // guard deaths can trigger other attacks
+                 }
+             }
+-#endif
+             float mult = 1f;
+             if (Brittle) mult *= DomainRules.BrittleBase + (Battle.Build != null && Battle.Build.Dominion(Domain.Bone, 3) ? DomainRules.BrittleExtra : 0f) + Stats.BrittleBonus;
+@@ -590,4 +627,5 @@ namespace Gravemarch.Core
+             }
+             amount *= mult * Relics.FrozenTaken(this);   // round 19: Winter's Last Breath
++            if (amount > 0 && (state == State.Wander || pack != null && state == State.Rising)) Battle.I?.OpeningHit(this);
+             hp -= amount;
+             Battle.ReportDamage(source, amount);
+@@ -595,7 +633,25 @@ namespace Gravemarch.Core
+             flashUntil = Time.time + 0.06f;   // round 6: shorter, and the flash material is now a low cold white
+             if (hp <= 0) { Die(from); return true; }
++            if (state == State.Startle || pack != null && WaitingTarget) return false;
+ 
+             Vector3 away = Pos - from; away.y = 0; away = away.sqrMagnitude > 0.01f ? away.normalized : -transform.forward;
+             lastHitFrom = -away;
++#if GM_SANDBOX
++            if (tideTravel > 0 && stagger)
++            {
++                if (Immovable || enraged || (Unflinching && Time.time < staggerFreeAt)) return false;
++                float recover = Unflinching ? .45f : .9f;
++                Flinch(away, 0, recover);
++                if (state != State.Flinch) return false;
++                tideAge = 0;
++                tideOffset = away * tideTravel * (Unflinching ? .35f : 1f);
++                tideRecovery = recover;
++                if (Unflinching) { StaggersTaken++; staggerFreeAt = Time.time + recover + StaggerImmune; }
++                flinchFreeAt = Time.time + HordeFlinchGap;
++                cooldownUntil = Mathf.Max(cooldownUntil,Time.time + recover);
++                return false;
++            }
++            if (tideRecovery > 0) return false;
++#endif
+             if (!OldFlinch)
+             {
+@@ -680,5 +736,7 @@ namespace Gravemarch.Core
+         public void Stagger(float sec)
+         {
+-            if (!Alive || state == State.Rising || state == State.Dead) return;
++            if (pack != null && WaitingTarget) return; // A damaging blow has already called OpeningHit.
++            if (Alive && state == State.Wander) Battle.I?.OpeningHit(this);
++            if (!Alive || state == State.Rising || state == State.Startle || state == State.Dead) return;
+             // round 29: the mace's blow is an ordinary hit: it never breaks a wind-up, and stops a body at most once per 1.5 s
+             if (!OldFlinch && (Unflinching || state == State.Tell || Time.time < flinchFreeAt)) return;
+@@ -712,4 +770,5 @@ namespace Gravemarch.Core
+             if (state == State.Dead) return;
+             ReleaseToken();
++            SleepFieldAnimation(false);
+             TellGlow(-1f);
+             DropHeld();

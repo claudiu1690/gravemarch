@@ -73,7 +73,7 @@ namespace Gravemarch.Core
             deadline=RegentEnding.Now+180;
             yield return null;
             while (!GM.I || !GM.I.QuickReady || GameState.Flow!=FlowState.Title) { Watchdog(); yield return null; }
-            GameRequests.StartNewGame();
+            GM.I.StartKnightForTest();
             GameRequests.ConfirmHero(new HeroLook());
             while (!GM.I.QuickReady || GameState.Flow!=FlowState.ConquestMap) { Watchdog(); yield return null; }
             var boss=GM.I.campaign.provinces.Single(p => p.stronghold);

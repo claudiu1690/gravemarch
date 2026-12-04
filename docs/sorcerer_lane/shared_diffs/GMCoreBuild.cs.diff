@@ -1,0 +1,140 @@
+diff --git a/Assets__Gravemarch__Core__Editor__GMCoreBuild.cs.main b/Assets__Gravemarch__Core__Editor__GMCoreBuild.cs.lane
+index 62a50c2..e1718d8 100644
+--- a/Assets__Gravemarch__Core__Editor__GMCoreBuild.cs.main
++++ b/Assets__Gravemarch__Core__Editor__GMCoreBuild.cs.lane
+@@ -65,5 +65,5 @@ namespace Gravemarch.CoreEditor
+             EditorUtility.SetDirty(lib);
+             AssetDatabase.SaveAssetIfDirty(lib);
+-            RulesR37SkullIcons.Bind();
++            RulesR37GiftIcons.Bind();
+             report.AppendLine("PaleRegent: R36Regent knight-king (Colossus kept as PaleRegentColossus)");
+             Scenes();
+@@ -392,6 +392,8 @@ namespace Gravemarch.CoreEditor
+             const string SPC = KI + "Combat/Spellcasting/";
+             Cast(lib, a, "k_c_direct", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect1H01_L.fbx");
+-            Cast(lib, a, "k_c_call", SPC + "MagicAttacks/Call/HumanM@MagicAttackCall1H01_L.fbx");
+-            Cast(lib, a, "k_c_ground", SPC + "MagicAttacks/Ground/HumanM@MagicAttackGround01_L.fbx");
++            Cast(lib, a, "k_c_call", SPC + "MagicAttacks/Call/HumanM@MagicAttackCall1H01_L.fbx", .633f);
++            Cast(lib, a, "k_c_ground", SPC + "MagicAttacks/Ground/HumanM@MagicAttackGround01_L.fbx", .433f);
++            AddSorcererCasts(lib, a);
++            AddSandboxPrerequisiteClips(lib, a);
+             Cast(lib, a, "k_c_ward", SPC + "HumanM@CastingBlock01_L - Hit.fbx", 0.14f);   // a held palm-out pose: the fade-in is the motion
+             // round 9: the Lord of Cold Harrow (two-handed Kevin attacks) and the Lord's Sigil cast (omnidirectional burst)
+@@ -408,19 +410,11 @@ namespace Gravemarch.CoreEditor
+             Joined(lib, a, "t_shatter", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01C_Neut.fbx", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01C_ReturnToIdle_Neut.fbx");
+             Joined(lib, a, "t_leap", SWD + "Attack/LightLeaping01/A_MOD_SWD_Attack_LightLeaping01_Neut.fbx", SWD + "Attack/LightLeaping01/A_MOD_SWD_Attack_LightLeaping01_ReturnToIdle_Neut.fbx");
+-            Joined(lib, a, "t_flurry_gs", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_Neut.fbx", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_ReturnToIdle_Neut.fbx");
+-            Attack(lib, a, "t_kick", KI + "Combat/Unarmed/HumanM@AttackKick01_R.fbx", HumanBodyBones.RightFoot);
+             Attack(lib, a, "t_barge", KI + "Combat/Shield/HumanM@AttackShield01.fbx", HumanBodyBones.LeftUpperArm);
+-            Attack(lib, a, "k_c_bolt", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect1H01_R.fbx");
+-            Cast(lib, a, "k_c_ray_load", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect2H01 - Load.fbx");
+-            Cast(lib, a, "k_c_ray_cast", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect2H01 - Cast.fbx");
+-            Single(lib, a, "s_idle_cast", SPC + "HumanM@CastingIdle01.fbx", true);
+             Single(lib, a, "s_idle_pole", KI + "Combat/Polearm/HumanM@CombatIdlePolearm01.fbx", true);
+             Attack(lib, a, "t_stomp", KI + "Combat/Unarmed/HumanM@AttackKick02_R.fbx", HumanBodyBones.RightFoot);
+-            Joined(lib, a, "t_stomp_hop", BL + "InAir/A_MOD_BL_Jump_Idle_Masc.fbx", BL + "InAir/A_MOD_BL_Land_IdleHard_Masc.fbx");
+             Attack(lib, a, "t_pommel", SWD + "Block/A_MOD_SWD_Parry_F_PommelStrike_Neut.fbx");
+             Attack(lib, a, "t_punch", KI + "Combat/Unarmed/HumanM@AttackPunch01_L.fbx", HumanBodyBones.LeftHand);
+             Single(lib, a, "t_cry", KI + "Social/Emotions/HumanM@Angry01.fbx", false);
+             Single(lib, a, "t_cry_b", KI + "Social/Emotions/HumanM@Cheer01.fbx", false);
+-            Joined(lib, a, "t_cry_c", SWD + "Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Enter_Neut.fbx", SWD + "Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Exit_Neut.fbx");
+             Attack(lib, a, "t_shove", SWD + "Block/A_MOD_SWD_Parry_F_CounterShove_Neut.fbx");
+             RegisterR36(lib, a, true);
+@@ -704,4 +698,97 @@ namespace Gravemarch.CoreEditor
+ 
+         /// A spell cast with the off hand: its cast frame is the LEFT hand's peak speed (or a fixed time for held poses).
++        static void AddSorcererCasts(Library lib, Animator a)
++        {
++            const string KI = "Assets/Kevin Iglesias/Human Animations/Animations/Male/";
++            const string SPC = KI + "Combat/Spellcasting/";
++            const string pole = KI + "Combat/Polearm/HumanM@";
++            string enterPath=pole+"CombatEnterPolearm01.fbx";
++            var enter=FbxClip(enterPath);
++            Cast(lib,a,"s_c_ray_in",enterPath,enter ? enter.length-.001f : -1f);
++            Cast(lib,a,"s_c_ray_a",pole+"CombatIdlePolearm01.fbx",.1f);
++            Cast(lib,a,"s_c_ray_b",KI+"Combat/Rifle/HumanM@Rifle_Aim01.fbx",.1f);
++            Cast(lib,a,"s_c_ray_c",SPC+"MagicAttacks/Directional/HumanM@MagicAttackDirect1H01_R - Load.fbx",.1f);
++            Cast(lib,a,"s_c_ray_out",pole+"CombatExitPolearm01.fbx",.1f);
++            Cast(lib, a, "s_c_spread", SPC + "MagicAttacks/Omnidirectional/HumanM@MagicAttackOmni02.fbx", .450f);
++            Cast(lib, a, "s_c_push", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect2H02.fbx");
++            Cast(lib, a, "s_c_call_down", SPC + "MagicAttacks/Call/HumanM@MagicAttackCall1H02_L.fbx", .633f);
++            Cast(lib, a, "s_c_staff_strike", SPC + "MagicAttacks/Ground/HumanM@MagicAttackGround01_R.fbx", .433f);
++            Cast(lib, a, "s_c_throw", KI + "Combat/Thrown/Ball/HumanM@ThrowBall01_L.fbx", .750f);
++        }
++
++        // The checked-in library predates the carry staff and several Knight takes. Reuse
++        // their original source registrations without replacing already generated Knight clips.
++        static void AddSandboxPrerequisiteClips(Library lib, Animator a, bool reuseGenerated = false)
++        {
++            const string KI = "Assets/Kevin Iglesias/Human Animations/Animations/Male/";
++            const string SPC = KI + "Combat/Spellcasting/";
++            bool Missing(string key) => !lib.clips.Any(entry => entry.key == key && entry.clip);
++            if (Missing("k_c_bolt"))
++                Cast(lib, a, "k_c_bolt", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect1H01_R.fbx", .383f);
++            if (Missing("k_c_ray_load"))
++                Cast(lib, a, "k_c_ray_load", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect2H01 - Load.fbx");
++            if (Missing("k_c_ray_cast"))
++                Cast(lib, a, "k_c_ray_cast", SPC + "MagicAttacks/Directional/HumanM@MagicAttackDirect2H01 - Cast.fbx");
++            if (Missing("s_idle_cast"))
++                Restore("s_idle_cast", persist => Single(lib, a, "s_idle_cast", SPC + "HumanM@CastingIdle01.fbx", true, persist: persist));
++            if (Missing("t_flurry_gs"))
++                Restore("t_flurry_gs", persist => Joined(lib, a, "t_flurry_gs", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_Neut.fbx", SWD + "Attack/HeavyCombo01/A_MOD_SWD_Attack_HeavyCombo01B_ReturnToIdle_Neut.fbx", persist: persist));
++            if (Missing("t_kick"))
++                Attack(lib, a, "t_kick", KI + "Combat/Unarmed/HumanM@AttackKick01_R.fbx", HumanBodyBones.RightFoot);
++            if (Missing("t_stomp_hop"))
++                Restore("t_stomp_hop", persist => Joined(lib, a, "t_stomp_hop", BL + "InAir/A_MOD_BL_Jump_Idle_Masc.fbx", BL + "InAir/A_MOD_BL_Land_IdleHard_Masc.fbx", persist: persist));
++            if (Missing("t_cry_c"))
++                Restore("t_cry_c", persist => Joined(lib, a, "t_cry_c", SWD + "Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Enter_Neut.fbx", SWD + "Idle/Menacing/A_MOD_SWD_Idle_Menacing01_Exit_Neut.fbx", persist: persist));
++
++            void Restore(string key, System.Action<bool> generate)
++            {
++                string path = Gen + "Anim/" + key + ".anim";
++                var existing = reuseGenerated ? AssetDatabase.LoadAssetAtPath<AnimationClip>(path) : null;
++                if (reuseGenerated && !existing && File.Exists(path))
++                    throw new InvalidDataException("Could not import existing clip " + path);
++                generate(!existing);
++                if (!existing) return;
++                var entry = lib.clips.FindLast(item => item.key == key);
++                if (entry == null) throw new InvalidDataException("Missing source for " + key);
++                var measured = entry.clip;
++                entry.clip = existing;
++                if (measured && !AssetDatabase.Contains(measured)) Object.DestroyImmediate(measured);
++            }
++        }
++
++        // Refresh just the audition clips in an existing library. The full generator uses these same rows.
++        [MenuItem("Gravemarch/Core/Register Sorcerer Casts")]
++        public static void RegisterSorcererCasts()
++        {
++            var lib = AssetDatabase.LoadAssetAtPath<Library>(Root + "Resources/GMCoreLibrary.asset");
++            if (!lib || !lib.heroSkeleton) throw new InvalidDataException("Missing the generated humanoid library.");
++            var probe = Object.Instantiate(lib.heroSkeleton);
++            var original = lib.clips.ToArray();
++            var contacts = original.Select(e => e.hit).ToArray();
++            try
++            {
++                var a = probe.GetComponentInChildren<Animator>(true);
++                lib.clips.RemoveAll(e => e.key.StartsWith("s_c_ray_",System.StringComparison.Ordinal) || e.key is "s_c_spread" or "s_c_push" or "s_c_call_down" or "s_c_staff_strike" or "s_c_throw");
++                AddSorcererCasts(lib, a);
++                AddSandboxPrerequisiteClips(lib, a, reuseGenerated: true);
++                foreach(var entry in lib.clips)
++                {
++                    if(entry.key == "k_c_bolt") entry.hit=.383f;
++                    if(entry.key == "k_c_ground") entry.hit=.433f;
++                    if(entry.key == "k_c_call") entry.hit=.633f;
++                }
++                GMSandboxBuild.CheckClips();
++                EditorUtility.SetDirty(lib);
++                AssetDatabase.SaveAssetIfDirty(lib);
++            }
++            catch
++            {
++                for(int i=0;i<original.Length;i++) original[i].hit=contacts[i];
++                lib.clips.Clear(); lib.clips.AddRange(original);
++                throw;
++            }
++            finally { Object.DestroyImmediate(probe); }
++        }
++
+         static void Cast(Library lib, Animator a, string key, string path, float fixedHit = -1f)
+         {

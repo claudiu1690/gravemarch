@@ -1,0 +1,234 @@
+{
+    "version": 2,
+    "carry": {
+        "level": 41,
+        "xp": 1437,
+        "attack": {
+            "id": "cleave",
+            "level": 4,
+            "up": [
+                1,
+                1,
+                0,
+                0,
+                1
+            ],
+            "mastery": true,
+            "capstone": false,
+            "evolved": false,
+            "runes": []
+        },
+        "skills": [
+            {
+                "id": "shards",
+                "level": 2,
+                "up": [
+                    1,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "mastery": false,
+                "capstone": false,
+                "evolved": false,
+                "runes": []
+            },
+            {
+                "id": "hoarfrost",
+                "level": 1,
+                "up": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "mastery": false,
+                "capstone": false,
+                "evolved": false,
+                "runes": []
+            },
+            {
+                "id": "bulwark",
+                "level": 5,
+                "up": [
+                    2,
+                    2,
+                    2,
+                    0,
+                    0
+                ],
+                "mastery": true,
+                "capstone": false,
+                "evolved": false,
+                "runes": []
+            },
+            {
+                "id": "spikes",
+                "level": 3,
+                "up": [
+                    1,
+                    0,
+                    1,
+                    0,
+                    0
+                ],
+                "mastery": false,
+                "capstone": false,
+                "evolved": false,
+                "runes": []
+            },
+            {
+                "id": "lance",
+                "level": 3,
+                "up": [
+                    0,
+                    0,
+                    1,
+                    1,
+                    0
+                ],
+                "mastery": false,
+                "capstone": false,
+                "evolved": false,
+                "runes": []
+            },
+            {
+                "id": "harvest",
+                "level": 1,
+                "up": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                ],
+                "mastery": false,
+                "capstone": false,
+                "evolved": false,
+                "runes": []
+            }
+        ],
+        "passives": [
+            {
+                "id": "fervour",
+                "count": 2
+            },
+            {
+                "id": "fleet",
+                "count": 1
+            },
+            {
+                "id": "plate",
+                "count": 2
+            },
+            {
+                "id": "quickhands",
+                "count": 3
+            },
+            {
+                "id": "quickstep",
+                "count": 3
+            },
+            {
+                "id": "reach",
+                "count": 2
+            },
+            {
+                "id": "vigour",
+                "count": 2
+            },
+            {
+                "id": "whetstone",
+                "count": 3
+            }
+        ],
+        "keystones": []
+    },
+    "look": {
+        "masculine01": 1.0,
+        "heavy01": 0.4000000059604645,
+        "muscular01": 0.6000000238418579,
+        "head": 0,
+        "hair": 0,
+        "beard": 0,
+        "skinTone": 0,
+        "hairColour": 0,
+        "name": "Marshal"
+    },
+    "taken": 5,
+    "regionTaken": false,
+    "lastProvince": "brandholt",
+    "held": [
+        "gallowgate",
+        "cold_harrow",
+        "graven_hollow",
+        "emberford",
+        "hollowfane",
+        "vesper_abbey"
+    ],
+    "armoury": [],
+    "sigils": [
+        "bone",
+        "hex"
+    ],
+    "rolls": [
+        "gallowgate|Home|Bone|Frost|0|0",
+        "blackfen|Elite|Hex|Bone|2|1",
+        "cold_harrow|Treasure|Bone|Frost|2|1",
+        "redwater|Treasure|Blood|Bone|2|0",
+        "cinderwick|Elite|Frost|Blood|2|1",
+        "mirewake|Treasure|Hex|Frost|2|0",
+        "graven_hollow|Lord|Bone|Hex|2|1",
+        "emberford|Treasure|Blood|Frost|2|0",
+        "brandholt|Lord|Frost|Blood|2|1",
+        "scorchmoor|Treasure|Blood|Hex|2|1",
+        "rimewatch|Elite|Frost|Bone|2|0",
+        "hollowfane|Lord|Hex|Frost|2|1",
+        "vesper_abbey|Elite|Hex|Blood|2|0",
+        "ironmaw|Treasure|Frost|Blood|2|0",
+        "hoarfell|Treasure|Frost|Hex|2|1",
+        "marrowgate|Lord|Bone|Frost|2|1",
+        "pale_causeway|Elite|Bone|Hex|2|1",
+        "sanguine_stair|Lord|Blood|Bone|2|1",
+        "cinder_seat|Elite|Blood|Frost|2|1",
+        "pale_keep|Boss|Bone|Hex|3|2"
+    ],
+    "carried": "hex",
+    "mapSeed": 12345,
+    "loot": [],
+    "battleDomains": [],
+    "earnedDomains": [
+        6,
+        0,
+        3,
+        0,
+        0,
+        0
+    ],
+    "unlockAll": false,
+    "skulls": [],
+    "encounterOverrides": [],
+    "lootRolls": [
+        "blackfen|-1||champion|headsmans_axe:0|0|0",
+        "cold_harrow|-1||vault|leech_knights_cuirass:0;rimecleaver:0;frostbitten_grips:0|0|1",
+        "redwater|-1||vault|gallowgate_plate:0;tithe_circlet:0;hoarfrost_locket:0|0|0",
+        "cinderwick|-1||champion|hoarfrost_locket:1|0|0",
+        "mirewake|1|hexed_brigandine:0|vault|ironshod_sabatons:0;bonewardens_mail:0;frostbitten_grips:1|0|0",
+        "graven_hollow|4|hexwalkers:0|lord|gravediggers_gauntlets:0|1|1",
+        "emberford|5|knucklebone_charm:1|vault|gallowgate_maul:1;hoarfrost_locket:1;gravediggers_gauntlets:0|1|1",
+        "brandholt|5|reeves_vial:1|lord|gallowgate_greathelm:0|0|0",
+        "scorchmoor|-1||vault|butchers_gloves:0;ironshod_sabatons:0;hexed_brigandine:0|0|0",
+        "rimewatch|3|gravediggers_gauntlets:1|champion|rimewatch_helm:1|0|0",
+        "hollowfane|2|witch_hunters_hood:1|lord|ossuary_helm:0|1|1",
+        "vesper_abbey|3|hexbinder_wraps:1|champion|witch_hunters_hood:0|1|1",
+        "ironmaw|-1||vault|gallowgate_greathelm:1;bonestep_greaves:0;rimecleaver:0|0|0",
+        "hoarfell|-1||vault|marshals_vambraces:0;hexed_brigandine:0;gallowgate_greathelm:1|0|0",
+        "marrowgate|2|ossuary_helm:0|lord|bonestep_greaves:0|0|0",
+        "pale_causeway|-1||champion|ossuary_mace:1|0|0",
+        "sanguine_stair|0|ossuary_mace:0|lord|fenwalker_boots:0|0|0",
+        "cinder_seat|-1||champion|tithe_circlet:0|0|0",
+        "pale_keep|0|executioners_greatsword:0|boss|hexwalkers:1;tithe_circlet:1;executioners_greatsword:1|0|0"
+    ]
+}

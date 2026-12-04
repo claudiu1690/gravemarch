@@ -277,6 +277,7 @@ namespace Gravemarch.Core
                     dirs.Select(d => Run(d)?.clip).ToArray(), dirs.Select(d => Run(d)?.naturalSpeed ?? 3.8f).ToArray(), actions);
                 // Keep the sprint legs and use the full two-hand guard above them.
                 if (HeroKit.Current == HeroKit.Knight) anim.SetUpperLayer(Library.AnimClip("l_idle"), UpperMask(), 1f);
+                else if (SorcererCombat.IsSorcerer) anim.SetUpperLayer(Library.AnimClip("s_idle_cast"), UpperMask(), 1f);
                 else if (RunVariant != "r5") anim.SetUpperLayer(Library.AnimClip("k_idle"), UpperMask(), .7f);
                 var lm = new AvatarMask();
                 for (int i = 0; i < (int)AvatarMaskBodyPart.LastBodyPart; i++) lm.SetHumanoidBodyPartActive((AvatarMaskBodyPart)i, false);
@@ -359,11 +360,6 @@ namespace Gravemarch.Core
             if ((!autopilot || SigilInputTest) && (Manual ? GameInput.SigilManualDown : GameInput.Down(Act.Sigil))) SigilPress();
             if (Stepping) { StepTick(); Publish(); return; }
             if (!autopilot) ReadPlayer();
-            else if (AutoPilot.I && Battle.I && Battle.I.field.Count > 0)
-            {
-                AutoPilot.I.DriveField(this, Battle.I);
-                B1Readout.SupplyMove(this);
-            }
 #if GM_SANDBOX
             bool allowAutomatic = MarchRun.Active || SandboxArena.Auto;
 #elif GM_DEBUG
@@ -372,17 +368,16 @@ namespace Gravemarch.Core
 #else
             const bool allowAutomatic = true;
 #endif
+            bool captureFx = AutoPilot.I && AutoPilot.I.CapturingFx;
             bool pressedAttack = intent.attack, pressedHeavy = intent.heavy;
-            if (allowAutomatic && !Manual && !LegacyAnim) { AutoFire(); faceAim = !AutoAimOn; }
+            if (!SorcererCombat.IsSorcerer && allowAutomatic && !captureFx && !Manual && !LegacyAnim) { AutoFire(); faceAim = !AutoAimOn; }
             intent.attack |= pressedAttack;
             intent.heavy |= pressedHeavy;
             GameState.AutoAim = AutoAimOn;
             if (sigilCd > 0) sigilCd -= dt;
-            if (allowAutomatic && !LegacyAnim)
+            if (allowAutomatic && !captureFx && !LegacyAnim)
             {
                 bool restoreAim = hasAimPoint;
-                if (hasAimPoint && !AutoAimOn && Battle.I && (Battle.I.WaitingForOpening || Battle.I.field.Count > 0) &&
-                    Horde.I && !Horde.I.Nearest(aimPoint, 5f)) hasAimPoint = false;
                 AutomaticSkillTick = true; // secondary targets acquired by always-on abilities
                 try { Abilities.Tick(this, dt); }
                 finally { AutomaticSkillTick = false; hasAimPoint = restoreAim; }
@@ -395,12 +390,17 @@ namespace Gravemarch.Core
                 grip.left = HeroKit.Current == HeroKit.Knight
                     ? Mathf.MoveTowards(grip.left, 1f, dt * 8f)
                     : Mathf.MoveTowards(grip.left, state == State.Cast && castOpenHand ? 0f : .35f, dt * 5f);
-            if (UseTypes) ApplyStance();
+            if (SorcererCombat.IsSorcerer)
+            {
+                if (grip) { grip.right = 1; grip.left = 0; }
+            }
+            else if (UseTypes) ApplyStance();
             var b = Battle.Build;
 
             // regen of dodge charges
             if (Dodges < DodgesMax) { dodgeRecharge += dt / (2.2f * Stats.RollRecharge); if (dodgeRecharge >= 1) { dodgeRecharge = 0; Dodges++; } }
             if (healLeft > 0) { float h = Mathf.Min(healLeft, healRate * dt); healLeft -= h; Heal(h); }
+            if (SorcererCombat.IsSorcerer && b != null) b.attack.cd = Mathf.Max(0,b.attack.cd-dt);
             if (b != null) foreach (var s in b.skills) if (s.cd > 0) s.cd -= dt;
             if (ward != null && Time.time >= wardUntil) EndWard();
             if (b != null && b.Dominion(Domain.Frost, 9) && Time.time >= novaAt && !Dead)
@@ -594,7 +594,7 @@ namespace Gravemarch.Core
             Enemy best = null; float bd = r * r;
             foreach (var e in Enemy.All)
             {
-                if (e == except || !e.Alive || e.WaitingTarget || !(e.kind.elite || e.kind.captain || e.kind.boss)) continue;
+                if (e == except || !e.Alive || !(e.kind.elite || e.kind.captain || e.kind.boss)) continue;
                 float d = (e.Pos - p).sqrMagnitude; if (d < bd) { bd = d; best = e; }
             }
             return best;
@@ -607,7 +607,7 @@ namespace Gravemarch.Core
             cells.Clear(); float r2 = r * r; centre = p;
             foreach (var e in Enemy.All)
             {
-                if (e == except || !e.Alive || e.WaitingTarget || e.state == Enemy.State.Rising) continue;
+                if (e == except || !e.Alive || e.state == Enemy.State.Rising) continue;
                 Vector3 q = e.Pos; if ((q - p).sqrMagnitude > r2) continue;
                 long key = ((long)Mathf.FloorToInt(q.x / 3f) << 32) ^ (uint)Mathf.FloorToInt(q.z / 3f);
                 cells.TryGetValue(key, out var c); cells[key] = (c.n + 1, c.sum + q);
@@ -628,7 +628,7 @@ namespace Gravemarch.Core
             for (int i = 0; i < 8; i++) { secN[i] = 0; secSum[i] = Vector3.zero; }
             foreach (var e in candidates)
             {
-                if (e == except || !e.Alive || e.WaitingTarget || eligible != null && !eligible(e)) continue;
+                if (e == except || !e.Alive || eligible != null && !eligible(e)) continue;
                 Vector3 d = e.Pos - p; d.y = 0;
                 if (d.sqrMagnitude > maxDistanceSq || d.sqrMagnitude < 0.01f) continue;
                 float a = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; if (a < 0) a += 360f;
@@ -712,7 +712,8 @@ namespace Gravemarch.Core
                 case "blood":
                     GMAudio.Play("sigil.blood");
                     FxPool.Play("blood_cast", o + Vector3.up * 1.3f, Quaternion.LookRotation(aim), 1f, 1.5f);
-                    FxPool.Play("burst_blood", o + Vector3.up * 0.8f, Quaternion.identity, 2f, 1.8f);
+                    if (HeroKit.Current == HeroKit.Knight && KnightFx.IsOwned("aegis.break")) KnightFx.AegisBreak(o + Vector3.up * .8f,4f);
+                else FxPool.Play("burst_blood", o + Vector3.up * 0.8f, Quaternion.identity, 2f, 1.8f);
                     Battle.After(0.15f, () => { Vector3 c = transform.position; GMAudio.Play("sigil.area", c); Skills.Area(c, 7f, BaseDamage * 3f, c, null, knock: 1.5f, bleed: BaseDamage * 2f); Heal(HpMax * 0.2f); });
                     CameraRig.Shake(2, o, 40f); return;
                 case "iron":
@@ -1017,7 +1018,6 @@ namespace Gravemarch.Core
             if (state == State.Cast)
             {
                 // Lane casts set castSkill and castAim when starting their clip.
-                if (castSkill?.def.id == "bolt") { ResolveBolt(); return; }
                 if (castSkill != null && Techniques.Owns(castSkill.def.id))
                 {
                     AutomaticSkillTick = true;
@@ -1025,7 +1025,6 @@ namespace Gravemarch.Core
                     finally { AutomaticSkillTick = false; }
                     return;
                 }
-                if (castSkill != null && Spells.Owns(castSkill.def.id)) { Spells.Resolve(this, castSkill, o, castAim); return; }
                 // round 7: a Sigil cast flash at the off (left) hand on the cast frame
                 if (!LegacyAnim && castSkill != null && castSkill.def.form != Form.Strike && body && body.animator)
                 {
@@ -1138,7 +1137,7 @@ namespace Gravemarch.Core
             // Cleave enlarges this swing's trail. Preserve the weapon's own victims for its delayed hit-stop.
             var maceVictims = k.type == WeaponType.Mace && n > 0 && m.hitStop > 0f ? new List<Enemy>(Skills.Struck) : null;
             bool cleave = state == State.Attack && Abilities.OnSwing(this, o, aim);   // Cleave rides the combo
-            bool drewSwing = cleave && Abilities.On || (WeaponFx.Swing?.Invoke(call) ?? false);
+            bool drewSwing = cleave && (Abilities.On || HeroKit.Current == HeroKit.Knight && KnightFx.IsOwned("cleave.primary")) || (WeaponFx.Swing?.Invoke(call) ?? false);
             if (!drewSwing) SwingFallback(call, heavy || finisher);
 #if GM_SANDBOX
             if (!cleave)
@@ -1401,6 +1400,18 @@ namespace Gravemarch.Core
             }
         }
 
+        internal void PushFromRise(Vector3 spot, float radius, float dt)
+        {
+            Vector3 away = transform.position - spot;
+            if (Mathf.Abs(away.y) > 1.3f || !cc || !cc.enabled) return;
+            away.y = 0f;
+            float distance = away.magnitude;
+            float overlap = radius + ContactRadius - distance;
+            if (overlap <= 0f) return;
+            Vector3 direction = distance > .001f ? away / distance : -transform.forward;
+            cc.Move(direction * Mathf.Min(overlap, 2f * dt));
+        }
+
         void Turn(Vector3 dir, float rate, float dt)
         {
             dir.y = 0; if (dir.sqrMagnitude < 1e-4f) return;
@@ -1537,7 +1548,9 @@ namespace Gravemarch.Core
             if (ward != null) EndWard();
             ward = s; wardUntil = Time.time + dur; wardPower = power;
             if (s.def.id == "aegis") { aegisLeft = HpMax * 0.25f; aegisSoaked = 0; }
-            wardFx = FxPool.Play(s.def.id == "aegis" ? "ward_blood" : "ward_iron", transform.position + Vector3.up * 0.1f, Quaternion.identity, 1.1f, dur + 1f, BuildData.DomainColour(s.def.domain), transform);
+            wardFx = s.def.id == "aegis" && HeroKit.Current == HeroKit.Knight && KnightFx.IsOwned("aegis.shell")
+                ? KnightFx.AegisShell(transform.position + Vector3.up * .1f, transform)
+                : FxPool.Play(s.def.id == "aegis" ? "ward_blood" : "ward_iron", transform.position + Vector3.up * 0.1f, Quaternion.identity, 1.1f, dur + 1f, BuildData.DomainColour(s.def.domain), transform);
         }
         GameObject wardFx;
 
@@ -1555,7 +1568,8 @@ namespace Gravemarch.Core
             Vector3 o = transform.position;
             if (s.def.id == "aegis")
             {
-                FxPool.Play("burst_blood", o + Vector3.up * 0.8f, Quaternion.identity, 1.3f, 1.5f);
+                if (HeroKit.Current == HeroKit.Knight && KnightFx.IsOwned("aegis.break")) KnightFx.AegisBreak(o + Vector3.up * .8f,4f);
+                else FxPool.Play("burst_blood", o + Vector3.up * 0.8f, Quaternion.identity, 1.3f, 1.5f);
                 Skills.Area(o, 4f, aegisSoaked * 0.6f + wardPower, o, s, knock: 1.2f, bleed: wardPower * 0.6f);
                 aegisLeft = 0;
             }

@@ -85,7 +85,7 @@ public static partial class R35FieldFord
     [MenuItem("Gravemarch/Round 35/Build Redwater Ford")]
     public static void Build()
     {
-        var f = new R35FieldKit("RedwaterFord", "redwater", "Redwater Ford", "March", 35011);
+        var f = new R35FieldKit("RedwaterFord", "redwater", "Redwater Ford", "Arena", 35011);
         var road = new RoadLine();
         var lanterns = new List<Vector3>();
         for (float s = 4; s < road.Total; s += 17)
@@ -113,7 +113,6 @@ public static partial class R35FieldFord
         if (f.root.GetComponentsInChildren<Collider>(true).Length != 86)
             errors.Add("Ford requires its original 86 colliders");
         f.Finish("ford", errors, R36Ford.ReportDir);
-        RetirePaintedWater();
     }
 
     static float SouthBank(float x) => -9 + 13 * Mathf.Exp(-x * x / 82) + 2.7f * Mathf.Sin(x * 0.085f);
@@ -277,7 +276,9 @@ public static partial class R35FieldFord
         void Patch(string name, string lightMap, float left, float south, float width, float length, int pixelsX, int pixelsZ)
         {
             var mesh = f.Grid(name, Mathf.RoundToInt(width / (lightMap == null ? 2 : 1)), Mathf.RoundToInt(length),
-                (u, v) => Bed(left + width * u, south + length * v));
+                // Every row is on an integer metre. Match it exactly on both sides of a tile seam
+                // before CentreX chooses the row's road normal with FloorToInt.
+                (u, v) => Bed(Mathf.Round(left + width * u), Mathf.Round(south + length * v)));
             var vertices = mesh.vertices;
             var normals = new Vector3[vertices.Length];
             for (int i = 0; i < vertices.Length; i++)
@@ -290,9 +291,11 @@ public static partial class R35FieldFord
             mesh.normals = normals;
             mesh.RecalculateTangents();
             EditorUtility.SetDirty(mesh);
-            f.PaintFloor(mesh, new Vector2(width, length), name, lightMap, pixelsX, pixelsZ,
+            var floor = f.PaintFloor(mesh, new Vector2(width, length), name, lightMap, pixelsX, pixelsZ,
                 (u, v) => Paint(left + width * u, south + length * v), name == "Banks" ? "Ground" : name + "Ground",
                 new Vector2(left - Left, south - South) / 6f);
+            floor.SetColor("_BaseColor", new Color(.82f, .82f, .82f));
+            if (lightMap != null) floor.SetColor("_EmissionColor", new Color(.45f, .45f, .45f));
         }
         const float halfStrip = 32;
         Patch("BanksWest", null, Left, South, -halfStrip - Left, Length, 1024, 2048);
@@ -432,17 +435,10 @@ public static partial class R35FieldFord
 
     static void BloodCrystal(R35FieldKit f, Transform bank, Vector3 p, float yaw, float height)
     {
-        // Fortress shards use the iron-red swatch of the original Synty atlas.
-        // Round 35 Core A: recoloured dim cold teal (one shared material) so red stays the elites' mark.
         var rot = Quaternion.Euler(0, yaw, 0);
-        var shard = Lit(f.key + "_ColdShard", Hex("1E3F3E"), 0.55f, Hex("3E9A93"), 0.55f);
-        foreach (var go in new[] {
-            f.Prop(DFO + "Props/SM_Prop_Crystal_01", bank, p, yaw, height),
-            f.Fit(DFO + "Props/SM_Prop_Crystal_02", bank, p + rot * At(0.44f, 0.27f), At(0.45f, 0.57f, 0.73f) * height, yaw + 51, 18, false),
-            f.Fit(DFO + "Props/SM_Prop_Crystal_03", bank, p + rot * At(-0.55f, -0.17f), At(0.40f, 0.54f, 0.51f) * height, yaw - 23, -26, false) })
-            if (go)
-                foreach (var r in go.GetComponentsInChildren<Renderer>(true))
-                    r.sharedMaterials = Enumerable.Repeat(shard, r.sharedMaterials.Length).ToArray();
+        f.Prop(DFO + "Props/SM_Prop_Crystal_01", bank, p, yaw, height);
+        f.Fit(DFO + "Props/SM_Prop_Crystal_02", bank, p + rot * At(0.44f, 0.27f), At(0.45f, 0.57f, 0.73f) * height, yaw + 51, 18, false);
+        f.Fit(DFO + "Props/SM_Prop_Crystal_03", bank, p + rot * At(-0.55f, -0.17f), At(0.40f, 0.54f, 0.51f) * height, yaw - 23, -26, false);
         f.glints.Add(p);
     }
 

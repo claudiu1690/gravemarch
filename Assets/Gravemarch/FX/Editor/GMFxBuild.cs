@@ -50,30 +50,9 @@ namespace Gravemarch.FXEditor
                 w *= 0.46f; if (w < 0.004f) return 0;
                 return (1f - Mathf.Abs(v - 0.5f) / w) * Mathf.Lerp(0.55f, 1f, u);
             });
-            // rune glyphs lifted from the Synty Dark Fantasy rune-stone icons (the red marks on the stones)
-            var masks = new List<float[]>();
-            foreach (int i in new[] { 2, 3, 4, 5, 1 }) masks.Add(RuneMask(HUD + $"Icons_Resources/ICON_SM_Env_Rune_Rounded_0{i}_Dungeon.png", 256));
-            float Glyph(int g, float x, float y) { if (x < 0 || y < 0 || x >= 1 || y >= 1) return 0; return masks[g % masks.Count][(int)(y * 256) * 256 + (int)(x * 256)]; }
-            tRunes = MakeTex("T_Runes", 1024, 256, (u, v) => Glyph((int)(u * 4), u * 4 % 1f, v));
-            tRuneBand = MakeTex("T_RuneBand", 2048, 256, (u, v) =>
-            {
-                float line = Mathf.Max(1f - Mathf.Abs(v - 0.09f) / 0.035f, 1f - Mathf.Abs(v - 0.91f) / 0.035f);
-                float cu = u * 8 % 1f; int g = (int)(u * 8);
-                float gl = Glyph(g * 3 + 1, (cu - 0.5f) / 0.72f + 0.5f, (v - 0.5f) / 0.72f + 0.5f);
-                return Mathf.Max(Mathf.Clamp01(line * 2f), gl);
-            }, true);
-            // eight glyphs standing on a circle (radius 0.7 of the half size): one projected decal instead of eight sprites
-            tRuneRing = MakeTex("T_RuneRing", 1024, 1024, (u, v) =>
-            {
-                float best = 0;
-                for (int k = 0; k < 8; k++)
-                {
-                    float a = (k + 0.5f) / 8f * Mathf.PI * 2f, cu = 0.5f + Mathf.Sin(a) * 0.35f, cv = 0.5f + Mathf.Cos(a) * 0.35f;
-                    if (Mathf.Abs(u - cu) > 0.055f || Mathf.Abs(v - cv) > 0.055f) continue;
-                    best = Mathf.Max(best, Glyph(k * 3, (u - cu) / 0.11f + 0.5f, (v - cv) / 0.11f + 0.5f));
-                }
-                return best;
-            });
+            tRunes = GMFxMasks.Get("T_Runes");
+            tRuneBand = GMFxMasks.Get("T_RuneBand");
+            tRuneRing = GMFxMasks.Get("T_RuneRing");
             // a shockwave mark that runs along +V (forward): a jagged crack with three chevrons
             tCrack = MakeTex("T_Crack", 256, 256, (u, v) =>
             {
@@ -355,22 +334,22 @@ namespace Gravemarch.FXEditor
         static Color domC;
         static readonly Dictionary<string, Material> sigilMats = new();
 
-        /// A line-work material in the current Domain colour from a Synty sigil sprite (or one of our textures).
+        /// A line-work material in the current Domain colour from an authored sigil mask.
         /// ground = projected onto the terrain (Gravemarch/FX/Ground), wipe = drawn on with the particle's B channel.
         static Material SM(string sprite, bool ground = false, bool wipe = false, float hdr = 1.3f, Texture tex = null)
         {
-            string shortName = tex ? tex.name : System.IO.Path.GetFileNameWithoutExtension(sprite).Replace("SPR_FX_DarkFantasy_Sigil_", "").Replace("ICON_DarkFantasy_Status_", "");
+            string shortName = tex ? tex.name : sprite;
             string name = $"Sigil_{dom}_{shortName}{(ground ? "_Ground" : "")}{(wipe ? "_Wipe" : "")}_{Mathf.RoundToInt(hdr * 10)}";
             if (sigilMats.TryGetValue(name, out var m) && m) return m;
             Color c = domC;
-            m = Sprite(name, tex ? tex : Tex(HUD + sprite), c * 0.55f, c * hdr, Color.Lerp(c, Color.white, 0.18f) * hdr, 0.6f, 0.1f, 0.25f, 0.05f, 0.6f, 0.2f, 0, 1, wipe, 0, 1, ground);
+            m = Sprite(name, tex ? tex : GMFxMasks.Get(sprite), c * 0.55f, c * hdr, Color.Lerp(c, Color.white, 0.18f) * hdr, 0.6f, 0.1f, 0.25f, 0.05f, 0.6f, 0.2f, 0, 1, wipe, 0, 1, ground);
             sigilMats[name] = m; return m;
         }
-        const string RingS = "HUD/SPR_FX_DarkFantasy_Sigil_Ring_Small_01.png", RingM2 = "HUD/SPR_FX_DarkFantasy_Sigil_Ring_Medium_02.png", RingM3 = "HUD/SPR_FX_DarkFantasy_Sigil_Ring_Medium_03.png",
-            RingM4 = "HUD/SPR_FX_DarkFantasy_Sigil_Ring_Medium_04.png", RingL1 = "HUD/SPR_FX_DarkFantasy_Sigil_Ring_Large_01.png", RingL3 = "HUD/SPR_FX_DarkFantasy_Sigil_Ring_Large_03.png",
-            RingL5 = "HUD/SPR_FX_DarkFantasy_Sigil_Ring_Large_05.png", Tri1 = "HUD/SPR_FX_DarkFantasy_Sigil_Triangle_Medium_01.png", Tri2 = "HUD/SPR_FX_DarkFantasy_Sigil_Triangle_Medium_02.png",
-            Tri3 = "HUD/SPR_FX_DarkFantasy_Sigil_Triangle_Medium_03.png", Cross = "HUD/SPR_FX_DarkFantasy_Sigil_Cross_Medium_01.png", Box4 = "HUD/SPR_FX_DarkFantasy_Sigil_Box_Medium_04.png",
-            Box3 = "HUD/SPR_FX_DarkFantasy_Sigil_Box_Medium_03.png", Box5 = "HUD/SPR_FX_DarkFantasy_Sigil_Box_Medium_05.png", Box6 = "HUD/SPR_FX_DarkFantasy_Sigil_Box_Medium_06.png", Eye = "Icons_Status/ICON_DarkFantasy_Status_Cursed_02_Clean.png";
+        const string RingS = "Ring_Small_01", RingM2 = "Ring_Medium_02", RingM3 = "Ring_Medium_03",
+            RingM4 = "Ring_Medium_04", RingL1 = "Ring_Large_01", RingL3 = "Ring_Large_03",
+            RingL5 = "Ring_Large_05", Tri1 = "Triangle_Medium_01", Tri2 = "Triangle_Medium_02",
+            Tri3 = "Triangle_Medium_03", Cross = "Cross_Medium_01", Box4 = "Box_Medium_04",
+            Box3 = "Box_Medium_03", Box5 = "Box_Medium_05", Box6 = "Box_Medium_06", Eye = "Cursed_02_Clean";
 
         static Material CoreM(Color deep, Color black) => Sprite($"Sigil_{dom}_Core", tRadial, deep, domC * 1.5f, black, 1f, 0.04f, 0.1f, 0.1f, 0.3f, 0.05f);
         static Material DarkGround(Color dark) => Sprite($"Sigil_{dom}_GroundDark", tRadial, dark, dark, dark * 0.8f, 1f, 0.0f, 0.12f, 0.2f, 0.6f, 0.2f, 0, 1, false, 0, 0.5f, true);
@@ -828,7 +807,7 @@ namespace Gravemarch.FXEditor
         // ================================================================== C. BRUSHWORK: spells are painted
 
         static Material Paint(string name, string tex, Color edge, Color mid, Color core, float noise = 0.25f, float alpha = 1f, float offset = 0f, float midAt = 0.1f, float coreAt = 0.42f, float cut = 0.12f)
-            => Sprite(name, Tex(AI + tex), edge, mid, core, 1f, cut, 0.025f, midAt, coreAt, 0.02f, noise, 1.3f, false, offset, alpha);
+            => Sprite(name, GMFxMasks.Get(tex), edge, mid, core, 1f, cut, 0.025f, midAt, coreAt, 0.02f, noise, 1.3f, false, offset, alpha);
         static Material PaintT(string name, Texture tex, Color edge, Color mid, Color core, float noise = 0.25f, float midAt = 0.1f, float coreAt = 0.42f, float cut = 0.12f)
             => Sprite(name, tex, edge, mid, core, 1f, cut, 0.025f, midAt, coreAt, 0.02f, noise, 1.3f);
 
@@ -839,22 +818,22 @@ namespace Gravemarch.FXEditor
             Color hxE = Ink, hxM = new(0.5f, 0.15f, 0.92f), hxC = new Color(0.86f, 0.58f, 1f) * 1.15f;
             Color blE = new(0.1f, 0.0f, 0.015f), blM = new(0.5f, 0.015f, 0.03f), blC = new(0.88f, 0.07f, 0.05f);
 
-            var frStar = Paint("Brush_Frost_Star", "Shapes/Impact41.png", frE, frM, frC, 0.1f);
-            var frSpikes = Paint("Brush_Frost_Spikes", "Shapes/ImpactToon.png", frE, frM, frC, 0.1f);
-            var frPuff = Paint("Brush_Frost_Puff", "Shapes/Smoke17.png", frE, frM, frC, 0.3f, 1, 0, 0.12f, 0.5f, 0.2f);
+            var frStar = Paint("Brush_Frost_Star", "FrostStar", frE, frM, frC, 0.1f);
+            var frSpikes = Paint("Brush_Frost_Spikes", "FrostSpikes", frE, frM, frC, 0.1f);
+            var frPuff = Paint("Brush_Frost_Puff", "DustPuffs", frE, frM, frC, 0.3f, 1, 0, 0.12f, 0.5f, 0.2f);
             var frStreak = PaintT("Brush_Frost_Streak", tStreak, frE, frM, frC, 0.35f, 0.1f, 0.36f, 0.1f);
 
-            var hxBlob = Paint("Brush_Hex_Blob", "Shapes/Splash10.png", hxE, hxM, hxC, 0.15f, 1, 0, 0.14f, 0.6f, 0.25f);
-            var hxSplat = Paint("Brush_Hex_Splat", "Shapes/Splash27.png", hxE, hxM, hxC, 0.15f, 1, 0, 0.1f, 0.45f, 0.1f);
-            var hxSpiral = Paint("Brush_Hex_Spiral", "Shapes/Spiral3.png", hxE, hxM, hxC, 0.15f, 1, 0, 0.12f, 0.5f, 0.1f);
-            var hxVortex = Paint("Brush_Hex_Vortex", "Shapes/Spiral3.png", hxE, hxM * 0.8f, hxM * 1.2f, 0.3f, 0.72f, -1f, 0.1f, 0.42f, 0.07f);
-            var hxFlame = Paint("Brush_Hex_Flame", "Shapes/Fire14.png", hxE, hxM, hxC, 0.2f, 1, 0, 0.12f, 0.5f, 0.1f);
-            var hxRipple = Paint("Brush_Hex_Ripple", "Shapes/Circle14.png", hxE, hxM, hxC, 0.2f, 1, -1f, 0.1f, 0.5f, 0.1f);
+            var hxBlob = Paint("Brush_Hex_Blob", "Droplets", hxE, hxM, hxC, 0.15f, 1, 0, 0.14f, 0.6f, 0.25f);
+            var hxSplat = Paint("Brush_Hex_Splat", "Splatter", hxE, hxM, hxC, 0.15f, 1, 0, 0.1f, 0.45f, 0.1f);
+            var hxSpiral = Paint("Brush_Hex_Spiral", "Spiral", hxE, hxM, hxC, 0.15f, 1, 0, 0.12f, 0.5f, 0.1f);
+            var hxVortex = Paint("Brush_Hex_Vortex", "Spiral", hxE, hxM * 0.8f, hxM * 1.2f, 0.3f, 0.72f, -1f, 0.1f, 0.42f, 0.07f);
+            var hxFlame = Paint("Brush_Hex_Flame", "FlameTongue", hxE, hxM, hxC, 0.2f, 1, 0, 0.12f, 0.5f, 0.1f);
+            var hxRipple = Paint("Brush_Hex_Ripple", "Ripple", hxE, hxM, hxC, 0.2f, 1, -1f, 0.1f, 0.5f, 0.1f);
             var hxStreak = PaintT("Brush_Hex_Streak", tStreak, hxE, hxM, hxC, 0.35f, 0.1f, 0.4f, 0.1f);
 
             var blBand = PaintT("Brush_Blood_Ribbon", tBrushBand, blE, blM, blC, 0.3f, 0.1f, 0.45f, 0.12f);
-            var blBlob = Paint("Brush_Blood_Blob", "Shapes/Splash10.png", blE, blM, blC, 0.15f, 1, 0, 0.14f, 0.6f, 0.25f);
-            var blSplat = Paint("Brush_Blood_Splat", "Shapes/Splash27.png", blE, blM, blC, 0.15f, 1, 0, 0.1f, 0.45f, 0.1f);
+            var blBlob = Paint("Brush_Blood_Blob", "Droplets", blE, blM, blC, 0.15f, 1, 0, 0.14f, 0.6f, 0.25f);
+            var blSplat = Paint("Brush_Blood_Splat", "Splatter", blE, blM, blC, 0.15f, 1, 0, 0.1f, 0.45f, 0.1f);
 
             Gradient eat = GE(0, 1, 0.3f, 1, 1, 0);
             Gradient eatFast = GE(0, 1, 1, 0);

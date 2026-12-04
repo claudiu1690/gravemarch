@@ -119,6 +119,7 @@ namespace Gravemarch.WorldEditor
             if (march && stops.Length!=9) throw new InvalidOperationException("Expected nine authored March route stops");
             string routeStamp = march ? string.Join("/", stops.Select(p => FormattableString.Invariant($"{p.x:R},{p.y:R}"))) : "";
             string recipe=final ? "final-ground-v6/"+key+"/"+footprints?.stamp : "worn-ground-v5/"+key+routeStamp;
+            if (s.field == Field.Rimewatch) recipe += "/packed-snow-v1";
             return PaintTexture("R35_"+key+(final ? "_FinalGround" : "_Ground"),source,recipe,(w,h)=>
             {
                 var road=march ? s.Road : null;
@@ -141,7 +142,12 @@ namespace Gravemarch.WorldEditor
                     float x=x0+(col+.5f)*dx, z=z0+(row+.5f)*dz;
                     float broad=Noise(x*.062f,z*.048f), grain=Noise(x*.67f,z*.72f);
                     Color src=raw, c;
-                    if (march) c=MarchPaint(s.field,x,z,road.Edge(x,z),x-pathX[row],broad,grain,src);
+                    if (march)
+                    {
+                        float edge = road.Edge(x,z);
+                        c = MarchPaint(s.field,x,z,edge,x-pathX[row],broad,grain,src);
+                        if (s.field == Field.Rimewatch) c = PackedSnow((Color32)c, edge);
+                    }
                     else if (s.Terrace) c=DeckPaint(s.field==Field.PaleKeep,x,z,broad,grain,src,footprints);
                     else if (s.Cemetery)
                     {
@@ -198,6 +204,17 @@ namespace Gravemarch.WorldEditor
                     c.a=1; return (Color32)c;
                 };
             });
+        }
+
+        static Color PackedSnow(Color paint, float edge)
+        {
+            // Frost lifts the dark paving. Compress the bright drifts on the ten-metre
+            // fighting shelf so a bone torso still separates from the ground at its feet.
+            float value = Luma(paint);
+            float packed = Mathf.Min(value, .22f) + .12f * Mathf.Max(0, value - .22f);
+            var frost = new Color(packed + .10f, packed + .075f, packed + .045f);
+            frost += .15f * (paint - new Color(value, value, value));
+            return Color.Lerp(frost, paint, Fade(10f, 18f, edge));
         }
 
         static Color MarchPaint(Field f,float x,float z,float edge,float across,float broad,float grain,Color src)

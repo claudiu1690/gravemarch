@@ -1101,7 +1101,7 @@ public static class ConquestBuilder
             a.id = p.id; a.displayName = p.name; a.domain = p.domain; a.faction = p.faction; a.site = p.site; a.neighbours = p.neighbours.ToArray();
             bool cinder = p.faction == CH;
             a.kind = p.two ? p.kind : p.start ? "Home" : p.stronghold ? "Boss" : "Treasure"; a.pointsA = p.two ? p.pa : p.domain; a.pointsB = p.two ? p.pb : p.domain;
-            a.isStronghold = p.stronghold; a.isStart = p.start; a.battle = p.two ? "Hold" : Marches.ContainsKey(p.id) ? "March" : "Hold"; a.battleScene = p.two ? p.scene : Marches.TryGetValue(p.id, out var marchScene) ? marchScene : HoldScene;
+            a.isStronghold = p.stronghold; a.isStart = p.start; a.battle = p.stronghold ? "Boss" : "Arena"; a.battleScene = p.two ? p.scene : Marches.TryGetValue(p.id, out var marchScene) ? marchScene : HoldScene;
             var pick = go.AddComponent<SphereCollider>(); pick.isTrigger = true; pick.radius = 1.7f; pick.center = new Vector3(0, 1.0f, 0);
 
             // the pole, and both cloths on it: ours crimson, theirs the Court's pale gold-trimmed white

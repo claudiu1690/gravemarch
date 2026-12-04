@@ -20,7 +20,7 @@ public static class UILayoutAudit
     }
 
     internal static int Run(Transform root, string state, int w, int h, ICollection<string> report,
-        Dictionary<RectTransform, float> rails = null, IEnumerable<RectTransform> extraControls = null,
+        HashSet<RectTransform> rails = null, IEnumerable<RectTransform> extraControls = null,
         RectTransform tooltip = null, RectTransform detail = null, Vector2? frameSize = null,
         float referencePadding = TextPadding)
     {
@@ -31,14 +31,14 @@ public static class UILayoutAudit
         float padding = referencePadding * scale;
         var corners = new Vector3[4];
         var lines = new List<(TMP_Text label, Rect bounds)>();
-        var controls = root.GetComponentsInChildren<Selectable>().Where(c => c.isActiveAndEnabled)
+        var controls = root.GetComponentsInChildren<Selectable>().Where(IsControl)
             .Select(c => c.transform).Concat(root.GetComponentsInChildren<EventTrigger>()
                 .Where(c => c.isActiveAndEnabled && c.triggers.Any(t => t.eventID == EventTriggerType.PointerClick))
                 .Select(c => c.transform))
             .Concat(extraControls ?? Enumerable.Empty<RectTransform>())
             .OfType<RectTransform>().Where(r => r.gameObject.activeInHierarchy).Distinct()
             .ToDictionary(r => r, Box);
-        var plates = (rails?.Keys.AsEnumerable() ?? Enumerable.Empty<RectTransform>())
+        var plates = (rails?.AsEnumerable() ?? Enumerable.Empty<RectTransform>())
             .Where(r => r != root && !controls.ContainsKey(r)).ToDictionary(r => r, Box);
         if (frameSize is Vector2 size && root is RectTransform frame)
         {
@@ -108,7 +108,7 @@ public static class UILayoutAudit
                 var bounds = entry.Value;
                 if (!Contains(screen, bounds)) Fail(label, $"line {entry.Key + 1} extends outside the screen");
                 if (owner && !Contains(Padded(owner, Box(owner)), bounds))
-                    Fail(label, $"line {entry.Key + 1} {bounds} breaks the {padding:0.##} px inset of {PathOf(owner)}");
+                    Fail(label, $"line {entry.Key + 1} {bounds} breaks the readable area of {PathOf(owner)}");
                 if (rails != null && root is RectTransform outer && owner != outer &&
                     !Contains(Padded(outer, Box(outer)), bounds))
                     Fail(label, $"line {entry.Key + 1} breaks the frame inset");
@@ -160,14 +160,40 @@ public static class UILayoutAudit
         return violations;
 
         void Fail(Component component, string reason) =>
-            report.Add($"[{w}x{h} {state}] #{++violations} {PathOf(component.transform)}: {reason}");
+            report.Add($"[{w}x{h} {state}] #{++violations} {PathOf(component.transform).Replace("\r", "").Replace("\n", " / ")}: {reason}");
         string PathOf(Transform item) => item == root || !item.parent ? item.name : PathOf(item.parent) + "/" + item.name;
         Rect Box(RectTransform rect) => ScreenBox(rect, corners, CameraFor(rect));
         Rect Padded(RectTransform rect, Rect box)
         {
-            float pad = padding + (rails != null && rails.TryGetValue(rect, out float rail) ? rail * scale : 0);
-            return Rect.MinMaxRect(box.xMin + pad, box.yMin + pad, box.xMax - pad, box.yMax - pad);
+            return ReadableBox(rect, box, padding, scale, rails != null && rails.Contains(rect));
         }
+    }
+
+    internal static bool IsControl(Selectable control) => control.isActiveAndEnabled &&
+        (!(control is Slider slider) || slider.interactable ||
+            slider.GetComponentsInChildren<Graphic>().Any(graphic => graphic.isActiveAndEnabled && graphic.raycastTarget));
+
+    internal static Rect ReadableBox(RectTransform owner, Rect box, float padding, float scale, bool framed)
+    {
+        var art = Gravemarch.Core.RuneTabArt.Load();
+        bool bar = owner.GetComponent<GMMenuButton>() || owner.GetComponent<GMProvinceTag>();
+        bool painted = framed || bar || owner.GetComponent<GMMenuDressingWindow>();
+        foreach (Transform child in owner)
+        {
+            if (!child.TryGetComponent<Image>(out var image) || !image.isActiveAndEnabled || !image.sprite ||
+                image.color.a <= 0 || image.rectTransform.anchorMin != Vector2.zero ||
+                image.rectTransform.anchorMax != Vector2.one) continue;
+            if (image.sprite != art.plate && image.sprite != art.plateBack && image.sprite != art.frame) continue;
+            painted = true;
+            bar |= image.pixelsPerUnitMultiplier == GMMenuStyle.BarTrimScale;
+        }
+        // Stock bar slices have a shallower top and bottom rim. Windows and panels
+        // retain the full reference clearance, and unpainted layout rows keep their own bounds.
+        bool routeChip = owner.name.EndsWith(" chip", StringComparison.Ordinal);
+        float horizontal = painted || routeChip ? padding : 0;
+        float vertical = routeChip ? 5 * scale : bar ? 8 * scale : horizontal;
+        if (owner.name == "Rune count badge") horizontal = vertical = 3 * scale;
+        return Rect.MinMaxRect(box.xMin + horizontal, box.yMin + vertical, box.xMax - horizontal, box.yMax - vertical);
     }
 
     internal static int RunModalLayers(IEnumerable<Transform> hud, IEnumerable<Transform> modals,
@@ -262,7 +288,7 @@ public static class UILayoutAudit
         return 1;
     }
 
-    static Camera CameraFor(RectTransform rect)
+    internal static Camera CameraFor(RectTransform rect)
     {
         var canvas = rect.GetComponentInParent<Canvas>();
         return canvas && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
@@ -275,28 +301,52 @@ public static class UILayoutAudit
         return ProjectCorners(corners, camera);
     }
 
-    static Rect ScreenGlyph(RectTransform rect, TMP_CharacterInfo character, Vector3[] corners, Camera camera)
+    internal static Rect ScreenGlyph(RectTransform rect, TMP_CharacterInfo character, Vector3[] corners, Camera camera,
+        RectTransform localTo = null)
     {
-        var min = character.bottomLeft;
-        var max = character.topRight;
-        corners[0] = rect.TransformPoint(min);
-        corners[1] = rect.TransformPoint(new Vector3(min.x, max.y, min.z));
-        corners[2] = rect.TransformPoint(max);
-        corners[3] = rect.TransformPoint(new Vector3(max.x, min.y, max.z));
-        return ProjectCorners(corners, camera);
+        float left = 0, bottom = 0, right = 1, top = 1;
+        // TMP expands character quads for distance-field sampling. Map the atlas glyph
+        // rectangle through that quad so the invisible margin cannot trigger overflow.
+        if (character.elementType == TMP_TextElementType.Character && character.fontAsset &&
+            (character.alternativeGlyph ?? character.textElement?.glyph) is UnityEngine.TextCore.Glyph glyph)
+        {
+            var uvMin = character.vertex_BL.uv;
+            var uvMax = character.vertex_TR.uv;
+            if (uvMax.x > uvMin.x && uvMax.y > uvMin.y)
+            {
+                var atlas = glyph.glyphRect;
+                float atlasWidth = character.fontAsset.atlasWidth, atlasHeight = character.fontAsset.atlasHeight;
+                left = Mathf.InverseLerp(uvMin.x, uvMax.x, atlas.x / atlasWidth);
+                right = Mathf.InverseLerp(uvMin.x, uvMax.x, (atlas.x + atlas.width) / atlasWidth);
+                bottom = Mathf.InverseLerp(uvMin.y, uvMax.y, atlas.y / atlasHeight);
+                top = Mathf.InverseLerp(uvMin.y, uvMax.y, (atlas.y + atlas.height) / atlasHeight);
+            }
+        }
+        corners[0] = Point(left, bottom);
+        corners[1] = Point(left, top);
+        corners[2] = Point(right, top);
+        corners[3] = Point(right, bottom);
+        return ProjectCorners(corners, camera, localTo);
+
+        Vector3 Point(float x, float y) => rect.TransformPoint(Vector3.Lerp(
+            Vector3.Lerp(character.bottomLeft, character.bottomRight, x),
+            Vector3.Lerp(character.topLeft, character.topRight, x), y));
     }
 
-    static Rect ProjectCorners(Vector3[] corners, Camera camera)
+    static Rect ProjectCorners(Vector3[] corners, Camera camera, RectTransform localTo = null)
     {
-        var min = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+        var min = Project(corners[0]);
         var max = min;
         for (int i = 1; i < corners.Length; i++)
         {
-            var p = RectTransformUtility.WorldToScreenPoint(camera, corners[i]);
+            var p = Project(corners[i]);
             min = Vector2.Min(min, p);
             max = Vector2.Max(max, p);
         }
         return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+
+        Vector2 Project(Vector3 point) => localTo ? (Vector2)localTo.InverseTransformPoint(point) :
+            RectTransformUtility.WorldToScreenPoint(camera, point);
     }
 
     static Rect Union(Rect a, Rect b) => Rect.MinMaxRect(Mathf.Min(a.xMin, b.xMin), Mathf.Min(a.yMin, b.yMin),

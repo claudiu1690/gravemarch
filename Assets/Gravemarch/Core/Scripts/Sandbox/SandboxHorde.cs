@@ -68,9 +68,9 @@ namespace Gravemarch.Core
             float elapsed = SandboxElapsed;
             if (elapsed >= captainSecond && !SandboxPeakArrived && FindHordeGroup(3, captain: true) && MakeSandboxRoom(3))
             {
-                purgeGate = hordeSites[0];
+                captainArrival = hordeSites[0];
                 ArriveSandboxCaptain();
-                SandboxPeakArrived = GameState.CaptainCame;
+                SandboxPeakArrived = SandboxCaptainArrived;
             }
             if (elapsed >= nextSummoner)
             {
@@ -116,7 +116,7 @@ namespace Gravemarch.Core
             return true;
         }
 
-        // Use the Purge pack formation, walk grid and visibility test. No FieldPack
+        // Use the pack formation, walk grid and visibility test. No FieldPack
         // owns these bodies, so Horde takes them straight from Rising to Chase.
         bool FindHordeGroup(int size, bool captain = false)
         {
@@ -134,13 +134,13 @@ namespace Gravemarch.Core
                 bool fits = true;
                 for (int i = 0; i < size; i++)
                 {
-                    // Match ArrivePurgeCaptain's two guard posts.
+                    // Match ArriveCaptain's two guard posts.
                     var offset = captain && i > 0 ? -radial + Vector3.Cross(Vector3.up, -radial) * (i == 1 ? 1 : -1)
                         : PackOffset(wing, i);
                     var p = home + offset;
                     float d2 = Flat(p - hero).sqrMagnitude;
                     if (d2 < 16 * 16 || d2 > 24 * 24 || !nav.IsWalk(p) || !nav.Reached(p) ||
-                        !PurgeHomeClear(p) || !nav.Clear(home, p)) { fits = false; break; }
+                        !CaptainBodyFits(p) || !nav.Clear(home, p)) { fits = false; break; }
                     p.y = nav.Height(p, home.y);
                     candidateSites[i] = p;
                     if (FieldVisible(p)) visible++;
@@ -164,7 +164,7 @@ namespace Gravemarch.Core
                 float best = -1f;
                 foreach (var e in Enemy.All)
                 {
-                    if (!e || !e.Alive || e.kind.elite || e.kind.captain || e.purgeGuardSlot != 0) continue;
+                    if (!e || !e.Alive || e.kind.elite || e.kind.captain || e.captainGuardSlot != 0) continue;
                     float d = Flat(e.Pos - Hero.I.transform.position).sqrMagnitude;
                     if (d > best) { best = d; farthest = e; }
                 }
@@ -192,7 +192,7 @@ namespace Gravemarch.Core
             {
                 var dir = Quaternion.AngleAxis(phase + i * 105f, Vector3.up) * Vector3.forward;
                 var p = caster.Pos + dir * 3.5f;
-                if (!nav.IsWalk(p) || !nav.Reached(p) || !PurgeBodyFits(p) || !nav.Clear(caster.Pos, p)) continue;
+                if (!nav.IsWalk(p) || !nav.Reached(p) || !CaptainBodyFits(p) || !nav.Clear(caster.Pos, p)) continue;
                 p.y = nav.Height(p, caster.Pos.y);
                 hordeSites[found++] = p;
             }
@@ -212,7 +212,7 @@ namespace Gravemarch.Core
             firstSummons.Remove(e);
             if (!SandboxHordeRunning) return;
             SandboxKills++;
-            if (!SandboxPeakArrived || e != purgeCaptain) return;
+            if (!SandboxPeakArrived || e != sandboxCaptain) return;
             hordeEnd = Time.time;
             SandboxHordeRunning = false;
             SandboxHordeBroken = true;

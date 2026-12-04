@@ -12,7 +12,7 @@ using UnityEngine;
 namespace Gravemarch.CoreEditor
 {
     // Build callbacks also cover code-only builds that reuse an existing Core library.
-    public sealed class RulesR37GiftIcons : IPreprocessBuildWithReport
+    public sealed class RulesR37SkullIcons : IPreprocessBuildWithReport
     {
         public int callbackOrder => 0;
         public void OnPreprocessBuild(BuildReport report) => Bind();
@@ -27,12 +27,6 @@ namespace Gravemarch.CoreEditor
             const string root = "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/";
             var icons = new (string key, string file)[]
             {
-                ("gift.fist", "Icons_Stats/ICON_DarkFantasy_Stat_Strength_02_Stroke"),
-                ("gift.hourglass", "Icons_Status/ICON_DarkFantasy_Status_Time_01_Stroke"),
-                ("gift.burst", "Icons_Status/ICON_DarkFantasy_Status_Critical_01_Stroke"),
-                ("gift.flask", "Icons_Inventory/ICON_DarkFantasy_Inventory_Potions_01_Stroke"),
-                ("gift.shield", "Icons_Status/ICON_DarkFantasy_Status_Defense_01_Stroke"),
-                ("gift.run", "Icons_Stats/ICON_DarkFantasy_Stat_Speed_01_Stroke"),
                 ("rules.socket", "DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Background"),
                 ("rules.rim", "DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Variant_01"),
             };
@@ -55,23 +49,18 @@ namespace Gravemarch.CoreEditor
     {
         public static void SaveChecks()
         {
-            RulesR37GiftIcons.Bind();
-            foreach (Gift gift in Enum.GetValues(typeof(Gift)))
-                if (!ShrineGifts.Icon(gift)) throw new InvalidOperationException("Missing gift sprite for " + gift);
+            RulesR37SkullIcons.Bind();
             var ring = Library.Fx("rank_ring_elite");
             var ringFace = ring ? ring.transform.Find("ring") : null;
             var line = ringFace ? ringFace.GetComponent<ParticleSystemRenderer>() : null;
             if (!EnemyKind.Necromancer.elite || !EnemyKind.CinderWitch.elite || !line || !line.sharedMaterial)
                 throw new InvalidOperationException("Missing faction elite or rank ring.");
-            if (!Mathf.Approximately(Progression.MarchHealth(0), 1f) || !Mathf.Approximately(Progression.MarchBlows(0), 1f) ||
-                !Mathf.Approximately(Progression.MarchHealth(5), 4.9f) || !Mathf.Approximately(Progression.MarchBlows(5), 1.975f))
-                throw new InvalidOperationException("March held-count scaling changed.");
             float[] legacy = { 72000f, 115200f, 172800f }, carried = { 1900000f, 3040000f, 4560000f };
             for (int tier = 1; tier <= 3; tier++)
                 if (!Mathf.Approximately(Battle.RegentHealth(tier, false), legacy[tier - 1]) ||
                     !Mathf.Approximately(Battle.RegentHealth(tier, true), carried[tier - 1]))
                     throw new InvalidOperationException("Unexpected Regent health for tier " + tier);
-            Debug.Log("[Rules] Regent tiers, March at 0/5 held and faction elite ring passed");
+            Debug.Log("[Rules] Regent tiers and faction elite ring passed");
             var root = Path.GetDirectoryName(Application.dataPath);
             string temp = Path.Combine(root, "Builds", "testsave_r37_rules_editor");
             Directory.CreateDirectory(temp);
@@ -84,9 +73,8 @@ namespace Gravemarch.CoreEditor
             {
                 var map = new Campaign { mapSeed = seed };
                 map.SyncFromMap(world);
-                var home = map.provinces.Single(p => p.start);
-                if (home.neighbours.Select(map.Find).Any(p => p.kind != "Treasure" || p.battle == "Arena"))
-                    throw new InvalidOperationException("Unsafe Home frontier on seed " + seed);
+                // Arena only (3 Dec): every conquest battle is an Arena now, so the old "safe Home frontier"
+                // rule (no Arena next to Home) no longer applies.
                 var lost = map.Find("cold_harrow");
                 Debug.Log(map.LoseProvince(lost));
                 var expected = map.skullGains.ToArray();

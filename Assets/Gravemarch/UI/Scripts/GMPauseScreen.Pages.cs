@@ -47,28 +47,38 @@ public sealed partial class GMPauseScreen
     void DetailText(string words, Color? color = null, float size = BodySize)
     {
         if (string.IsNullOrWhiteSpace(words)) return;
-        var label = style.Label(details.content, words, 0, detailY, DetailWidth, 56, size, color);
-        float height = Mathf.Max(36, label.GetPreferredValues(words, DetailWidth, 0).y + 4);
-        GMBuildSheet.TL(label.rectTransform, 0, detailY, DetailWidth, height);
+        const float inkInset = 4;
+        float width = DetailWidth - 2 * inkInset;
+        var label = style.Label(details.content, words, inkInset, detailY, width, 56, size, color);
+        label.margin = new Vector4(inkInset, 0, inkInset, 0);
+        float height = Mathf.Max(40, Mathf.Ceil(label.GetPreferredValues(words, width - 2 * inkInset, 0).y) + 10);
+        GMBuildSheet.TL(label.rectTransform, inkInset, detailY, width, height);
         detailY += height + Step;
     }
 
     void DetailCaption(string name)
     {
         detailY += Step;
-        style.Caption(details.content, name, 0, detailY, DetailWidth);
-        detailY += 36 + Step;
+        style.Caption(details.content, name, 8, detailY, DetailWidth - 16);
+        detailY += 40 + Step;
     }
 
-    void DetailRow(string name, string value, Color? valueInk = null)
+    void DetailRow(string name, string value, Color? valueInk = null, Domain? stone = null, bool earned = false)
     {
         const float nameWidth = 343;
-        var left = style.Label(details.content, name, 0, detailY, nameWidth, 40, color: Muted);
+        float inset = stone.HasValue ? 52 : 0;
+        var left = style.Label(details.content, name, inset, detailY, nameWidth - inset, 40, color: earned ? Gold : Muted);
         var right = RightLabel(details.content, value, nameWidth + TextPadding, detailY,
             DetailWidth - nameWidth - TextPadding, 40, valueInk ?? Parchment);
         float h = Mathf.Max(44, left.GetPreferredValues().y + 6, right.GetPreferredValues().y + 6);
         left.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, h);
         right.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, h);
+        if (stone.HasValue)
+        {
+            var sprite = style.Art.Stone(Array.IndexOf(Domains, stone.Value));
+            Picture(details.content, sprite, 0, detailY + (h - 40) / 2, 40, 40,
+                WithAlpha(JewelInk(stone.Value), earned ? 1 : .25f));
+        }
         detailY += h;
     }
 
@@ -88,63 +98,67 @@ public sealed partial class GMPauseScreen
     void BuildSkills()
     {
         BuildDetailPane();
-        var attack = (GM.I ? GM.I.campaign?.build : null)?.attack ?? Battle.Build?.attack;
+        var heroStats = GMSkillStats.HeroStats();
         var kind = HeroKit.Current.ranged ? Weapons.Staff : Weapons.Kind;
         var weapon = style.Panel(body, "Weapon", LeftColumn, BodyTop, LeftWidth, 112);
+        var attack = (GM.I ? GM.I.campaign?.build : null)?.attack ?? Battle.Build?.attack;
         style.Socket(weapon, 32, 16, 80, Library.Icon(attack?.def.icon ?? "attack"), IronTrim);
         style.Label(weapon, kind.name.ToUpperInvariant(), 126, 23, 860, 35);
-        var firstSwing = kind.combo?.FirstOrDefault();
-        string targets = firstSwing == null ? "" : Stats.OldStart ? "Hits every foe in reach" :
-            $"Hits up to {Weapons.Foes(firstSwing)} foes";
+        var speed = heroStats.Find(stat => stat.label == "Attack speed");
+        var foes = heroStats.Find(stat => stat.label == "Foes per swing");
+        string targets = foes == null || foes.now == "no limit" ? "Hits every foe in reach" :
+            $"Hits up to {StatValue(foes)} foes";
         string attackLine = HeroKit.Current.ranged ? "Casts a bolt at a nearby foe" :
-            $"Swing speed {Stats.AttackSpeed * 100:0}% · {targets}";
+            $"Swing speed {speed?.now ?? "100%"} · {targets}";
         style.Label(weapon, attackLine, 126, 55, 856, 35, color: Muted);
         AddEntry(weapon, () =>
         {
             DetailTitle(kind.name);
             DetailText(kind.line);
-            if (attack != null)
+            DetailCaption("Numbers");
+            foreach (string name in HeroKit.Current.ranged ?
+                new[] { "Damage", "Attack speed", "Projectile damage", "Extra projectiles" } :
+                new[] { "Damage", "Attack speed", "Foes per swing", "Reach" })
             {
-                var attackRows = SkillTracks.Rows(attack, Hero.I);
-                DetailCaption("When it fires");
-                DetailText(attackRows.FirstOrDefault(r => r.label == "How often")?.now ??
-                    (HeroKit.Current.ranged ? "When you cast, or automatically with auto-attack on." :
-                        "When you attack, or automatically with auto-attack on."));
-                DetailCaption("Numbers");
-                foreach (var row in attackRows.Where(r => r.label != "How often")) DetailRow(row.label, row.now);
-                var track = SkillTracks.Get(attack);
-                if (!string.IsNullOrEmpty(track?.masteryLine))
-                {
-                    DetailCaption("Mastery");
-                    DetailText(track.mastery + ": " + track.masteryLine);
-                }
+                var stat = heroStats.Find(value => value.label == name);
+                if (stat == null) continue;
+                DetailRow(name == "Attack speed" && !HeroKit.Current.ranged ? "Swing speed" : name, StatValue(stat));
             }
             EndDetail();
         }, tile: true);
 
         var skills = GameState.Skills;
-        if (skills != null && skills.Any(skill => skill != null && !string.IsNullOrEmpty(skill.id)))
-            firstItem = 1 + skills.FindIndex(skill => skill != null && !string.IsNullOrEmpty(skill.id));
-        if (firstItem > 6) firstItem = 0;
+        bool firstEmpty = true;
         for (int i = 0; i < 6; i++)
         {
             var skill = skills != null && i < skills.Count ? skills[i] : null;
             if (string.IsNullOrEmpty(skill?.id)) skill = null;
             bool neutral = skill == null || BuildData.Skill(skill.id)?.noDomain == true;
-            string title = skill?.name ?? "Empty slot";
+            string title = skill?.name ?? "Empty";
             var tile = style.Panel(body, title, LeftColumn + (i % 2) * (TileWidth + Step),
                 BodyTop + 112 + Step + (i / 2) * (196 + Step), TileWidth, 196);
-            style.Socket(tile, 30, 50, 96, skill?.icon ?? (neutral ? null : GMUIStyle.DomainIcon(skill.domain)),
-                skill == null ? Empty : neutral ? IronTrim : DomainInk(skill.domain));
-            style.Label(tile, title, 140, skill == null ? 72 : 30, 333, 49, color: skill == null ? Muted : Parchment);
-            string fire = skill == null ? "" : FireLine(skill);
-            if (skill != null)
+            if (skill == null)
             {
-                for (int j = 0; j < skill.maxLevel; j++)
-                    Picture(tile, style.Art.pip, 140 + 27 * j, 83, 20, 20, j < skill.level ? Gold : Empty);
-                if (skill.mastery) RightLabel(tile, "Mastered", 288, 70, 185, 46, Gold, CaptionSize);
-                style.Label(tile, fire, 140, 116, 333, 50, color: Muted);
+                style.Socket(tile, 30, 54, 88, GMMapArt.Current.Sprite(GMMapArt.Swords), WithAlpha(IronTrim, .6f),
+                    WithAlpha(Parchment, .2f));
+                style.Label(tile, title, 140, firstEmpty ? 54 : 73, 333, 49, color: Muted);
+                if (firstEmpty)
+                    style.Label(tile, "Your next level-up can fill this.", 140, 103, 333, 40, CaptionSize, Muted);
+                firstEmpty = false;
+                continue;
             }
+            if (!neutral)
+            {
+                var stripe = Picture(tile, style.Art.line, 18, 30, 6, 136, DomainInk(skill.domain));
+                stripe.preserveAspect = false;
+            }
+            style.Socket(tile, 30, 54, 88, skill.icon, neutral ? IronTrim : DomainInk(skill.domain));
+            style.Label(tile, title, 140, 30, 333, 49);
+            string fire = FireLine(skill);
+            for (int j = 0; j < skill.maxLevel; j++)
+                Picture(tile, style.Art.pip, 140 + 27 * j, 83, 20, 20, j < skill.level ? Gold : Empty);
+            if (skill.mastery) RightLabel(tile, "Mastered", 288, 70, 185, 46, Gold, CaptionSize);
+            style.Label(tile, fire, 140, 116, 333, 50, color: Muted);
             AddEntry(tile, () => SkillDetail(skill, title, neutral, fire), tile: true);
         }
     }
@@ -193,67 +207,191 @@ public sealed partial class GMPauseScreen
 
     void BuildStats()
     {
-        BuildDetailPane();
-        var stats = GMSkillStats.HeroStats();
-        Group("ATTACK", LeftColumn, HeroKit.Current.ranged ? StaffStats : AttackStats);
-        Group("SURVIVAL", LeftColumn + TileWidth + Step, SurvivalStats);
+        var detail = style.Panel(body, "Stat details", DomainColumn, BodyTop, RightWidth, BodyHeight);
+        style.PanelCap(detail);
+        details = Scroll(detail, DetailInset, DetailTop, DetailWidth, 448);
+        style.Rule(detail, 34, 485, DetailWidth);
+        style.Caption(detail, "DOMAINS", 34, 493, DetailWidth);
+        for (int i = 0; i < Domains.Length; i++)
+        {
+            var domain = Domains[i];
+            var row = new GMDomainPointRow(style, detail, domain, 34, 523 + i * 46, compact: true);
+            row.Paint(GMMapWords.Points(domain), null, EarnedRank(domain));
+        }
 
-        var pane = style.Panel(body, "Bonuses", LeftColumn, BodyTop + 428 + Step, LeftWidth, 296);
-        style.Title(pane, "BONUSES", 25, 11, 200, 69, PanelTitleSize);
+        const float heroWidth = 330, statWidth = 324;
+        float attackX = LeftColumn + heroWidth + ColumnGap;
+        float survivalX = attackX + statWidth + ColumnGap;
+        var bay = style.DisplayBay(body, "Hero figure", LeftColumn, BodyTop, heroWidth, BodyHeight,
+            new Vector2(430, 680), new Vector2(165, 310), spotlightAlpha: 6);
+        var look = GM.I ? GM.I.campaign?.look : null;
+        if (look != null)
+        {
+            statsHero = HeroPreview.CreateStats(look);
+            var renderGroup = Node(bay.Rect, "Hero figure render", 0, 20, heroWidth, 630);
+            var portrait = style.BayRender(bay, renderGroup, "Live hero figure", 0, 0, heroWidth, 630, Color.white,
+                GMMenuDressingArt.Finish.Neutral);
+            portrait.texture = statsHero.cam.targetTexture;
+            bay.Subject = portrait;
+        }
+        string name = HeroDisplayName(look);
+        var title = style.Title(bay.Rect, $"{name} · Level {GameState.Level}", 26, 632, 278, 74, PanelTitleSize, heading: false);
+        var nameLabel = title.GetComponentInChildren<TMP_Text>();
+        nameLabel.fontStyle = FontStyles.Bold;
+        nameLabel.enableAutoSizing = true;
+        nameLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        nameLabel.overflowMode = TextOverflowModes.Ellipsis;
+
+        var stats = GMSkillStats.HeroStats();
+        Group("ATTACK", attackX, HeroKit.Current.ranged ? StaffStats : AttackStats);
+        Group("SURVIVAL", survivalX, SurvivalStats);
+        BuildBonuses(attackX);
+
+        void Group(string title, float x, string[] names)
+        {
+            var panel = style.Panel(body, title, x, BodyTop, statWidth, 400);
+            style.Title(panel, title, 26, 6, 184, 72, PanelTitleSize);
+            float y = 78;
+            foreach (string key in names)
+            {
+                var stat = stats.Find(s => s.label == key);
+                if (stat == null) continue;
+                string value = StatValue(stat);
+                Color ink = StatChange(stat, value) > 0 ? Positive : Parchment;
+                bool life = key == "Life", flasks = key == "Flasks";
+                float h = life ? 94 : flasks ? 84 : 50;
+                var row = Node(panel, key, 18, y, 288, h);
+                if (life || flasks)
+                {
+                    ReadSplitValue(value, out int current, out int maximum);
+                    style.Label(row, key, 16, 9, 250, 32, CaptionSize, Muted);
+                    if (life)
+                    {
+                        if (RoadOpen && MarchRun.Stage >= 0 && GM.I.campaign.march.hp > 0)
+                            current = Mathf.Clamp(Mathf.RoundToInt(GM.I.campaign.march.hp), 0, maximum);
+                        value = $"{current} / {maximum}";
+                        LifeBar(row, maximum > 0 ? (float)current / maximum : 0);
+                        style.Label(row, value, 6, 47, 276, 38, CaptionSize, ink, center: true);
+                    }
+                    else Flasks(row, current, maximum);
+                }
+                else
+                {
+                    style.Label(row, key, 16, 0, 190, h, CaptionSize, Muted);
+                    RightLabel(row, value, 204, 0, 68, h, ink, CaptionSize);
+                }
+                AddEntry(row, () => StatDetail(stat, value, ink));
+                y += h;
+            }
+        }
+    }
+
+    static string StatValue(GMHeroStat stat) => stat.now.Split(new[] { " (" }, StringSplitOptions.None)[0];
+
+    static int EarnedRank(Domain domain) => GMDomainLedger.On(domain, 9) ? 9 :
+        GMDomainLedger.On(domain, 6) ? 6 : GMDomainLedger.On(domain, 3) ? 3 : 0;
+
+    static void ReadSplitValue(string value, out int current, out int maximum)
+    {
+        string[] parts = value.Split('/');
+        int.TryParse(parts[0].Trim(), out current);
+        maximum = current;
+        if (parts.Length > 1 && int.TryParse(parts[1].Trim(), out int parsed)) maximum = parsed;
+    }
+
+    void LifeBar(RectTransform row, float fraction)
+    {
+        var hudFill = root.battle ? root.battle.healthFill : null;
+        if (!hudFill) return;
+        var hudBar = (RectTransform)root.battle.healthLabel.rectTransform.parent;
+        // The battle HUD adds a full-size wrapper to its art on first use. Clone the art itself.
+        var source = hudBar.Find("Health art") as RectTransform ?? hudBar;
+        var bar = Instantiate(source, row, false);
+        bar.localScale = Vector3.one;
+        bar.name = "Battle HUD life bar";
+        GMBuildSheet.TL(bar, 6, 55, 276, 22);
+        foreach (var label in bar.GetComponentsInChildren<TMP_Text>(true)) label.gameObject.SetActive(false);
+        foreach (var image in bar.GetComponentsInChildren<Image>(true))
+        {
+            image.raycastTarget = false;
+            if (image.name == hudFill.name)
+            {
+                image.fillAmount = fraction;
+                image.color = Bronze;
+            }
+            if (image.type == Image.Type.Sliced) image.pixelsPerUnitMultiplier = 3;
+        }
+    }
+
+    void Flasks(RectTransform row, int current, int maximum)
+    {
+        var glass = root.battle ? root.battle.flaskFill : null;
+        var shell = glass ? glass.transform.parent.Find("SPR_Flask_Body")?.GetComponent<Image>() : null;
+        if (!glass || !shell || maximum <= 0) return;
+        float step = Mathf.Min(44, 252f / maximum), size = Mathf.Min(48, step + 4);
+        for (int i = 0; i < maximum; i++)
+        {
+            float x = 16 + i * step;
+            Picture(row, glass.sprite, x, 34, size, size, i < current ? Gold : InsetIron);
+            Picture(row, shell.sprite, x, 34, size, size, i < current ? Parchment : IronTrim);
+        }
+    }
+
+    void BuildBonuses(float x)
+    {
+        var pane = style.Panel(body, "Bonuses", x, 576, 668, 312);
+        style.Title(pane, "BONUSES", 25, 6, 200, 70, PanelTitleSize);
         var bonuses = GameState.PassiveViews.Concat(GameState.Keystones)
-            .Select(b => (b.name, b.line, icon: Library.Icon(b.icon), gift: false)).ToList();
-        if (Battle.I)
-            bonuses.AddRange(Battle.I.gifts.Held.Select(g => ("Shrine gift: " + ShrineGifts.Name(g),
-                ShrineGifts.Effect(g), ShrineGifts.Icon(g), true)));
+            .Select(bonus =>
+            {
+                var (label, value) = SkillTracks.PassiveRow(bonus.id, bonus.count);
+                label = label switch
+                {
+                    "All damage" => "Damage",
+                    "Area of all skills" => "Area",
+                    "Critical hit chance" => "Critical chance",
+                    "Critical hit damage" => "Critical damage",
+                    "Maximum life" => "Max life",
+                    "Roll recharge time" => "Roll recharge",
+                    _ => label
+                };
+                string effect = label.Length == 0 ? "" : value.Split(' ')[0] + " " + label.ToLowerInvariant();
+                if (bonus.id == "bitingcold") effect = $"Slows {bonus.count * 10}% more";
+                if (bonus.id == "fragile") effect = $"+{bonus.count * 5}% damage\nvs Brittle";
+                if (bonus.id == "bloodprice") effect = "No cooldowns";
+                if (bonus.id == "unmoved") effect = "25% less damage";
+                return (bonus.name, bonus.line, icon: Library.Icon(bonus.icon), bonus.count,
+                    ring: bonus.noDomain ? Bronze : DomainInk(bonus.domain), effect);
+            }).ToList();
         if (bonuses.Count == 0)
         {
-            style.Label(pane, "No bonuses yet. Level-up cards and shrines give them.", 34, 96, 950, 58, color: Muted);
+            style.Label(pane, "No bonuses yet. Level-up cards add them.", 30, 120, 608, 58, color: Muted, center: true);
             return;
         }
-        var list = Scroll(pane, 34, 88, LeftWidth - 68, 179);
-        float column = (list.viewport.rect.width - Step) / 2;
-        const float entryHeight = 86;
+        var list = Scroll(pane, 16, 76, 636, 208);
+        const float column = 318, stride = 60;
         list.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-            Mathf.Max(list.viewport.rect.height, Mathf.CeilToInt(bonuses.Count / 2f) * entryHeight));
+            Mathf.Max(list.viewport.rect.height, Mathf.CeilToInt(bonuses.Count / 2f) * stride));
         for (int i = 0; i < bonuses.Count; i++)
         {
             var bonus = bonuses[i];
-            var row = Node(list.content, bonus.name, i % 2 * (column + Step), i / 2 * entryHeight, column, entryHeight);
-            style.Socket(row, 20, 19, 48, bonus.icon, IronTrim);
-            style.Label(row, bonus.name, 82, bonus.gift ? 7 : 20, column - 106, 44);
-            if (bonus.gift) style.Label(row, "Until the battle ends", 82, 45, column - 106, 31, CaptionSize, Muted);
-            AddEntry(row, () =>
+            var chip = Node(list.content, "Bonus chip: " + bonus.name, i % 2 * column, i / 2 * stride, column, stride);
+            style.Socket(chip, 18, 8, 44, bonus.icon, bonus.ring, bonus.ring);
+            float nameWidth = string.IsNullOrEmpty(bonus.effect) ? 225 : 112;
+            string stack = bonus.count > 1 ? " " + Ink("x" + bonus.count, Muted) : "";
+            var label = style.Label(chip, bonus.name + stack, 66, 0, nameWidth, stride, CaptionSize);
+            label.lineSpacing = -9;
+            if (!string.IsNullOrEmpty(bonus.effect))
+            {
+                var value = RightLabel(chip, bonus.effect, 179, 0, 122, stride, Positive, CaptionSize);
+                value.lineSpacing = -9;
+            }
+            AddEntry(chip, () =>
             {
                 DetailTitle(bonus.name);
                 DetailText(bonus.line);
-                if (bonus.gift) DetailText("Until the battle ends.", Muted);
-                else DetailText("Lasts for this march.", Muted);
                 EndDetail();
             }, list: list);
-        }
-
-        void Group(string title, float x, IEnumerable<string> names)
-        {
-            var panel = style.Panel(body, title, x, BodyTop, TileWidth, 428);
-            style.Title(panel, title, 25, 11, 200, 69, PanelTitleSize);
-            float y = 81;
-            foreach (string name in names)
-            {
-                var stat = stats.Find(s => s.label == name);
-                if (stat == null) continue;
-                string value = stat.now.Split(new[] { " (" }, StringSplitOptions.None)[0];
-                int change = StatChange(stat, value);
-                bool loss = change < 0;
-                Color ink = loss ? Negative : change > 0 ? Positive : Parchment;
-                if (loss) value += name == "Damage taken" ? " · lose protection" : " · less";
-                var row = Node(panel, name, 28, y, TileWidth - 56, 56);
-                float split = loss ? 206 : 300;
-                style.Label(row, name, 19, 0, split - 35, 56, color: Muted);
-                var number = RightLabel(row, value, split, 0, row.rect.width - split - 19, 56, ink);
-                if (loss) style.Arrow(row, row.rect.width - 19 - number.GetPreferredValues().x - 30, 18, 20, Negative);
-                AddEntry(row, () => StatDetail(stat, value, ink, loss));
-                y += 56;
-            }
         }
     }
 
@@ -266,15 +404,30 @@ public sealed partial class GMPauseScreen
         {
             "Critical hit chance" => percent.CompareTo(10f),
             "Life steal" => percent.CompareTo(0f),
-            "Damage taken" => 100f.CompareTo(percent),
+            "Damage taken" => 0,
             "Attack speed" or "Area" or "Projectile damage" => percent.CompareTo(100f),
             _ => stat.changed ? 1 : 0
         };
     }
 
-    void StatDetail(GMHeroStat stat, string value, Color ink, bool loss)
+    void StatDetail(GMHeroStat stat, string value, Color ink)
     {
-        DetailTitle(stat.label, value, ink, loss: loss);
+        DetailTitle(stat.label);
+        const float valueWidth = 267;
+        const float valueSize = 48;
+        var headerValue = style.Label(details.content, value, DetailWidth - valueWidth, 0, valueWidth, 73, valueSize, ink);
+        headerValue.fontStyle = FontStyles.Bold;
+        headerValue.alignment = TextAlignmentOptions.MidlineRight;
+        headerValue.enableAutoSizing = true;
+        headerValue.fontSizeMin = PanelTitleSize;
+        headerValue.fontSizeMax = valueSize;
+        headerValue.margin = new Vector4(4, 4, 6, 4);
+        headerValue.textWrappingMode = TextWrappingModes.NoWrap;
+        var title = (RectTransform)details.content.GetChild(0);
+        title.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, DetailWidth - valueWidth - 4);
+        var titleLabel = title.GetComponentInChildren<TMP_Text>();
+        GMBuildSheet.TL(titleLabel.rectTransform, 22, 0, title.rect.width - 44, title.rect.height);
+        titleLabel.enableAutoSizing = true;
         DetailText(stat.label switch
         {
             "Damage" => "Your base damage before each attack or skill applies its own strength.",
@@ -294,14 +447,7 @@ public sealed partial class GMPauseScreen
         DetailCaption("Where it comes from");
         var sources = stat.source.Split(new[] { "; " }, StringSplitOptions.RemoveEmptyEntries)
             .Where(s => s != "Your base value." && !s.StartsWith("Base ", StringComparison.Ordinal)).ToList();
-        var gift = stat.label switch
-        {
-            "Damage" => Gift.Damage, "Attack speed" => Gift.Swings, "Area" => Gift.Area,
-            "Flasks" => Gift.Flask, "Damage taken" => Gift.Protection, "Life steal" => Gift.Leech, _ => (Gift?)null
-        };
-        if (gift.HasValue && ShrineGifts.Has(gift.Value))
-            sources.Add("Shrine gift: " + ShrineGifts.Effect(gift.Value));
-        if (sources.Count == 0) DetailText("Nothing adds to this yet.", Muted);
+        if (sources.Count == 0) DetailText("Base value. Nothing adds to it yet.", Muted);
         foreach (string source in sources)
         {
             int colon = source.IndexOf(": ", StringComparison.Ordinal);
@@ -315,26 +461,18 @@ public sealed partial class GMPauseScreen
     {
         BuildDetailPane();
         firstItem = Array.IndexOf(Domains, Domains.OrderByDescending(GMMapWords.Points).First());
+        var pane = style.Panel(body, "Domain banners", LeftColumn, BodyTop, LeftWidth, BodyHeight);
+        var banners = Node(pane, "Banner drop area", 0, 0, LeftWidth, BodyHeight);
+        banners.gameObject.AddComponent<RectMask2D>();
         for (int i = 0; i < Domains.Length; i++)
         {
             var domain = Domains[i];
-            var ink = DomainInk(domain);
-            var icon = GMUIStyle.DomainIcon(domain);
             int points = GMMapWords.Points(domain);
             var bonuses = GMMapWords.Bonuses(domain).OrderBy(b => b.rank).ToArray();
             var earned = bonuses.Where(b => GMDomainLedger.On(domain, b.rank)).ToArray();
             var pending = bonuses.Except(earned).ToArray();
-            var next = pending.FirstOrDefault();
-            var panel = style.Panel(body, domain.ToString(), LeftColumn, BodyTop + i * (177 + Step), LeftWidth, 177);
-            style.Socket(panel, 34, 25, 80, icon, ink, ink);
-            style.Label(panel, domain.ToString().ToUpperInvariant(), 128, 31, 188, 58, PanelTitleSize, ink, heading: true);
-            style.Label(panel, Points(points), 332, 31, 180, 58);
-            GMDomainCounter.IronBar(panel, domain, 592, 55, 380, points);
-            string summary = earned.Length == 0 ? "" : "Earned: " + Ink(string.Join(", ", earned.Select(b => b.name)), Gold);
-            if (next != null) summary += (summary.Length == 0 ? "" : "     ") + $"Next: {next.name}, {Mathf.Max(0, next.rank - points)} more {(next.rank - points == 1 ? "point" : "points")}";
-            else summary += (summary.Length == 0 ? "" : "     ") + $"Every {domain} bonus is yours.";
-            style.Label(panel, summary, 128, 98, 846, 50, CaptionSize, Muted);
-            AddEntry(panel, () => DomainDetail(domain, points, earned, pending), tile: true);
+            var banner = GMDomainBanner.Create(style, banners, i, points, bonuses, EarnedRank(domain));
+            AddEntry((RectTransform)banner.transform, () => DomainDetail(domain, points, earned, pending), banner: banner);
         }
     }
 
@@ -344,7 +482,7 @@ public sealed partial class GMPauseScreen
         if (earned.Length > 0)
         {
             DetailCaption("You have now");
-            foreach (var bonus in earned) Describe(bonus);
+            foreach (var bonus in earned) Describe(bonus, true);
         }
         if (pending.Length == 0)
         {
@@ -356,23 +494,23 @@ public sealed partial class GMPauseScreen
             DetailCaption("Next");
             var next = pending[0];
             int more = Mathf.Max(0, next.rank - points);
-            DetailRow(next.name, $"{more} more {domain} {(more == 1 ? "point" : "points")}", Muted);
+            DetailRow(next.name, $"{more} more {domain} {(more == 1 ? "point" : "points")}", Muted, domain);
             DetailText(next.line);
             if (pending.Length > 1)
             {
                 DetailCaption("Later");
-                foreach (var bonus in pending.Skip(1)) Describe(bonus);
+                foreach (var bonus in pending.Skip(1)) Describe(bonus, false);
             }
         }
         DetailCaption("Points come from");
         int sword = GMMapWords.RunePoints(domain);
-        if (sword > 0) DetailRow("Your sword", sword.ToString());
+        if (sword > 0) DetailRow(SorcererCombat.IsSorcerer ? "Your staff" : "Your sword", sword.ToString());
         if (sword == 0) DetailText($"Nothing gives {domain} points yet.", Muted);
         EndDetail();
 
-        void Describe(DominionDef bonus)
+        void Describe(DominionDef bonus, bool lit)
         {
-            DetailText(bonus.name, Gold);
+            DetailRow(bonus.name, "", stone: domain, earned: lit);
             DetailText(bonus.line);
         }
     }

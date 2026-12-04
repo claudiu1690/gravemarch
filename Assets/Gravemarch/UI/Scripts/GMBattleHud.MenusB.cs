@@ -17,13 +17,13 @@ public partial class GMBattleHud
         if (goalPlate)
         {
             goalPlate.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 176);
-            foreach (var art in goalPlate.GetComponentsInChildren<Image>(true))
-                if (art.name is "SPR_Background" or "SPR_Bar_Top" or "SPR_Bar_Bottom" or "SPR_Gradient")
-                    art.gameObject.SetActive(false);
-            var plate = GMMenuStyle.Node(goalPlate, "Iron goal plate", 0, 0, 0, 0);
-            GMMenuStyle.Stretch(plate);
-            style.Bar(plate, GMMenuStyle.IronTrim);
-            plate.SetAsFirstSibling();
+            style.Dressing.RestoreBannerArt(goalPlate);
+            foreach (string crest in new[] { "SPR_Greeble_Shield", "SPR_Greeble_Skull" })
+                if (goalPlate.Find(crest) is RectTransform art)
+                    GMBuildSheet.TL(art, 674, 12, 72, 48);
+            var cloth = goalPlate.Find("Background/SPR_Background/Cloth");
+            if (cloth) cloth.gameObject.SetActive(false);
+            if (!goalPlate.Find("Background")) style.Bar(goalPlate, GMMenuStyle.IronTrim);
             GMBuildSheet.TL(provinceLabel.rectTransform, 80, 24, 640, 64);
             GMBuildSheet.TL(objectiveLabel.rectTransform, 40, 73, 680, 67);
             GMBuildSheet.TL(goalCountLabel.rectTransform, 450, 73, 270, 67);
@@ -35,25 +35,10 @@ public partial class GMBattleHud
         provinceLabel.textWrappingMode = objectiveLabel.textWrappingMode = TextWrappingModes.NoWrap;
         goalCountLabel.textWrappingMode = TextWrappingModes.NoWrap;
         style.Restyle(eventLabel, 48, GMMenuStyle.Parchment);
-        if (holdBar && holdBar.TryGetComponent(out Image track)) style.RestyleBar(track, 2);
         if (bossBar)
         {
             var rect = (RectTransform)bossBar.transform;
-            var elements = rect.GetComponentsInChildren<Image>(true);
-            foreach (var image in elements)
-            {
-                if (image.name == "SPR_Frame")
-                {
-                    image.sprite = style.Art.plate;
-                    image.material = null;
-                    image.type = Image.Type.Sliced;
-                    image.pixelsPerUnitMultiplier = 9;
-                    image.color = GMMenuStyle.IronTrim;
-                }
-                if (image.name == "SPR_Track") image.color = GMMenuStyle.Track;
-                if (image.name is "SPR_Background" or "Boss_Backing" or "SPR_Swords" ||
-                    image.name.StartsWith("SPR_Notch_", System.StringComparison.Ordinal)) image.enabled = false;
-            }
+            style.Dressing.RestoreBannerArt(rect, boss: true);
             if (bossName)
             {
                 var plate = GMMenuStyle.Node(rect, "Boss name plate", 0, -94, rect.rect.width, 110);
@@ -68,7 +53,6 @@ public partial class GMBattleHud
         for (int i = 0; i < wagerSlots.Length; i++)
         {
             if (!wagerSlots[i]) continue;
-            style.RestyleBar(wagerSlots[i].GetComponent<Image>(), 2);
             if (i < wagerLabels.Length) style.Restyle(wagerLabels[i], 48, GMMenuStyle.Parchment);
         }
     }
@@ -102,11 +86,6 @@ public partial class GMBattleHud
             pip.rectTransform.anchoredPosition = Vector2.zero;
             eventPipFills[i] = pip;
         }
-        var site = GMMenuStyle.Node(goalPlate, "March direction", 46, 45, 1, 1);
-        roadBar = site.gameObject;
-        roadSiteArrow = GMMenuStyle.Picture(site, root.placeMarkers ? root.placeMarkers.arrow : style.StepArrow,
-            0, 0, 24, 24, GMMenuStyle.Gold).rectTransform;
-        roadSiteArrow.pivot = Vector2.one * .5f;
         if (wagerRow)
         {
             var wagers = (RectTransform)wagerRow.transform;
@@ -130,11 +109,13 @@ public partial class GMBattleHud
             style.Restyle(sigilName, 48, GMMenuStyle.Parchment);
             style.Restyle(sigilState, 48, GMMenuStyle.Parchment);
         }
+        style.Dressing.RestoreHudFlask(flaskFill, flaskPips);
         KeyPlate(flaskKey, 98);
         KeyPlate(dodgeKey, 184);
         if (sigilKeyPlate) KeyPlate(sigilKeyPlate.GetComponentInChildren<TMP_Text>(true), 254);
         if (healthLabel && healthLabel.transform.parent is RectTransform health)
         {
+            if (healthFill && xpFill) healthFill.color = xpFill.color;
             var oldArt = health.Cast<Transform>().Where(child => child != healthLabel.transform).ToArray();
             var art = GMMenuStyle.Node(health, "Health art", 0, 0, health.rect.width, health.rect.height);
             art.anchorMin = art.anchorMax = art.pivot = Vector2.one * .5f;
@@ -158,7 +139,6 @@ public partial class GMBattleHud
             KeepHeight(label, 84);
             style.Restyle(autoAimLabel, 38, GMMenuStyle.Parchment);
             autoAimLabel.textWrappingMode = TextWrappingModes.NoWrap;
-            style.RestyleBar(plate.GetComponent<Image>(), 2);
             var key = plate.Find("Key_Plate");
             if (key) KeyPlate(key.GetComponentInChildren<TMP_Text>(true), 102, 110);
         }
@@ -171,22 +151,18 @@ public partial class GMBattleHud
         void KeyPlate(TMP_Text label, float width, float height = 118)
         {
             if (!label || !(label.transform.parent is RectTransform plate)) return;
+            style.Dressing.RestoreHudKey(plate.GetComponent<Image>());
             KeepHeight(plate, height);
             plate.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
-            style.RestyleBar(plate.GetComponent<Image>(), 2);
             style.Restyle(label, 48, GMMenuStyle.Parchment);
+            label.margin = new Vector4(8, 0, 8, 0);
         }
 
         void Notice(Transform panel)
         {
-            foreach (Transform child in panel)
-                if (child.name is "Texture" or "SPR_Rule") child.gameObject.SetActive(false);
             var outline = panel.GetComponent<Outline>();
             if (outline) outline.enabled = false;
             if (panel is RectTransform rect) KeepHeight(rect, Mathf.Max(92, rect.rect.height));
-            var backing = panel.GetComponent<Image>();
-            style.RestyleBar(backing, 2);
-            if (backing) style.Neutralize(backing);
             foreach (var label in panel.GetComponentsInChildren<TMP_Text>(true))
             {
                 style.Restyle(label, 48, GMMenuStyle.Parchment);

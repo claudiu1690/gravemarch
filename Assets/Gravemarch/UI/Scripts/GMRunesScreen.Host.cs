@@ -121,7 +121,7 @@ public sealed partial class GMRunesScreen
 
         void Mark(RectTransform button)
         {
-            var label = button.GetComponentInChildren<TMP_Text>(true);
+            var label = button.GetComponent<GMMenuButton>() is GMMenuButton menuButton ? menuButton.Caption : button.GetComponentInChildren<TMP_Text>(true);
             if (label && label.text != "RUNES (G)") label.text = "RUNES (G)";
             var old = button.Find("Unseen rune");
             if (old)
@@ -163,7 +163,6 @@ public sealed partial class GMRunesScreen
             if (fly) Destroy(fly.gameObject);
             notice = Node(screen, "Rune found notice", 1338, 142, 520, 78);
             rewardStyle.Bar(notice, IronTrim);
-            foreach (var image in notice.GetComponentsInChildren<Image>()) rewardStyle.Neutralize(image);
             noticeOpacity = notice.gameObject.AddComponent<CanvasGroup>();
             Stone(notice, rune, 18, 6, 65);
             rewardStyle.Dress(notice, Piece.Pip, 94, 33, 12, 12, Gold);
@@ -290,8 +289,7 @@ public sealed partial class GMRunesScreen
         RectTransform Stone(Transform parent, DomainRune rune, float x, float y, float size)
         {
             var icon = Node(parent, rune.Name, x, y, size, size);
-            Picture(icon, art.Stone(System.Array.IndexOf(Domains, rune.Domain)), 0, 0, size, size, StoneTint(rune))
-                .material = art.StoneMaterial;
+            Picture(icon, art.Stone(System.Array.IndexOf(Domains, rune.Domain)), 0, 0, size, size, JewelInk(rune.Domain));
             Picture(icon, GMUIStyle.DomainIcon(rune.Domain), size * .28f, size * .28f, size * .44f, size * .44f,
                 new Color(.13f, .08f, .07f, .79f));
             return icon;

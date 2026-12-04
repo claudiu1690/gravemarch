@@ -265,8 +265,8 @@ public static partial class GMUIBuilder
         tip.area = s;
         var panel = Node("Panel", s); panel.At(0.5f, 0.5f, 0f, 1f, 0, 0, 620, 300);
         tip.panel = panel;
-        tip.fill = Img("SPR_Fill", panel, null, Hex("#0E0804F5")); tip.fill.rectTransform.Stretch(2, 2, 2, 2);   // solid: the tip must never show the sheet through it
-        tip.rim = Img("SPR_Rim", panel, rimSpr, Gold); tip.rim.type = Image.Type.Sliced; tip.rim.rectTransform.Stretch(-4, -4, -4, -4);
+        tip.fill = Img("SPR_Fill", panel, MenSpr("Frame_Box_Medium_02_Background"), Hex("#0E0804F5")); tip.fill.rectTransform.Stretch(2, 2, 2, 2);   // solid: the tip must never show the sheet through it
+        tip.rim = Img("SPR_Rim", panel, rimSpr, Color.white); tip.rim.pixelsPerUnitMultiplier = 5; tip.rim.type = Image.Type.Sliced; tip.rim.rectTransform.Stretch(-4, -4, -4, -4);
         tip.title = Txt("Label_Title", panel, "Skill", FLabel, 50, Parch, TextAlignmentOptions.TopLeft).Wrap();
         tip.effect = Txt("Label_Effect", panel, "", FBody, 38, ValueC, TextAlignmentOptions.TopLeft).Wrap(); tip.effect.lineSpacing = -6;
         tip.body = Txt("Label_Body", panel, "", FBody, 38, ValueC, TextAlignmentOptions.TopLeft).Wrap(); tip.body.lineSpacing = -6;

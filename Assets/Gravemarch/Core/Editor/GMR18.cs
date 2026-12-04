@@ -209,7 +209,7 @@ namespace Gravemarch.CoreEditor
                 var bm = Object.FindFirstObjectByType<BattleMarkers>();
                 Vector3 start = bm && bm.heroStart ? bm.heroStart.position : Vector3.zero;
                 Vector3 c = bm ? bm.centre : Vector3.zero; float r = bm ? bm.radius : 33f;
-                if (bm && bm.kind == "March") { c = start; r = 30f; }
+                if (bm && bm.IsRoad) { c = start; r = 30f; }
                 float disc = r + 1.5f;
                 var g0 = NavGrid.Build(start, r);
                 int gaps = NavGrid.CloseMarchGaps();

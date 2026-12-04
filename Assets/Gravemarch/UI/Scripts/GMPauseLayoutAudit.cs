@@ -26,9 +26,10 @@ public sealed partial class GMPauseScreen
     {
         RectTransform target = tab switch
         {
-            1 => entries.First(item => item.list).rect,
+            1 => (entries.FirstOrDefault(item => item.list) ?? entries[1]).rect,
+            2 => entries[(focused + 1) % entries.Count].rect,
             3 => entries.First(item => item.rect.name == "Greater Blood Rune").rect,
-            _ => entries[tab == 0 ? 2 : 1].rect
+            _ => entries[Mathf.Min(tab == 0 ? 2 : 1, entries.Count - 1)].rect
         };
         ExecuteEvents.Execute(target.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerEnterHandler);
     }
@@ -64,18 +65,27 @@ internal static class GMPauseLayoutAudit
             Mathf.Abs(frame.width - size.x * scale) > 1 || Mathf.Abs(frame.height - size.y * scale) > 1)
             Fail(window.name, $"window bounds {frame} do not fit the target");
 
-        var rails = new Dictionary<RectTransform, float> { [window] = FrameRail };
+        foreach (var bar in window.GetComponentsInChildren<RectTransform>().Where(rect => rect.name == "Battle HUD life bar"))
+        {
+            var bounds = Bounds(bar);
+            foreach (var image in bar.GetComponentsInChildren<Image>())
+                if (image.enabled && !Inside(bounds, Bounds(image.rectTransform), 1))
+                    Fail(image.name, "life bar art extends outside the 276 by 22 field");
+        }
+
+        var rails = new HashSet<RectTransform> { window };
         foreach (var image in window.GetComponentsInChildren<Image>())
         {
             if (!image.enabled || image.sprite != art.plate || image.type != Image.Type.Sliced ||
                 image.name == "Focus edge") continue;
-            var owner = (RectTransform)image.transform.parent;
-            bool navRail = owner.name == "Tab crossbar" || owner.parent.name == "Tab crossbar";
-            rails[owner] = navRail ? 0 : image.pixelsPerUnitMultiplier == PanelTrimScale ? PanelRail : BarRail;
+            rails.Add((RectTransform)image.transform.parent);
         }
-        var controls = window.GetComponentsInChildren<EventTrigger>().Select(c => (RectTransform)c.transform)
-            .Concat(window.GetComponentsInChildren<GMMenuHover>().Select(c => (RectTransform)c.transform))
-            .Concat(window.GetComponentsInChildren<Button>().Select(c => (RectTransform)c.transform))
+        var controls = window.GetComponentsInChildren<EventTrigger>().Where(c => c.isActiveAndEnabled)
+            .Select(c => (RectTransform)c.transform)
+            .Concat(window.GetComponentsInChildren<GMMenuHover>().Where(c => c.isActiveAndEnabled)
+                .Select(c => (RectTransform)c.transform))
+            .Concat(window.GetComponentsInChildren<Selectable>().Where(UILayoutAudit.IsControl)
+                .Select(c => (RectTransform)c.transform))
             .Distinct().Select(rect => (rect, bounds: Clipped(rect, Bounds(rect)))).ToArray();
         for (int i = 0; i < controls.Length; i++)
         {
@@ -92,27 +102,40 @@ internal static class GMPauseLayoutAudit
             }
         }
         var lines = new List<(TMP_Text label, Rect bounds)>();
+        var banners = window.GetComponentsInChildren<GMDomainBanner>();
+        var corners = new Vector3[4];
         foreach (var text in window.GetComponentsInChildren<TMP_Text>())
         {
-            if (!text.enabled || text.color.a <= 0 || string.IsNullOrWhiteSpace(text.text)) continue;
+            if (!text.isActiveAndEnabled || text.color.a * text.canvasRenderer.GetInheritedAlpha() <= .001f ||
+                text.canvasRenderer.cull || string.IsNullOrWhiteSpace(text.text)) continue;
             count++;
             text.ForceMeshUpdate();
             if (text.isTextOverflowing || text.isTextTruncated || text.fontSize < CaptionSize - .01f)
                 Fail(text.name, $"TMP overflow, truncation or text smaller than {CaptionSize}");
             var box = Bounds(text.rectTransform);
+            var banner = text.GetComponentInParent<GMDomainBanner>();
             bool outside = false;
+            bool offCloth = false;
             var visible = new Dictionary<int, Rect>();
             for (int i = 0; i < text.textInfo.characterCount; i++)
             {
                 var glyph = text.textInfo.characterInfo[i];
                 if (!glyph.isVisible || glyph.color.a == 0) continue;
-                var ink = Bounds(text.rectTransform, glyph.bottomLeft, glyph.topRight);
-                outside |= !Inside(box, ink, 1);
+                var ink = UILayoutAudit.ScreenGlyph(text.rectTransform, glyph, corners, camera);
+                if (banner)
+                {
+                    var local = UILayoutAudit.ScreenGlyph(text.rectTransform, glyph, corners, camera, text.rectTransform);
+                    outside |= !Inside(text.rectTransform.rect, local, 1);
+                    offCloth |= !Inside(GMDomainBanner.ClothTextArea,
+                        UILayoutAudit.ScreenGlyph(text.rectTransform, glyph, corners, camera, banner.Cloth));
+                }
+                else outside |= !Inside(box, ink, 1);
                 ink = Clipped(text.rectTransform, ink);
                 if (ink.width <= 0 || ink.height <= 0) continue;
                 visible[glyph.lineNumber] = visible.TryGetValue(glyph.lineNumber, out var line) ? Union(line, ink) : ink;
             }
             if (outside) Fail(text.name, $"rendered text overflows its box {box}");
+            if (offCloth) Fail(text.name, $"rendered text crosses the cloth of {banner.name}");
             if (visible.Count == 0 && !text.GetComponentInParent<RectMask2D>())
                 Fail(text.name, "non-empty text rendered no visible lines");
             foreach (var (line, bounds) in visible)
@@ -120,11 +143,11 @@ internal static class GMPauseLayoutAudit
                 var parent = (RectTransform)text.transform.parent;
                 if (parent.parent && parent.parent.GetComponent<RectMask2D>())
                     parent = (RectTransform)parent.parent.parent;
-                if (!Inside(Padded(parent, Bounds(parent)), bounds))
-                    Fail(text.name, $"line {line + 1} {bounds} breaks the {TextPadding * scale:0.##} px inset of {parent.name}");
+                if (!banner && !Inside(Padded(parent, Bounds(parent)), bounds))
+                    Fail(text.name, $"line {line + 1} {bounds} breaks the readable inset of {parent.name}");
                 foreach (var rail in rails)
-                    if (rail.Key != parent && text.transform.IsChildOf(rail.Key) && !Inside(Padded(rail.Key, Bounds(rail.Key)), bounds))
-                        Fail(text.name, $"line {line + 1} {bounds} crosses the padded rail of {rail.Key.name}");
+                    if (rail != parent && text.transform.IsChildOf(rail) && !Inside(Padded(rail, Bounds(rail)), bounds))
+                        Fail(text.name, $"line {line + 1} {bounds} crosses the readable rail of {rail.name}");
                 lines.Add((text, bounds));
             }
         }
@@ -140,26 +163,56 @@ internal static class GMPauseLayoutAudit
             foreach (var (rect, control) in controls)
                 if (!label.transform.IsChildOf(rect) && bounds.Overlaps(control) && coverPairs.Add((label, rect)))
                     Fail(label.name, "overlaps control " + rect.name);
-            foreach (var rail in rails.Keys)
+            foreach (var rail in rails)
                 if (!label.transform.IsChildOf(rail) && bounds.Overlaps(Clipped(rail, Bounds(rail))) &&
                     coverPairs.Add((label, rail)))
                     Fail(label.name, "overlaps plate " + rail.name);
+        }
+        bool domainState = state is "domains" or "domains_empty" or "domains_hover" or
+            "pause_domains" or "pause_domain_ledger" or "march_domains_zero" or "march_domains_partial" or "march_domains_full";
+        if (domainState)
+        {
+            bool labelsFit = banners.Length == Domains.Length && banners.All(banner =>
+            {
+                var names = banner.GetComponentsInChildren<TMP_Text>().Where(label => label.name == "Domain bonus name").ToArray();
+                return names.Length == 3 && names.All(label => label.fontSize >= CaptionSize && label.textInfo.lineCount is 1 or 2);
+            });
+            if (!labelsFit) Fail(window.name, "expected four banners with three legible bonus names each");
+            if (banners.Count(banner => banner.IsHighlighted) != 1)
+                Fail(window.name, "expected one highlighted banner");
+            bool matchingState = state switch
+            {
+                "march_domains_zero" or "domains_empty" => banners.All(banner => banner.Points == 0 && banner.EarnedRank == 0),
+                "march_domains_partial" => banners.Any(banner => banner.Points is > 0 and < 9),
+                "march_domains_full" => banners.All(banner => banner.Points >= 9 && banner.EarnedRank == 9),
+                _ => true
+            };
+            if (!matchingState) Fail(window.name, "banner totals and earned ranks do not match the capture state");
         }
         if (count == 0) Fail(window.name, "no visible TMP labels were audited");
         report.Add($"[{width}x{height} {state}] {count} TMP labels checked, {issues} violations.");
         return issues;
 
-        void Fail(string name, string reason) { issues++; report.Add($"[{width}x{height} {state}] {name}: {reason}"); }
-        Rect Padded(RectTransform owner, Rect rect)
+        void Fail(string name, string reason)
         {
-            float pad = (TextPadding + (rails.TryGetValue(owner, out float rail) ? rail : 0)) * scale;
-            return Rect.MinMaxRect(rect.xMin + pad, rect.yMin + pad, rect.xMax - pad, rect.yMax - pad);
+            issues++;
+            report.Add($"[{width}x{height} {state}] {name.Replace("\r", "").Replace("\n", " / ")}: {reason}");
         }
-        Rect Bounds(RectTransform rect, Vector3? min = null, Vector3? max = null)
+        Rect Padded(RectTransform owner, Rect rect) =>
+            UILayoutAudit.ReadableBox(owner, rect, TextPadding * scale, scale, rails.Contains(owner));
+        Rect Bounds(RectTransform rect)
         {
-            var a = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(min ?? (Vector3)rect.rect.min));
-            var b = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(max ?? (Vector3)rect.rect.max));
-            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+            Vector3 low = rect.rect.min;
+            Vector3 high = rect.rect.max;
+            var a = Project(low);
+            var b = Project(high);
+            var c = Project(new Vector3(low.x, high.y, low.z));
+            var d = Project(new Vector3(high.x, low.y, high.z));
+            var lower = Vector2.Min(Vector2.Min(a, b), Vector2.Min(c, d));
+            var upper = Vector2.Max(Vector2.Max(a, b), Vector2.Max(c, d));
+            return Rect.MinMaxRect(lower.x, lower.y, upper.x, upper.y);
+
+            Vector2 Project(Vector3 point) => RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(point));
         }
         Rect Clipped(RectTransform rect, Rect bounds)
         {

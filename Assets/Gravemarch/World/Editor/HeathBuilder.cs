@@ -563,7 +563,7 @@ public static partial class HeathBuilder
     {
         Physics.SyncTransforms();
         var bm = root.gameObject.AddComponent<BattleMarkers>();
-        bm.provinceId = "gallows_heath"; bm.provinceName = "Gallows Heath"; bm.kind = "Hold";
+        bm.provinceId = "gallows_heath"; bm.provinceName = "Gallows Heath"; bm.kind = "Arena";
         bm.centre = Vector3.zero; bm.radius = 33f; bm.halfExtents = new Vector2(Half, Half);
         var corners = Corners.Select(c => Marker("StartCorner_" + c.tag, c.p, YawTo(c.p.x, c.p.y, 0, 0))).ToArray();
         bm.startCorners = corners; bm.heroStart = Marker("HeroStart", Corners[0].p, YawTo(Corners[0].p.x, Corners[0].p.y, 0, 0));

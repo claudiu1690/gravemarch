@@ -1,0 +1,7 @@
+Implemented the compact quest-frame HUD and wired the centred boss bar to `GameState.HudBoss`. The plate shows the province, act, current goal and relevant progress. Kills stay on the result screen. Captain and surge warnings use the three-second banner, and the surge uses the existing edge arrow.
+
+Changed `GMUIBuilderBattle.cs`, `GMBattleHud.cs` and `GMBannerView.cs`. Added `GMR40Hud.cs`, `AutoPilotR40Hud.cs`, their Unity metadata and the [Core A runbook](E:/Projects/Gravemarch_lanes/rules/docs/r40_hud_commands.md). The merged build preparation must call **`GMR40Hud.Prepare()`** after its last UI generation step.
+
+**Verified locally.** Three Roslyn compilation passes succeeded. The compiled HUD passed 63 goal and progress cases plus all three act headings. All three PowerShell blocks parsed, seven synthetic image pairs passed the pixel-boundary check, and `git diff --check` passed.
+
+**Pending Core A.** The player captures, native text-fit measurements and visual sign-off at 1080p and 720p still require the runbook. It captures the unchanged round 39 player first. Automatic approval review blocked cleanup of the two temporary `Builds\R40HudCompile_*` directories, which contain local validation output.

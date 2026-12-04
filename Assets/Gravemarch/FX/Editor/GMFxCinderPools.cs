@@ -9,15 +9,14 @@ namespace Gravemarch.FXEditor
 {
     /// Round 18 (lead, one-off, Cinderwick only): the green spirit pools World put on every grave spawn marker and ambush point
     /// (SM_Env_Spirit_Pool_01 + a "Light_Wight_*" point light) clash with the Cinder Host palette. They mark gameplay spawn
-    /// sources (BattleMarkers.graveSpawns -> Battle.graves), so they are re-coloured to ember, not removed.
+    /// sources (BattleMarkers.graveSpawns -> Battle.graves). Adjust their lighting and retain the pack surfaces.
     /// Probe:  Tools\RunUnity.ps1 -Method Gravemarch.FXEditor.GMFxCinderPools.Probe   (writes docs/shots/round18/vfx/cinder_pools.txt)
     /// Apply:  Tools\RunUnity.ps1 -Method Gravemarch.FXEditor.GMFxCinderPools.Apply   (saves Battle_Cinderwick.unity)
     /// Note: World's MarchBuilder rebuilds this scene from code; a rebuild brings the green back unless World adopts the change.
     public static class GMFxCinderPools
     {
         const string Scene = "Assets/Gravemarch/World/Scenes/Battle_Cinderwick.unity";
-        const string MatPath = GMFxKit.Root + "Materials/SpiritPool_Ember.mat";
-        static readonly Color Ember = new(1f, 0.42f, 0.12f);
+        static readonly Color Ember = new(1f, 0.45f, 0.16f);
 
         static bool IsPool(GameObject g) => g.name.StartsWith("SM_Env_Spirit_Pool");
         static bool IsWight(Light l) => l.name.StartsWith("Light_Wight_Grave") || l.name.StartsWith("Light_Wight_Ambush");
@@ -50,34 +49,14 @@ namespace Gravemarch.FXEditor
                 foreach (var tp in src.GetTexturePropertyNames()) if (src.GetTexture(tp)) sb.AppendLine($"    tex {tp} = {AssetDatabase.GetAssetPath(src.GetTexture(tp))}");
             }
 
-            if (apply && src)
+            if (apply)
             {
-                var m = new Material(src) { name = "SpiritPool_Ember" };
-                // every green-dominant colour property (the water tint, glow, emission): keep its brightness, move its hue to ember
-                var sh = m.shader;
-                for (int i = 0; i < sh.GetPropertyCount(); i++)
-                {
-                    if (sh.GetPropertyType(i) != UnityEngine.Rendering.ShaderPropertyType.Color) continue;
-                    string cp = sh.GetPropertyName(i);
-                    Color c = m.GetColor(cp); float v = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
-                    if (v < 0.05f || c.g < c.r + 0.1f || c.g < c.b) continue;
-                    m.SetColor(cp, new Color(Ember.r * v, Ember.g * v, Ember.b * v, c.a));
-                    sb.AppendLine($"    recoloured {cp}: {c} -> {m.GetColor(cp)}");
-                }
-                m = GMFxKit.Save(m, MatPath);
-                int n = 0;
-                foreach (var p in pools)
-                    foreach (var r in p.GetComponentsInChildren<Renderer>(true))
-                    {
-                        var mats = r.sharedMaterials;
-                        for (int i = 0; i < mats.Length; i++) if (mats[i] == src) { mats[i] = m; n++; }
-                        r.sharedMaterials = mats;
-                    }
-                foreach (var l in lights) { float i0 = l.intensity; l.color = new Color(1f, 0.45f, 0.16f); l.intensity = i0; }
+                foreach (var light in lights) light.color = Ember;
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
-                sb.AppendLine($"APPLIED: {n} pool material slots -> {MatPath}; {lights.Count} lights -> ember (1, 0.45, 0.16), intensity kept; scene saved");
+                sb.AppendLine($"APPLIED: {lights.Count} lights -> ember; pack material slots retained");
             }
+
             Directory.CreateDirectory(Path.GetFullPath("docs/shots/round18/vfx"));
             File.WriteAllText(Path.GetFullPath("docs/shots/round18/vfx/cinder_pools" + (apply ? "_applied" : "") + ".txt"), sb.ToString());
             Debug.Log("[GMFxCinderPools]\n" + sb);

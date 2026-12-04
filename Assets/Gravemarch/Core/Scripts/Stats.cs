@@ -106,7 +106,7 @@ namespace Gravemarch.Core
         }
         public static float CritDamage => 1.5f + 0.25f * Pass("cruelmark");
         public static float BrittleBonus => 0.05f * Pass("fragile");
-        public static float MoveSpeed => (1f + 0.06f * Pass("fleet")) * ShrineGifts.Multiplier(Gift.Speed, 1.15f);
+        public static float MoveSpeed => (1f + 0.06f * Pass("fleet"));
 
         // ---------------------------------------------------------------- round 19: gear and the start cut (brief r19_gear, section 4)
         /// -oldstart: the round-18 sword (no foe limit, reach 2.6 / 2.9 / 3.2 m, +10% damage per level, today's crowd, Cleave 3.6 m).
@@ -141,14 +141,14 @@ namespace Gravemarch.Core
         public static float ExtraSwingReach => SwingReachPerCard * WeaponCards(SkillTracks.Area);
         public static int ExtraSwingFoes => SwingFoesPerCard * WeaponCards(SkillTracks.Count);
         public static float ExtraSwingArc => SwingArcPerCard * WeaponCards(SkillTracks.Count);
-        public static float Damage => (1f + HeroBaseBonus + 0.10f * Pass("whetstone")) * ShrineGifts.Multiplier(Gift.Damage, 1.25f);
-        public static float DamageTaken => (Mathf.Max(0.4f, 1f - HeroBaseBonus - 0.06f * Pass("plate"))) * ShrineGifts.Multiplier(Gift.Protection, .8f);
-        public static float Area => (1f + FrostArea * Pt(Domain.Frost) + 0.08f * Pass("reach")) * ShrineGifts.Multiplier(Gift.Area, 4f / 3f);
+        public static float Damage => (1f + HeroBaseBonus + 0.10f * Pass("whetstone"));
+        public static float DamageTaken => (Mathf.Max(0.4f, 1f - HeroBaseBonus - 0.06f * Pass("plate")));
+        public static float Area => (1f + FrostArea * Pt(Domain.Frost) + 0.08f * Pass("reach"));
         public static float Slow => 1f + FrostSlow * Pt(Domain.Frost) + 0.10f * Pass("bitingcold");
         public static float Crit => HexCrit * Pt(Domain.Hex) + 0.05f * Pass("keeneye");
         public static float CurseDamage => HexCurse * Pt(Domain.Hex);
-        public static float LifeSteal => BloodHeal * Pt(Domain.Blood) + 0.01f * Pass("leech") + (ShrineGifts.Has(Gift.Leech) ? .05f : 0f) + Techniques.CrySteal;   // step 8: War Cry
-        public static float AttackSpeed => (1f + BloodSpeed * Pt(Domain.Blood) + 0.06f * Pass("fervour")) * ShrineGifts.Multiplier(Gift.Swings, 1.25f) * (1f + SwingSpeedPerCard * WeaponCards(SkillTracks.Speed)) * Techniques.CrySpeed;   // step 8: War Cry
+        public static float LifeSteal => BloodHeal * Pt(Domain.Blood) + 0.01f * Pass("leech") + Techniques.CrySteal;   // step 8: War Cry
+        public static float AttackSpeed => (1f + BloodSpeed * Pt(Domain.Blood) + 0.06f * Pass("fervour")) * (1f + SwingSpeedPerCard * WeaponCards(SkillTracks.Speed)) * Techniques.CrySpeed;   // step 8: War Cry
         public static int ExtraProjectiles => Pt(Domain.Bone) / ProjectileInterval + Pass("splinters");
         public static float ProjectileDamage => 1f + BoneDamage * Pt(Domain.Bone) + 0.10f * Pass("marrow");
 

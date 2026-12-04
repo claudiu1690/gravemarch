@@ -1,0 +1,11 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__KnightFxSources.cs.main b/Assets__Gravemarch__Core__Scripts__KnightFxSources.cs.lane
+index ce16bbd..06ff35a 100644
+--- a/Assets__Gravemarch__Core__Scripts__KnightFxSources.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__KnightFxSources.cs.lane
+@@ -12,4 +12,6 @@ namespace Gravemarch.Core
+             public string key, path, guid;
+             public GameObject prefab;
++            public string[] excludedLayers;   // Optional cuts from the owned Sorcerer prefab
++            public float scaleCap = 1;   // Sorcerer kit only
+         }
+ 

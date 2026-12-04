@@ -1,0 +1,5 @@
+Implemented Blood Ray fix 9. The 10 m ribbon follows the staff tip and renders above the skeletons with a glowing `#B0304A` core, a feathered `#5A1426` body, scrolling noise, and a slight width pulse. Droplets and hit splashes remain. No cast clips were added.
+
+**Verification.** All five C# configurations and both shader stages passed standalone compilation. In the fix 8 captures, **0 of 40 sampled positions** showed a bright wine core at either 22 m or 12 m.
+
+**Fresh screenshots and fix 9 visibility numbers are pending the lead’s player run**, as the brief requires. The look test now captures both views mid-hold and compares each against the same frame with only the ribbon hidden. The cause, changed files, measurement thresholds, and exact build and capture commands are in [sorc_commands.md](E:/Projects/Gravemarch_lanes/inventory/docs/sorc_commands.md:5).

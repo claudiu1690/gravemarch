@@ -411,11 +411,16 @@ namespace Gravemarch.CoreEditor
         {
             // Sample the middle of the actual recurve stave. Optimised player rigs do not
             // have to expose the pack's U_arm_1/L_arm_1 joints.
-            var skin = bow.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r =>
-                r.enabled && r.gameObject.activeInHierarchy && r.sharedMesh && !r.name.ToLowerInvariant().Contains("string"));
+            var marker = bow.Find(R35Looks.SeatGeometry);
+            bool restoreInactive = marker && !marker.gameObject.activeSelf;
             var baked = new Mesh();
             try
             {
+                // R35 merges the visible bow into the body skin. Sample the
+                // duplicate only on this temporary grip probe.
+                if (restoreInactive) marker.gameObject.SetActive(true);
+                var skin = bow.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r =>
+                    r.enabled && r.gameObject.activeInHierarchy && r.sharedMesh && !r.name.ToLowerInvariant().Contains("string"));
                 Mesh mesh;
                 Matrix4x4 toBow;
                 if (skin)
@@ -449,7 +454,11 @@ namespace Gravemarch.CoreEditor
                 }
                 return Centre(mid-half,out m.gripStart) && Centre(mid+half,out m.gripEnd);
             }
-            finally { Object.DestroyImmediate(baked); }
+            finally
+            {
+                if (restoreInactive) marker.gameObject.SetActive(false);
+                Object.DestroyImmediate(baked);
+            }
         }
     }
 }

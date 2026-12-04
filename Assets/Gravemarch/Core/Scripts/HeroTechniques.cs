@@ -619,8 +619,7 @@ namespace Gravemarch.Core
             techniqueTake = null; queuedTechnique = null;
         }
 
-        // The body stays hittable throughout. NavGrid handles static ground; the
-        // capsule sweep also catches closed rune walls installed after the grid bake.
+        // The body stays hittable throughout the leap.
         internal bool LeapTarget(List<Enemy> near, Techniques.Rule rule, out Vector3 landing)
         {
             var from = transform.position;
@@ -674,24 +673,8 @@ namespace Gravemarch.Core
             Vector3 delta = to - from;
             if (Physics.CapsuleCast(from + Vector3.up * .65f, from + Vector3.up * 1.6f,
                 cc.radius, delta.normalized, delta.magnitude, Horde.GroundMask, QueryTriggerInteraction.Ignore)) return false;
-            if (!Battle.I.march) return true;
-            var route = Battle.I.route;
-            for (int i = 0, steps = Mathf.CeilToInt(delta.magnitude / .5f); i <= steps; i++)
-            {
-                var p = Vector3.Lerp(from, to, i / (float)Mathf.Max(1, steps));
-                bool onRoad = false;
-                for (int j = 1; j < route.Length && !onRoad; j++)
-                {
-                    var a = route[j-1]; var ab = route[j] - a; ab.y = 0;
-                    var ap = p - a; ap.y = 0;
-                    var lateral = ap - ab * Mathf.Clamp01(Vector3.Dot(ap, ab) / Mathf.Max(.001f, ab.sqrMagnitude));
-                    onRoad = lateral.magnitude <= 5.5f - cc.radius;
-                }
-                if (!onRoad) return false;
-            }
             return true;
         }
-
         bool AdvanceLeap(bool contact)
         {
             var grid = Battle.I.nav;

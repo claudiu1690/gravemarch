@@ -68,7 +68,7 @@ namespace Gravemarch.Core
             if (!string.Equals(Path.GetFullPath(Campaign.SavePath), Path.Combine(save, "gravemarch_save.json"),
                 StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("The audit save override is inactive.");
-            GameRequests.StartNewGame();
+            GM.I.StartKnightForTest();
             GameRequests.ConfirmHero(new HeroLook { name = "Aldren" });
             while (GameState.Flow != FlowState.MarchRoute || GM.I.LoadingScene) yield return null;
             GM.I.ChooseMarchNode(0);
@@ -104,8 +104,6 @@ namespace Gravemarch.Core
             foreach (string id in new[] { "vigour", "whetstone", "keeneye", "fervour", "leech" }) build.passives[id] = 1;
             Stats.PublishPassives();
             build.keystones.Add(BuildData.Keystones[0]);
-            Battle.I.gifts.Offer();
-            GameRequests.ChooseCard(0);
             foreach (var rune in RuneBook.Catalog)
             {
                 campaign.Runes.Grant(rune);
@@ -234,7 +232,7 @@ namespace Gravemarch.Core
 
         IEnumerator Capture(GMPauseScreen pause, string state)
         {
-            yield return new WaitForSecondsRealtime(.18f);
+            yield return new WaitForSecondsRealtime(state is "domains" or "domains_empty" ? GMDomainBanner.CaptureDelay : .18f);
             yield return end;
             violations += pause.Audit(width, height, state, report);
             Texture2D frame = null;

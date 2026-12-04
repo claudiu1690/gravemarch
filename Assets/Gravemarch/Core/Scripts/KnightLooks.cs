@@ -9,6 +9,7 @@ namespace Gravemarch.Core
         public const float HeldLength = 1.60f;
         static readonly int[] LordWinMilestones = { 1, 3, 5 };
         internal static int LastIndex => LordWinMilestones.Length;
+        internal static int WinsForIndex(int index) => index == 0 ? 0 : LordWinMilestones[index - 1];
 
         internal static int UnlockedIndex(int wins)
         {
@@ -18,19 +19,18 @@ namespace Gravemarch.Core
         }
         static KnightLooks Current => FindAnyObjectByType<KnightLooks>();
 
+        Set LookAt(int index) => sets != null && index >= 0 && index < sets.Length ? sets[index] : null;
+
         internal static string NameOf(int index)
         {
             var catalogue = Current;
-            return catalogue && catalogue.sets != null && index < catalogue.sets.Length
-                ? catalogue.sets[index].name
-                : "Knight";
+            return (catalogue ? catalogue.LookAt(index)?.name : null) ?? "Knight";
         }
 
         internal static bool Dress(HeroBody body, int index)
         {
             var catalogue = Current;
-            return catalogue && catalogue.sets != null && index < catalogue.sets.Length &&
-                body.ApplyKnightLook(catalogue, catalogue.sets[index]);
+            return catalogue && catalogue.LookAt(index) is Set set && body.ApplyKnightLook(catalogue, set);
         }
 
         public Quaternion handRotation;
@@ -42,14 +42,14 @@ namespace Gravemarch.Core
             public string name, finish;
             public Part[] parts;
             public bool closedHelm;
-            public GearLooks.Palette palette;
+            public int colourSet;
             public Texture2D knightMap, sorcererMap;
+            public Material preset;
             public string swordPath;
             public GameObject sword;
             public Vector3 rightPalm, leftPalm;
             public Quaternion swordRotation;
             public float rightGripY, leftGripY, bladeStartY;
-            public Color bladeTint, swordTrim;
         }
 
         [Serializable]
@@ -58,6 +58,8 @@ namespace Gravemarch.Core
             public string path;
             public GameObject prefab;
             public bool sorcerer;
+            [NonSerialized] public int colourSetOverride;
+            public Texture2D colourMapOverride;
         }
     }
 }

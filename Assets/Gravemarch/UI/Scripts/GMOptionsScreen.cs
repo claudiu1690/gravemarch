@@ -16,7 +16,7 @@ public class GMOptionsScreen : MonoBehaviour
     bool wired, loading;
     Image volumeIcon;
     Sprite soundOn, soundOff;
-    readonly (GMMenuButton on, GMMenuButton off)[] ironToggles = new (GMMenuButton, GMMenuButton)[3];
+    readonly (Toggle on, Toggle off)[] ironToggles = new (Toggle, Toggle)[3];
 
     void BuildIronOptions()
     {
@@ -25,14 +25,12 @@ public class GMOptionsScreen : MonoBehaviour
         HidePrefabChildren(transform);
         var style = new GMMenuStyle(root);
         const float rowWidth = 908, firstRow = 74, rowHeight = 60, rowStep = 76;
-        var toggles = new[] { fullscreen, vsync, damageNumbers };
         var settings = new[] { ("Fullscreen", Piece.Fullscreen), ("Vertical sync", Piece.Sync),
             ("Damage numbers", Piece.Target) };
-        float panelHeight = firstRow + toggles.Length * rowStep + rowHeight + 40;
+        float panelHeight = firstRow + settings.Length * rowStep + rowHeight + 40;
         float height = DressedBodyTop + panelHeight + DressedFooterHeight;
         var window = style.DressedMedium(transform, root.canvas, "OPTIONS", 222, height, Piece.Settings);
         var panel = style.Panel(window, "Settings", LeftColumn, DressedBodyTop, Medium.x - 2 * LeftColumn, panelHeight);
-        style.Neutralize(panel);
         style.CaptionPip(panel, "SETTINGS", 42, 22, rowWidth);
         soundOn = style.DressingSprite(Piece.SoundOn);
         soundOff = style.DressingSprite(Piece.SoundOff);
@@ -41,25 +39,22 @@ public class GMOptionsScreen : MonoBehaviour
         var rail = Node(controlGroup, "Master volume slider", arrowWidth + arrowGap, 0,
             controlsWidth - 2 * (arrowWidth + arrowGap), ButtonHeight);
         volume = style.MenuSlider(rail, Volume);
-        style.Neutralize(rail);
-        var less = style.DressedAction(controlGroup, "", 0, 0, arrowWidth, () => volume.value -= volumeStep, Piece.Back);
-        var more = style.DressedAction(controlGroup, "", controlsWidth - arrowWidth, 0, arrowWidth,
-            () => volume.value += volumeStep, Piece.Next);
-        less.name = "Lower master volume";
-        more.name = "Raise master volume";
-        for (int i = 0; i < toggles.Length; i++)
+        float arrowInset = (arrowWidth - ButtonHeight) / 2;
+        var less = style.PickerArrow(controlGroup, "Lower master volume", arrowInset, 0, false);
+        var more = style.PickerArrow(controlGroup, "Raise master volume", controlsWidth - arrowWidth + arrowInset, 0, true);
+        less.onClick.AddListener(() => volume.value -= volumeStep);
+        more.onClick.AddListener(() => volume.value += volumeStep);
+        for (int i = 0; i < settings.Length; i++)
         {
-            var setting = toggles[i];
             float y = firstRow + rowStep * (i + 1);
             style.Rule(panel, 42, y - 11, rowWidth);
             var (caption, icon) = settings[i];
             Row(caption, y, style.DressingSprite(icon), out var control, out _, out _);
-            ironToggles[i] = (
-                style.DressedAction(control, "ON", 0, 0, 206, () => { SetPair(setting, true); PaintToggles(); },
-                    null, toggle: true),
-                style.DressedAction(control, "OFF", 214, 0, 206, () => { SetPair(setting, false); PaintToggles(); },
-                    null, toggle: true));
+            ironToggles[i] = style.MenuTogglePair(control);
         }
+        fullscreen = ironToggles[0].on;
+        vsync = ironToggles[1].on;
+        damageNumbers = ironToggles[2].on;
         var backButton = style.DressedAction(window, "BACK", LeftColumn, height - 80, 204, () => { }, Piece.Back);
         style.FitDressedAction(backButton);
         back = backButton;
@@ -89,18 +84,6 @@ public class GMOptionsScreen : MonoBehaviour
             control = Node(row, "Control", controlX, 1, controlsWidth, ButtonHeight);
             value = style.Label(row, "", rowWidth - valueWidth, 0, valueWidth - TextPadding, rowHeight, name: "Value");
             value.alignment = TextAlignmentOptions.MidlineRight;
-        }
-    }
-
-    void PaintToggles()
-    {
-        var toggles = new[] { fullscreen, vsync, damageNumbers };
-        for (int i = 0; i < toggles.Length; i++)
-        {
-            var (on, off) = ironToggles[i];
-            if (!on || !toggles[i]) continue;
-            on.SetPicked(toggles[i].isOn);
-            off.SetPicked(!toggles[i].isOn);
         }
     }
 
@@ -177,7 +160,6 @@ public class GMOptionsScreen : MonoBehaviour
         SetPair(vsync, PlayerPrefs.GetInt("gm.vsync", 1) != 0);
         SetPair(damageNumbers, ShowDamageNumbers);
         loading = false;
-        PaintToggles();
     }
 
     void PaintVolume(float value)

@@ -27,13 +27,20 @@ public class GMSkillTip : MonoBehaviour
         width = 1184;
         pad = 68;
         rowHeight = 67;
-        if (fill) fill.enabled = false;
-        if (rim) rim.enabled = false;
-        var art = GMMenuStyle.Node(panel, "Iron tooltip surface", 0, 0, 0, 0);
-        GMMenuStyle.Stretch(art);
-        var surface = menu.Surface(art);
-        menu.Neutralize(surface);
-        art.SetAsFirstSibling();
+        if (menu.Dressing.TooltipPrefab)
+        {
+            var stock = Instantiate(menu.Dressing.TooltipPrefab, panel, false);
+            var art = (RectTransform)stock.transform.Find("Content/Background");
+            art.SetParent(panel, false);
+            GMMenuStyle.Stretch(art);
+            art.SetAsFirstSibling();
+            foreach (var graphic in art.GetComponentsInChildren<Graphic>(true))
+                graphic.raycastTarget = false;
+            if (fill) fill.enabled = false;
+            if (rim) rim.enabled = false;
+            stock.SetActive(false);
+            Destroy(stock);
+        }
         titlePip = menu.Dress(panel, GMMenuDressingArt.Piece.Pip, 0, 0, 24, 24, GMMenuStyle.Gold);
         menu.Restyle(title, 54, GMMenuStyle.Parchment);
         foreach (var text in new[] { effect, mastery, runes, body })

@@ -1,4 +1,3 @@
-using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using static Gravemarch.FXEditor.GMFxKit;
@@ -18,12 +17,11 @@ namespace Gravemarch.FXEditor
     {
         const string HV = "Assets/Hovl Studio/Sword slash VFX/Prefabs/";
         static Vector2 V(float a) => new(a, a);
-        static Color Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c; }
-        static readonly Color GDk = new(0.04f, 0.07f, 0.04f), GMid = new(0.42f, 0.78f, 0.38f), GCore = new(0.78f, 1f, 0.66f), GPale = new(0.55f, 0.95f, 0.45f);   // grave green (the grave glint's family): the wards
+        static readonly Color GDk = new(0.04f, 0.07f, 0.04f), GMid = new(0.42f, 0.78f, 0.38f), GCore = new(0.78f, 1f, 0.66f);   // grave green (the grave glint's family): the wards
         // round 30: Hex violet for his swings and the rune ring, kept blue of the enrage magenta (1.0, 0.15, 0.62)
-        public static readonly Color VDk = new(0.04f, 0.03f, 0.14f), VMid = new(0.38f, 0.34f, 1f), VCore = new(0.80f, 0.80f, 1f), VPale = new(0.66f, 0.70f, 1f);
-        static Color Dk = GDk, Mid = GMid, Core = GCore, Pale = GPale;
-        static void Use(bool violet) { Dk = violet ? VDk : GDk; Mid = violet ? VMid : GMid; Core = violet ? VCore : GCore; Pale = violet ? VPale : GPale; }
+        public static readonly Color VDk = new(0.04f, 0.03f, 0.14f), VMid = new(0.38f, 0.34f, 1f), VCore = new(0.80f, 0.80f, 1f);
+        static Color Dk = GDk, Mid = GMid, Core = GCore;
+        static void Use(bool violet) { Dk = violet ? VDk : GDk; Mid = violet ? VMid : GMid; Core = violet ? VCore : GCore; }
 
         public static void BuildOnly()
         {
@@ -33,20 +31,34 @@ namespace Gravemarch.FXEditor
             Debug.Log("[GMFxRegentBuild] done");
         }
 
-        static readonly System.Collections.Generic.Dictionary<string, Material> madeThisBuild = new();
-        public static void BuildAll() { madeThisBuild.Clear(); Use(false); Wards(); Use(true); Hovl("regent_sweep", "Sword Slash 10.prefab", 1.1f, Vector3.one); Hovl("regent_lunge", "Prick 2.prefab", 1f, new Vector3(1.1f, 1.1f, 3f)); Runes(); Use(false); GMFxRegentHexBuild.BuildAll(); }
+        public static void BuildAll() { Use(false); Wards(); Use(true); Hovl("regent_sweep", "Sword Slash 10.prefab", 1.1f, Vector3.one); Hovl("regent_lunge", "Prick 2.prefab", 1f, new Vector3(1.1f, 1.1f, 3f)); Runes(); Use(false); GMFxRegentHexBuild.BuildAll(); }
 
         static Material Gm(string name, Texture t, float hdr, float opaque, bool ground, bool wipe = false, float alpha = 1f)
             => Sprite("Regent_" + name, t, Dk, Mid * hdr, Core * hdr, opaque, 0.1f, 0.22f, 0.06f, 0.55f, 0.2f, 0, 1, wipe, 0, alpha, ground);
+
+        static Texture RegentMarks()
+        {
+            const string name = "T_RegentMarks";
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(Root+"Textures/"+name+".asset") ??
+                MakeTex(name, 512, 512, (u, v) =>
+                {
+                    Vector2 p = new(u-.5f, v-.5f);
+                    float radius = p.magnitude;
+                    float angle = Mathf.Atan2(p.y, p.x) * (12f / (2f*Mathf.PI));
+                    float arc = Mathf.Abs(angle-Mathf.Round(angle)) * ((2f*Mathf.PI*.39f)/12f);
+                    float diamond = Mathf.Abs(radius-.39f)/.023f + arc/.015f;
+                    return 1f-Mathf.Abs(diamond-.72f)/.23f;
+                });
+        }
 
         // ------------------------------------------------------------------ the wards and the bell moment
 
         static void Wards()
         {
             if (!noiseTex) noiseTex = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Textures/T_Noise.asset");
-            var tRunes = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Textures/T_ShrineRunes.asset");
+            var tRunes = RegentMarks();
             var tRing = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Textures/T_ShrineRing.asset");
-            var tBand = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Textures/T_RuneBand.asset");
+            var tBand = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Textures/T_BrushBand.asset");
             var tRadial = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Textures/T_Radial.asset");
             var tShock = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Textures/T_ShockRing.asset");
             var mBand = AssetDatabase.LoadAssetAtPath<Mesh>(Root + "Meshes/M_Band2.asset");
@@ -99,50 +111,16 @@ namespace Gravemarch.FXEditor
             inst.transform.localPosition = Vector3.zero;
             foreach (var mb in inst.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(mb);
             foreach (var l in inst.GetComponentsInChildren<Light>(true)) Object.DestroyImmediate(l);
-            Color green = Mid * 1.3f;   // (violet since round 30)
+            Color violet = Mid * 1.3f;
             foreach (var p in inst.GetComponentsInChildren<ParticleSystem>(true))
             {
-                var m = p.main; m.scalingMode = ParticleSystemScalingMode.Hierarchy; m.playOnAwake = true; m.loop = false;
-                var sc = m.startColor; Color a = sc.mode == ParticleSystemGradientMode.Color ? sc.color : sc.colorMax;
-                m.startColor = new ParticleSystem.MinMaxGradient(new Color(green.r, green.g, green.b, a.a));
-                var col = p.colorOverLifetime;
-                if (col.enabled && col.color.mode == ParticleSystemGradientMode.Gradient)
-                {
-                    var gr = col.color.gradient;
-                    var ck = gr.colorKeys.Select(k => new GradientColorKey(new Color(1, 1, 1) * Mathf.Max(k.color.r, Mathf.Max(k.color.g, k.color.b)), k.time)).ToArray();
-                    var g2 = new Gradient(); g2.SetKeys(ck, gr.alphaKeys); col.color = new ParticleSystem.MinMaxGradient(g2);
-                }
-            }
-            // the pack's materials carry their own (white / gold) colours: green copies, brightness kept (shared by both swings)
-            foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
-            {
-                var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    var m0 = mats[i]; if (!m0) continue;
-                    string path = Root + "Materials/Regent_Hovl_" + m0.name.Replace(" ", "_") + ".mat";
-                    // made once per build (a second renderer with the same material reuses it: deleting it again left the first one missing)
-                    madeThisBuild.TryGetValue(path, out var m);
-                    if (!m) { AssetDatabase.DeleteAsset(path); }
-                    if (!m)
-                    {
-                        m = new Material(m0);
-                        var sh = m.shader;
-                        for (int k = 0; k < sh.GetPropertyCount(); k++)
-                        {
-                            if (sh.GetPropertyType(k) != UnityEngine.Rendering.ShaderPropertyType.Color) continue;
-                            string pn = sh.GetPropertyName(k); Color c0 = m.GetColor(pn);
-                            float v = Mathf.Max(c0.r, Mathf.Max(c0.g, c0.b)); if (v < 0.02f) continue;
-                            // a white-hot core stays pale green; a coloured body takes the grave green
-                            float sat = v > 0 ? 1f - Mathf.Min(c0.r, Mathf.Min(c0.g, c0.b)) / v : 0f;
-                            Color target = Color.Lerp(Pale, Mid, Mathf.Clamp01(sat));   // round 27 b: greener cores (the first pass read gold)
-                            m.SetColor(pn, new Color(target.r * v, target.g * v, target.b * v, c0.a));
-                        }
-                        AssetDatabase.CreateAsset(m, path); madeThisBuild[path] = m;
-                    }
-                    mats[i] = m;
-                }
-                r.sharedMaterials = mats;
+                var main = p.main;
+                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                main.playOnAwake = true;
+                main.loop = false;
+                main.startColor = GMStep8Fx.TintGradient(main.startColor, violet);
+                var life = p.colorOverLifetime;
+                if (life.enabled) life.color = GMStep8Fx.TintGradient(life.color, Color.white);
             }
             if (key == "regent_lunge")
             {
@@ -159,7 +137,7 @@ namespace Gravemarch.FXEditor
 
         static void Runes()
         {
-            var tRunes = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Textures/T_ShrineRunes.asset");
+            var tRunes = RegentMarks();
             var tRing = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Textures/T_ShrineRing.asset");
             var tShock = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Textures/T_ShockRing.asset");
             var tRadial = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "Textures/T_Radial.asset");

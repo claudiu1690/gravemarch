@@ -33,10 +33,26 @@ namespace Gravemarch.Core
             public Material normal, tell, flash, fade, frost;   // the first texture's set
             public List<Material> normals = new(), tells = new(), flashes = new(), fades = new(), frosts = new();   // one per texture
             public int[] smrSet = new int[0];                   // per SkinnedMeshRenderer (prefab order): which set
-            public Material Pick(int which, int smr)
+            // Keep the legacy normal lookup for tools and older libraries. Runtime cues use the renderer's slots.
+            public static void RecordPackSlots(Model model, GameObject body)
+            {
+                var renderers = body.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                model.normals.Clear();
+                model.smrSet = new int[renderers.Length];
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    var renderer = renderers[i];
+                    foreach (var material in renderer.sharedMaterials)
+                        if (material && !model.normals.Contains(material)) model.normals.Add(material);
+                    model.smrSet[i] = Mathf.Max(0, model.normals.IndexOf(renderer.sharedMaterial));
+                }
+                model.normal = model.normals.Count > 0 ? model.normals[0] : null;
+            }
+
+            public Material Pick(int which, int smr, int slotSet = -1)
             {
                 var list = which == 0 ? normals : which == 1 ? tells : which == 2 ? flashes : which == 4 ? frosts : fades;
-                int i = smr < smrSet.Length ? smrSet[smr] : 0;
+                int i = slotSet >= 0 ? slotSet : smr < smrSet.Length ? smrSet[smr] : 0;
                 if (which == 4 && list.Count == 0) list = normals;   // libraries built before round 6
                 return list.Count > i ? list[i] : (which == 0 ? normal : which == 1 ? tell : which == 2 ? flash : which == 4 ? (frost ? frost : normal) : fade);
             }
@@ -56,7 +72,7 @@ namespace Gravemarch.Core
         }
 
         /// One gear piece for the hero (Fantasy Knights parts for one slot) and the colour map it needs.
-        [Serializable] public class Gear { public string id, name; public HeroBody.Slot slot; public List<GameObject> parts = new(); public Texture2D colorMap; }
+        [Serializable] public class Gear { public string id, name; public HeroBody.Slot slot; public List<GameObject> parts = new(); public Texture2D colorMap; public Material material; }
 
         public List<ClipEntry> clips = new();
         public List<Model> models = new();
@@ -72,7 +88,7 @@ namespace Gravemarch.Core
 
         [Header("Hero (Sidekick)")]
         public GameObject heroSkeleton;           // a Sidekick preset whose bones every part is rebound onto
-        public Material heroMaterial;             // URP Lit template for parts (texture set per look)
+        public Material heroMaterial, clothMaterial, combatOverlay;
         public Texture2D humanColorMap;           // readable copy of a HumanSpecies colour map
         public List<Part> baseParts = new();      // key = part type code (TORS, HIPS, ...) for the fixed body parts
         public List<GameObject> heads = new(), hairs = new(), beards = new(), browsL = new(), browsR = new(), noses = new(), earsL = new(), earsR = new(), eyesL = new(), eyesR = new(), teeth = new();

@@ -13,49 +13,19 @@ public sealed partial class GMConquestUI
     int cardPage, sourcePage;
     ProvinceView cardProvince;
     RectTransform provinceCardFrame;
-    string cardArmy, cardEvent;
-    readonly List<(string risk, GMMapHit off, GMMapHit on)> riskButtons = new();
-
-    static bool SpecialArmy(ProvinceView p) => !string.IsNullOrEmpty(p.army) && p.army != "The Muster";
-    static MapTip ArmyTip(ProvinceView p) => new("Army: " + p.army, p.armyLine);
-    static int RiskCount(ProvinceView p) => p.attackable && !p.held ? p.risks?.Count ?? 0 : 0;
+    string cardEvent;
 
     bool SyncBattleRows()
     {
         var views = GameState.Provinces;
         if (tagViews.Count != (views?.Count ?? 0)) return false;
         for (int i = 0; i < tagViews.Count; i++)
-            if (tagViews[i].province != views[i] || (w.Classic && tagViews[i].armyMark != SpecialArmy(views[i]))) return false;
-        var p = cardProvince;
-        if (p == null) return true;
-        if (p.army != cardArmy || p.eventName != cardEvent || RiskCount(p) != riskButtons.Count) return false;
-        for (int i = 0; i < riskButtons.Count; i++)
-        {
-            var (risk, off, on) = riskButtons[i];
-            if (p.risks[i] != risk) return false;
-            bool selected = p.risksTaken?.Contains(risk) == true;
-            off.SetPicked(!selected);
-            on.SetPicked(selected);
-        }
-        return true;
-    }
-
-    void SetRisk(string province, string risk, bool on)
-    {
-        var p = Selected;
-        if (p == null || p.id != province || RiskCount(p) == 0 || !p.risks.Contains(risk)) return;
-        var choice = p.risks.Where(name => p.risksTaken?.Contains(name) == true).ToList();
-        if (choice.Contains(risk) == on) return;
-        if (on) choice.Add(risk);
-        else choice.Remove(risk);
-        GameRequests.ChooseRisks?.Invoke(choice);
-        if (controllerHints && lastProvinces != GameState.Provinces)
-            focusAfterBuild = (on ? "risk/" : "risk-off/") + risk;
+            if (tagViews[i].province != views[i]) return false;
+        return cardProvince == null || cardProvince.eventName == cardEvent;
     }
 
     void ReturnCard()
     {
-        riskButtons.Clear();
         cardProvince = null;
         provinceCardFrame = null;
     }
@@ -69,7 +39,6 @@ public sealed partial class GMConquestUI
         float maxHeight = 1058 - top;
         screen.RefreshProvince(p);
         cardProvince = p;
-        cardArmy = p.army;
         cardEvent = p.eventName;
         var shell = w.Box(layout, "Province card", 1920 - width - right, top, width, maxHeight);
         provinceCardFrame = shell;
@@ -158,8 +127,6 @@ public sealed partial class GMConquestUI
         }
         Heading("The fight", "card-battle", () => new(GMMapWords.BattleWord(p), GMMapWords.BattleLine(p)));
         Detail(GMMapWords.BattleLine(p), "card-battle-line", () => new(GMMapWords.BattleWord(p), GMMapWords.BattleLine(p)), Paper, KindIcon(p));
-        if (!string.IsNullOrEmpty(p.army))
-            Detail($"Army: {p.army}. {p.armyLine}", "card-army", () => ArmyTip(p), Paper, GMMapArt.Current.Sprite(GMMapArt.Swords));
         if (!string.IsNullOrEmpty(p.eventName))
             Detail($"Event: {p.eventName}. {p.eventLine}", "card-event", () => new("Event: " + p.eventName, p.eventLine),
                 Paper, GMMapArt.Current.Sprite(GMMapArt.Mark + "Flag_01_Clean"));
@@ -211,9 +178,7 @@ public sealed partial class GMConquestUI
             row.sizeDelta = new Vector2(rowWidth, end + 20);
         }
 
-        int risks = RiskCount(p);
-        float riskHeight = risks > 0 ? 62 + risks * 60 : 0;
-        float footer = 104 + riskHeight;
+        const float footer = 104;
         float natural = rows.Sum(row => row.rect.height + rowGap) + 44;
         bool pages = natural > maxHeight - bodyTop - footer;
         float height = Mathf.Min(maxHeight, bodyTop + natural + footer);
@@ -242,28 +207,6 @@ public sealed partial class GMConquestUI
         if (page > 0) PageButtons(shell, "battle", inset, height - footer - pager + 4, inner, cardPage, page + 1,
             n => { cardPage = n; dirty = true; });
 
-        if (risks > 0)
-        {
-            var group = w.Panel(shell, "Risks", inset, height - footer, inner, riskHeight);
-            w.Style.CaptionPip(group, "RISKS", 29, 13, inner - 58);
-            for (int i = 0; i < risks; i++)
-            {
-                string risk = p.risks[i];
-                float rowY = 48 + i * 60;
-                w.Style.Label(group, GMMapWords.RiskLabel(risk), 29, rowY, 240, 56, 24);
-                var off = RiskChoice(false, 294);
-                var on = RiskChoice(true, 414);
-                riskButtons.Add((risk, off, on));
-                GMMapHit RiskChoice(bool active, float x)
-                {
-                    var toggle = w.Box(group, active ? "On" : "Off", x, rowY, 116, 56);
-                    return DressMapAction(toggle, (active ? "risk/" : "risk-off/") + risk,
-                        active ? "ON" : "OFF", () => GMMapWords.Risk(p, risk), 2,
-                        () => SetRisk(p.id, risk, active), false, null, picked: false);
-                }
-            }
-            SyncBattleRows();
-        }
         bool can = p.attackable && !p.held && !GMMapScreen.NoDomainOn;
         var action = Button(shell, "attack", screen.attackLabel.text, (width - 300) / 2, height - 94, 300, 72,
             () => new(screen.attackLabel.text, can ? $"Fight at {p.name}." : p.held ? "You already hold this province." :

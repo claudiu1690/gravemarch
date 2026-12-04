@@ -1,0 +1,5 @@
+Implemented Sorcerer fix 3. Bolt and Shards captures now follow live projectiles. Close shots use the game camera’s pitch and yaw at 12 m and include both the hero and the effect. I also corrected the Skull, Blood Ray, Glacier Heart, Glyph lettering, robe colours, portrait wells, rune icons and selection-marker exception. The causes and changed files are recorded in [sorc_commands.md](E:/Projects/Gravemarch_lanes/inventory/docs/sorc_commands.md:91).
+
+All five C# configurations compiled, and both shaders passed vertex and fragment compilation. The launcher checks for **131 fresh PNGs and `current_casts.tsv`**, including a new Skull bounce frame. Its missing-file, stale-file and exception checks passed.
+
+I reviewed the supplied screenshots and checked the revised artwork offline. Final arena appearance and a successful player exit remain unverified until the lead rebuilds and runs `SorcererLookTest`, as the brief specifies.

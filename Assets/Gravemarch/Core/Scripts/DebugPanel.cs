@@ -19,7 +19,7 @@ namespace Gravemarch.Core
         Vector2 scroll, scroll2;
         int tab;   // 0 provinces, 1 battlefields
         string selProvince = "cold_harrow"; int selField = 0, selMode = 0;
-        int corner = -1, road = 0, faction = 0, startLevel = 1; string seed = "";
+        int faction = 0, startLevel = 1; string seed = "";
         string message = ""; bool confirmProvinces, confirmTiers;
         GUIStyle box, label, small, head, button, sel, warn;
         Texture2D oak, oakDark, oakLight;
@@ -58,42 +58,42 @@ namespace Gravemarch.Core
         /// Arenas26, World's anchors). The battle itself uses the live province.
         static readonly (string id, string name, string type, string field, string faction)[] Provinces =
         {
-            ("cold_harrow", "Cold Harrow", "Hold", "Cold Harrow", "Pale Court"),
-            ("redwater", "Redwater Gate", "March", "Redwater Gate", "Demons"),
-            ("blackfen", "Blackfen", "March", "Blackfen road", "Pale Court"),
-            ("graven_hollow", "Graven Hollow", "Hold", "Vesper Abbey", "Pale Court"),
-            ("emberford", "Emberford", "Hold", "Cinderwick road", "Demons"),
-            ("cinderwick", "Cinderwick", "March", "Cinderwick road", "Demons"),
-            ("brandholt", "Brandholt", "Hold", "Gallows Heath", "Demons"),
-            ("mirewake", "Mirewake", "Hold", "Cold Harrow", "Pale Court"),
+            ("cold_harrow", "Cold Harrow", "Arena", "Cold Harrow", "Pale Court"),
+            ("redwater", "Redwater Gate", "Arena", "Redwater Gate", "Demons"),
+            ("blackfen", "Blackfen", "Arena", "Blackfen road", "Pale Court"),
+            ("graven_hollow", "Graven Hollow", "Arena", "Vesper Abbey", "Pale Court"),
+            ("emberford", "Emberford", "Arena", "Cinderwick road", "Demons"),
+            ("cinderwick", "Cinderwick", "Arena", "Cinderwick road", "Demons"),
+            ("brandholt", "Brandholt", "Arena", "Gallows Heath", "Demons"),
+            ("mirewake", "Mirewake", "Arena", "Cold Harrow", "Pale Court"),
             ("rimewatch", "Rimewatch", "Arena", "Keep Terrace", "Pale Court"),
-            ("hollowfane", "Hollowfane", "Hold", "Gallows Heath", "Pale Court"),
-            ("vesper_abbey", "Vesper Abbey", "Hold", "Vesper Abbey", "Demons"),
-            ("ironmaw", "Ironmaw", "Hold", "Vesper Abbey", "Demons"),
-            ("scorchmoor", "Scorchmoor", "Hold", "Gallows Heath", "Demons"),
-            ("hoarfell", "Hoarfell", "March", "Rimewatch road", "Pale Court"),
-            ("marrowgate", "Marrowgate", "March", "Blackfen road", "Pale Court"),
+            ("hollowfane", "Hollowfane", "Arena", "Gallows Heath", "Pale Court"),
+            ("vesper_abbey", "Vesper Abbey", "Arena", "Vesper Abbey", "Demons"),
+            ("ironmaw", "Ironmaw", "Arena", "Vesper Abbey", "Demons"),
+            ("scorchmoor", "Scorchmoor", "Arena", "Gallows Heath", "Demons"),
+            ("hoarfell", "Hoarfell", "Arena", "Rimewatch road", "Pale Court"),
+            ("marrowgate", "Marrowgate", "Arena", "Blackfen road", "Pale Court"),
             ("pale_causeway", "The Pale Causeway", "Arena", "Keep Terrace", "Pale Court"),
-            ("sanguine_stair", "The Sanguine Stair", "March", "Redwater Gate", "Demons"),
+            ("sanguine_stair", "The Sanguine Stair", "Arena", "Redwater Gate", "Demons"),
             ("cinder_seat", "The Cinder Seat", "Arena", "The Cinder Seat", "Demons"),
             ("pale_keep", "The Pale Keep", "Boss", "The Pale Keep", "Pale Court"),
         };
         /// Every battlefield and the modes it supports (the province each mode borrows its rules from).
         static readonly (string scene, string name, string[] modes)[] Fields =
         {
-            ("Battle_ColdHarrow", "Cold Harrow", new[] { "Hold", "Arena" }),
-            ("Battle_GallowsHeath", "Gallows Heath", new[] { "Hold", "Arena" }),
-            ("Battle_VesperAbbey", "Vesper Abbey (the circle)", new[] { "Hold" }),
-            ("Battle_Blackfen", "Blackfen road", new[] { "March", "Hold" }),
-            ("Battle_Cinderwick", "Cinderwick road", new[] { "March", "Hold" }),
-            ("Battle_Rimewatch", "Rimewatch road", new[] { "March", "Hold" }),
+            ("Battle_ColdHarrow", "Cold Harrow", new[] { "Arena" }),
+            ("Battle_GallowsHeath", "Gallows Heath", new[] { "Arena" }),
+            ("Battle_VesperAbbey", "Vesper Abbey (the circle)", new[] { "Arena" }),
+            ("Battle_Blackfen", "Blackfen road", new[] { "Arena" }),
+            ("Battle_Cinderwick", "Cinderwick road", new[] { "Arena" }),
+            ("Battle_Rimewatch", "Rimewatch road", new[] { "Arena" }),
             ("Battle_KeepTerrace", "Keep Terrace", new[] { "Arena", "Boss" }),
             ("Battle_PaleKeep", "The Pale Keep", new[] { "Boss" }),
-            ("Battle_RedwaterGate", "Redwater Gate", new[] { "March" }),   // round 35
+            ("Battle_RedwaterGate", "Redwater Gate", new[] { "Arena" }),   // round 35
             ("Battle_CinderSeat", "The Cinder Seat", new[] { "Arena" }),   // round 35
         };
-        static string Template(string mode) => mode switch { "March" => "mirewake", "Arena" => "rimewatch", "Boss" => "pale_keep", _ => "cold_harrow" };
-        static readonly string[] CornerNames = { "Random", "SW", "SE", "N" }, RoadNames = { "Normal", "Reversed" }, FactionNames = { "As the province", "Pale Court", "Demons" };
+        static string Template(string mode) => mode == "Boss" ? "pale_keep" : "rimewatch";
+        static readonly string[] FactionNames = { "As the province", "Pale Court", "Demons" };
 
         // ------------------------------------------------------------------ drawing
 
@@ -171,10 +171,6 @@ namespace Gravemarch.Core
             GUILayout.BeginVertical();
             GUILayout.Label("Difficulty", label);
             GUILayout.BeginHorizontal(); Btn("Night", true); GUILayout.Label("(the only one built today)", small); GUILayout.EndHorizontal();
-            GUILayout.Label("Start corner (Holds)", label);
-            GUILayout.BeginHorizontal(); for (int i = 0; i < CornerNames.Length; i++) if (Btn(CornerNames[i], corner == i - 1)) corner = i - 1; GUILayout.EndHorizontal();
-            GUILayout.Label("Road direction (Marches)", label);
-            GUILayout.BeginHorizontal(); for (int i = 0; i < RoadNames.Length; i++) if (Btn(RoadNames[i], road == i)) road = i; GUILayout.EndHorizontal();
             GUILayout.Label("Faction", label);
             GUILayout.BeginHorizontal(); for (int i = 0; i < FactionNames.Length; i++) if (Btn(FactionNames[i], faction == i)) faction = i; GUILayout.EndHorizontal();
             GUILayout.Label("Seed (blank = random)", label);
@@ -217,8 +213,8 @@ namespace Gravemarch.Core
             if (!GM.I || !GM.I.QuickReady) return;
             string fac = faction == 1 ? "Pale Court" : faction == 2 ? "Cinder Host" : "";
             int sd = int.TryParse(seed, out var v) ? v : -1;
-            if (tab == 0) GM.I.QuickPlay(selProvince, "", "", fac, corner, road, sd, startLevel);
-            else { var f = Fields[selField]; var mode = f.modes[Mathf.Clamp(selMode, 0, f.modes.Length - 1)]; GM.I.QuickPlay(Template(mode), f.scene, mode, fac, corner, road, sd, startLevel); }
+            if (tab == 0) GM.I.QuickPlay(selProvince, "", "", fac, sd, startLevel);
+            else { var f = Fields[selField]; var mode = f.modes[Mathf.Clamp(selMode, 0, f.modes.Length - 1)]; GM.I.QuickPlay(Template(mode), f.scene, mode, fac, sd, startLevel); }
             open = false;
         }
 
@@ -247,7 +243,7 @@ namespace Gravemarch.Core
             yield return WaitFlow(FlowState.Title); yield return new WaitForSecondsRealtime(2f);
             open = true; yield return Shot("01_panel_title"); open = false;
             // a fresh save: a new hero, the conquest map
-            GameRequests.StartNewGame?.Invoke(); yield return WaitFlow(FlowState.CreateHero); yield return new WaitForSecondsRealtime(1f);
+            GM.I.StartKnightForTest(); yield return WaitFlow(FlowState.CreateHero); yield return new WaitForSecondsRealtime(1f);
             GameRequests.ConfirmHero?.Invoke(GameState.HeroDraft ?? new HeroLook()); yield return WaitFlow(FlowState.ConquestMap); yield return new WaitForSecondsRealtime(3f);
             L($"fresh save written: {File.Exists(Campaign.SavePath)}; attackable {GameState.Provinces.Count(p => p.attackable)} of {GameState.Provinces.Count}");
             yield return Shot("02_map_before_unlock");
@@ -265,10 +261,8 @@ namespace Gravemarch.Core
             StartCoroutine(AutoPick());
             var runs = new (string name, Action go)[]
             {
-                ("regent", () => GM.I.QuickPlay("pale_keep", "", "", "", -1, 0, 1, 1)),
-                ("heath_corner_n", () => GM.I.QuickPlay("blackfen", "", "", "", 2, 0, 1, 1)),
-                ("march_reversed", () => GM.I.QuickPlay("mirewake", "", "", "", -1, 1, 1, 1)),
-                ("demon_arena", () => GM.I.QuickPlay("rimewatch", "", "Arena", "Cinder Host", -1, 0, 1, 1)),
+                ("regent", () => GM.I.QuickPlay("pale_keep", "", "", "", 1, 1)),
+                ("demon_arena", () => GM.I.QuickPlay("rimewatch", "", "Arena", "Cinder Host", 1, 1)),
             };
             for (int r = 0; r < runs.Length; r++)
             {

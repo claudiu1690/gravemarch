@@ -7,12 +7,10 @@ internal sealed partial class GMMenuStyle
 {
     internal Sprite DressingSprite(Piece piece) => Dressing[piece];
 
-    internal void Neutralize(Image image) => image.material = Dressing.MaterialFor(Finish.Neutral);
 
     internal Image DressedIcon(Transform parent, Sprite sprite, float x, float y, float size, Color ink)
     {
         var image = Picture(parent, sprite, x, y, size, size, ink);
-        Neutralize(image);
         return image;
     }
 
@@ -37,7 +35,6 @@ internal sealed partial class GMMenuStyle
     {
         Surface(rect, window);
         rect.gameObject.AddComponent<GMMenuDressingWindow>();
-        foreach (var image in rect.GetComponentsInChildren<Image>(true)) Neutralize(image);
     }
 
     internal void UpdateDressedTitle(TMP_Text label, string text, Piece piece, Color? ink = null, Sprite sprite = null)
@@ -46,7 +43,7 @@ internal sealed partial class GMMenuStyle
         var plate = (RectTransform)label.transform.parent;
         var glyph = plate.GetChild(plate.childCount - 1).GetComponent<Image>();
         glyph.sprite = sprite ? sprite : Dressing[piece];
-        glyph.color = ink ?? Brass;
+        glyph.color = SpriteInk(glyph.sprite, ink ?? Brass);
         LayoutIconLabel(plate, label, glyph.rectTransform, IconGap);
     }
 
@@ -54,7 +51,7 @@ internal sealed partial class GMMenuStyle
         float width = 0, float height = 0)
     {
         var wash = Dress(parent, Piece.Gradient, left, top, width, height, WithAlpha(ink, alpha),
-            stretch: true, finish: Finish.EmberWash);
+            stretch: true, finish: Finish.Additive);
         if (width <= 0) Stretch(wash.rectTransform);
         return wash;
     }

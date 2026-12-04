@@ -75,7 +75,7 @@ namespace Gravemarch.Core
                 return take.then != null && !resolve(take.then) ? take.then : null;
             }
         }
-        // Authored contacts in source seconds on the greatsword’s selected takes.
+        // Authored contacts in source seconds on the greatswordâ€™s selected takes.
         public static readonly ClipRow[] Clips = {
             new("rimesweep", new Take("w_gs_turn", 1.467f, from: .900f)),
             new("shatterblow", new Take("k_st_cleave", .750f, from: .245f)),
@@ -90,7 +90,7 @@ namespace Gravemarch.Core
             new("warcry", new Take("t_cry_c", .450f))
         };
 
-        public static ClipRow[] SandboxClips => Clips; // Used by the sandbox build’s clip audit.
+        public static ClipRow[] SandboxClips => Clips; // Used by the sandbox buildâ€™s clip audit.
         internal static readonly Dictionary<string, ClipRow> ById = Clips.ToDictionary(r => r.id);
         public static bool Owns(string id) => id != null && id != "harvest" && ById.ContainsKey(id);
         internal static bool IsEquipped(OwnedSkill s) => HeroKit.Current == HeroKit.Knight && !HeroKit.OldKnight &&
@@ -163,7 +163,7 @@ namespace Gravemarch.Core
         static int FreezeCount(OwnedSkill s) => s.mastery ? For(s).stomp.masteryFreeze : For(s).stomp.freeze;
         static float FreezeSeconds(OwnedSkill s) => s.mastery ? For(s).stomp.masterySeconds : For(s).stomp.seconds;
         public static float? Every(OwnedSkill s) => Tracks.ContainsKey(s.def.id) ? s.def.cooldown *
-            (1f - .1f * Up(s, SkillTracks.Speed)) * (1f - .05f * Stats.Pass("quickhands")) * ShrineGifts.Multiplier(Gift.Cooldowns, .75f) : (float?)null;
+            (1f - .1f * Up(s, SkillTracks.Speed)) * (1f - .05f * Stats.Pass("quickhands")) : (float?)null;
         public static float? Radius(OwnedSkill s) => Tracks.ContainsKey(s.def.id) ? Reach(s) : (float?)null;
         public static List<StatRow> Rows(OwnedSkill s, Hero h)
         {
@@ -195,7 +195,7 @@ namespace Gravemarch.Core
 
         static Vector3 Flat(Vector3 d) { d.y = 0; return d; }
         static bool Special(Enemy e) => e.kind.elite || e.kind.captain || e.kind.warden || e.kind.boss;
-        internal static bool Targetable(Enemy e) => e && e.Alive && !e.InTell && !e.warded && e.state != Enemy.State.Wander && e.state != Enemy.State.Rising;
+        internal static bool Targetable(Enemy e) => e && e.Alive && !e.InTell && !e.warded && e.state != Enemy.State.Rising;
         static readonly Predicate<Enemy> thrustTarget = Targetable;
         static readonly List<Enemy> nearby = new();
         static Enemy aimedFoe;
@@ -596,7 +596,7 @@ namespace Gravemarch.Core
         {
             Sound("headsmansleap.land", b.origin, "hit.heavy");
             b.hero.AtWeaponContact(pose =>
-                KnightFx.LeapLanding(Hero.KnightPlant(pose, b.origin, b.aim), b.aim));
+                KnightFx.LeapLanding(Hero.KnightPlant(pose, b.origin, b.aim), b.aim, b.reach));
             var rule = For(b.skill);
             var visualHits = new List<Enemy>();
             foreach (var e in Contacts(b.origin, b.reach, b.aim))
@@ -620,8 +620,7 @@ namespace Gravemarch.Core
                 if (!b.Live) return;
                 using var impact = FxPool.SuppressKnightImpact();
                 b.hero.ShowKnightFlurryFx(b.hero.KnightCastStart, index);
-                if (index == 1) b.hero.EndKnightFirstCut();
-                b.hero.AutomaticTechnique(() => Cut(b, index, visualContact: true));
+                    b.hero.AutomaticTechnique(() => Cut(b, index, visualContact: true));
                 if (index != b.hero.CurrentTake.more.Length) return;
                 // Keep the existing damage/bleed count. Bonus hits have no authored cut or cast effect.
                 int cuts = Cuts(s);
@@ -792,7 +791,7 @@ namespace Gravemarch.Core
             UnityEngine.Random.state = st;
             float power = rolled ? b.power : b.power * Stats.CritDamage;
             bool lord = target.kind.boss;
-            KnightEffects.CurseHit(target.Pos + Vector3.up, .46f);
+            KnightFx.Doom(target.Pos + Vector3.up, target.transform, DoomCurse(s), target.MarkerPoint);
             if (!Hit(b, target, b.origin, power, !lord, stop: lord ? 0 : rule.staggerSeconds, curse: DoomCurse(s))) return;
             AutoPilotStep8Knight.DoomHit(Special(target));
             if (!s.mastery) return;
@@ -802,7 +801,7 @@ namespace Gravemarch.Core
         }
         static void SpreadDoom(Enemy e, Rule rule)
         {
-            KnightEffects.Flash("burst_hex", "core", e.Pos + Vector3.up * .7f, .45f);
+            KnightFx.DoomSpread(e.MarkerPoint);
             int n = 0;
             foreach (var other in Contacts(e.Pos, rule.doom.spreadRadius, Vector3.forward))
                 if (other != e) { other.ApplyCurse(rule.doom.spreadCurse); n++; }
@@ -815,7 +814,7 @@ namespace Gravemarch.Core
         {
             var s = b.skill; var rule = For(s);
             Sound(s.def.id, b.origin, "harvest");
-            KnightEffects.Flash("burst_hex", "core", b.origin + Vector3.up * 1.2f, .48f, blood: true);
+            KnightFx.WarCry(b.origin + Vector3.up * 1.2f, b.reach);
             foreach (var e in Contacts(b.origin, b.reach, b.aim))
             {
                 if (Special(e)) continue;
@@ -906,20 +905,7 @@ namespace Gravemarch.Core
         }
 
         internal static void IceChips(Vector3 at, Vector3 aim)
-        {
-            string key = Library.Fx("t_shatter_ice_primary") ? "t_shatter_ice_primary" : "t_shatter_ice";
-            FxPool.PlayKnight(key, "frost-contact-chips", at, Quaternion.LookRotation(aim), Vector3.one * .34f,
-                .24f, p =>
-                {
-                    bool keep = p.name == "FX_ShardIce_Debris_End_01";
-                    FxPool.KeepKnightLayers(p, keep);
-                    if (!keep) return;
-                    FxPool.KnightParticle(p, .24f);
-                    FxPool.KnightBurst(p, 4);
-                    var main = p.main;
-                    main.startSpeed = 2f;
-                });
-        }
+            => KnightFx.StompIce(at, aim);
 
         internal static void Shards(Vector3 at, Vector3 aim, float radius)
         {
@@ -994,7 +980,7 @@ namespace Gravemarch.Core
             => GroundDust(at, radius, Bone);
 
         internal static void FrostDust(Vector3 at, float radius)
-            => GroundDust(at, radius, Frost);
+            => KnightFx.Stomp(at, radius);
 
         static void GroundDust(Vector3 at, float radius, Color color)
         {

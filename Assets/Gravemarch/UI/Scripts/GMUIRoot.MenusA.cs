@@ -24,7 +24,6 @@ public partial class GMUIRoot
         var window = style.DressedMedium(credits.transform, canvas, "CREDITS", 220, Medium.y, Piece.Scroll, foot: false);
         var panel = style.Panel(window, "Credits list", LeftColumn, DressedBodyTop,
             Medium.x - 2 * LeftColumn, Medium.y - DressedBodyTop - DressedFooterHeight);
-        style.Neutralize(panel);
         const float inset = 28, textInset = 20;
         float scrollWidth = panel.rect.width - 2 * inset, scrollHeight = panel.rect.height - 2 * inset;
         float lineWidth = scrollWidth - 2 * textInset;
@@ -64,9 +63,7 @@ public partial class GMUIRoot
             var style = new GMMenuStyle(this);
             LoadingMenu = Node(canvas.transform, "Scene loading", 0, 0, 0, 0);
             Stretch(LoadingMenu);
-            var backdrop = style.Shade(LoadingMenu);
-            backdrop.sprite = null;
-            backdrop.color = InsetIron;
+            style.Shade(LoadingMenu);
             var plate = style.DressedStoryPlate(LoadingMenu, "LOADING", 460, loading: true);
             plate.anchorMin = plate.anchorMax = plate.pivot = Vector2.one * .5f;
             plate.anchoredPosition = Vector2.zero;

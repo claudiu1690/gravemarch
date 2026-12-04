@@ -364,13 +364,13 @@ namespace Gravemarch.Core
             RegentLog.Add("Retired the cyan elite_death burst on the crowned Regent's fall.");
         }
 
-        // round 36 (owner note 10): keep Horde's ice buildup visible as violet rime on the black armour.
+        // Keep the ice buildup legible on the Regent's black armour and cloth.
         public static void RegentFrost(MaterialPropertyBlock block,bool cloth)
         {
-            block.SetColor("_WashColor",new Color32(30,20,48,22));
-            block.SetColor("_CrustShade",new Color32(58,36,86,255));
-            block.SetColor("_CrustColor",cloth ? new Color32(72,47,99,86) : new Color32(88,80,125,130));
-            block.SetColor("_RimColor",cloth ? new Color32(89,65,117,82) : new Color32(116,104,158,128));
+            block.SetColor("_WashColor",new Color32(175,213,239,30));
+            block.SetColor("_CrustShade",new Color32(128,165,204,255));
+            block.SetColor("_CrustColor",cloth ? new Color32(190,221,243,57) : new Color32(205,232,250,82));
+            block.SetColor("_RimColor",cloth ? new Color32(176,216,248,99) : new Color32(191,232,255,140));
         }
         void LateUpdate()
         {
@@ -420,7 +420,6 @@ namespace Gravemarch.Core
             }
             nextBearerAt = -1f;
             GameState.ObjectiveText = "KILL THE BANNER-BEARER";
-            GameEvents.Banner?.Invoke("A BANNER-BEARER COMES", "");
             RegentLog.Add($"bearer {i + 1} came at {time:0} s (level {Build?.level ?? 1})");
         }
 

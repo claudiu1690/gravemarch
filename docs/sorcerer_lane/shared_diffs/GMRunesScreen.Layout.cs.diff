@@ -1,0 +1,28 @@
+diff --git a/Assets__Gravemarch__UI__Scripts__GMRunesScreen.Layout.cs.main b/Assets__Gravemarch__UI__Scripts__GMRunesScreen.Layout.cs.lane
+index c5285d5..4e98cc8 100644
+--- a/Assets__Gravemarch__UI__Scripts__GMRunesScreen.Layout.cs.main
++++ b/Assets__Gravemarch__UI__Scripts__GMRunesScreen.Layout.cs.lane
+@@ -63,5 +63,9 @@ public sealed partial class GMRunesScreen
+ 
+         var swordBand = Plate(panel, "Greatsword panel", LeftColumn, bodyTop, LeftWidth, swordBottom - bodyTop);
+-        TitlePlate(swordBand, "YOUR GREATSWORD", 25, 11, 310, 69, 30);
++        bool staff = false;
++#if GM_SANDBOX
++        staff = SandboxArena.IsSorcerer;
++#endif
++        TitlePlate(swordBand, staff ? "YOUR STAFF" : "YOUR GREATSWORD", 25, 11, 310, 69, 30);
+         lookLabel = Label(swordBand, "", 357, 16, 457, 50, BodySize, Muted, name: "Greatsword look");
+         previewLabel = Label(swordBand, "Preview", 832, 16, 154, 50, BodySize, GMUIStyle.Gold, center: true);
+@@ -84,10 +88,10 @@ public sealed partial class GMRunesScreen
+         for (int i = 0; i < sockets.Length; i++)
+         {
+-            float x = i == Hilt ? 351 : 697;
++            float x = (i == Hilt) == staff ? 697 : 351;
+             const float captionWidth = 320;
+             float captionX = x - captionWidth / 2;
+             Line(swordBand, x - 2, 221 + centreOffset, 4, 36);
+             var tile = sockets[i] = MakeJewel(swordBand, i, x - socketSize / 2, socketTop + centreOffset, socketSize, true);
+-            string socket = i == Hilt ? "Hilt" : "Tip";
++            string socket = staff ? (i == Hilt ? "Head" : "Shaft") : (i == Hilt ? "Hilt" : "Tip");
+             Label(swordBand, socket.ToUpperInvariant() + " SOCKET", captionX, 319 + centreOffset, captionWidth, 30, 24, Bronze, true);
+             tile.name = Label(swordBand, "", captionX, 339 + centreOffset, captionWidth, 36, BodySize, center: true, name: socket + " rune name");

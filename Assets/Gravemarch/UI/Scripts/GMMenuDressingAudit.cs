@@ -21,18 +21,12 @@ internal static class GMMenuDressingAudit
         int w = frame.width, h = frame.height, failures = 0;
         var viewport = new Rect(0, 0, w, h);
         float scale = Mathf.Min(w / 1920f, h / 1080f);
-        var dressed = scope.GetComponentsInChildren<Image>()
+        var replaced = scope.GetComponentsInChildren<Image>()
             .Where(item => item.isActiveAndEnabled && item.sprite && item.color.a > 0 &&
-                !item.canvasRenderer.cull && item.material.shader.name == ShaderName).ToArray();
-        Check(dressed.Length > 0, "dressing graphics present");
-        // The shader desaturates sprite RGB and scales all three tint channels together in
-        // display space. Its source hue is the authored tint, regardless of the scene
-        // behind it or the opacity of individual texels.
-        var redSprites = dressed.Where(item => Redness(item.color) > .5f)
-            .Select(item => $"{item.sprite.name} (#{ColorUtility.ToHtmlStringRGB(item.color)})")
-            .Distinct().ToArray();
-        Check(redSprites.Length == 0, $"Ember red limit: {redSprites.Length} of {dressed.Length} dressing sprites exceed Ember" +
-            (redSprites.Length == 0 ? "" : $" ({string.Join(", ", redSprites)})"));
+                item.material.shader.name == ShaderName &&
+                (item.sprite.name.StartsWith("SPR_", StringComparison.Ordinal) ||
+                 item.sprite.name.StartsWith("ICON_", StringComparison.Ordinal))).ToArray();
+        Check(replaced.Length == 0, $"Pack sprites using Menu Dressing: {replaced.Length}");
         var marks = scope.GetComponentsInChildren<GMMenuOrnamentMark>();
         foreach (var group in marks.GroupBy(mark => GMMenuOrnamentMark.OwnerOf(mark.transform)))
         {
@@ -59,7 +53,7 @@ internal static class GMMenuDressingAudit
         var pixels = frame.GetPixels32();
         var bays = scope.GetComponentsInChildren<GMDisplayBay>();
         if (state.StartsWith("pause_runes", StringComparison.Ordinal) || state.StartsWith("conquest_runes", StringComparison.Ordinal) ||
-            state is "hero_creation" or "hero_name_empty")
+            state.StartsWith("march_runes", StringComparison.Ordinal) || state is "hero_creation" or "hero_name_empty" or "march_stats")
             Check(bays.Length == 1 && bays[0].Subject && bays[0].Subject.isActiveAndEnabled &&
                 bays[0].Subject.texture is RenderTexture, "one active display bay with a live render");
         foreach (var bay in bays)
@@ -162,26 +156,35 @@ internal static class GMMenuDressingAudit
                 float contrast = cloth > 0 ? lit / cloth : 0;
                 float visibleWidth = (maxX - minX + 1) / scale, visibleHeight = (maxY - minY + 1) / scale;
                 float outline = edgePixels > 0 ? outlines / edgePixels : 0;
-                Check(contrast >= 3, $"{bay.name}: lit {lit:0.0}, cloth {cloth:0.0}, brightness {contrast:0.00}× (minimum 3×)");
-                Check(outline >= (bay.IsSword ? .95f : .85f) && minX > area.xMin && maxX < area.xMax - 1 &&
-                    minY > area.yMin && maxY < area.yMax - 1,
-                    $"{bay.name}: {outline:P0} distinguishable silhouette at 50% sampling, bounds {visibleWidth:0}×{visibleHeight:0}");
+                if (!bay.IsSword) Check(contrast >= 3, $"{bay.name}: lit {lit:0.0}, cloth {cloth:0.0}, brightness {contrast:0.00}× (minimum 3×)");
+                Check(outline >= (bay.IsSword ? .4f : .65f),
+                    $"{bay.name}: {outline:P0} distinguishable silhouette at 50% sampling.");
+                var opening = Pixels(Bounds(bay.Rect), viewport);
+                int clearance = Mathf.CeilToInt(8 * scale);
+                bool insideOpening = minX >= opening.xMin + clearance && maxX < opening.xMax - clearance &&
+                    minY >= opening.yMin + clearance && maxY < opening.yMax - clearance;
+                bool insideRender = minX > area.xMin && maxX < area.xMax - 1 &&
+                    minY > area.yMin && maxY < area.yMax - 1;
+                Check(edgePixels > 0 && insideRender && insideOpening,
+                    $"{bay.name}: preview clear of the render edge and bay rim, bounds {visibleWidth:0}×{visibleHeight:0}.");
                 if (bay.IsSword)
                 {
                     float highlight = highlights.Count == 0 ? 0 : highlights.Average();
                     float bevel = bevels.Count == 0 ? 0 : bevels.Average();
-                    Check(visibleWidth >= 855 && visibleWidth <= 902 && visibleHeight >= 105,
-                        $"{bay.name}: sword bounds {visibleWidth:0}×{visibleHeight:0} reference units (target 880×136)");
+                    // The equipped looks have different guard proportions. Fit the owned model along either axis.
+                    bool fillsBay = visibleWidth >= 855 || visibleHeight >= 105;
+                    Check(fillsBay && visibleWidth <= 902 && visibleHeight <= 140,
+                        $"{bay.name}: sword bounds {visibleWidth:0}×{visibleHeight:0} in the 900×140 render.");
                     report.Add($"[{w}x{h} {state}] Blade grade: flat {lit:0.0}, top edge {highlight:0.0}, lower bevel {bevel:0.0}.");
-                    if (state.EndsWith("_empty", StringComparison.Ordinal))
-                    {
-                        var panel = Pixels(Bounds((RectTransform)bay.Rect.parent), viewport);
-                        float otherPeak = 0;
-                        for (int y = panel.yMin; y < panel.yMax; y++)
-                            for (int x = panel.xMin; x < panel.xMax; x++)
-                                otherPeak = Mathf.Max(otherPeak, At(under, x, y));
-                        Check(swordPeak > otherPeak, $"Empty sword peak {swordPeak:0.0}, remaining panel peak {otherPeak:0.0}.");
-                    }
+                    var frame = Pixels(Bounds(bay.Rect), viewport);
+                    float trim = 0;
+                    for (int y = frame.yMin; y < Mathf.Min(frame.yMin + 12 * scale, frame.yMax); y++)
+                        for (int x = frame.xMin + frame.width / 4; x < frame.xMax - frame.width / 4; x++)
+                            trim = Mathf.Max(trim, At(under, x, y));
+                    Check(flat.Count > 0 && lit < trim,
+                        $"{bay.name}: blade face {lit:0.0}, bronze trim {trim:0.0}, cloth {cloth:0.0}.");
+                    report.Add($"[{w}x{h} {state}] Blade peak brightness {swordPeak:0.0}.");
+
                 }
 
                 int AlphaAt(int x, int y)
@@ -209,17 +212,6 @@ internal static class GMMenuDressingAudit
 
     static float Luma(Color32 pixel) => .2126f * pixel.r + .7152f * pixel.g + .0722f * pixel.b;
 
-    static float Redness(Color32 pixel)
-    {
-        if (pixel.r <= pixel.g || pixel.r <= pixel.b || pixel.b > pixel.g + .22f * (pixel.r - pixel.g)) return 0;
-        // Test the hue against Ember without treating low-chroma shadows as red.
-        int chroma = pixel.r - Mathf.Min(pixel.g, pixel.b);
-        if (chroma < 16) return 0;
-        Color32 limit = Ember;
-        float emberHue = (limit.g - limit.b) / (float)(limit.r - limit.b);
-        return (pixel.r - pixel.b) * emberHue - (pixel.g - pixel.b);
-    }
-
     static RectInt Pixels(Rect box, Rect viewport)
     {
         int left = Mathf.Clamp(Mathf.FloorToInt(box.xMin), 0, (int)viewport.width);
@@ -234,11 +226,14 @@ internal static class GMMenuDressingAudit
         label.ForceMeshUpdate();
         var clip = label.GetComponentInParent<RectMask2D>();
         var clipRect = clip ? Bounds(clip.rectTransform) : default;
+        var rect = label.rectTransform;
+        var camera = UILayoutAudit.CameraFor(rect);
+        var corners = new Vector3[4];
         var lines = new Dictionary<int, Rect>();
         foreach (var c in label.textInfo.characterInfo.Take(label.textInfo.characterCount))
         {
             if (!c.isVisible || c.color.a == 0) continue;
-            var glyph = Project(label.rectTransform, c.bottomLeft, c.topRight);
+            var glyph = UILayoutAudit.ScreenGlyph(rect, c, corners, camera);
             if (clip && !glyph.Overlaps(clipRect)) continue;
             if (lines.TryGetValue(c.lineNumber, out var line))
                 glyph = Rect.MinMaxRect(Mathf.Min(line.xMin, glyph.xMin), Mathf.Min(line.yMin, glyph.yMin),

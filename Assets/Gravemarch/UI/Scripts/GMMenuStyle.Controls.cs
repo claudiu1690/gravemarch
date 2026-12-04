@@ -10,25 +10,35 @@ internal sealed partial class GMMenuStyle
 {
     internal GMMenuButton Button(RectTransform parent, string text, float x, float y, float width, Action action,
         float height = ButtonHeight, bool primary = false, bool tab = false, string disabledReason = "",
-        Action<string> showReason = null, bool compact = false, Piece? icon = null, bool verticalMenu = false,
-        bool dressed = false)
+        Action<string> showReason = null, bool compact = false, Piece? icon = null, bool verticalMenu = false)
     {
-        dressed |= icon.HasValue;
         var rect = Node(parent, text, x, y, width, height);
         Hit(rect);
         var button = rect.gameObject.AddComponent<GMMenuButton>();
         button.navigation = new Navigation { mode = Navigation.Mode.None };
         button.transition = Selectable.Transition.None;
-        var back = Layer(rect, Art.plateBack, Iron, true, BarTrimScale);
-        Image wash = null, bloom = null, glyph = null;
-        if (dressed)
+        Button stock = null;
+        Image glyph = null;
+        var prefab = Dressing.ButtonPrefab(verticalMenu, primary);
+        if (prefab)
         {
-            back.material = Dressing.MaterialFor(Finish.Neutral);
-            if (verticalMenu || tab || primary) wash = SelectionWash(rect, out bloom);
+            stock = UnityEngine.Object.Instantiate(prefab, rect, false).GetComponent<Button>();
+            stock.enabled = false; // The surrounding GM button owns navigation and the action.
+            foreach (var graphic in stock.GetComponentsInChildren<Graphic>(true))
+            {
+                graphic.raycastTarget = false;
+                if (graphic is TMP_Text) graphic.gameObject.SetActive(false);
+            }
+            if (!verticalMenu && stock.transform.Find("Content") is RectTransform content)
+            {
+                foreach (var layout in content.GetComponents<Behaviour>())
+                    if (layout is LayoutGroup or ContentSizeFitter) layout.enabled = false;
+                Stretch(content);
+                content.offsetMin = new Vector2(22, 38);
+                content.offsetMax = new Vector2(-22, -38);
+            }
         }
-        var rim = Edge(rect, tab ? IronTrim : PlateTrim);
-        var focus = Edge(rect, Gold);
-        if (dressed) rim.material = focus.material = Dressing.MaterialFor(Finish.Neutral);
+        else Bar(rect, PlateTrim);
         bool displayTitle = tab && !compact;
         float labelSize = displayTitle ? PanelTitleSize : primary && (!icon.HasValue || height >= 72) ? BodySize : CaptionSize;
         var label = Label(rect, text, 26, 0, width - 52, height, labelSize,
@@ -39,7 +49,7 @@ internal sealed partial class GMMenuStyle
             float size = height >= 72 ? 36 : 30;
             glyph = Dress(rect, icon.Value, 0, 0, size, size, tab ? Muted : Bronze);
         }
-        button.Bind(back, rim, focus, label, tab, primary, glyph, wash, bloom, verticalMenu, icon == Piece.Next);
+        button.Bind(stock, label, tab, glyph, icon == Piece.Next);
         button.onClick.AddListener(() => action());
         if (showReason != null)
         {
@@ -80,24 +90,6 @@ internal sealed partial class GMMenuStyle
         value = Label(row, "", width - 120, 0, 120, 60, name: "Value");
         value.alignment = TextAlignmentOptions.MidlineRight;
         return row;
-    }
-
-    // Settings rows keep their existing Slider behavior and references.
-    internal void SkinSlider(Slider slider, Image rail, Image fill, Image handle)
-    {
-        rail.color = Track;
-        fill.color = Bronze;
-        handle.sprite = Art.pip;
-        handle.color = Color.white;
-        handle.rectTransform.sizeDelta = new Vector2(36, 36);
-        handle.preserveAspect = true;
-        slider.targetGraphic = handle;
-        slider.transition = Selectable.Transition.ColorTint;
-        var colors = slider.colors;
-        colors.normalColor = PlateTrim;
-        colors.highlightedColor = colors.selectedColor = colors.pressedColor = Gold;
-        colors.disabledColor = Disabled;
-        slider.colors = colors;
     }
 
     internal void Toggle(RectTransform parent, float x, float y, bool on, Action<bool> changed)
@@ -153,30 +145,42 @@ internal sealed partial class GMMenuStyle
 
 internal sealed class GMMenuButton : Button
 {
-    Image back, rim, focus, icon, wash, bloom;
+    Image icon;
     TMP_Text label;
-    bool tab, picked, primary, verticalMenu, iconAfterLabel;
+    RectTransform stockRect;
+    Animator stockAnimator;
+    AnimationTriggers stockTriggers;
+    bool tab, picked, iconAfterLabel;
+    string lastTrigger;
     float labelY;
     SelectionState state;
 
-    internal void Bind(Image surface, Image edge, Image hover, TMP_Text text, bool railCell, bool main,
-        Image glyph, Image glow, Image flare, bool list, bool trailingIcon)
+    internal void Bind(Button stock, TMP_Text text, bool railCell, Image glyph, bool trailingIcon)
     {
-        back = surface;
-        rim = edge;
-        focus = hover;
+        if (stock)
+        {
+            stockRect = (RectTransform)stock.transform;
+            stockAnimator = stock.GetComponent<Animator>();
+            stockTriggers = stock.animationTriggers;
+            if (stockAnimator) stockAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
+        }
         label = text;
         tab = railCell;
-        primary = main;
         icon = glyph;
-        wash = glow;
-        bloom = flare;
-        verticalMenu = list;
         iconAfterLabel = trailingIcon;
         LayoutCaption();
         labelY = label.rectTransform.anchoredPosition.y;
         Paint();
     }
+
+    protected override void OnEnable()
+    {
+        base.OnEnable();
+        lastTrigger = null;
+        Paint();
+    }
+
+    internal TMP_Text Caption => label;
 
     internal void SetPicked(bool active) { picked = active; Paint(); }
     internal void SetCaption(string text)
@@ -188,8 +192,23 @@ internal sealed class GMMenuButton : Button
 
     void LayoutCaption()
     {
+        var rect = (RectTransform)transform;
+        if (stockRect)
+        {
+            stockRect.anchorMin = stockRect.anchorMax = stockRect.pivot = Vector2.one * .5f;
+            stockRect.anchoredPosition = Vector2.zero;
+            stockRect.localScale = Vector3.one * .5f;
+            stockRect.sizeDelta = rect.rect.size * 2;
+        }
         if (icon)
-            GMMenuStyle.LayoutIconLabel((RectTransform)transform, label, icon.rectTransform, 12, iconAfterLabel);
+            GMMenuStyle.LayoutIconLabel(rect, label, icon.rectTransform, 12, iconAfterLabel);
+        else
+        {
+            GMBuildSheet.TL(label.rectTransform, 12, 0, rect.rect.width - 24, rect.rect.height);
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = Mathf.Min(18, label.fontSizeMax);
+        }
     }
     internal void SetLabelTop(float y) { labelY = -y; Paint(); }
     protected override void DoStateTransition(SelectionState next, bool instant)
@@ -200,33 +219,27 @@ internal sealed class GMMenuButton : Button
 
     void Paint()
     {
-        if (!back) return;
+        if (!label) return;
         bool disabled = !interactable || state == SelectionState.Disabled;
         bool pressed = state == SelectionState.Pressed;
         bool pointed = state is SelectionState.Highlighted or SelectionState.Selected;
-        back.enabled = rim.enabled = !tab || picked || pointed || pressed;
-        back.color = disabled || pressed ? GMMenuStyle.InsetIron :
-            verticalMenu ? GMMenuStyle.WithAlpha(GMMenuStyle.Iron, .92f) : GMMenuStyle.Iron;
-        rim.color = disabled ? GMMenuStyle.Disabled : pressed ? GMMenuStyle.Bronze :
-            tab ? GMMenuStyle.IronTrim : GMMenuStyle.PlateTrim;
-        focus.enabled = !disabled && !pressed && (picked || primary || pointed && !tab && !verticalMenu);
+        if (stockAnimator && stockAnimator.isActiveAndEnabled && stockTriggers != null)
+        {
+            var trigger = disabled ? stockTriggers.disabledTrigger : pressed ? stockTriggers.pressedTrigger :
+                picked || state == SelectionState.Selected ? stockTriggers.selectedTrigger :
+                pointed ? stockTriggers.highlightedTrigger : stockTriggers.normalTrigger;
+            if (trigger != lastTrigger)
+            {
+                if (!string.IsNullOrEmpty(lastTrigger)) stockAnimator.ResetTrigger(lastTrigger);
+                stockAnimator.SetTrigger(trigger);
+                lastTrigger = trigger;
+            }
+        }
         label.color = disabled ? GMMenuStyle.WithAlpha(GMMenuStyle.Muted, .6f) :
             tab && !picked && !pointed && !pressed ? GMMenuStyle.Muted : GMMenuStyle.Parchment;
         if (icon)
-            icon.color = disabled ? GMMenuStyle.WithAlpha(GMMenuStyle.Muted, .6f) :
-                picked || pointed && !tab && !verticalMenu || pressed ? GMMenuStyle.Gold :
-                tab ? GMMenuStyle.Muted : GMMenuStyle.Bronze;
-        if (wash)
-        {
-            float strength = disabled ? 0 : picked ? 1 : primary ? .5f : 0;
-            wash.enabled = strength > 0;
-            wash.color = GMMenuStyle.WithAlpha(GMMenuStyle.Ember, .22f * strength);
-            if (bloom)
-            {
-                bloom.enabled = wash.enabled;
-                bloom.color = GMMenuStyle.WithAlpha(GMMenuStyle.Ember, .1f * strength);
-            }
-        }
+            icon.color = GMMenuStyle.SpriteInk(icon.sprite, disabled ? GMMenuStyle.WithAlpha(GMMenuStyle.Muted, .6f) :
+                picked || pointed || pressed ? GMMenuStyle.Gold : tab ? GMMenuStyle.Muted : GMMenuStyle.Bronze);
         var position = label.rectTransform.anchoredPosition;
         position.y = labelY - (pressed ? 2 : 0);
         label.rectTransform.anchoredPosition = position;

@@ -1,0 +1,18 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__Techniques.cs.main b/Assets__Gravemarch__Core__Scripts__Techniques.cs.lane
+index 57db7a8..80d1a11 100644
+--- a/Assets__Gravemarch__Core__Scripts__Techniques.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__Techniques.cs.lane
+@@ -164,5 +164,5 @@ namespace Gravemarch.Core
+         static float FreezeSeconds(OwnedSkill s) => s.mastery ? For(s).stomp.masterySeconds : For(s).stomp.seconds;
+         public static float? Every(OwnedSkill s) => Tracks.ContainsKey(s.def.id) ? s.def.cooldown *
+-            (1f - .1f * Up(s, SkillTracks.Speed)) * (1f - .05f * Stats.Pass("quickhands")) : (float?)null;
++            (1f - .1f * Up(s, SkillTracks.Speed)) * (1f - .05f * Stats.Pass("quickhands")) * ShrineGifts.Multiplier(Gift.Cooldowns, .75f) : (float?)null;
+         public static float? Radius(OwnedSkill s) => Tracks.ContainsKey(s.def.id) ? Reach(s) : (float?)null;
+         public static List<StatRow> Rows(OwnedSkill s, Hero h)
+@@ -196,5 +196,5 @@ namespace Gravemarch.Core
+         static Vector3 Flat(Vector3 d) { d.y = 0; return d; }
+         static bool Special(Enemy e) => e.kind.elite || e.kind.captain || e.kind.warden || e.kind.boss;
+-        internal static bool Targetable(Enemy e) => e && e.Alive && !e.InTell && !e.warded && e.state != Enemy.State.Rising;
++        internal static bool Targetable(Enemy e) => e && e.Alive && !e.InTell && !e.warded && e.state != Enemy.State.Wander && e.state != Enemy.State.Rising;
+         static readonly Predicate<Enemy> thrustTarget = Targetable;
+         static readonly List<Enemy> nearby = new();

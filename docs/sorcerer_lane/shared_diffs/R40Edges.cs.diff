@@ -1,0 +1,11 @@
+diff --git a/Assets__Gravemarch__World__Editor__R40Edges.cs.main b/Assets__Gravemarch__World__Editor__R40Edges.cs.lane
+index cf88f11..514ab65 100644
+--- a/Assets__Gravemarch__World__Editor__R40Edges.cs.main
++++ b/Assets__Gravemarch__World__Editor__R40Edges.cs.lane
+@@ -148,5 +148,5 @@ namespace Gravemarch.WorldEditor
+         static Vector2[] Outline(BattleMarkers m)
+         {
+-            if (!m.IsRoad)
++            if (m.kind != "March")
+             {
+                 // Hold collision follows the cut-corner court. The marker radius describes spawning.

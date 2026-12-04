@@ -43,6 +43,7 @@ namespace Gravemarch.Core
         readonly Dictionary<Library.Gear, Material> gearMats = new();
         MaterialPropertyBlock mpb; float flashUntil; bool flashing;
         readonly List<(SkinnedMeshRenderer renderer, MaterialPropertyBlock block)> beforeFlash = new();
+        readonly List<CombatOverlay> flashOverlays = new();
         GameObject sword;
 
         static readonly Regex CodeRx = new(@"_\d\d([A-Z]{4})_", RegexOptions.Compiled);
@@ -59,6 +60,16 @@ namespace Gravemarch.Core
         static readonly Dictionary<string, Material> trimMats = new();
 
         /// Build the plain hero from the library's skeleton. layer: 8 = Hero.
+        static string MapProperty(Material m) => m.HasProperty("_ColorMap") ? "_ColorMap" : "_BaseMap";
+
+        Material PartMaterial(Material source, string name)
+        {
+            var material = new Material(source ? source : Library.I.heroMaterial) { name = name };
+            // Recolour writes only into a texture owned by this body.
+            material.SetTexture(MapProperty(material), null);
+            return material;
+        }
+
         public static HeroBody Create(Transform parent, HeroLook look, int layer = 8, bool withSword = true)
         {
             var lib = Library.I;
@@ -106,7 +117,7 @@ namespace Gravemarch.Core
             // plain clothes over the base body: each piece replaces the body part of its code
             if (lib.clothes.Count > 0 && lib.clothColorMap)
             {
-                if (!clothMat) clothMat = new Material(lib.heroMaterial) { name = "hero_clothes" };
+                if (!clothMat) clothMat = PartMaterial(lib.clothMaterial, "hero_clothes");
                 Recolour(clothMat, lib.clothColorMap);
                 foreach (var c in lib.clothes)
                 {
@@ -119,7 +130,6 @@ namespace Gravemarch.Core
             RefreshVisibility();
             foreach (var g in equipped.Values) if (gearMats.TryGetValue(g, out var m)) Recolour(m, g.colorMap);
             foreach (var ls in looks.Values) if (ls.mat && ls.finish) Recolour(ls.mat, ls.finish);
-            foreach (var (mat, finish) in knightFinishes) Recolour(mat, finish);
             ApplyShape();
         }
 
@@ -148,9 +158,13 @@ namespace Gravemarch.Core
             for (int i = 0; i < sb.Length; i++) nb[i] = sb[i] ? Ensure(sb[i]) : null;
             r.bones = nb;
             r.rootBone = src.rootBone && bones.TryGetValue(src.rootBone.name, out var rb) ? rb : (animator ? animator.GetBoneTransform(HumanBodyBones.Hips) : null);
-            var mats = new Material[src.sharedMesh.subMeshCount];
-            for (int i = 0; i < mats.Length; i++) mats[i] = mat;
-            r.sharedMaterials = mats;
+            if (mat)
+            {
+                var mats = new Material[src.sharedMesh.subMeshCount];
+                for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+                r.sharedMaterials = mats;
+            }
+            else r.sharedMaterials = src.sharedMaterials;
             r.updateWhenOffscreen = true;
             r.localBounds = new Bounds(new Vector3(0, 0.9f, 0), new Vector3(2f, 2.2f, 2f));
             return r;
@@ -197,8 +211,8 @@ namespace Gravemarch.Core
             bodyTex.SetPixels(lib.humanColorMap.GetPixels());
             RecolourTex(bodyTex);
             bodyTex.Apply(false);
-            if (!bodyMat) { bodyMat = new Material(lib.heroMaterial) { name = "hero_body" }; }
-            bodyMat.SetTexture("_BaseMap", bodyTex);
+            if (!bodyMat) { bodyMat = PartMaterial(lib.heroMaterial, "hero_body"); }
+            bodyMat.SetTexture(MapProperty(bodyMat), bodyTex);
         }
 
         void RecolourTex(Texture2D tex)
@@ -226,14 +240,14 @@ namespace Gravemarch.Core
 
         void Recolour(Material m, Texture2D src)
         {
-            var t = m.GetTexture("_BaseMap") as Texture2D;
+            var t = m.GetTexture(MapProperty(m)) as Texture2D;
             if (!t || t == src) { t = new Texture2D(32, 32, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; }
             t.SetPixels(src.GetPixels());
             // gear can show skin (hands, chins): keep it the hero's skin
             var px = t.GetPixels(); var body = bodyTex.GetPixels();
             foreach (var c in Library.I.skinCells) { int i = c.y * 32 + c.x; px[i] = body[i]; }
             t.SetPixels(px); t.Apply(false);
-            m.SetTexture("_BaseMap", t);
+            m.SetTexture(MapProperty(m), t);
         }
 
         // ------------------------------------------------------------------ gear
@@ -242,7 +256,7 @@ namespace Gravemarch.Core
         {
             if (g == null) return;
             Unequip(g.slot);
-            if (!gearMats.TryGetValue(g, out var m)) { m = new Material(Library.I.heroMaterial) { name = "gear_" + g.id }; gearMats[g] = m; }
+            if (!gearMats.TryGetValue(g, out var m)) { m = PartMaterial(g.material, "gear_" + g.id); gearMats[g] = m; }
             Recolour(m, g.colorMap);
             var list = new List<SkinnedMeshRenderer>();
             foreach (var p in g.parts) { var r = Bind(p, m); if (r) list.Add(r); }
@@ -287,7 +301,7 @@ namespace Gravemarch.Core
             rarity = Mathf.Clamp(rarity, 0, 3);
             var st = new LookState { fam = fam, rarity = rarity, domain = domain };
             st.finish = GearLooks.Finish(fam.baseMap, rarity, domain);
-            st.mat = new Material(Library.I.heroMaterial) { name = "gear_" + family + "_" + rarity };
+            st.mat = PartMaterial(fam.material, "gear_" + family + "_" + rarity);
             Recolour(st.mat, st.finish);
             var trim = rarity >= GearLooks.Ancient ? Trim(domain, false) : null;
             foreach (var p in rarity >= GearLooks.Lordly ? fam.parts.Concat(fam.lordlyParts) : fam.parts)
@@ -308,7 +322,7 @@ namespace Gravemarch.Core
         {
             if (!looks.TryGetValue(slot, out var st)) return;
             foreach (var r in st.parts) if (r) Kill(r.gameObject);
-            if (st.mat) { var t = st.mat.GetTexture("_BaseMap"); if (t && t != st.finish) Kill(t); Kill(st.mat); }
+            if (st.mat) { var t = st.mat.GetTexture(MapProperty(st.mat)); if (t && t != st.finish) Kill(t); Kill(st.mat); }
             if (st.finish) Kill(st.finish);
             looks.Remove(slot);
             RefreshVisibility();
@@ -445,6 +459,17 @@ namespace Gravemarch.Core
             {
                 foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
+                    var slots = r.sharedMaterials;
+                    if (r.enabled && slots.Length > 0 && slots[0] && slots[0].HasProperty("_ColorMap") && Library.I.combatOverlay)
+                    {
+                        var overlay = CombatOverlay.For(r);
+                        overlay.Begin(r, slots);
+                        var red = new Color(.9f, .08f, .04f);
+                        if (QualitySettings.activeColorSpace == ColorSpace.Linear) red = red.linear;
+                        for (int i = 0; i < r.sharedMesh.subMeshCount; ++i) overlay.Paint(i, null, red);
+                        flashOverlays.Add(overlay);
+                        continue;
+                    }
                     r.GetPropertyBlock(mpb);
                     MaterialPropertyBlock previous = null;
                     if (!mpb.isEmpty)
@@ -462,6 +487,8 @@ namespace Gravemarch.Core
                 foreach (var (renderer, previous) in beforeFlash)
                     if (renderer) renderer.SetPropertyBlock(previous);
                 beforeFlash.Clear();
+                foreach (var overlay in flashOverlays) if (overlay) overlay.Stop();
+                flashOverlays.Clear();
             }
         }
     }

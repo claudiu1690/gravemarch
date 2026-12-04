@@ -84,3 +84,8 @@
 # March card/map art rendered from store packs (rebuilt by MarchCardArt.Render), never public
 /Assets/Gravemarch/UI/Resources/MarchFields.jpg
 /Assets/Gravemarch/UI/Resources/MarchHide.jpg
+
+# Pack downloads and marketing media stay out of the public repo (4 Dec)
+/Assets/DownloadCache/
+/Assets/DownloadCache.meta
+/marketing/

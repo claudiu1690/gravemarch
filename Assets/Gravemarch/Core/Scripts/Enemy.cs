@@ -183,39 +183,10 @@ namespace Gravemarch.Core
     /// One enemy. Ticked by Horde (no per-enemy Update). Chase, tell, strike, flinch, die, fall, fade.
     public class Enemy : MonoBehaviour
     {
-        public enum State { Rising, Chase, Tell, Recover, Flinch, Dead, Wander, Startle }
-        internal Battle.FieldPack pack;
-        internal bool returningHome;
-        internal float fieldTickDt;
-        internal int purgeMarchGroup, purgeGuardSlot; // zero means outside the captain's front rank
-        int fieldViewFrame = -1;
-        bool farFromView, fieldAsleep;
-
-        internal bool FarStanding(Vector3 hero)
-        {
-            if (pack == null || pack.alert || returningHome || state != State.Wander || !Battle.I || !Battle.I.purge) return false;
-            if (fieldViewFrame != Time.frameCount)
-            {
-                fieldViewFrame = Time.frameCount;
-                farFromView = (Pos - hero).sqrMagnitude > 900f && !Battle.FieldVisible(Pos);
-            }
-            return farFromView;
-        }
-
-        internal void SleepFieldAnimation(bool asleep)
-        {
-            if (fieldAsleep == asleep) return;
-            fieldAsleep = asleep;
-            anim.enabled = !asleep;
-        }
-        internal readonly List<Vector3> routeHome = new();
-        internal int routeStep;
-        internal bool WaitingTarget => state == State.Wander || returningHome || pack != null && !pack.alert;
-        internal int openingGroup;
-        internal Vector3 wanderHome, wanderGoal, patrolEnd;
-        internal float pauseUntil, alarmAt, alarmSent, alarmRange, leftoverAt, startleAt, clipFrom;
-        internal int alarmSource;
-        internal Quaternion startleFacing;
+        public enum State { Rising, Chase, Tell, Recover, Flinch, Dead }
+#if GM_SANDBOX
+        internal int captainGuardSlot;
+#endif
 
         public static readonly List<Enemy> All = new();     // alive and dying
         public EnemyKind kind;
@@ -314,14 +285,28 @@ namespace Gravemarch.Core
         internal Renderer[] weapon; internal Transform strikeHand; GameObject glint; bool glowing;
         // round 7 (Sigil): held curse mark and ice crust, and the FrostSkin overlay while frozen
         internal int lordStep;
-        internal GameObject mark, crust; internal float frozeAt; bool curFrost; int[] baseMats; static MaterialPropertyBlock fmpb;
+        internal GameObject mark, crust; internal float frozeAt; bool curFrost;
+        Renderer[] visualRenderers;
+        Renderer[] frostDraws, weaponDraws;
+        Renderer[] dissolveDraws;
+        readonly List<Renderer> hiddenByDissolve = new();
+        CombatOverlay[] bodyOverlays;
+        // Horde uses this legacy-named gate to decide whether to request a body tell.
+        internal bool HasSidekickBody => rends != null && rends.Length > 0;
+        static Material dustMaterial;
+        static MaterialPropertyBlock overlayBlock;
+        static readonly string[] ColourMaps = { "_ColorMap", "_Albedo_Map", "_BaseMap", "_MainTex" };
         /// Sigil marks are authored for a 1.9 m body: captains, elites and bosses scale up by model height.
         float BodyScale => kind != null && (kind.captain || kind.elite || kind.boss) && model != null ? Mathf.Max(1f, model.height / 1.9f) : 1f;
-        static MaterialPropertyBlock wmpb;
-        static readonly Color TellRed = new(2.6f, 0.1f, 0.05f), RegentTell = new(0.42f * 2.2f, 0.3f * 2.2f, 2.2f);
+        static readonly Color TellRed = new(2.6f, 0.1f, 0.05f);
         int curMat = -1;
         /// Round 18 probe: the body material in use (0 normal, 1 tell, 2 hit flash, 3 fade) and the frost overlay.
         public string MatProbe => $"{state},mat{curMat},{(curFrost ? "frost" : "-")},chill{chill},{(Frozen ? "frozen" : "-")},{(hidden ? "hidden" : "-")},{(inTell ? "tell" : "-")},slots{(rends != null && rends.Length > 0 && rends[0] ? rends[0].sharedMaterials.Length : 0)}";
+#if GM_SANDBOX
+        internal bool sorcProofStation;
+#endif
+        internal float tideAge, tideRecovery;
+        internal Vector3 tideOffset;
         internal Vector3 vel, knock;
         internal float timer, cooldownUntil, nextGround, poiseDmg, flashUntil, specialAt, special2At, slamNextAt;
         internal int slotAngleSeed;
@@ -347,19 +332,22 @@ namespace Gravemarch.Core
         internal Vector3 AimFrom { get { var an = anim ? anim.GetComponent<Animator>() : null; var lh = an && an.isHuman ? an.GetBoneTransform(HumanBodyBones.LeftHand) : null; return lh ? lh.position : Pos + Vector3.up * 1.3f; } }            // round 18: the Warden walks in (half speed) for his first seconds
         internal float losAt;                // round 18: when the straight-line check to the hero is next refreshed
         internal bool inTell, hidden; internal int riseStyle; internal float riseT, riseDur = 0.8f;   // round 18: spawn tell (untargetable)
+        internal bool prewarnedRise;
         public bool InTell => inTell;
         internal void SetHidden(bool h)
         {
             if (hidden == h && !h) return;
             hidden = h;
             if (rends != null) foreach (var r in rends) if (r) r.enabled = !h;
+            if (bodyOverlays != null) foreach (var overlay in bodyOverlays) if (overlay) overlay.SetVisible(!h);
             if (props != null) foreach (var r in props) if (r) r.enabled = !h;
+            ShowDraws(frostDraws, !h && curFrost);
+            ShowDraws(weaponDraws, !h && glowing);
         }
         internal float scaleMul = 1f, hitTime = 0.5f, recoverTime = 0.5f, groundY;
         internal Vector3 slamAt;
         internal string curAttack;
         float fadeT;
-        MaterialPropertyBlock mpb;
 
         // round 23 (March, the Pursuit): a pursuer follows the hero from behind and gives nothing; xpWorth >= 0 overrides the
         // kind's XP (the road's fixed budget); speedAbs > 0 is an absolute chase speed (m/s) that ignores the horde's pace
@@ -378,13 +366,17 @@ namespace Gravemarch.Core
             maxHp = hp = k.hp * hpMul;
             dmgMult = dmgMul;
             state = State.Chase;
-            SleepFieldAnimation(false); fieldViewFrame = -1; purgeMarchGroup = purgeGuardSlot = 0;
-            fieldTickDt = 0; walkUntil = 0f;
-            pack = null; returningHome = false; routeHome.Clear(); routeStep = 0;
-            openingGroup = -1;
-            alarmAt = leftoverAt = float.PositiveInfinity;
+#if GM_SANDBOX
+            captainGuardSlot = 0;
+#endif
+            walkUntil = 0f;
             slowShare = slowUntil = 0f;
             chill = 0; chillUntil = frozenUntil = curseUntil = bleedUntil = staggerUntil = brittleUntil = 0; poiseDmg = 0;
+#if GM_SANDBOX
+            sorcProofStation = false;
+#endif
+            tideAge = tideRecovery = 0;
+            tideOffset = Vector3.zero;
             vel = knock = Vector3.zero; hasToken = false; fadeT = 0;
             slotAngleSeed = Random.Range(0, 360);
             cooldownUntil = Time.time + Random.Range(0.5f, 1.5f);
@@ -408,14 +400,16 @@ namespace Gravemarch.Core
                     if (prop) extra.Add(r); else body.Add(r);
                 }
                 rends = body.ToArray(); props = extra.ToArray();
-                baseMats = new int[rends.Length];
-                for (int i = 0; i < rends.Length; i++) baseMats[i] = rends[i] ? Mathf.Max(1, rends[i].sharedMaterials.Length) : 1;
+                var visuals = new List<Renderer>(allS);
+                visuals.AddRange(GetComponentsInChildren<MeshRenderer>(true));
+                visualRenderers = visuals.ToArray();
+                bodyOverlays = new CombatOverlay[rends.Length];
             }
             mark = crust = null; lordStep = 0;   // (curFrost is cleared by SetMat(0) below, with the overlay slot)
             if (weapon == null)
             {
                 var list = new List<Renderer>();
-                foreach (var r in props) if (r) for (var t = r.transform; t && t != transform; t = t.parent) if (t.name == "GM_Weapon") { list.Add(r); break; }
+                foreach (var r in props) if (r && r.name != "RegentBladeGlow") for (var t = r.transform; t && t != transform; t = t.parent) if (t.name == "GM_Weapon") { list.Add(r); break; }
                 weapon = list.ToArray();
                 var an = GetComponentInChildren<Animator>(true);
                 strikeHand = an && an.isHuman ? an.GetBoneTransform(HumanBodyBones.RightHand) : null;
@@ -425,45 +419,143 @@ namespace Gravemarch.Core
             curMat = -1;
             if (!anim) anim = GetComponentInChildren<Anim>(true);
             SetMat(0);
-            if (mpb == null) mpb = new MaterialPropertyBlock();
             foreach (var r in rends) r.SetPropertyBlock(null);
             foreach (var r in props) if (r) r.enabled = true;
+            ResetDissolve();
             if (!All.Contains(this)) All.Add(this);
         }
 
         public float dmgMult = 1f;
 
-        /// 0 normal, 1 tell glow, 2 hit flash, 3 fade (transparent).
+        /// 0 normal, 1 tell glow, 2 hit flash, 3 dissolve. The prefab owns all base slots.
         internal void SetMat(int which, bool frost = false)
         {
-            if (frost && !Library.FrostSkin) frost = false;
-            if ((which == curMat && frost == curFrost) || rends == null || model == null) return;
-            // round 18 (owner: "skeletons untextured"): `sharedMaterial =` only replaces slot 0, so after a thaw the FrostSkin
-            // overlay slot stayed on every single-material body for good (and came back with it from the pool): a white ice
-            // crust on enemies that were no longer frozen. A thaw, or a pooled body, now rewrites the whole array.
-            bool resetArray = curFrost || curMat < 0;
-            curMat = which; curFrost = frost;
-            for (int i = 0; i < rends.Length; i++)
+            frost = frost && Library.FrostSkin;
+            if ((which == curMat && frost == curFrost) || rends == null) return;
+            if (which != curMat)
             {
-                var r = rends[i]; if (!r) continue;
-                var m = model.Pick(which, i); if (!m) continue;
-                int n = baseMats != null && i < baseMats.Length ? baseMats[i] : 1;
-                if (n == 1 && !frost) { if (resetArray) r.sharedMaterials = new[] { m }; else r.sharedMaterial = m; continue; }
-                // the FrostSkin overlay is an extra material only while frozen (no extra draw otherwise)
-                var arr = new Material[n + (frost ? 1 : 0)];
-                for (int k = 0; k < n; k++) arr[k] = m;
-                if (frost) arr[n] = Library.FrostSkin;
-                r.sharedMaterials = arr;
+                curMat = which;
+                for (int i = 0; i < rends.Length; i++)
+                {
+                    if (bodyOverlays[i]) bodyOverlays[i].Stop();
+                    var r = rends[i];
+                    if ((which != 1 && which != 2) || !r || !r.sharedMesh || !Library.I.combatOverlay ||
+                        r.name == "RegentVisor") continue;
+                    var slots = r.sharedMaterials;
+                    if (slots.Length == 0) continue;
+                    var overlay = bodyOverlays[i] ? bodyOverlays[i] : (bodyOverlays[i] = CombatOverlay.For(r));
+                    overlay.Begin(r, slots);
+                    bool tell = which == 1;
+                    Color hue = tell ? new Color(.55f, .18f, .035f) : new Color(.62f, .72f, .95f);
+                    for (int k = 0; k < r.sharedMesh.subMeshCount; k++)
+                        overlay.Paint(k, tell ? null : ColourMap(slots[Mathf.Min(k, slots.Length - 1)]), hue, tell ? 1f : 0f);
+                }
+            }
+            if (curFrost == frost) return;
+            curFrost = frost;
+            if (frost) frostDraws ??= CreateDraws(visualRenderers, Library.FrostSkin, "Frost overlay");
+            ShowDraws(frostDraws, frost && !hidden);
+            if (frost) FrostAmount(0f);
+        }
+
+        static Texture ColourMap(Material material)
+        {
+            if (material)
+                foreach (var property in ColourMaps)
+                    if (material.HasProperty(property) && material.GetTexture(property) is Texture map && map)
+                        return map;
+            return null;
+        }
+
+        static Renderer[] CreateDraws(Renderer[] sources, Material material, string label)
+        {
+            var draws = new Renderer[sources.Length];
+            for (int i = 0; i < sources.Length; i++)
+            {
+                var source = sources[i];
+                if (!source || !source.enabled || !source.gameObject.activeInHierarchy ||
+                    source.name == "RegentVisor" || source.name == "RegentBladeGlow") continue;
+                draws[i] = EnemyOverlayDraw.Create(source, material, label);
+            }
+            return draws;
+        }
+
+        static void ShowDraws(Renderer[] draws, bool visible)
+        {
+            if (draws == null) return;
+            foreach (var draw in draws) if (draw) draw.enabled = visible;
+        }
+
+        internal void ResetBodyMaterials()
+        {
+            SetMat(0);
+            ResetDissolve();
+            if (visualRenderers == null) return;
+            foreach (var r in visualRenderers)
+            {
+                if (!r) continue;
+                r.SetPropertyBlock(null);
+                for (int k = 0; k < r.sharedMaterials.Length; k++) r.SetPropertyBlock(null, k);
+            }
+            if (props != null)
+                foreach (var r in props) if (r) r.enabled = true;
+        }
+
+        internal void FrostAmount(float amount)
+        {
+            if (!curFrost || frostDraws == null) return;
+            overlayBlock ??= new MaterialPropertyBlock();
+            overlayBlock.Clear();
+            overlayBlock.SetFloat("_Amount", amount);
+            overlayBlock.SetColor("_WashColor", new Color(.76f, .9f, 1f, .16f));
+            overlayBlock.SetColor("_CrustColor", new Color(.84f, .95f, 1f, .34f));
+            overlayBlock.SetColor("_CrustShade", new Color(.62f, .78f, .92f));
+            overlayBlock.SetColor("_RimColor", new Color(.76f, .92f, 1f, .55f));
+            overlayBlock.SetFloat("_RimAt", .65f);
+            overlayBlock.SetFloat("_RimSoft", .22f);
+            foreach (var draw in frostDraws)
+            {
+                if (!draw) continue;
+                if (kind.behaviour == "regent") Battle.RegentFrost(overlayBlock, draw.transform.parent.name == "RegentCape");
+                draw.SetPropertyBlock(overlayBlock);
             }
         }
 
-        /// FrostSkin `_Amount` (0..1) on the overlay slot, by property block (no per-enemy material).
-        internal void FrostAmount(float a)
+        // Opaque pack shaders have no opacity input. Cut away an independent ash silhouette
+        // after the fall, keeping the original skinned, rigid and accessory bindings untouched.
+        internal void Dissolve(float fraction, Shader shader = null)
         {
-            if (!curFrost || rends == null) return;
-            if (fmpb == null) fmpb = new MaterialPropertyBlock();
-            fmpb.SetFloat("_Amount", a);
-            for (int i = 0; i < rends.Length; i++) if (rends[i]) rends[i].SetPropertyBlock(fmpb, baseMats != null && i < baseMats.Length ? baseMats[i] : 1);
+            if (visualRenderers == null) return;
+            SetMat(3);
+            TellGlow(-1f);
+            if (!dustMaterial)
+            {
+                if (!shader) shader = Resources.Load<Shader>("RegentEndingDustSkin");
+                if (shader) dustMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            }
+            if (!dustMaterial) return;
+            if (dissolveDraws == null)
+                dissolveDraws = CreateDraws(visualRenderers, dustMaterial, "Ash dissolve");
+            if (hiddenByDissolve.Count == 0)
+                foreach (var part in visualRenderers)
+                {
+                    if (!part || !part.enabled || !part.gameObject.activeInHierarchy || part.forceRenderingOff) continue;
+                    part.forceRenderingOff = true;
+                    hiddenByDissolve.Add(part);
+                }
+            ShowDraws(dissolveDraws, fraction < 1f);
+            overlayBlock ??= new MaterialPropertyBlock();
+            overlayBlock.Clear();
+            overlayBlock.SetFloat("_Dissolve", fraction);
+            overlayBlock.SetColor("_BaseColor", new Color(.14f, .13f, .16f));
+            foreach (var draw in dissolveDraws) if (draw) draw.SetPropertyBlock(overlayBlock);
+        }
+
+        void ResetDissolve()
+        {
+            ShowDraws(dissolveDraws, false);
+            foreach (var source in hiddenByDissolve) if (source) source.forceRenderingOff = false;
+            hiddenByDissolve.Clear();
         }
 
         /// Ends the held curse mark and ice crust when their status runs out (with no end effect, linger 0).
@@ -479,7 +571,7 @@ namespace Gravemarch.Core
         }
 
         /// Damage from the hero. Returns true if it killed.
-        public bool Hurt(float amount, Vector3 from, bool stagger, float knockback, bool crit = false, string source = null)
+        public bool Hurt(float amount, Vector3 from, bool stagger, float knockback, bool crit = false, string source = null, float tideTravel = 0)
         {
             if (!Alive || inTell || state == State.Rising && timer < 0.25f) return false;
             if (warded)
@@ -487,16 +579,17 @@ namespace Gravemarch.Core
                 if (Time.time >= wardedTextAt) { wardedTextAt = Time.time + 0.6f; GameEvents.PlaceEvent?.Invoke("warded", Pos + Vector3.up * (1.9f * scaleMul), "Warded"); }
                 return false;
             }
-            if (pack != null && WaitingTarget && Battle.I && Battle.I.purge && !Battle.FieldVisible(Pos)) return false;
-            if (kind.captain && amount > 0f && Battle.I && Battle.I.purge)
+#if GM_SANDBOX
+            if (kind.captain && amount > 0f && Battle.I)
             {
                 var guard = Battle.I.InterceptingGuard(this, from);
                 if (guard)
                 {
                     guard.Hurt(amount, from, stagger, knockback, crit, source);
-                    return !Alive; // guard deaths can trigger other attacks
+                    return !Alive;
                 }
             }
+#endif
             float mult = 1f;
             if (Brittle) mult *= DomainRules.BrittleBase + (Battle.Build != null && Battle.Build.Dominion(Domain.Bone, 3) ? DomainRules.BrittleExtra : 0f) + Stats.BrittleBonus;
             if (Cursed)
@@ -506,16 +599,29 @@ namespace Gravemarch.Core
                 if (marked) Battle.Build.LogBonus(Domain.Hex, 3, "amplified a hit");
             }
             amount *= mult * Relics.FrozenTaken(this);   // round 19: Winter's Last Breath
-            if (amount > 0 && (state == State.Wander || pack != null && state == State.Rising)) Battle.I?.OpeningHit(this);
             hp -= amount;
             Battle.ReportDamage(source, amount);
             GameEvents.DamageNumber?.Invoke(Pos + Vector3.up * (1.9f * scaleMul), amount, crit);
             flashUntil = Time.time + 0.06f;   // round 6: shorter, and the flash material is now a low cold white
             if (hp <= 0) { Die(from); return true; }
-            if (state == State.Startle || pack != null && WaitingTarget) return false;
 
             Vector3 away = Pos - from; away.y = 0; away = away.sqrMagnitude > 0.01f ? away.normalized : -transform.forward;
             lastHitFrom = -away;
+            if (tideTravel > 0 && stagger)
+            {
+                if (Immovable || enraged || (Unflinching && Time.time < staggerFreeAt)) return false;
+                float recover = Unflinching ? .45f : .9f;
+                Flinch(away, 0, recover);
+                if (state != State.Flinch) return false;
+                tideAge = 0;
+                tideOffset = away * tideTravel * (Unflinching ? .35f : 1f);
+                tideRecovery = recover;
+                if (Unflinching) { StaggersTaken++; staggerFreeAt = Time.time + recover + StaggerImmune; }
+                flinchFreeAt = Time.time + HordeFlinchGap;
+                cooldownUntil = Mathf.Max(cooldownUntil,Time.time + recover);
+                return false;
+            }
+            if (tideRecovery > 0) return false;
             if (!OldFlinch)
             {
                 bool canShowHit = state == State.Chase && moves != null && !moves.legacy && !moves.staggerOnly;
@@ -598,9 +704,7 @@ namespace Gravemarch.Core
         internal float nextDrip;                   // round 20: the Bleed drip effect, twice a second at most
         public void Stagger(float sec)
         {
-            if (pack != null && WaitingTarget) return; // A damaging blow has already called OpeningHit.
-            if (Alive && state == State.Wander) Battle.I?.OpeningHit(this);
-            if (!Alive || state == State.Rising || state == State.Startle || state == State.Dead) return;
+            if (!Alive || state == State.Rising || state == State.Dead) return;
             // round 29: the mace's blow is an ordinary hit: it never breaks a wind-up, and stops a body at most once per 1.5 s
             if (!OldFlinch && (Unflinching || state == State.Tell || Time.time < flinchFreeAt)) return;
             if (!OldFlinch) flinchFreeAt = Time.time + Mathf.Max(HordeFlinchGap, sec);
@@ -632,7 +736,6 @@ namespace Gravemarch.Core
             ClearTrims();
             if (state == State.Dead) return;
             ReleaseToken();
-            SleepFieldAnimation(false);
             TellGlow(-1f);
             DropHeld();
             state = State.Dead;
@@ -698,16 +801,33 @@ namespace Gravemarch.Core
             // owner (after playtest): "keep the glow only on elites captains and bosses": plain soldiers wind up unlit
             bool big = kind != null && (kind.captain || kind.elite || kind.boss);
             bool on = k >= 0f && big;
-            if (weapon != null && weapon.Length > 0 && (on || glowing))
+            if (kind != null && kind.behaviour == "regent")
             {
-                if (wmpb == null) wmpb = new MaterialPropertyBlock();
-                if (on)
+                if (visualRenderers != null)
+                    foreach (var r in visualRenderers)
+                    {
+                        if (!r || r.name != "RegentBladeGlow") continue;
+                        overlayBlock ??= new MaterialPropertyBlock();
+                        r.GetPropertyBlock(overlayBlock, 0);
+                        // BattleRegent's phase tint is authored on the edge renderer.
+                        bool final = overlayBlock.HasColor("_EmissionColor");
+                        var tint = final ? overlayBlock.GetColor("_EmissionColor") : Battle.RegentEdgeLight;
+                        overlayBlock.SetVector("_CombatColor", on ? tint * Mathf.Lerp(1f, 2.2f, k) : tint);
+                        r.SetPropertyBlock(overlayBlock, 0);
+                    }
+            }
+            else if (weapon != null && weapon.Length > 0 && (on || glowing))
+            {
+                if (on && Library.I.combatOverlay)
+                    weaponDraws ??= CreateDraws(weapon, Library.I.combatOverlay, "Weapon tell overlay");
+                ShowDraws(weaponDraws, on && !hidden);
+                if (on && weaponDraws != null)
                 {
-                    // round 30: the Pale Regent's blade brightens blue-violet (his Hex), never red
-                    wmpb.SetColor("_EmissionColor", kind.behaviour == "regent" ? RegentTell * Mathf.Lerp(1.0f, 2.2f, k) : TellRed * Mathf.Lerp(0.3f, 1f, k));
-                    foreach (var r in weapon) if (r) r.SetPropertyBlock(wmpb);
+                    overlayBlock ??= new MaterialPropertyBlock();
+                    overlayBlock.Clear();
+                    overlayBlock.SetVector("_CombatColor", TellRed * Mathf.Lerp(.3f, 1f, k));
+                    foreach (var draw in weaponDraws) if (draw) draw.SetPropertyBlock(overlayBlock);
                 }
-                else foreach (var r in weapon) if (r) r.SetPropertyBlock(null);
             }
             glowing = on;
             bool wantGlint = on && strikeHand && kind.behaviour != "regent";   // round 30: no red glint on the Regent
@@ -738,23 +858,58 @@ namespace Gravemarch.Core
             if (timer < 1.0f)
             {
                 fadeT = 1f - Mathf.Clamp01(timer / 1.0f);
-                if (fadeT > 0 && model.fade)
+                if (fadeT > 0f)
                 {
-                    if (!matFlash) { SetMat(3); matFlash = true; foreach (var r in props) if (r) r.enabled = false; }
-                    var c = model.fade.GetColor("_BaseColor"); c.a = 1f - fadeT;
-                    mpb.SetColor("_BaseColor", c);
-                    foreach (var r in rends) if (r) r.SetPropertyBlock(mpb);
+                    matFlash = true;
+                    Dissolve(fadeT);
                 }
                 transform.position += Vector3.down * dt * 0.35f;
             }
             if (timer <= 0)
             {
                 All.Remove(this);
-                foreach (var r in rends) if (r) r.SetPropertyBlock(null);
                 matFlash = false;
                 return false;
             }
             return true;
         }
     }
+
+    /// A separate draw of every submesh, including rigid props and multi-slot skins.
+    public static class EnemyOverlayDraw
+    {
+        public static Renderer Create(Renderer source, Material material, string label)
+        {
+            var skin = source as SkinnedMeshRenderer;
+            var mesh = skin ? skin.sharedMesh : source.GetComponent<MeshFilter>()?.sharedMesh;
+            if (!mesh || mesh.subMeshCount == 0) return null;
+            var node = new GameObject(label) { layer = source.gameObject.layer };
+            node.transform.SetParent(source.transform, false);
+            Renderer draw;
+            if (skin)
+            {
+                var copy = node.AddComponent<SkinnedMeshRenderer>();
+                copy.sharedMesh = mesh;
+                copy.bones = skin.bones;
+                copy.rootBone = skin.rootBone;
+                copy.localBounds = skin.localBounds;
+                copy.quality = skin.quality;
+                for (int i = 0; i < mesh.blendShapeCount; i++)
+                    copy.SetBlendShapeWeight(i, skin.GetBlendShapeWeight(i));
+                draw = copy;
+            }
+            else
+            {
+                node.AddComponent<MeshFilter>().sharedMesh = mesh;
+                draw = node.AddComponent<MeshRenderer>();
+            }
+            var layers = new Material[mesh.subMeshCount];
+            System.Array.Fill(layers, material);
+            draw.sharedMaterials = layers;
+            draw.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            draw.receiveShadows = false;
+            return draw;
+        }
+    }
+
 }

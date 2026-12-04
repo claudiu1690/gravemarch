@@ -1,0 +1,14 @@
+diff --git a/Assets__Gravemarch__UI__Scripts__GMMenuStyle.Dressing.cs.main b/Assets__Gravemarch__UI__Scripts__GMMenuStyle.Dressing.cs.lane
+index 2aa27e4..3e2791c 100644
+--- a/Assets__Gravemarch__UI__Scripts__GMMenuStyle.Dressing.cs.main
++++ b/Assets__Gravemarch__UI__Scripts__GMMenuStyle.Dressing.cs.lane
+@@ -308,4 +308,8 @@ internal sealed class GMSelectMark : MonoBehaviour
+     }
+ 
+-    void LateUpdate() => rect.anchoredPosition = Vector2.Lerp(from, to, (Time.unscaledTime - movedAt) / .1f);
++    void LateUpdate()
++    {
++        // A mark attached to a card stays at its authored position until Follow supplies a destination.
++        if (rect) rect.anchoredPosition = Vector2.Lerp(from, to, (Time.unscaledTime - movedAt) / .1f);
++    }
+ }

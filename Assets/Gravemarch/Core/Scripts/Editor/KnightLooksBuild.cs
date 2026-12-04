@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Gravemarch.Core;
 using UnityEditor;
 using UnityEditor.Build;
@@ -13,40 +14,44 @@ namespace Gravemarch.CoreEditor
     {
         internal const string Boot = "Assets/Gravemarch/Core/Scenes/Boot.unity";
         const string Outfits = "Assets/Synty/SidekickCharacters/Resources/Meshes/Outfits/";
-        const string Dungeon = "PolygonDungeonRealms";
+        const string DarkFortress = "PolygonDarkFortress";
+        const string DarkFantasy = "PolygonDarkFantasy";
 
         static readonly KnightLooks.Set[] Sets =
         {
-            Look("Worn soldier", "Weathered iron, dark leather and umber cloth", false,
-                new(.43f, .40f, .36f), new(.32f, .24f, .17f), new(.39f, .31f, .22f), new(.46f, .41f, .35f),
-                Dungeon, "Sword_Large_03", .054f, -.0715f, .30f, 0f,
-                new(.91f, .87f, .80f), new(.85f, .79f, .70f),
+            Look("Worn soldier", "Weathered iron, dark leather and a charcoal hood", false, 2,
+                DarkFantasy, "Sword_03", .039f, -.067f, .165f, 0f,
                 "S06 22AHED 11AUPL 12AUPR", "K05 10TORS 17HIPS",
                 "S02 13ALWL 14ALWR 15HNDL 16HNDR 18LEGL 19LEGR 20FOTL 21FOTR"),
-            Look("Knight", "Steel and slate blue with aged brass sword trim", false,
-                new(.62f, .66f, .70f), new(.25f, .22f, .18f), new(.30f, .40f, .54f), new(.48f, .51f, .55f),
-                Dungeon, "Sword_Large_02", .045f, -.083f, .25f, 0f,
-                new(.95f, .98f, 1f), new(.86f, .77f, .62f),
+            Look("Knight", "Dark iron, charcoal cloth and steel trim", false, 4,
+                DarkFortress, "Sword_02", .060f, -.093f, .34f, 90f,
                 "K02 22AHED 10TORS 11AUPL 12AUPR 13ALWL 14ALWR 15HNDL 16HNDR 17HIPS 20FOTL 21FOTR 29ASHL 30ASHR 31AEBL 32AEBR",
                 "K01 18LEGL 19LEGR"),
-            Look("Dark knight", "Gunmetal, charcoal and dark iron trim", true,
-                new(.34f, .37f, .41f), new(.19f, .17f, .15f), new(.25f, .25f, .27f), new(.40f, .42f, .46f),
-                "PolygonDarkFortress", "Sword_03", .043f, -.107f, .34f, 90f,
-                new(.80f, .85f, .91f), new(.73f, .77f, .82f),
+            WithPartPalette(Look("Dark knight", "Gunmetal, charcoal and dark iron trim", true, 2,
+                DarkFortress, "Sword_03", .043f, -.107f, .34f, 90f,
                 "K04 22AHED 29ASHL 30ASHR 33AKNL 34AKNR", "K02 24ABAC",
                 "K03 10TORS 11AUPL 12AUPR 13ALWL 14ALWR 15HNDL 16HNDR 17HIPS 18LEGL 19LEGR 20FOTL 21FOTR 31AEBL 32AEBR"),
-            Look("Grave champion", "Blackened steel, antique pewter and bone cloth", true,
-                new(.23f, .25f, .29f), new(.19f, .17f, .14f), new(.75f, .70f, .59f), new(.59f, .57f, .52f),
-                "PolygonDarkFantasy", "Sword_01", .045f, -.093f, .32f, 90f,
-                new(.79f, .83f, .89f), new(.88f, .86f, .80f),
+                4, "13ALWL", "14ALWR"),
+            WithPartPalette(Look("Grave champion", "Blackened steel, antique pewter and worn leather", true, 5,
+                DarkFantasy, "Sword_01", .045f, -.093f, .32f, 90f,
                 "K07 22AHED", "K04 10TORS 17HIPS 20FOTL 21FOTR 25AHPF 27AHPL 28AHPR",
                 "K05 29ASHL 30ASHR", "K01 11AUPL 12AUPR 13ALWL 14ALWR 15HNDL 16HNDR 31AEBL 32AEBR",
                 "K02 18LEGL 19LEGR 33AKNL 34AKNR", "K11 24ABAC"),
+                2, "17HIPS"),
         };
 
+        // Keep the shipped colour maps. These parts use different palette cells for their trim.
+        static KnightLooks.Set WithPartPalette(KnightLooks.Set set, int colourSet, params string[] slots)
+        {
+            foreach (string slot in slots)
+                set.parts.Single(part => part.path.EndsWith($"_{slot}_HU01.fbx", StringComparison.Ordinal))
+                    .colourSetOverride = colourSet;
+            return set;
+        }
+
         static KnightLooks.Set Look(string name, string finish, bool closed,
-            Color metal, Color leather, Color cloth, Color trim, string pack, string sword,
-            float rightY, float leftY, float bladeY, float roll, Color bladeTint, Color swordTrim, params string[] groups)
+            int colourSet, string pack, string sword,
+            float rightY, float leftY, float bladeY, float roll, params string[] groups)
         {
             var parts = new List<KnightLooks.Part>();
             foreach (string group in groups)
@@ -63,10 +68,10 @@ namespace Gravemarch.CoreEditor
             return new()
             {
                 name = name, finish = finish, closedHelm = closed, parts = parts.ToArray(),
-                palette = new GearLooks.Palette { metal = metal, leather = leather, cloth = cloth, trim = trim },
+                colourSet = colourSet,
                 swordPath = $"Assets/Synty/{pack}/Prefabs/Weapons/SM_Wep_{sword}.prefab",
                 rightGripY = rightY, leftGripY = leftY, bladeStartY = bladeY,
-                swordRotation = Quaternion.Euler(0f, roll, 0f), bladeTint = bladeTint, swordTrim = swordTrim,
+                swordRotation = Quaternion.Euler(0f, roll, 0f),
             };
         }
 
@@ -88,18 +93,19 @@ namespace Gravemarch.CoreEditor
                 {
                     var looks = Install(boot);
                     var effects = KnightFxBuild.Install(boot);
+                    var sorcerer = SorcererSandboxBuild.Install(boot);
+                    UnityEngine.Object.DontDestroyOnLoad(sorcerer);
                     UnityEngine.Object.DontDestroyOnLoad(looks);
                     UnityEngine.Object.DontDestroyOnLoad(effects);
                 }
             };
         }
 
-        static GameObject Install(Scene scene)
+        internal static GameObject Install(Scene scene)
         {
             var library = AssetDatabase.LoadAssetAtPath<Library>(GMCoreBuild.Root + "Resources/GMCoreLibrary.asset");
-            var gear = AssetDatabase.LoadAssetAtPath<GearLooks>(GMGearLooksBuild.AssetPath);
-            if (!library || !library.heroSkeleton || !gear)
-                throw new BuildFailedException("Knight looks require GMCoreLibrary and GMGearLooks.");
+            if (!library || !library.heroSkeleton)
+                throw new BuildFailedException("Knight looks require the GMCoreLibrary hero skeleton.");
             var skeleton = UnityEngine.Object.Instantiate(library.heroSkeleton);
             try
             {
@@ -121,12 +127,26 @@ namespace Gravemarch.CoreEditor
                 {
                     set.rightPalm = rightPalm;
                     set.leftPalm = leftPalm;
-                    set.knightMap = gear.Find("helm_B")?.baseMap;
-                    set.sorcererMap = gear.Find("helm_A")?.baseMap;
-                    if (!set.knightMap || !set.sorcererMap)
-                        throw new BuildFailedException("Knight looks require the approved armour colour maps.");
+                    set.preset = GMCoreBuild.SidekickPreset("FantasyKnights", set.colourSet);
+                    set.knightMap = set.sorcererMap = set.preset.GetTexture("_ColorMap") as Texture2D;
+                    CheckArmour(set.preset, set.knightMap, set.name);
                     set.sword = Load(set.swordPath);
-                    foreach (var part in set.parts) part.prefab = Load(part.path);
+                    if (!set.sword.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
+                        .Any(m => m && m.HasProperty("_Albedo_Map") && m.GetTexture("_Albedo_Map") is Texture2D))
+                        throw new BuildFailedException("Knight sword has no Synty albedo map: " + set.swordPath);
+                    foreach (var part in set.parts)
+                    {
+                        string path = part.path;
+                        if (AssetDatabase.IsValidFolder(SidekickBuildResources.Staged))
+                            path = path.Replace(SidekickBuildResources.Source + "/", SidekickBuildResources.Staged + "/");
+                        part.prefab = Load(path);
+                        if (part.colourSetOverride != 0)
+                        {
+                            var preset = GMCoreBuild.SidekickPreset("FantasyKnights", part.colourSetOverride);
+                            part.colourMapOverride = preset.GetTexture("_ColorMap") as Texture2D;
+                            CheckArmour(preset, part.colourMapOverride, part.path);
+                        }
+                    }
                 }
 
                 var catalogue = new GameObject("Knight looks");
@@ -137,6 +157,13 @@ namespace Gravemarch.CoreEditor
                 return catalogue;
             }
             finally { UnityEngine.Object.DestroyImmediate(skeleton); }
+        }
+
+        static void CheckArmour(Material material, Texture2D map, string name)
+        {
+            if (!material || !material.HasProperty("_ColorMap") || !map ||
+                map.width != 32 || map.height != 32)
+                throw new BuildFailedException(name + " requires its Sidekick material and a shipped 32 x 32 colour map.");
         }
 
         static GameObject Load(string path)

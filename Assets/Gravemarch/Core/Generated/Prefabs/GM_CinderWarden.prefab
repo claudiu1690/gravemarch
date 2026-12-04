@@ -606,7 +606,10 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 5857cf64226c67545b6fb841866b53c2, type: 2}
+  - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+  - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+  - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+  - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2178,10 +2181,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: GM_Weapon
       objectReference: {fileID: 0}
-    - target: {fileID: 3536448895099057303, guid: 5b15c1f249fe1e14090cba428b1b95e8, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 15671cbe7d04c91459ec0d0eeac248cb, type: 2}
     m_RemovedComponents:
     - {fileID: 232317384, guid: 5b15c1f249fe1e14090cba428b1b95e8, type: 3}
     m_RemovedGameObjects: []

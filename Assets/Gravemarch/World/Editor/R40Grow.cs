@@ -31,7 +31,7 @@ namespace Gravemarch.WorldEditor
         static float Separation(Vector3 a, Vector3 b) => Vector2.Distance(XZ(a),XZ(b));
         static void Check(bool ok, string why) { if (!ok) throw new InvalidDataException(why); }
 
-        [MenuItem("Gravemarch/Round 40/Grow Purge fields")]
+        [MenuItem("Gravemarch/Round 40/Grow arena fields")]
         public static void Build() => Run(true);
         internal static void RestoreSmallFields() => Run(false);
         public static void VerifyRepeat() => Run(true,true);
@@ -122,7 +122,7 @@ namespace Gravemarch.WorldEditor
         {
             Check(m.startCorners.Length == 3 && m.edgeSpawns.Length == 10 && m.placeSlots.Length == 8 &&
                 m.placeSlots.Contains(m.placeMiddle) && m.gateA == m.holdGateA.inside && m.gateB == m.holdGateB.inside,
-                "Incomplete Purge markers");
+                "Incomplete field markers");
             for (int i=0; i<8; i++)
             for (int j=0; j<i; j++)
                 Check(Separation(m.placeSlots[i].position,m.placeSlots[j].position) >= 25, "Place slots overlap");
@@ -140,8 +140,6 @@ namespace Gravemarch.WorldEditor
             readonly Collider ground;
             readonly HashSet<Transform> remembered = new();
             readonly List<Vector3> cover = new();
-            readonly Dictionary<Mesh, Material[]> fieldMaterials = new();
-            readonly Dictionary<Material, Material> accents = new();
             // WorldKit baked opaque meshes into shadow-only batches. Match their source vertices
             // in field space so retiring a wall or moving a gate also updates its cast shadow.
             readonly Dictionary<Vector3Int,int> shadowOwners = new();
@@ -152,10 +150,6 @@ namespace Gravemarch.WorldEditor
                 this.field = field; m = markers; heath = field == "GallowsHeath";
                 this.recordDir=recordDir;
                 ground = m.transform.Find("Ground").GetComponent<Collider>();
-                foreach (var f in m.GetComponentsInChildren<MeshFilter>())
-                    if (f.sharedMesh && !fieldMaterials.ContainsKey(f.sharedMesh) && f.TryGetComponent<MeshRenderer>(out var r) &&
-                        r.enabled && r.shadowCastingMode!=ShadowCastingMode.ShadowsOnly && r.sharedMaterials.All(mat => mat))
-                        fieldMaterials.Add(f.sharedMesh,r.sharedMaterials);
                 root = new GameObject(Root).transform;
                 archive = WorldKit.Group(root,Archive);
                 archive.tag = "EditorOnly";
@@ -425,21 +419,6 @@ namespace Gravemarch.WorldEditor
             {
                 var go = WorldKit.Put(path,parent,p,yaw,scale);
                 Check(go,"Missing owned field art: "+path);
-                Material Tint(Material source)
-                {
-                    Check(source && source.shader && source.shader.name!="Hidden/InternalErrorShader","Invalid field material for "+path);
-                    if (accents.TryGetValue(source,out var cached)) return cached;
-                    var finish = new Material(source) {name=field+" "+source.name};
-                    string key = finish.HasProperty("_BaseColor") ? "_BaseColor" : "_Color";
-                    if (finish.HasProperty(key)) finish.SetColor(key,source.GetColor(key)*WorldKit.Hex(heath ? "D5BF93" : "ACCDC0"));
-                    accents.Add(source,finish);
-                    return finish;
-                }
-                foreach (var f in go.GetComponentsInChildren<MeshFilter>(true))
-                {
-                    if (!f.sharedMesh || !f.TryGetComponent<MeshRenderer>(out var r)) continue;
-                    r.sharedMaterials = fieldMaterials.TryGetValue(f.sharedMesh,out var local) ? local : r.sharedMaterials.Select(Tint).ToArray();
-                }
                 return go;
             }
 

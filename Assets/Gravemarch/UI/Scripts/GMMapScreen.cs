@@ -61,7 +61,6 @@ public class GMMapScreen : MonoBehaviour
     public static bool NoDomainOn => GameState.BattleDomainPool != null && GameState.BattleDomainPool.Count >= 4 && (GameState.BattleDomains == null || GameState.BattleDomains.Count == 0);
     public static string LastDomainClick = "";
     /// Round 31: Holds are fought as The Rounds unless the game runs with -norounds (spec r31_rounds_spec).
-    static bool RoundsHold => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-rounds") >= 0 && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-norounds") < 0 && GMGrounds.RoundsBuilt;   // round 33: The Rounds is off unless -rounds (test)
     readonly System.Collections.Generic.List<Domain> chipDomain = new();
     public GameObject lootBlock;
     public TMP_Text lootText;
@@ -519,10 +518,8 @@ public class GMMapScreen : MonoBehaviour
             }
             for (; slot >= 0; slot--) if (rewardChips[slot]) rewardChips[slot].SetActive(false);
             if (hintLabel) hintLabel.text = sel.held ? "This province is yours. Its points are already counted." : !sel.attackable ? "Locked. Take a province that borders it first."
-                : GMUIStyle.IsMarch(sel) ? "March: fight up the road to the site. XP comes only from what stands ahead. What follows you gives nothing."
                 : sel.battle == "Arena" ? "Arena: 20 waves, no clock. Cards are dealt between waves."
                 : sel.kind == "Boss" && (sel.name ?? "") == "The Pale Keep" ? "Boss: The Pale Regent. Kill his three banner-bearers, then kill him."
-                : RoundsHold && sel.kind != "Boss" ? GMGrounds.CardHold + (sel.kind == "Lord" ? " " + GMUIStyle.KindHint(sel) : "")   // round 31: The Rounds
                 : GMUIStyle.KindHint(sel);
             RefreshBonusPreview(sel);
             if (stateLabel) { stateLabel.text = GMProvinceTag.StateWords(sel).ToUpperInvariant(); stateLabel.color = GMProvinceTag.InkColor(sel); }

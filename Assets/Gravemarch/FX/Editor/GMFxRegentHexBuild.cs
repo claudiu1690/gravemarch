@@ -5,7 +5,7 @@ using static Gravemarch.FXEditor.GMFxKit;
 namespace Gravemarch.FXEditor
 {
     /// Round 30 (brief r30_round sections 2 and 3): the Pale Regent's Hex and Bone sword and his spells. Hex violet (blue of
-    /// the enrage magenta) and bone ivory only. Owned textures: All In 1 VFX Toolkit Fire12, our own masks; the shards and the
+    /// the enrage magenta) and bone ivory only. Gravemarch masks; the shards and the
     /// bolt reuse the hero's Marrow Shards and Witchmark prefabs. Sigil/ prefabs:
     ///   regent_blade        the flame on his sword (instantiated by GMFxRegent.SwordFlame, not pooled; local +Z = blade)
     ///   regent_spikes       a 12 m bone-spike line along +Z: violet tell 1.0 s, then the spikes
@@ -47,7 +47,7 @@ namespace Gravemarch.FXEditor
 
         static void Blade()
         {
-            var fire = Tex(AI + "Shapes/Fire12.png"); var tRadial = T("T_Radial");
+            var fire = GMFxMasks.Get("FlamePuffs"); var tRadial = T("T_Radial");
             var mFlame = Sprite("RegentHex_BladeFlame", fire, Dk, Mid * 1.4f, Hot * 1.5f, 0.15f, 0.12f, 0.3f, 0.12f, 0.5f, 0.25f, 0.35f, 1.4f);
             var mGlow = Vi("BladeGlow", tRadial, 1.2f, 0f, false, false, 0.7f);
             var mSpark = Vi("BladeSpark", tRadial, 1.5f);
@@ -143,7 +143,7 @@ namespace Gravemarch.FXEditor
             Add(g, new P { name = "core", mat = Vi("BoltCore", tRadial, 1.4f), burst = 1, duration = 1f, life = V(30f), size = V(0.7f), col = GS(L(30f), GA(0, 0, 0.1f, 1, 30f, 1)), fudge = -1f });
             Add(g, new P { name = "glow", mat = Deep("BoltGlow", tRadial, 1.0f, false, 0.6f), burst = 1, duration = 1f, life = V(30f), size = V(1.6f), col = GS(L(30f), GA(0, 0, 0.1f, 1, 30f, 1)) });
             Add(g, new P { name = "halo", mat = Deep("BoltHalo", T("T_Ring"), 1.5f), burst = 1, duration = 1f, life = V(30f), size = V(1.1f), spin = V(260f), col = GS(L(30f), GA(0, 0, 0.1f, 1, 30f, 1)) });
-            Add(g, new P { name = "runes", mat = Deep("BoltRunes", T("T_Runes"), 1.5f), rate = 12f, loop = true, duration = 5f, world = true, life = V(0.6f), size = V(0.26f), sheet = new Vector2Int(4, 1),
+            Add(g, new P { name = "runes", mat = Deep("BoltRunes", GMFxMasks.Get("T_Runes"), 1.5f), rate = 12f, loop = true, duration = 5f, world = true, life = V(0.6f), size = V(0.26f), sheet = new Vector2Int(4, 1),
                 sizeCurve = C(0, 1, 1, 0.5f), col = GA(0, 1, 0.4f, 1, 1, 0), vel = new Vector3(0, 0.3f, 0), max = 10 });
             Add(g, new P { name = "trail", mat = Vi("BoltTrail", tRadial, 1.2f), rate = 40f, loop = true, duration = 5f, world = true, life = new Vector2(0.25f, 0.4f), size = new Vector2(0.3f, 0.45f),
                 sizeCurve = C(0, 1, 1, 0.1f), col = GA(0, 0.8f, 1, 0), max = 20 });
@@ -162,7 +162,7 @@ namespace Gravemarch.FXEditor
             var pop = CS(H, 0, 1.6f, 0.2f, 1f, H, 1f);
             Add(g, new P { name = "halo", mat = Deep("HexedHalo", T("T_Ring"), 1.5f), burst = 1, duration = 1f, life = V(H), size = V(0.95f), at = new Vector3(0, 2.55f, 0), spin = V(120f), sizeCurve = pop,
                 col = GS(L(H), GA(0, 0, 0.15f, 1, H, 1)) });
-            Add(g, new P { name = "sigil", mat = Deep("HexedSigil", T("T_Runes"), 1.6f), burst = 1, duration = 1f, life = V(H), size = V(0.5f), at = new Vector3(0, 2.55f, 0), sheet = new Vector2Int(4, 1), sizeCurve = pop,
+            Add(g, new P { name = "sigil", mat = Deep("HexedSigil", GMFxMasks.Get("T_Runes"), 1.6f), burst = 1, duration = 1f, life = V(H), size = V(0.5f), at = new Vector3(0, 2.55f, 0), sheet = new Vector2Int(4, 1), sizeCurve = pop,
                 col = GS(L(H), GA(0, 0, 0.15f, 1, H, 1)), fudge = -0.5f });
             Add(g, new P { name = "ring", mat = Deep("HexedRing", T("T_Ring"), 1.3f, true), mode = Mode.Decal, burst = 1, duration = 1f, life = V(H), size = V(1.5f), height = 1.2f, spin = V(-40f),
                 col = GS(L(H), GA(0, 0, 0.2f, 0.9f, H, 0.9f)) });
@@ -182,7 +182,7 @@ namespace Gravemarch.FXEditor
             Add(g, new P { name = "dark", mat = mDark, mode = Mode.Decal, burst = 1, life = V(Life), size = V(S), height = 2f, col = GS(L(Life), GA(0, 0, 0.3f, 1, T0 + Z, 1, Life, 0)) });
             Add(g, new P { name = "rim", mat = Vi("CircleRim", T("T_ShrineRing"), 1.3f, 0.6f, true, true), mode = Mode.Decal, burst = 1, life = V(Life), size = V(S), height = 2f, rot = V(180f),
                 col = GS(L(Life), G(0, 1, 0.8f, 0, 1, 0.5f, 1, 1, 1, 1, T0, 1, 1.5f, 1, 1, T0 + 0.3f, 1, 1.05f, 1, 1, T0 + Z, 1, 1, 1, 1, Life, 1, 1, 1, 0)) });
-            Add(g, new P { name = "runes", mat = Vi("CircleRunes", T("T_ShrineRunes"), 1.2f, 0.6f, true), mode = Mode.Decal, burst = 1, life = V(Life), size = V(S * 0.95f), height = 2f, spin = V(18f),
+            Add(g, new P { name = "runes", mat = Vi("CircleRunes", GMFxMasks.Get("T_ShrineRunes"), 1.2f, 0.6f, true), mode = Mode.Decal, burst = 1, life = V(Life), size = V(S * 0.95f), height = 2f, spin = V(18f),
                 col = GS(L(Life), G(0, 0.3f, 0.5f, 1, 0, 0.6f, 1, 0.9f, 1, 0.85f, T0, 1, 1.6f, 1, 1, T0 + 0.4f, 1, 1, 1, 0.9f, T0 + Z, 1, 1, 1, 0.9f, Life, 1, 1, 1, 0)) });
             // the strike at 1.2 s: a shock across the circle; then violet motes rise from it while it lasts
             Add(g, new P { name = "strike", mat = Vi("CircleShock", T("T_ShockRing"), 1.5f, 0.4f, true), mode = Mode.Decal, burst = 1, delay = T0, life = V(0.5f), size = V(S * 1.02f), height = 2f,

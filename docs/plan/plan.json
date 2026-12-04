@@ -1,7 +1,7 @@
 {
   "title": "Gravemarch: road to Early Access",
-  "updated": "2026-12-01",
-  "now": "Build/ (1 Dec 17:54): new level-up cards. The frame shows rarity (iron Common, brass Rare, gold Legendary with a crest); dark Domain leather bodies; all cards one size in a smaller iron window; no CHOOSE button (click or 1/2/3). The same face on shrine gifts, altar pacts and arena wagers. The pick moment: cards dealt one by one with a light sweep, input open at once, the chosen card flares and its icon flies to its belt slot, sparks on the Knight. Also: loading text centred, pickers draw above the War Belt, AUTO-AIM ON on one line, the key hint fixed. 0 layout problems on the pickers and pause screen at 1920x1080 and 1280x720. Still in: the decorated iron menus, fixed gear, runes, the greatsword Knight with Fable's effects. The march is merged in the code but stays sandbox-only. Build_previous/ = 1 Dec 14:38.",
+  "updated": "2026-12-03",
+  "now": "Build/ (3 Dec, late) is the latest: arena only (Hold, Purge and the old road battle removed from the code; bot played all 9 steps and both side battles, 0 errors). Also in it: every bought pack now renders with its own shaders and materials (your rule, 3 Dec). Enemies, knight looks, UI, skill effects and all battle scenes are back on pack materials; Scorchmoor and Cinder Seat relit with light only. Checked by the bot: all 8 march battles and all 14 skills, 0 errors. Build_previous/ = the pack-materials round 3 build. Nothing committed. Next: the Knight step (camera first, then the rune and look check, the last three skills), then run variety, then the Steam Coming Soon page. The Sorcerer sandbox is merged into the game (4 Dec). Hero select replaces character creation (not built yet).",
   "steps": [
     {
       "n": 0,
@@ -44,6 +44,10 @@
         [
           "done",
           "Up to 110+ enemies at 60 fps with vsync"
+        ],
+        [
+          "done",
+          "Every bought pack on its own shaders and materials: enemies, knight looks (Synty colour sets), UI, effects, battle scenes, then a light pass (3 Dec)"
         ]
       ]
     },
@@ -738,14 +742,6 @@
           "A different army per province, opt-in risks (No Shrine, Two Captains) and one event per battle, shown on the map"
         ],
         [
-          "todo",
-          "Hold design: talk about how Holds should play (moved here from the tiers step)"
-        ],
-        [
-          "todo",
-          "From step 5: Your picks from round 35: does the music suit; sword sound; the new looks and names; Gallows Heath now ochre/olive (was orange)"
-        ],
-        [
           "done",
           "From step 5: Tomb-bearer and Slag Golem have no wave slot yet, and the Cinder Hurler never shows in the Cinder Seat; Redwater Ford keeps red banners near its captain (your call)"
         ],
@@ -790,6 +786,18 @@
       "goal": "One fixed hero kit, tuned and readable, with runes instead of items.",
       "items": [
         [
+          "todo",
+          "Fix the fully zoomed-out battle camera (Fable, 3 Dec): today the wheel stops at 16 m, 22 m only comes with a crowd, and you see 11-16 m ahead but only 4-6 m behind. Both options let the wheel own the full zoom and put the hero mid-screen above the skill bar"
+        ],
+        [
+          "todo",
+          "Camera option A (Fable's pick): same 50° angle and 40° FOV, zoom 16-28 m; at max ~17 m ahead, 10 m behind, 40 m wide, hero ~55 px at 1080p; no horizon"
+        ],
+        [
+          "todo",
+          "Camera option C (Megabonk-like): low chase camera, 35-40° angle, 55-60° FOV, zoom 14-18 m, follows the mouse; big hero, far view ahead, nothing behind, horizon in view (needs sky, fog and field-edge dressing)"
+        ],
+        [
           "done",
           "Level-up cards redesigned: rarity frames, dealt cards, the chosen-card burst and icon flight, sparks on the Knight (1 Dec 17:54 build)"
         ],
@@ -831,44 +839,84 @@
         ],
         [
           "todo",
-          "Retune battles 2 to 4 now that gear stats are gone"
-        ],
-        [
-          "todo",
           "The last three Knight skills (Rime Stomp, Dooming Blow, War Cry): sandbox first, Fable designs effects, Codex builds"
         ],
         [
           "todo",
-          "Next (lead's suggestion): one play-through that checks a rune drop and a look unlock and measures battles 2 to 4, then the retune"
+          "Check: the Cinder Seat skill dealt no damage in the 2 Dec bot test"
         ]
       ]
     },
     {
       "n": 9,
-      "name": "Purge becomes the horde",
+      "name": "Run variety",
       "status": "todo",
-      "goal": "Once you're noticed, the battle comes to you (your idea, 30 Nov).",
+      "goal": "Two runs never play the same road (Fable's condition for arena-only, 3 Dec).",
       "items": [
         [
-          "done",
-          "Horde mode tried in the sandbox: a rising minimum of chasing foes, summoners from minute 1, the captain at the peak"
+          "todo",
+          "Polish Fable's ideas with you first (design talk, no code)"
         ],
         [
           "todo",
-          "Your go to put it into the real battles"
+          "Shuffle the road each run from the existing pools (Domain, reward, faction, Lord): Lords on steps 3, 6 and 8, at least two demon battles, never the same field twice in a row"
         ],
         [
           "todo",
-          "Tune per battle: the minimum curve, summoners and when the captain comes; try it in the sandbox first"
+          "A modifier shown at each fork: opt-in risks (No Shrine, Two Captains), elite packs, field hazards"
+        ],
+        [
+          "todo",
+          "Measure run length and aim for 25 to 35 minutes (about 50 today if battles take 6 minutes)"
+        ],
+        [
+          "todo",
+          "Idea to decide: the four Knight looks as variants, each with a starting Domain and one trait"
+        ],
+        [
+          "todo",
+          "Retune battles 2 to 4 (moved here: the shuffled road changes them)"
         ]
       ]
     },
     {
       "n": 10,
+      "name": "Steam store page (Coming Soon) and trailer",
+      "status": "todo",
+      "goal": "Wishlists start counting while the game is finished.",
+      "items": [
+        [
+          "todo",
+          "Once the camera and the look are final: Coming Soon page, capsules, screenshots, trailer (through marketing-brain)"
+        ],
+        [
+          "todo",
+          "Steam Direct fee ($100 per product)"
+        ],
+        [
+          "todo",
+          "Your price decision"
+        ]
+      ]
+    },
+    {
+      "n": 11,
       "name": "The Sorcerer and choosing your hero",
       "status": "todo",
       "goal": "A second hero with a fixed staff, built the same way as the Knight.",
       "items": [
+        [
+          "done",
+          "Sorcerer look pass on the new pack materials: 13 skills checked, merged into the game (4 Dec)"
+        ],
+        [
+          "todo",
+          "Remove character creation: no create-hero screen, no free look editor or name entry (your call, 3 Dec)"
+        ],
+        [
+          "todo",
+          "Hero-select screen instead: live 3D hero in the chosen look, name and one-line story, weapon and play style in plain words, starting skill and Domain, a look row (locked looks greyed with their Lord-win unlock), locked heroes with how to unlock them, Lord wins and best tier per hero, one Begin button (Fable, 3 Dec)"
+        ],
         [
           "todo",
           "Sorcerer kit on a fixed staff: Staff Bolt and spells (most already coded), sandbox first"
@@ -883,87 +931,19 @@
         ],
         [
           "todo",
-          "A screen to pick your hero; each hero has its own conquest (the Heroes screen is built, paused)"
-        ],
-        [
-          "todo",
           "4 more Sorcerer spells to match the Knight (your note, 28 Nov)"
         ]
       ]
     },
     {
-      "n": 11,
-      "name": "Map boss, tiers and new maps",
-      "status": "todo",
-      "goal": "Finishing a map makes you want the next one.",
-      "items": [
-        [
-          "todo",
-          "A unique boss at the top of each map"
-        ],
-        [
-          "todo",
-          "Killing it unlocks the next difficulty tier (the second land, the Emberfells, moved to step 11 by you, 2026-11-23)"
-        ],
-        [
-          "todo",
-          "New map: Domain points reset; runes, looks, Sigils, heroes and tiers are kept"
-        ],
-        [
-          "todo",
-          "Lords reused across maps, with new attacks on higher tiers"
-        ],
-        [
-          "todo",
-          "Harder tiers look and play different, not just more health (ask Fable): a tier glow on every enemy (not red: red is for elites, captains, bosses and the March enrage), better weapons and armour per tier from owned Synty and Sidekick kit, a darker land, new behaviours (shield-bearers, flanking archers, casters), and a few tier modifiers"
-        ],
-        [
-          "todo",
-          "Conquest map shows the land and the tier: each land looks clearly its own, and a harder tier changes the map's look too (storm, eclipse)"
-        ],
-        [
-          "todo",
-          "Beating the last boss plays a reveal on the conquest map: here it reveals the next tier; in step 11 it also opens the Emberfells"
-        ],
-        [
-          "todo",
-          "Only if this step's bosses can't be done on our humanoid animations: buy Kevin Giant Animations for big monster bosses (about $20, your yes first)"
-        ]
-      ]
-    },
-    {
       "n": 12,
-      "name": "Factions and characters",
-      "status": "todo",
-      "goal": "A reason to replay a map as someone else.",
-      "items": [
-        [
-          "todo",
-          "The second land, the Emberfells (moved to this step by you, 2026-11-23): its own conquest map and look, Garrisons, 3 new battlefields (Slagfields, the Kiln Road, Forge Terrace), 4 re-dressed ones, the Furnace King; unlocked by Harrowmark's first boss kill; playable on every tier"
-        ],
-        [
-          "todo",
-          "Play as a different faction on a new map (different starting Domain)"
-        ],
-        [
-          "todo",
-          "The Archer, after launch (owned bow animations; needs bows and an archer look); the first two characters come in step 8"
-        ],
-        [
-          "todo",
-          "Enemy factions hold provinces with pairs of Domains"
-        ]
-      ]
-    },
-    {
-      "n": 13,
       "name": "Content for Early Access",
       "status": "todo",
       "goal": "Enough variety that two runs on the same Domains differ.",
       "items": [
         [
           "todo",
-          "19 skills: 8 per character (2 per Domain) plus 3 shared; every skill gets its Mastery, Capstone and Evolution (today 1 Capstone, 2 Evolutions)"
+          "19 skills: 8 per hero (Knight and Sorcerer, 2 per Domain) plus 3 shared; every skill gets its Mastery, Capstone and Evolution (today 1 Capstone, 2 Evolutions)"
         ],
         [
           "todo",
@@ -979,7 +959,35 @@
         ],
         [
           "todo",
-          "Decide how many maps and tiers ship in Early Access"
+          "Decide how many difficulty tiers ship in Early Access"
+        ]
+      ]
+    },
+    {
+      "n": 13,
+      "name": "Tiers and bosses on the march",
+      "status": "todo",
+      "goal": "Beating the march makes you want the next, harder one.",
+      "items": [
+        [
+          "todo",
+          "Beating the Pale Regent unlocks the next difficulty tier"
+        ],
+        [
+          "todo",
+          "Harder tiers look and play different, not just more health: a tier glow on every enemy (not red: red is for elites, captains, bosses and Lords), better weapons and armour per tier from owned Synty and Sidekick parts (ask Fable)"
+        ],
+        [
+          "todo",
+          "Lords get new attacks on higher tiers"
+        ],
+        [
+          "todo",
+          "The march map shows the tier (storm, eclipse)"
+        ],
+        [
+          "todo",
+          "Only if tier bosses can't be done on our humanoid animations: buy Kevin Giant Animations for big monster bosses (about $20, your yes first)"
         ]
       ]
     },
@@ -1008,38 +1016,22 @@
         [
           "todo",
           "Controller and Steam Deck, if you choose them"
+        ],
+        [
+          "todo",
+          "From step 7 (moved later, 3 Dec): Your picks from round 35: does the music suit; sword sound; the new looks and names; Gallows Heath now ochre/olive (was orange)"
         ]
       ]
     },
     {
       "n": 15,
-      "name": "Steam store page and trailer",
-      "status": "todo",
-      "goal": "Wishlists start counting.",
-      "items": [
-        [
-          "todo",
-          "Once one full map is playable: capsules, screenshots, trailer (through marketing-brain)"
-        ],
-        [
-          "todo",
-          "Steam Direct fee ($100 per product)"
-        ],
-        [
-          "todo",
-          "Your price decision"
-        ]
-      ]
-    },
-    {
-      "n": 16,
       "name": "Demo, playtests and balance",
       "status": "todo",
       "goal": "Outside players finish a map and want another.",
       "items": [
         [
           "todo",
-          "Demo from the first map; Steam Next Fest (check rules at the time)"
+          "Demo: the first steps of the march; Steam Next Fest (check rules at the time)"
         ],
         [
           "todo",
@@ -1056,7 +1048,7 @@
       ]
     },
     {
-      "n": 17,
+      "n": 16,
       "name": "Early Access launch",
       "status": "todo",
       "goal": "Ship.",
@@ -1076,6 +1068,30 @@
         [
           "todo",
           "Build the release without the debug panel (leave out GM_DEBUG)"
+        ]
+      ]
+    },
+    {
+      "n": 17,
+      "name": "After launch",
+      "status": "todo",
+      "goal": "Content updates once Early Access is out.",
+      "items": [
+        [
+          "todo",
+          "Dual axes hero: alternating 1H left/right swings and the 2 owned dual-wield finishers, Synty 1H axes; sandbox test first (are 10 swings + 2 finishers enough?)"
+        ],
+        [
+          "todo",
+          "Necromancer summoner: owned 'call' and ground casts, raised skeleton minions (Sidekick skeletons, enemy AI) marked clearly apart from enemies (not red)"
+        ],
+        [
+          "todo",
+          "The Archer (owned bow animations; needs bows and an archer look)"
+        ],
+        [
+          "todo",
+          "The Emberfells: re-dressed arena fields and the Furnace King"
         ]
       ]
     }
@@ -1637,6 +1653,61 @@
       "96",
       "Level-up cards: frame by rarity (iron, brass, gold); no CHOOSE button; dealt one by one with a light sweep; no freeze, bell, input lock or face-down turn; the chosen card bursts and its icon flies to the belt; sparks only on the Knight (you, 2026-12-01)",
       "decided"
+    ],
+    [
+      "97",
+      "The march replaces the conquest map: New game starts the march road, Continue resumes it, the conquest map is hidden but its code kept (you, 2026-12-01)",
+      "decided"
+    ],
+    [
+      "98",
+      "Build review 1 Dec: march map Option A (cards on their nodes, no crossing lines, bigger map, the Pale Keep on its castle), the 1.6 s opening glide from the Keep, the Stats tab with the hero figure; no SWAP button; sentence-case map buttons; no new-enemy announcements; every summoning mark brings its enemy out where it showed (you, 2026-12-01)",
+      "decided"
+    ],
+    [
+      "99",
+      "Review 2 Dec: march map is the lantern (fog ahead, only the next fork lit, the Keep as the goal); Domains page as four hanging Synty war banners; cards on an AI-made plain leather with rarity edge light and sheen; the 3D sword smoothed (no AI sword); about a quarter of basic foes spawn far away; late march (steps 5-9) retuned harder (you, 2026-12-02)",
+      "decided"
+    ],
+    [
+      "100",
+      "March map lines: no dotted lines that end in fog; after each battle dotted lines draw from your node to the next locations (you, 2026-12-02)",
+      "decided"
+    ],
+    [
+      "101",
+      "Synty and pack assets keep their own shaders and materials: no stripping or swapping to URP Lit; install Synty's tools (Sidekick creator) first; ask if a pack can't be used as shipped (you, 2026-12-03)",
+      "decided"
+    ],
+    [
+      "102",
+      "Knight armour look (first Lord reward): dark iron, charcoal cloth and steel trim, dark like the other looks; no slate blue or brass (you, 2026-12-03)",
+      "decided"
+    ],
+    [
+      "103",
+      "Pack materials round: knight looks use Synty Character Tool colour sets; URP-convert packs that don't render as shipped (bow included); UI coloured pack art uses pack colour variants; keep the bar masks and the preview after-effects (you, 2026-12-03)",
+      "decided"
+    ],
+    [
+      "104",
+      "Keep the small baked red accents on the title crest and slider handle (pack art, no other colour exists) (you, 2026-12-03)",
+      "decided"
+    ],
+    [
+      "105",
+      "Arena only: keep arena battles, Lords at the end of an arena and the Pale Keep boss; remove Hold, Purge and the old road-march battle type, and drop step 9 (you, 2026-12-03)",
+      "decided"
+    ],
+    [
+      "106",
+      "No character creation: a hero-select screen (Knight, Sorcerer, later heroes) with unlocked looks picked there (you, 2026-12-03)",
+      "decided"
+    ],
+    [
+      "107",
+      "Hero roster: Knight and Sorcerer for Early Access; Dual axes and Necromancer after launch (you, 2026-12-03)",
+      "decided"
     ]
   ],
   "removed": [
@@ -1648,6 +1719,7 @@
     "Codex of 150 challenges, Ruin Oaths, Long March, daily march (may return later as tiers or extras)",
     "Gear items, the stash, rarities, Temper, Salvage, Grave-iron and armour/trinket stats; per-weapon skill moves for axe, mace and greatsword (2026-11-30)",
     "Step 9 'Gear: more items, sets and the off-hand' (80-90 items, off-hand shield, Domain item sets, item stats): replaced by fixed gear, looks and runes (30 Nov)",
-    "Per-weapon skill moves and the shield: the shield had no owned stance or locomotion (30 Nov)"
+    "Per-weapon skill moves and the shield: the shield had no owned stance or locomotion (30 Nov)",
+    "Hold battles, Purge field clearing and the old road-march battle type; step 9 'Purge becomes the horde' (arena only, 3 Dec)"
   ]
 }

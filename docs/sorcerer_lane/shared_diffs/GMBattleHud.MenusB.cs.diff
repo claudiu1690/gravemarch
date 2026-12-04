@@ -1,0 +1,14 @@
+diff --git a/Assets__Gravemarch__UI__Scripts__GMBattleHud.MenusB.cs.main b/Assets__Gravemarch__UI__Scripts__GMBattleHud.MenusB.cs.lane
+index 433bfc6..459fb3c 100644
+--- a/Assets__Gravemarch__UI__Scripts__GMBattleHud.MenusB.cs.main
++++ b/Assets__Gravemarch__UI__Scripts__GMBattleHud.MenusB.cs.lane
+@@ -87,4 +87,9 @@ public partial class GMBattleHud
+             eventPipFills[i] = pip;
+         }
++        var site = GMMenuStyle.Node(goalPlate, "March direction", 46, 45, 1, 1);
++        roadBar = site.gameObject;
++        roadSiteArrow = GMMenuStyle.Picture(site, root.placeMarkers ? root.placeMarkers.arrow : style.StepArrow,
++            0, 0, 24, 24, GMMenuStyle.Gold).rectTransform;
++        roadSiteArrow.pivot = Vector2.one * .5f;
+         if (wagerRow)
+         {

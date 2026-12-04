@@ -1,0 +1,7 @@
+Implemented Blood Ray fix 10. The `#5A1426` outer body now holds 68–72% opacity across its middle and feathers at the edges. Across the pulse, its half-opacity width is **1.02–1.06 m** along the full 10 m beam. The `#8A2236` core is **0.34–0.35 m** wide, with the HDR boost removed. The scroll, pulse, droplets and splashes remain.
+
+All five standalone C# configurations and both shader stages compiled. The capture test now measures the saved core pixel, logs `[RayColour]`, and checks that both sides of the body render at least 0.90 m apart.
+
+**Fresh PNGs and final rendered colour measurements are pending the lead’s Unity run.** The current screenshots still show fix 9. The cause and capture instructions are in [sorc_commands.md](E:/Projects/Gravemarch_lanes/inventory/docs/sorc_commands.md:5).
+
+Changed [SorcererFx.cs](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SorcererFx.cs), [SorcererMask.shader](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SorcererMask.shader), [SorcererEffects.cs](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SandboxArena.SorcererEffects.cs), [CameraCapture.cs](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SandboxArena.CameraCapture.cs), [SorcererTest.cs](E:/Projects/Gravemarch_lanes/inventory/Assets/Gravemarch/Core/Scripts/Sandbox/SandboxArena.SorcererTest.cs), and the commands document.

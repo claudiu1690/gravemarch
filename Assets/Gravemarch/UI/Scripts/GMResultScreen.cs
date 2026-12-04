@@ -189,8 +189,6 @@ public partial class GMResultScreen : MonoBehaviour
         if (fieldLabel)
         {
             var lines = new System.Collections.Generic.List<string>();
-            bool coreHasIt = r.fieldLines != null && r.fieldLines.Exists(x => x != null && x.StartsWith("Grounds "));   // round 32: Core sends it now
-            if (!coreHasIt && r.battle != "March" && r.battle != "Arena" && GMGrounds.Total > 0) lines.Add("Grounds " + GMGrounds.Done + " / " + GMGrounds.Total);   // round 31: The Rounds
             if (r.fieldLines != null) lines.AddRange(r.fieldLines);
             bool any = lines.Count > 0;
             fieldLabel.gameObject.SetActive(any);
@@ -198,21 +196,17 @@ public partial class GMResultScreen : MonoBehaviour
                 "<color=#D8C39A>THE FIELD</color>     " + string.Join("     ", lines);
         }
         // headline and line come from the contract: the battle format and, when Core knows it, the site's name ("the Hex Shrine")
-        bool march = r.battle == "March";
-        string site = string.IsNullOrWhiteSpace(r.siteName) ? null : r.siteName.Trim();
-        string siteCaps = site != null ? (site.StartsWith("the ", System.StringComparison.OrdinalIgnoreCase) ? site : "the " + site).ToUpperInvariant() : null;
         if (heading)
         {
             if (ironWindow) DressIronResult(r.won);
-            else if (r.won) heading.text = march ? (siteCaps != null ? siteCaps + " FALLS" : "THE ROAD IS OURS") : "PROVINCE TAKEN";
-            else heading.text = march ? "THE MARCH IS BROKEN" : "THE FIELD IS LOST";
+            else heading.text = r.won ? "PROVINCE TAKEN" : "THE FIELD IS LOST";
         }
         if (stampPlate) stampPlate.color = r.won ? new Color32(0xA8, 0x1A, 0x2C, 255) : new Color32(0x3A, 0x22, 0x16, 255);
         if (provinceLabel) { provinceLabel.text = r.provinceName ?? ""; provinceLabel.color = GMMenuStyle.Parchment; }
         if (verdictLabel)
         {
-            if (r.won) verdictLabel.text = march ? (site != null ? "The road to " + site + " is ours." : "The road is ours. The banner is yours.") : "The field is held. The banner is yours.";
-            else verdictLabel.text = march ? (site != null ? "The march broke on the road to " + site + "." : "The march broke on the road. The province stays with the enemy.") : "The field is lost. The province stays with the enemy.";
+            if (r.won) verdictLabel.text = "The field is held. The banner is yours.";
+            else verdictLabel.text = "The field is lost. The province stays with the enemy.";
             if (!r.won && !Gravemarch.Core.GM.QuickPlayActive)
                 verdictLabel.text = $"The province stays with the enemy. You return at level {GameState.Level}.";
             verdictLabel.color = GMMenuStyle.Muted;

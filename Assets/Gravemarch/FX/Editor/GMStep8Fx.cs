@@ -17,7 +17,7 @@ namespace Gravemarch.FXEditor
         const string Synty = "Assets/Synty/PolygonParticleFX/Prefabs/";
         const string Rivals = "Assets/Synty/PolygonFantasyRivals/Prefabs/FX/";
         const string Hovl = "Assets/Hovl Studio/Sword slash VFX/Prefabs/";
-        public enum Ink { Teal, Frost, Hex, Bone, Blood }
+        public enum Ink { Teal, Frost, Hex, Bone, Blood, Original }
         public static readonly Color Bolt = new(.15f, .85f, .70f);
         static Color Colour(Ink ink) => ink switch {
             Ink.Frost => new(.44f,.76f,.98f), Ink.Hex => new(.59f,.32f,.89f),
@@ -78,21 +78,24 @@ namespace Gravemarch.FXEditor
 
         static readonly string[] BloodCopies = { "k_slash_blood", "blood_cast", "burst_blood", "harvest", "harvest_t2",
             "harvest_t3", "ward_blood", "ward_blood_t2", "ward_blood_t3" };
+        static readonly string[] SigilSources = { "zone_hex", "zone_hex_t2", "zone_hex_t3", "zone_hex_tick", "zone_hex_end",
+            "curse_mark", "curse_hit", "burst_hex", "ward_iron", "ward_iron_t2", "ward_iron_end",
+            "swing_sword_thrust", "hit_sword_crit", "gate_open", "bone_chips", "bone_burst_t3", "ward_blood", "burst_blood" };
         static readonly Dictionary<string, Material> materials = new();
         public static string PathFor(string key, string pick)
         {
             // FxPool recognises this prefix and preserves the Sigil shader's particle data even when a caller supplies a tint.
             // The tide burst must accept caller scale (1 for the ward, 3 for the tide).
-            bool fixedSigil = key.StartsWith("bolt",StringComparison.Ordinal) || pick=="wine" && key!="k_slash_blood" && key!="burst_blood";
+            bool fixedSigil = pick == "original" || key.StartsWith("bolt",StringComparison.Ordinal) || pick=="wine" && key!="k_slash_blood" && key!="burst_blood";
             return Dir + (fixedSigil ? "FX_Sigil_Step8_" : "FX_Step8_") + key + "_" + pick + ".prefab";
         }
         public static string SourcePath(string name)
         {
             if (name.StartsWith("Assets/")) return name + ".prefab";
+            if (name == "k_slash_blood") return Synty + "FX_Slash_Large_01.prefab";
             if (File.Exists(Sigil + name + ".prefab")) return Sigil + name + ".prefab";
             var entry = Library.I.fx.Find(x => x.key == name && x.prefab && !AssetDatabase.GetAssetPath(x.prefab).StartsWith(Dir));
             if (entry != null) return AssetDatabase.GetAssetPath(entry.prefab);
-            if (name == "k_slash_blood") return "Assets/Gravemarch/Core/Generated/Prefabs/FX_k_slash_blood.prefab";
             throw new InvalidOperationException("Missing source for " + name);
         }
 
@@ -106,6 +109,7 @@ namespace Gravemarch.FXEditor
                 if (row.Gate) Make(row,"fallback",row.fallback);
             }
             foreach (string key in BloodCopies) Make(new Row("blood",key,Ink.Blood,key,null),"wine",key);
+            foreach (string key in SigilSources) Make(new Row(key,key,Ink.Original,key,null),"original",key);
             AssetDatabase.SaveAssets();
         }
 
@@ -117,14 +121,11 @@ namespace Gravemarch.FXEditor
                 if (source != null) {
                     float size=pick=="fallback" ? (row.key=="glyph_set" ? 1.1f/4 : 1) : row.size;
                     if (pick=="sigil") size=WineRingRadius(row.key)/4; // the Sigil nova is about 4 m across its ring at scale 1
-                    // A Hovl fallback is an existing key the game plays through FxPool.Play with a Domain tint:
-                    // pack materials untouched, every system's start colour set to the tint. Copy exactly that.
-                    bool asPlayed=pick=="fallback" && SourcePath(source).StartsWith(Hovl);
-                    var piece=Piece(root.transform,source,row,size,asPlayed);
+                    var piece=Piece(root.transform,source,row,size);
                     if (row.key=="glyph_set" && pick!="fallback") FitGlyph(piece,pick=="alternate");
                     if (pick != "fallback" && row.extra != null)
                         Piece(root.transform,row.extra,row, row.key == "t_stomp_ring" ? .75f : 1);
-                    if (pick!="wine" && !piece.GetComponentsInChildren<Transform>(true).Any(t=>t.name=="dark")) {
+                    if (pick!="wine" && pick!="original" && !piece.GetComponentsInChildren<Transform>(true).Any(t=>t.name=="dark")) {
                         float radius=row.key switch {
                             "glyph_set"=>1.1f, "glyph_go"=>3, "t_quake_ring"=>3.5f, "t_cry_ring"=>2,
                             "tide_push" or "tide_pull"=>4.5f, _=>0 };
@@ -174,7 +175,7 @@ namespace Gravemarch.FXEditor
         static GameObject Load(string source) => AssetDatabase.LoadAssetAtPath<GameObject>(SourcePath(source))
             ?? throw new FileNotFoundException(source);
 
-        static GameObject Piece(Transform parent, string source, Row row, float size, bool asPlayed=false)
+        static GameObject Piece(Transform parent, string source, Row row, float size)
         {
             var go = Object.Instantiate(Load(source),parent,false);
             go.name = Path.GetFileName(source);
@@ -190,22 +191,12 @@ namespace Gravemarch.FXEditor
             foreach (var light in go.GetComponentsInChildren<Light>(true)) light.enabled=false;
             foreach (var audio in go.GetComponentsInChildren<AudioSource>(true)) audio.enabled=false;
             foreach (var collider in go.GetComponentsInChildren<Collider>(true)) collider.enabled=false;
-            if (asPlayed) {
-                var ink=Colour(row.ink); ink.a=1;
-                foreach (var p in go.GetComponentsInChildren<ParticleSystem>(true)) {
-                    var main=p.main;
-                    main.stopAction=ParticleSystemStopAction.None;
-                    main.scalingMode=ParticleSystemScalingMode.Hierarchy;
-                    main.startColor=new ParticleSystem.MinMaxGradient(ink);
-                }
-                return go;
-            }
-            Paint(go,row,path.StartsWith(Sigil),path.StartsWith(Hovl));
+            Paint(go,row,path.StartsWith(Sigil));
             return go;
         }
         // The Hovl particle shaders consume their original UV streams, normal maps and dissolve
         // curves. Put the Domain hue into particle colour while preserving their fades and intensity.
-        static ParticleSystem.MinMaxGradient TintGradient(ParticleSystem.MinMaxGradient original, Color hue)
+        internal static ParticleSystem.MinMaxGradient TintGradient(ParticleSystem.MinMaxGradient original, Color hue)
         {
             Color Tint(Color value) {
                 var result=hue*value.maxColorComponent;
@@ -229,105 +220,103 @@ namespace Gravemarch.FXEditor
             return original;
         }
 
-        static void Paint(GameObject go, Row row, bool sigil, bool hovl=false)
+        static void Paint(GameObject go, Row row, bool sigil)
         {
-            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) {
-                var mats = r.sharedMaterials;
-                for (int i=0; i<mats.Length; i++)
-                    if (mats[i]) mats[i] = MaterialCopy(mats[i],row.ink,sigil,row.key == "ray_blood" && go.name!="k_slash_blood");
-                r.sharedMaterials=mats;
-                if (r is ParticleSystemRenderer pr && pr.trailMaterial)
-                    pr.trailMaterial=MaterialCopy(pr.trailMaterial,row.ink,sigil,false);
+            foreach (var renderer in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var slots = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    var copy = SigilMaterial(slots[i], row.ink);
+                    if (copy == slots[i]) continue;
+                    slots[i] = copy;
+                    changed = true;
+                }
+                if (changed) renderer.sharedMaterials = slots;
+                if (renderer is ParticleSystemRenderer particle && particle.trailMaterial)
+                {
+                    var trail = SigilMaterial(particle.trailMaterial, row.ink);
+                    if (trail != particle.trailMaterial) particle.trailMaterial = trail;
+                }
             }
-            foreach (var p in go.GetComponentsInChildren<ParticleSystem>(true)) {
-                var main=p.main;
-                main.stopAction=ParticleSystemStopAction.None;
-                main.scalingMode=ParticleSystemScalingMode.Hierarchy;
-                if (sigil) continue; // R, G and B encode the Sigil shader's erosion, brightness and wipe.
-                if (hovl && row.ink!=Ink.Blood) {
-                    main.startColor=TintGradient(main.startColor,Colour(row.ink));
-                    var overLife=p.colorOverLifetime;
-                    if (overLife.enabled) overLife.color=TintGradient(overLife.color,Color.white);
-                    var bySpeed=p.colorBySpeed;
-                    if (bySpeed.enabled) bySpeed.color=TintGradient(bySpeed.color,Color.white);
-                    continue;
-                }
-                main.startColor=Color.white;
-                var life=p.colorOverLifetime;
-                if (life.enabled) {
-                    var g=new Gradient();
-                    var old=life.color.gradient;
-                    g.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},
-                        old != null ? old.alphaKeys : new[]{new GradientAlphaKey(1,0),new GradientAlphaKey(0,1)});
-                    life.color=g;
-                }
-                var speed=p.colorBySpeed; speed.enabled=false;
-                if (row.key == "t_cry_ring") { main.loop=false; main.startLifetimeMultiplier=Mathf.Min(.4f,main.startLifetimeMultiplier); }
+            foreach (var p in go.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                var main = p.main;
+                main.stopAction = ParticleSystemStopAction.None;
+                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                if (sigil || row.ink == Ink.Original) continue; // Sigil particle channels encode its animation.
+                main.startColor = TintGradient(main.startColor, Colour(row.ink));
+                var life = p.colorOverLifetime;
+                if (life.enabled) life.color = TintGradient(life.color, Color.white);
+                var speed = p.colorBySpeed;
+                if (speed.enabled) speed.color = TintGradient(speed.color, Color.white);
             }
         }
 
-        static Material MaterialCopy(Material src, Ink ink, bool sigil, bool beam)
+        static Material SigilMaterial(Material source, Ink ink)
         {
-            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(src,out string guid,out long local);
-            string key=$"{ink}_{guid}_{local}_{(beam ? "beam" : "fx")}";
-            if (materials.TryGetValue(key,out var cached)) return cached;
-            var m=new Material(src);
-            Color c=Colour(ink);
-            bool shadow=src.name.IndexOf("dark",StringComparison.OrdinalIgnoreCase)>=0 || src.name.EndsWith("_Core");
-            var edge=ink==Ink.Bone ? new Color(.24f,.36f,.23f) : c*.39f;
-            if (sigil && m.HasProperty("_ColorCore")) {
-                m.SetColor("_ColorEdge",(shadow ? c*.05f : edge).linear);
-                m.SetColor("_ColorMid",(shadow ? c*.07f : c*.78f).linear);
-                m.SetColor("_ColorCore",(shadow ? c*.08f : c).linear);
-                if (ink==Ink.Teal) {
-                    // Keep the Sigil stamp's authored blend. Its luminous band surrounds a near-black centre.
-                    m.SetColor("_ColorMid",c.linear);
-                    m.SetColor("_ColorEdge",(c*.65f).linear);
+            if (!source || !source.shader || !source.shader.name.StartsWith("Gravemarch/FX/", StringComparison.Ordinal))
+                return source;
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(source, out string guid, out long local);
+            string key = $"{ink}_{guid}_{local}_fx";
+            if (materials.TryGetValue(key, out var cached)) return cached;
+            var material = new Material(source);
+            foreach (var property in material.GetTexturePropertyNames())
+            {
+                var texture = material.GetTexture(property);
+                if (!texture) continue;
+                var authored = GMFxMasks.ReplaceLegacy(texture);
+                if (authored)
+                {
+                    if (authored != texture) material.SetTexture(property, authored);
+                    continue;
                 }
-                if (ink!=Ink.Teal && m.HasProperty("_Opaque")) m.SetFloat("_Opaque",1);
-            } else if (ink==Ink.Frost && src.name=="FX_Ice_01" && m.HasProperty("_BaseColor")) {
-                // The Shatter Blow shards use lit, faceted geometry with a smoothness response.
-                m.SetColor("_BaseColor",c);
-            } else if (sigil && ink==Ink.Bone && m.HasProperty("_ColorRoot")) {
-                foreach (string prop in new[]{"_ColorRoot","_ColorBody","_ColorTip"})
-                    m.SetColor(prop,(prop=="_ColorRoot" ? edge : c)*src.GetColor(prop).maxColorComponent);
-            } else if (ink!=Ink.Blood && AssetDatabase.GetAssetPath(src).StartsWith("Assets/Hovl Studio/")) {
-                // Preserve Hovl's shader, textures, blend state and keywords on this local copy.
-                // Desaturate material tints so the particle stream supplies the hue.
-                for (int i=0;i<m.shader.GetPropertyCount();i++) {
-                    if (m.shader.GetPropertyType(i)!=UnityEngine.Rendering.ShaderPropertyType.Color) continue;
-                    int prop=m.shader.GetPropertyNameId(i);
-                    var value=m.GetColor(prop);
-                    float v=value.maxColorComponent;
-                    m.SetColor(prop,new Color(v,v,v,value.a));
-                }
-            } else if ((ink!=Ink.Blood || !beam) && m.HasProperty("_ShapeColor")) {
-                // Blood keeps the All In 1 shape masks too (the generic ink shader drew Evil Aura as a flat
-                // square); the copy below is alpha-blended with glow off, so it stays dark wine.
-                // Preserve All In 1 UV scrolling, shape layers and erosion.
-                m.SetColor("_Color",c);
-                foreach (string prop in new[]{"_ShapeColor","_Shape2Color","_Shape3Color"})
-                    if (m.HasProperty(prop)) m.SetColor(prop,Color.white);
-                foreach (string prop in new[]{"_Glow","_DepthGlow","_ColorRampBlend"})
-                    if (m.HasProperty(prop)) m.SetFloat(prop,0);
-                m.SetFloat("_SrcMode",5); m.SetFloat("_DstMode",10);
-                m.SetFloat("_Alpha",Mathf.Min(.8f,m.GetFloat("_Alpha")));
-            } else {
-                // Pack variants use incompatible additive blend modes and HDR tints. Retain their mesh,
-                // UV transform and owned mask, then run the copy through one bounded alpha shader.
-                string prop=new[]{"_MainTex","_BaseMap","_MaskTex","_Texture"}.FirstOrDefault(p=>src.HasProperty(p) && src.GetTexture(p));
-                m.shader=Shader.Find("Gravemarch/FX/Step8 Ink") ?? throw new InvalidOperationException("Missing ink shader");
-                if (prop!=null) {
-                    m.SetTexture("_MainTex",src.GetTexture(prop));
-                    m.SetTextureScale("_MainTex",src.GetTextureScale(prop));
-                    m.SetTextureOffset("_MainTex",src.GetTextureOffset(prop));
-                }
-                m.SetColor("_Ink",c.linear); m.SetColor("_Dark",(beam ? c*.09f : edge).linear);
-                m.SetFloat("_Beam",beam ? 1 : 0); m.renderQueue=3000;
+                string path = AssetDatabase.GetAssetPath(texture);
+                if (!path.StartsWith("Assets/Synty/") && !path.StartsWith("Assets/Plugins/") &&
+                    !path.StartsWith("Assets/Hovl Studio/")) continue;
+                material.SetTexture(property, OriginalMask(texture, source.name));
             }
-            var mat=GMFxKit.Save(m,Dir+"Materials/"+key+".mat");
-            materials.Add(key,mat);
-            return mat;
+            Color c = Colour(ink);
+            bool shadow = source.name.IndexOf("dark",StringComparison.OrdinalIgnoreCase)>=0 || source.name.EndsWith("_Core");
+            Color edge = ink==Ink.Bone ? new Color(.24f,.36f,.23f) : c*.39f;
+            if (ink != Ink.Original && material.HasProperty("_ColorCore"))
+            {
+                material.SetColor("_ColorEdge",(shadow ? c*.05f : ink==Ink.Teal ? c*.65f : edge).linear);
+                material.SetColor("_ColorMid",(shadow ? c*.07f : ink==Ink.Teal ? c : c*.78f).linear);
+                material.SetColor("_ColorCore",(shadow ? c*.08f : c).linear);
+                if (ink!=Ink.Teal && material.HasProperty("_Opaque")) material.SetFloat("_Opaque",1);
+            }
+            else if (ink==Ink.Bone && material.HasProperty("_ColorRoot"))
+            {
+                foreach (var property in new[] { "_ColorRoot", "_ColorBody", "_ColorTip" })
+                    material.SetColor(property,(property=="_ColorRoot" ? edge : c)*source.GetColor(property).maxColorComponent);
+            }
+            var asset = GMFxKit.Save(material, Dir+"Materials/"+key+".mat");
+            materials.Add(key, asset);
+            return asset;
+        }
+
+        static Texture OriginalMask(Texture source, string materialName)
+        {
+            string name = source.name;
+            bool band = name.Contains("Band");
+            bool ring = name.Contains("Ring") || name.Contains("Circle");
+            bool angular = name.Contains("Triangle") || name.Contains("Box");
+            if (angular)
+            {
+                string key = name.Contains("Triangle") ? "T_Step8Triangle" : "T_Step8Square";
+                return AssetDatabase.LoadAssetAtPath<Texture2D>(GMFxKit.Root+"Textures/"+key+".asset") ??
+                    GMFxKit.MakeTex(key, 128, 128, (u,v) =>
+                    {
+                        float x = Mathf.Abs(u-.5f), y = v-.5f;
+                        float boundary = key == "T_Step8Triangle"
+                            ? Mathf.Max(-y-.27f, x + y*.58f-.17f) : Mathf.Max(x,Mathf.Abs(y))-.32f;
+                        return 1f-Mathf.Abs(boundary)/.035f;
+                    });
+            }
+            string mask = band ? "T_BrushBand" : ring ? "T_Ring" : materialName.Contains("Lane") ? "T_Streak" : "T_Radial";
+            return GMFxKit.Tex(GMFxKit.Root+"Textures/"+mask+".asset");
         }
 
         static void TrimFrequent(GameObject root, Row row)
@@ -397,15 +386,6 @@ namespace Gravemarch.FXEditor
             var bounds=mesh.sharedMesh.bounds;
             var d=bounds.size;
             int axis=d.x>d.y && d.x>d.z ? 0 : d.y>d.z ? 1 : 2;
-            int width=(axis+1)%3, other=(axis+2)%3;
-            if (d[other]>d[width]) width=other;
-            var across=Vector4.zero;
-            across[width]=1/Mathf.Max(.01f,d[width]);
-            across.w=-bounds.center[width]*across[width];
-            foreach (var mat in renderer.sharedMaterials) {
-                mat.SetVector("_Across",across);
-                EditorUtility.SetDirty(mat);
-            }
             var direction=axis==0 ? Vector3.right : axis==1 ? Vector3.up : Vector3.forward;
             var scale=new Vector3(1/Mathf.Max(.01f,d.x),1/Mathf.Max(.01f,d.y),1/Mathf.Max(.01f,d.z));
             scale[axis]=10/Mathf.Max(.01f,d[axis]);
@@ -427,8 +407,14 @@ namespace Gravemarch.FXEditor
         }
 
         public const string Review="docs/step8_proof/gate0/look/picks.tsv";
+        internal static void EnsureSigilSources()
+        {
+            if (SigilSources.Any(key => !File.Exists(PathFor(key, "original")))) Generate();
+        }
+
         public static void Bind()
         {
+            EnsureSigilSources();
             var lib=Library.I;
             var picks=Rows.Where(r=>r.Gate).ToDictionary(r=>r.key,r=>r.approved);
             if (File.Exists(Review)) {
@@ -450,6 +436,8 @@ namespace Gravemarch.FXEditor
                 Debug.Log($"[LookFX] {binding} {pick} {prefab.name}");
             }
             foreach (var r in Rows) Register(r.key,r.Gate ? picks[r.key] : "primary");
+            foreach (var key in SigilSources)
+                if (!BloodCopies.Contains(key)) Register(key,"original");
             foreach (var key in BloodCopies) Register(key,"wine");
             Register("t_rime_arc", "primary", "t_rime_arc_primary");
             Register("t_shatter_chop", "primary", "t_shatter_chop_primary");
@@ -468,49 +456,9 @@ namespace Gravemarch.FXEditor
     public sealed class GMKnightFxBuild : UnityEditor.Build.IProcessSceneWithReport
     {
         const string Boot = "Assets/Gravemarch/Core/Scenes/Boot.unity";
-        const string Fx = "Assets/Gravemarch/FX/";
-        const string Sigil = Fx + "Sigil/FX_Sigil_";
-        const string Brush = Fx + "Brushwork/FX_Brushwork_";
-        const string Hovl = "Assets/Hovl Studio/Sword slash VFX/Prefabs/";
-        const string Toolkit = "Assets/Plugins/AllIn1Assets/AllIn1VfxToolkit/Demo & Assets/Demo/Prefabs/";
-        const string Particles = "Assets/Synty/PolygonParticleFX/Prefabs/FX_";
-        const string Rivals = "Assets/Synty/PolygonFantasyRivals/Prefabs/FX/";
-
-        static readonly (string key, string path, string layers, float cap)[] Kits = {
-            ("rimesweep.primary", Hovl + "Sword Slash 13", "Sword Slash 13|Slash2|SlashSmoke|Sparks", 1.4f),
-            ("rimesweep.foe", Fx + "Hewn/FX_Hewn_frost_hit", "burst|chips", 1f),
-            ("rimesweep.ground", Sigil + "gs_dust_wave", "dust", 1f),
-            ("shatterblow.primary", Particles + "ShardIce_Shooting_01",
-                "FX_ShardIce_Shooting_01|FX_ShardIce_Smaller_Trail_01|FX_ShardIce_Debris_02|FX_ShardIce_Blast_Trail_01|FX_ShardIce_Dust_Trail_01", 1f),
-            ("shatterblow.blade", Hovl + "Sword Slash 8", "Sword Slash 8|Trail|Cut|Sparks", 1f),
-            ("shatterblow.foe", Brush + "frost_hit", "star|spikes", 1f),
-            ("shatterblow.frozen", Particles + "ShardIce_Explosion_01",
-                "FX_ShardIce_Explosion_01|FX_ShardIce_Smaller_01|FX_ShardIce_Debris_End_01|FX_ShardIce_Debris_End_02", 1f),
-            ("markingthrust.primary", Sigil + "swing_sword_thrust", "fin_streak", 1.3f),
-            ("markingthrust.tip", Fx + "Step8/FX_Step8_t_mark_prick_prick5", "Prick 5|Trail|Sparks", 1f),
-            ("markingthrust.foe", Fx + "Hewn/FX_Hewn_curse_hit", "burst|chips", 1f),
-            ("headsmansleap.primary", Hovl + "Spikes attack", "Spikes attack|Spikes|SparksLong|SmokeDark", 1.5f),
-            ("headsmansleap.foe", Toolkit + "Purple Impact", "Purple Impact|Sparks", 1f),
-            ("headsmansleap.ground", Particles + "MagicBlast_02", "FX_MagicBlast_Ground_02", 1f),
-            ("rendingflurry.primary", Hovl + "Sword Slash 11", "Sword Slash 11|SlashSmoke|Sparks", 1.3f),
-            ("rendingflurry.foe", Sigil + "hit_sword_crit", "fin_line|fin_sparks", 1f),
-            ("bonebreaker.primary", Sigil + "gate_open", "dust|fall", 1f),
-            ("bonebreaker.boot", Rivals + "FX_Sparks_01", "FX_Sparks_01", 1f),
-            ("bonebreaker.foe", Sigil + "bone_chips", "chips", 1.3f),
-            ("gravequake.ground", Particles + "GroundCrack_Blast_01", "FX_GroundCrack_01|FX_GroundCrack_Dust_01", 1.4f),
-            ("gravequake.primary", Particles + "ShardRock_Explosion_01",
-                "FX_ShardRock_Smaller_01|FX_ShardRock_Debris_End_01|FX_ShardRock_Debris_End_02", 1f),
-            ("gravequake.spikes", Sigil + "bone_burst_t3", "main|sides|clods|crumbs", 1f),
-            ("gravequake.foe", Particles + "Impact_Stone_01", "FX_Impact_Stone_01|FX_Impact_Dust_01", 1f),
-            ("harvest.primary", Hovl + "Sword Slash 7", "Sword Slash 7|Slash|Slashes", 1f),
-            ("harvest.foe", Particles + "Explosion_Body_Bloody_01", "FX_Explosion_Body_Bloody_01|FX_Explosion_Body_Blood_01", 1f),
-            ("cleave.primary", Toolkit + "Slash Blue", "Slash|Core|Sparks", 1f),
-            ("cleave.foe", Sigil + "hit_spark", "fin_flash|fin_sparks", 1.5f),
-            ("cleave.ground", Sigil + "hit_gs_push", "dust|streaks", 1f)
-        };
-
         internal static void MeasureNative(string output)
         {
+            GMStep8Fx.EnsureSigilSources();
             var preview = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
             var cameraObject = new GameObject("Knight native measure camera");
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(cameraObject, preview);
@@ -523,7 +471,7 @@ namespace Gravemarch.FXEditor
             var report = new List<string> { "key\tguid\tpath\trenderer\tpeak width m\tpeak height m\tpeak depth m\tpeak radius m\ttexture" };
             try
             {
-                foreach (var (key, stem, layers, _) in Kits)
+                foreach (var (key, stem) in Gravemarch.CoreEditor.KnightFxBuild.Kits)
                 {
                     string path = stem + ".prefab";
                     var instance = (GameObject)PrefabUtility.InstantiatePrefab(Require<GameObject>(path), preview);
@@ -547,9 +495,7 @@ namespace Gravemarch.FXEditor
                         }
 
                         var roots = systems.Where(p => !subEmitters.Contains(p)).ToArray();
-                        var wanted = new HashSet<string>(layers.Split('|'), StringComparer.Ordinal);
-                        var renderers = instance.GetComponentsInChildren<ParticleSystemRenderer>(true)
-                            .Where(r => wanted.Contains(r.name)).ToArray();
+                        var renderers = instance.GetComponentsInChildren<ParticleSystemRenderer>(true);
                         var largest = new Vector3[renderers.Length];
                         var radius = new float[renderers.Length];
                         var observed = new bool[renderers.Length];
@@ -604,28 +550,9 @@ namespace Gravemarch.FXEditor
         public void OnProcessScene(UnityEngine.SceneManagement.Scene scene, UnityEditor.Build.Reporting.BuildReport report)
         {
             if (report == null || scene.path != Boot ||
-                !PlayerSettings.productName.EndsWith(" Knight Sandbox", StringComparison.Ordinal)) return;
+                !PlayerSettings.productName.EndsWith(Gravemarch.CoreEditor.GMSandboxBuild.ProductSuffix, StringComparison.Ordinal)) return;
 
-            var go = new GameObject("Knight sandbox effect sources");
-            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
-            var catalogue = go.AddComponent<KnightFxSources>();
-            catalogue.sources = new KnightFxSources.Source[Kits.Length];
-            for (int i = 0; i < Kits.Length; i++)
-            {
-                var (key, path, layers, cap) = Kits[i];
-                path += ".prefab";
-                var prefab = Require<GameObject>(path);
-                var renderers = prefab.GetComponentsInChildren<Renderer>(true);
-                foreach (string layer in layers.Split('|'))
-                    if (!renderers.Any(r => r.name == layer && r.sharedMaterial))
-                        throw new UnityEditor.Build.BuildFailedException($"{key}: missing renderer/material {layer} in {path}");
-                catalogue.sources[i] = new KnightFxSources.Source {
-                    key = key, path = path, guid = AssetDatabase.AssetPathToGUID(path),
-                    prefab = prefab, layers = layers.Split('|'), scaleCap = cap
-                };
-            }
-            catalogue.spriteShader = Require<Shader>(Fx + "Shaders/GMFxSprite.shader");
-            catalogue.facetShader = Require<Shader>(Fx + "Shaders/GMFxFacet.shader");
+            Gravemarch.CoreEditor.KnightFxBuild.Install(scene);
         }
 
         static T Require<T>(string path) where T : Object

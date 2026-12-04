@@ -1,15 +1,19 @@
+using Gravemarch.Core;
 using UnityEngine;
 using UnityEngine.UI;
+using static GMMenuDressingArt;
 
 public partial class GMCard
 {
     const float LandingTime = .18f;
-    const int IdleMotes = 8, FocusMotes = 24, BurstMotes = 40;
     RectTransform faceSweep;
+    RectTransform rareFrameSweep, rareKindSweep;
+    RawImage legendaryFoil;
+    Material foilMaterial;
+    GMMenuMotes motes;
     Image burstGlow, legendaryGlow, edgeGlow;
     readonly RawImage[] sweepHalves = new RawImage[2];
-    RawImage[] motes;
-    float focusAmount, focusAt, sweepAt, nextIdleSweep;
+    float focusAmount, focusAt, sweepAt;
     bool highlighted, landed;
     float exitAlpha;
     Vector2 exitStart;
@@ -18,36 +22,19 @@ public partial class GMCard
     internal Color BurstInk => Color.Lerp(tierMetal, GMMenuStyle.Parchment, .25f);
     internal bool IsExiting => face.anchoredPosition.y < exitStart.y && faceGroup.alpha < exitAlpha;
     internal bool BurstVisible => burstGlow.enabled && burstGlow.sprite && burstGlow.color.a > .4f &&
-        edgeGlow.enabled && edgeGlow.sprite && edgeGlow.color.a > .4f &&
-        motes[BurstMotes - 1].enabled && motes[BurstMotes - 1].texture;
+        edgeGlow.enabled && edgeGlow.sprite && edgeGlow.color.a > .4f;
 
     void BuildFaceMotion()
     {
         var clip = GMMenuStyle.Node(face, "Clipped light sweep", 0, 0, FaceWidth, FaceHeight);
         clip.gameObject.AddComponent<RectMask2D>();
-        faceSweep = GMMenuStyle.Node(clip, "Light sweep", 0, 0, 110, 640);
-        faceSweep.anchorMin = faceSweep.anchorMax = faceSweep.pivot = Vector2.one * .5f;
-        faceSweep.localRotation = Quaternion.Euler(0, 0, -20);
-        // The owned gradient fades on one side. Mirror its falloff to make a soft band.
-        var texture = art.sweep.texture;
-        var source = art.sweep.rect;
-        float start = (source.x + source.width * .55f) / texture.width;
-        float end = source.xMax / texture.width;
-        var additive = ironStyle.Dressing.MaterialFor(GMMenuDressingArt.Finish.Additive);
-        for (int i = 0; i < 2; i++)
-        {
-            var half = sweepHalves[i] = GMMenuStyle.Node(faceSweep, "Sweep falloff", i * 55, 0, 55, 640)
-                .gameObject.AddComponent<RawImage>();
-            half.raycastTarget = false;
-            half.material = additive;
-            half.texture = texture;
-            half.uvRect = new Rect(i == 0 ? end : start, source.y / texture.height,
-                (i == 0 ? -1 : 1) * (end - start), source.height / texture.height);
-        }
-        legendaryGlow = ironStyle.Dress(face, GMMenuDressingArt.Piece.Glow, 0, 0, FaceWidth, FaceHeight, Color.clear,
-            stretch: true, finish: GMMenuDressingArt.Finish.Additive);
-        burstGlow = ironStyle.Dress(face, GMMenuDressingArt.Piece.Glow, 0, 0, FaceWidth, FaceHeight, Color.clear,
-            stretch: true, finish: GMMenuDressingArt.Finish.Additive);
+        clip.SetSiblingIndex(titleLabel.transform.GetSiblingIndex());
+        faceSweep = BuildSweep(clip, GMMenuStyle.Parchment, .16f, sweepHalves);
+        motes = new GMMenuMotes(ironStyle, face, FaceWidth, FaceHeight, edges: true);
+        legendaryGlow = ironStyle.Dress(face, Piece.Glow, 0, 0, FaceWidth, FaceHeight, Color.clear,
+            stretch: true, finish: Finish.Additive);
+        burstGlow = ironStyle.Dress(face, Piece.Glow, 0, 0, FaceWidth, FaceHeight, Color.clear,
+            stretch: true, finish: Finish.Additive);
         foreach (var glow in new[] { burstGlow, legendaryGlow })
         {
             var r = glow.rectTransform;
@@ -56,44 +43,80 @@ public partial class GMCard
             r.sizeDelta = new Vector2(FaceWidth, FaceHeight);
             glow.enabled = false;
         }
-        edgeGlow = GMMenuStyle.Layer(face, frame.sprite, Color.clear, true, GMMenuStyle.OuterTrimScale);
+        edgeGlow = GMMenuStyle.Layer(face, art.EdgeLight, Color.clear, true, 6);
+        edgeGlow.fillCenter = false;
         edgeGlow.name = "Rarity frame flare";
-        edgeGlow.material = ironStyle.Dressing.MaterialFor(GMMenuDressingArt.Finish.Halo);
+        edgeGlow.material = ironStyle.Dressing.MaterialFor(Finish.Halo);
         edgeGlow.enabled = false;
-        var edges = GMMenuStyle.Node(transform, "Card motes", 0, 0, FaceWidth, FaceHeight);
-        GMMenuStyle.Stretch(edges);
-        edges.gameObject.AddComponent<Canvas>();
-        motes = new RawImage[BurstMotes];
-        for (int i = 0; i < motes.Length; i++)
-        {
-            var rect = GMMenuStyle.Node(edges, "Edge mote", 0, 0, 4, 4);
-            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one * .5f;
-            var mote = motes[i] = rect.gameObject.AddComponent<RawImage>();
-            mote.raycastTarget = false;
-            mote.material = additive;
-            mote.enabled = false;
-        }
     }
+
+    RectTransform BuildSweep(RectTransform parent, Color ink, float alpha, RawImage[] halves = null)
+    {
+        var band = GMMenuStyle.Node(parent, "Light sweep", 0, 0, 110, 640);
+        band.anchorMin = band.anchorMax = band.pivot = Vector2.one * .5f;
+        band.localRotation = Quaternion.Euler(0, 0, -20);
+        // Mirror the pack gradient falloff to make a soft band.
+        var texture = art.sweep.texture;
+        var source = art.sweep.rect;
+        float start = (source.x + source.width * .55f) / texture.width;
+        float end = source.xMax / texture.width;
+        var additive = ironStyle.Dressing.MenusAdditive;
+        for (int i = 0; i < 2; i++)
+        {
+            var half = GMMenuStyle.Node(band, "Sweep falloff", i * 55, 0, 55, 640)
+                .gameObject.AddComponent<RawImage>();
+            if (halves != null) halves[i] = half;
+            half.raycastTarget = false;
+            half.material = additive;
+            half.color = A(ink, alpha);
+            half.texture = texture;
+            half.uvRect = new Rect(i == 0 ? end : start, source.y / texture.height,
+                (i == 0 ? -1 : 1) * (end - start), source.height / texture.height);
+        }
+        return band;
+    }
+
+    void BuildRareFoil()
+    {
+        sheenMask = GMMenuStyle.Layer(face, frame.sprite, Color.white, true, GMMenuStyle.OuterTrimScale);
+        sheenMask.fillCenter = false;
+        sheenMask.rectTransform.SetSiblingIndex(frame.transform.GetSiblingIndex() + 1);
+        var kindMask = GMMenuStyle.Layer(kindPlate, kindTrim.sprite, Color.white, true, GMMenuStyle.BarTrimScale);
+        foreach (var image in new[] { sheenMask, kindMask })
+            image.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+        rareFrameSweep = BuildSweep(sheenMask.rectTransform, GMMenuStyle.Brass, .14f);
+        rareKindSweep = BuildSweep(kindMask.rectTransform, GMMenuStyle.Brass, .14f);
+    }
+
+    void BuildLegendaryFoil(RectTransform field)
+    {
+        legendaryFoil = GMMenuStyle.Node(face, "Leather foil", 0, 0, FaceWidth, FaceHeight).gameObject.AddComponent<RawImage>();
+        legendaryFoil.transform.SetSiblingIndex(field.GetSiblingIndex() + 1);
+        legendaryFoil.raycastTarget = false;
+        legendaryFoil.texture = art.LeatherTexture;
+        legendaryFoil.color = A(GMMenuStyle.Gold, .20f);
+        foilMaterial = new Material(ironStyle.Dressing.MaterialFor(Finish.Foil)) { hideFlags = HideFlags.HideAndDontSave };
+        legendaryFoil.material = foilMaterial;
+    }
+
+    void OnDestroy() { if (foilMaterial) Destroy(foilMaterial); }
 
     void ResetFaceMotion()
     {
         focusAmount = 0;
         focusAt = sweepAt = -10;
         highlighted = landed = false;
-        nextIdleSweep = 4 + index * .42f;
         face.localScale = socket.localScale = Vector3.one;
         faceGroup.alpha = 0;
         frameLight.color = Color.clear;
         faceSweep.gameObject.SetActive(false);
+        rareFrameSweep.gameObject.SetActive(false);
+        rareKindSweep.gameObject.SetActive(false);
+        legendaryFoil.enabled = false;
         burstGlow.enabled = legendaryGlow.enabled = edgeGlow.enabled = false;
         icon.enabled = true;
         foreach (var half in sweepHalves) half.color = A(GMMenuStyle.Parchment, .16f);
         if (focusMark) focusMark.gameObject.SetActive(false);
-        foreach (var mote in motes)
-        {
-            mote.enabled = false;
-            mote.texture = InkDomain == Domain.Bone ? art.dust : art.spark;
-        }
     }
 
     internal void PresentFace(float t, bool focus, float dt)
@@ -117,73 +140,33 @@ public partial class GMCard
         float iconLand = Mathf.Clamp01((t - LandingTime - .05f) / .15f);
         float bump = Mathf.Sin(Mathf.Clamp01((t - focusAt) / .25f) * Mathf.PI);
         socket.localScale = Vector3.one * Mathf.Min(1.08f, Mathf.Lerp(.8f, 1, iconLand) + .08f * bump);
-        iconGlow.color = A(accent, .18f + .04f * Mathf.Sin(t * (2 * Mathf.PI / 2.4f)));
         if (runeCircle.gameObject.activeSelf) runeCircle.rectTransform.localRotation = Quaternion.Euler(0, 0, t * 6);
         if (previewPip >= 0)
             facePips[previewPip].color = A(GMMenuStyle.Gold, .75f + .25f * Mathf.Sin(t * (2 * Mathf.PI / 1.2f)));
-        if (rarity == 2 && t >= nextIdleSweep)
-        {
-            sweepAt = t;
-            nextIdleSweep += 4;
-        }
-        DrawSweep((t - sweepAt) / .35f);
-        if (t >= 0) DrawMotes(t, highlighted ? FocusMotes : IdleMotes, false);
+        float stagger = index * .42f;
+        float wave = Mathf.Sin((t + stagger) * (2 * Mathf.PI / 3f));
+        float glow = (rarity == 2 ? .55f : rarity == 1 ? .40f : .25f) * (1 + .08f * wave) * (1 + focusAmount);
+        foreach (var rail in railGlow) rail.color = A(railInk, Mathf.Clamp01(glow));
+        float breath = .11f + .11f * Mathf.Sin((t + stagger) * (2 * Mathf.PI / 2.8f));
+        float flare = 1 - Mathf.Clamp01((t - focusAt) / .25f);
+        sigilLight.color = A(lightInk, Mathf.Lerp(breath, .45f, flare));
+        int idle = rarity == 2 ? 16 : rarity == 1 ? 12 : 8;
+        motes.Paint(InkDomain, lightInk, t + stagger, Mathf.RoundToInt(Mathf.Lerp(idle, 24, focusAmount)));
+        DrawSweep(faceSweep, (t - sweepAt) / .35f);
+        float period = rarity == 2 ? 3f : 5f;
+        float sinceFirst = t - period + stagger;
+        float foil = rarity > 0 && sinceFirst >= 0 ? sinceFirst % period / .6f : -1;
+        DrawSweep(rareFrameSweep, rarity == 1 ? foil : -1);
+        DrawSweep(rareKindSweep, rarity == 1 ? foil : -1);
+        legendaryFoil.enabled = rarity == 2 && foil >= 0 && foil < 1;
+        if (legendaryFoil.enabled) foilMaterial.SetFloat("_FoilAt", Mathf.Lerp(-.24f, 1.24f, foil));
     }
 
-    void DrawSweep(float phase)
+    static void DrawSweep(RectTransform sweep, float phase)
     {
         bool active = phase >= 0 && phase < 1;
-        if (faceSweep.gameObject.activeSelf != active) faceSweep.gameObject.SetActive(active);
-        if (active) faceSweep.anchoredPosition = new Vector2(Mathf.Lerp(-320, 320, phase), 0);
-    }
-
-    static float Fraction(float value) => value - Mathf.Floor(value);
-
-    void DrawMotes(float time, int count, bool burst)
-    {
-        bool falling = InkDomain is Domain.Frost or Domain.Bone;
-        bool ember = InkDomain == null;
-        Color ink = burst ? BurstInk : rarity == 2 ? GMMenuStyle.Gold : accent;
-        for (int i = 0; i < motes.Length; i++)
-        {
-            var mote = motes[i];
-            mote.enabled = i < count;
-            if (!mote.enabled) continue;
-            float seed = Fraction(i * .75487767f + .17f);
-            float side = (i & 1) == 0 ? -1 : 1;
-            float life = (ember ? .8f : 2f) + seed * .45f;
-            float phase = Fraction(time / life + i * .618034f);
-            Vector2 point;
-            float alpha;
-            var rect = mote.rectTransform;
-            if (burst)
-            {
-                bool vertical = (i & 2) != 0;
-                float origin = Fraction((i / 4) * .618034f + (i % 4) * .23f);
-                var normal = vertical ? Vector2.up * side : Vector2.right * side;
-                var tangent = vertical ? Vector2.right : Vector2.up;
-                point = vertical ? new Vector2((origin - .5f) * FaceWidth, side * FaceHeight / 2)
-                    : new Vector2(side * FaceWidth / 2, (origin - .5f) * FaceHeight);
-                float k = Mathf.Clamp01(time / .5f);
-                var heading = normal * (105 + 215 * seed) + tangent * (origin - .5f) * 165;
-                point += heading * (1 - (1 - k) * (1 - k));
-                float length = Mathf.Lerp(7, 24, seed * seed) * (1 - .55f * k);
-                rect.sizeDelta = new Vector2(length, Mathf.Lerp(3, 6, seed));
-                rect.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(heading.y, heading.x) * Mathf.Rad2Deg);
-                alpha = Mathf.Lerp(.65f, 1, seed) * (1 - k) * (1 - k);
-            }
-            else
-            {
-                float drift = InkDomain is Domain.Hex or Domain.Bone ? Mathf.Sin(time * 2 + i) * 5 : 0;
-                float y = (falling ? 1 - phase : phase) * (FaceHeight - 22) - (FaceHeight - 22) / 2;
-                point = new Vector2(side * (FaceWidth / 2 - 7 - seed * 12) + drift, y);
-                alpha = faceGroup.alpha * Mathf.Sin(phase * Mathf.PI) * (InkDomain == Domain.Blood ? .42f : .68f);
-                rect.sizeDelta = Vector2.one * (3 + 3 * seed);
-                rect.localRotation = Quaternion.identity;
-            }
-            rect.anchoredPosition = face.anchoredPosition + point * face.localScale.x;
-            mote.color = A(ink, alpha);
-        }
+        if (sweep.gameObject.activeSelf != active) sweep.gameObject.SetActive(active);
+        if (active) sweep.anchoredPosition = new Vector2(Mathf.Lerp(-320, 320, phase), 0);
     }
 
     internal void BeginFaceChoice()
@@ -207,16 +190,14 @@ public partial class GMCard
             edgeGlow.enabled = flare > 0;
             edgeGlow.color = A(t < .08f ? GMMenuStyle.Parchment : BurstInk, flare);
             foreach (var half in sweepHalves) half.color = A(BurstInk, .82f);
-            DrawSweep(t / .175f);
+            DrawSweep(faceSweep, t / .175f);
             DrawFlash(burstGlow, BurstInk, t, 1.6f, 1f);
             if (rarity == 2) DrawFlash(legendaryGlow, GMMenuStyle.Gold, t, 2.2f, .6f);
-            DrawMotes(t, BurstMotes, true);
         }
         else
         {
             face.anchoredPosition = exitStart + Vector2.down * (44 * exit);
             faceGroup.alpha = exitAlpha * (1 - exit) * (1 - exit);
-            DrawMotes(t, exit < 1 && exitAlpha > 0 ? IdleMotes : 0, false);
         }
     }
 
@@ -226,5 +207,80 @@ public partial class GMCard
         glow.enabled = fade < 1;
         glow.rectTransform.localScale = Vector3.one * Mathf.Lerp(1, scale, fade);
         glow.color = A(color, alpha * (1 - fade));
+    }
+}
+
+// Draw the owned spark and dust textures in the UI with the same motion on cards and columns.
+internal sealed class GMMenuMotes
+{
+    readonly RawImage[] images;
+    static Texture2D spark, dust;
+    readonly float width, height;
+    readonly bool edges;
+
+    internal GMMenuMotes(GMMenuStyle style, RectTransform parent, float width, float height, bool edges)
+    {
+        this.width = width;
+        this.height = height;
+        this.edges = edges;
+        images = new RawImage[edges ? 24 : 8];
+        var layer = GMMenuStyle.Node(parent, "Domain motes", 0, 0, width, height);
+        var material = style.Dressing.MaterialFor(Finish.Additive);
+        for (int i = 0; i < images.Length; i++)
+        {
+            float size = 3 + i % 4;
+            var mote = images[i] = GMMenuStyle.Node(layer, "Mote", 0, 0, size, size).gameObject.AddComponent<RawImage>();
+            mote.raycastTarget = false;
+            mote.material = material;
+            mote.enabled = false;
+        }
+    }
+
+    static Texture2D MoteTexture(bool soft)
+    {
+        const int size = 16;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            name = soft ? "Gravemarch Dust" : "Gravemarch Spark",
+            wrapMode = TextureWrapMode.Clamp,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                var point = new Vector2((x + .5f) * 2 / size - 1, (y + .5f) * 2 / size - 1);
+                float alpha = Mathf.Pow(Mathf.Clamp01(1 - point.magnitude), soft ? 2 : .5f);
+                pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255 * alpha));
+            }
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        return texture;
+    }
+
+    internal void Paint(Domain? domain, Color ink, float elapsed, int count)
+    {
+        bool falling = domain is Domain.Frost or Domain.Bone;
+        if (!spark) spark = MoteTexture(false);
+        if (!dust) dust = MoteTexture(true);
+        var texture = domain == Domain.Bone ? dust : spark;
+        for (int i = 0; i < images.Length; i++)
+        {
+            var mote = images[i];
+            mote.enabled = i < count && texture;
+            if (!mote.enabled) continue;
+            mote.texture = texture;
+            float life = 3.2f + i % 5 * .47f;
+            float phase = Mathf.Repeat(elapsed / life + i * .618f, 1);
+            float x = Mathf.Repeat(i * .38197f + .23f, 1);
+            x = edges ? (i % 2 == 0 ? 8 + x * 14 : width - 25 + x * 14) : 18 + x * (width - 42);
+            if (domain == Domain.Hex) x += 6 * Mathf.Sin(phase * 2 * Mathf.PI);
+            if (domain == Domain.Bone) x += 7 * phase - 3.5f;
+            float y = 16 + (falling ? phase : 1 - phase) * (height - 38);
+            float fade = Mathf.Sin(phase * Mathf.PI);
+            if (domain == Domain.Blood) fade *= 1 - phase;
+            mote.rectTransform.anchoredPosition = new Vector2(x, -y);
+            mote.color = GMMenuStyle.WithAlpha(ink, .52f * fade);
+        }
     }
 }

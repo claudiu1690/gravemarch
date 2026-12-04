@@ -20,11 +20,10 @@ MonoBehaviour:
   banner: {fileID: 21300000, guid: 14964e40dd634cb41a5a974df928a8d4, type: 3}
   rune: {fileID: 21300000, guid: d6c67e267c2038241911a511b746715c, type: 3}
   sweep: {fileID: 21300000, guid: f25ebe041cbdc8b4c9c00fe0ea4109e8, type: 3}
-  grain: {fileID: 21300000, guid: 5734beac6c8962f4b9d3292523f35b8d, type: 3}
+  grain: {fileID: 21300000, guid: ba98d7046727b644aab6a62f5977d8f4, type: 3}
   scratches: {fileID: 21300000, guid: 68fcbe4d5e04bd34b82d9911c1861175, type: 3}
+  edgeLight: {fileID: 21300000, guid: 6f87f19e743b6c0458ab83d9417ab2af, type: 3}
   grainMultiply: {fileID: 2100000, guid: 296490d3998b5f24391add64c9b261e8, type: 2}
-  spark: {fileID: 2800000, guid: c5e4531dc78fafa4c9243d9dc3ecba1c, type: 3}
-  dust: {fileID: 2800000, guid: 7107f6404ee84f14d9f6eeefd1811aa5, type: 3}
   knightSparks: {fileID: 1028970867693538119, guid: 62d08d809745aec44b0c9fa87327d70c, type: 3}
   deal: {fileID: 8300000, guid: 7ed3a3936e1d4b909427f6db89a87ff3, type: 3}
   rare: {fileID: 8300000, guid: bfde294886b7403a8560fd6bf7c8f91d, type: 3}

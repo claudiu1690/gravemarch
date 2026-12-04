@@ -33,7 +33,7 @@ namespace Gravemarch.WorldEditor
             File.WriteAllText(report, "Building Redwater Gate\n");
             try
             {
-                var f = new R35FieldKit("RedwaterGate", "redwater", "Redwater Gate", "March", 3703, "R37");
+                var f = new R35FieldKit("RedwaterGate", "redwater", "Redwater Gate", "Arena", 3703, "R37");
                 March(f);
                 var dressing = new Dressing(f);
                 dressing.Lines();

@@ -92,9 +92,6 @@ namespace Gravemarch.Core
     {
         internal void PrepareSandbox()
         {
-            // Quiet keeps the director, rewards and end conditions asleep. Install just
-            // the real Purge captain's rules so its arrival, guard AI and calls can run.
-            ConfigurePurge();
             GameState.ObjectiveText = "";
             nav?.TickFlow(Hero.I.transform.position);
         }
@@ -104,11 +101,11 @@ namespace Gravemarch.Core
             ResetSandboxHorde();
             pendingCalls.Clear();
             captainSlain = true;
-            purgeCaptain = null;
-            GameState.CaptainCame = false;
+            sandboxCaptain = null;
+            SandboxCaptainArrived = false;
             GameState.BossName = null;
             GameState.Boss01 = -1f;
-            Array.Clear(purgeGuardRank, 0, purgeGuardRank.Length);
+            Array.Clear(captainGuardRank, 0, captainGuardRank.Length);
             sweeping = true;
             try { horde.KillAll(true); }
             finally { sweeping = false; }
@@ -118,7 +115,7 @@ namespace Gravemarch.Core
         {
             spot = desired;
             if (nav == null) return false;
-            return nav.Snap(desired, 2f, out spot) && nav.Reached(spot) && PurgeBodyFits(spot)
+            return nav.Snap(desired, 2f, out spot) && nav.Reached(spot) && CaptainBodyFits(spot)
                 && Flat(spot - Hero.I.transform.position).sqrMagnitude >= 1.5f * 1.5f;
         }
 
@@ -141,13 +138,13 @@ namespace Gravemarch.Core
 
         internal string SpawnSandboxCaptain()
         {
-            if (purgeCaptain && purgeCaptain.Alive && !captainSlain) return "Captain already on the field";
+            if (sandboxCaptain && sandboxCaptain.Alive && !captainSlain) return "Captain already on the field";
             if (pendingCalls.Count > 0) return "Captain's last wave is still rising";
             var hero = Hero.I.transform;
             for (int i = 0; i < 16; i++)
             {
                 var offset = Quaternion.Euler(0, i * 22.5f, 0) * hero.forward * 9f;
-                if (!SandboxSpot(hero.position + offset, out purgeGate)) continue;
+                if (!SandboxSpot(hero.position + offset, out captainArrival)) continue;
                 if (LiveBodies() + 3 > crowdCap) return "Clear space for the captain and guards";
                 ArriveSandboxCaptain();
                 return "Captain and guards have arrived";
@@ -157,19 +154,19 @@ namespace Gravemarch.Core
 
         void ArriveSandboxCaptain()
         {
-            for (int slot = 0; slot < purgeGuardRank.Length; slot++)
+            for (int slot = 0; slot < captainGuardRank.Length; slot++)
             {
-                var oldGuard = purgeGuardRank[slot];
-                if (oldGuard && oldGuard.purgeGuardSlot == slot + 1) oldGuard.purgeGuardSlot = 0;
-                purgeGuardRank[slot] = null;
+                var oldGuard = captainGuardRank[slot];
+                if (oldGuard && oldGuard.captainGuardSlot == slot + 1) oldGuard.captainGuardSlot = 0;
+                captainGuardRank[slot] = null;
             }
             rallyMoveUntil = 0;
-            callsQueued = callsRaised = 0;
+            callsQueued = 0;
             captainSlain = false;
-            ArrivePurgeCaptain();
+            ArriveCaptain();
         }
 
-        internal bool SandboxCaptainSummoning => purgeCaptain && HoldingPurgeSummon(purgeCaptain);
+        internal bool SandboxCaptainSummoning => sandboxCaptain && HoldingCaptainSummon(sandboxCaptain);
     }
 }
 #endif

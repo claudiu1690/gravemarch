@@ -54,10 +54,8 @@ public static class GMR40Hud
             !hud.goalPlate.Find("Goal_Seal") || hud.goalPlate.Find("Province_Plate") || hud.bossBar.activeSelf)
             throw new InvalidOperationException("Saved HUD shape or bindings failed");
         var face = Find<Image>(hud.goalPlate.gameObject, "SPR_Background");
-        var cloth = Find<Image>(hud.goalPlate.gameObject, "Cloth");
-        if (!face || !face.sprite || face.color != Color.white || !cloth || !cloth.sprite ||
-            !cloth.material || cloth.material.name != "GM_CardGrain_Multiply")
-            throw new InvalidOperationException("Missing natural plate face or cloth texture");
+        if (!face || !face.sprite)
+            throw new InvalidOperationException("Missing goal plate background sprite");
         Debug.Log("[R40 HUD] prepared GMUIRoot: QuestCurrent_01, 760x150, live boss binding");
     }
 

@@ -14,124 +14,8 @@ namespace Gravemarch.WorldEditor
         sealed partial class Dressing
         {
             static readonly string[] AtlasSlots = { "_Albedo_Map", "_Main_Texture", "_BaseMap", "_MainTex" };
-            const string DungeonRealmsMaterialGuid = "2a12d3fc0532ba64e972160db18dfd99";
             static readonly string[] EmissionColors = { "_Emission_Color", "_Emission_Colour", "_EmissionColor" };
             static readonly string[] BaseTints = { "_BaseColor", "_Tint", "_Color" };
-            readonly Dictionary<(Material,string),Material> finishes = new();
-            readonly Dictionary<(Texture,string),Texture2D> palettes = new();
-
-            void Recolour(GameObject go,string finish)
-            {
-                foreach (var r in go.GetComponentsInChildren<Renderer>(true))
-                {
-                    if (!(r is MeshRenderer || r is SkinnedMeshRenderer)) continue;
-                    var slots=r.sharedMaterials;
-                    for (int i=0;i<slots.Length;i++)
-                    {
-                        var src=slots[i];
-                        if (!src) throw new InvalidDataException("Missing source material on "+go.name);
-                        if (!finishes.TryGetValue((src,finish),out var mat))
-                            finishes[(src,finish)]=mat=FieldMaterial(src,finish);
-                        slots[i]=mat;
-                    }
-                    r.sharedMaterials=slots;
-                }
-            }
-
-            Material FieldMaterial(Material src,string finish)
-            {
-                bool canvas=finish=="HostCanvas", basket=finish=="CourtHearth";
-                // Brick, cut stone and tiled floors project multiple maps in world space.
-                // Keep the actual shader, its tiling and its complete set of textures.
-                if (!canvas && (src.HasProperty("_Triplanar_Texture_Side") || src.HasProperty("_Base_Texture")))
-                    return src;
-                string slot=AtlasSlots.FirstOrDefault(p=>src.HasProperty(p) && src.GetTexture(p));
-                if (canvas && slot==null) throw new InvalidDataException("Missing tent albedo atlas on "+src.name);
-                if (slot==null) return src;
-                var original=src.GetTexture(slot);
-                var copy=new Material(src);
-                var atlas=FieldAtlas(original,basket?"Hearth":finish);
-                foreach (var key in AtlasSlots)
-                    if (src.HasProperty(key) && src.GetTexture(key)==original)
-                        copy.SetTexture(key,atlas);
-                string id=AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(src));
-                // The Dungeon Realms field pieces are poles, ropes, fences and spikes on the same atlas as its tents.
-                if (canvas || basket || (id==DungeonRealmsMaterialGuid && finish=="Field"))
-                    DisableSurfaceEmission(copy);
-                else if (src.HasProperty("_Emission_Map") && src.GetTexture("_Emission_Map") is Texture emission)
-                    copy.SetTexture("_Emission_Map",FieldAtlas(emission,finish=="Hearth"?"Coals":"Emissive"));
-                if (basket)
-                {
-                    copy.SetColor("_BaseColor",Hex("976E48"));
-                    copy.SetFloat("_Smoothness",.08f);
-                }
-                // Hold the weathered, pegged canvas taut where the ink meets its surface.
-                if (canvas && copy.HasProperty("_Breeze_Amplitude")) copy.SetFloat("_Breeze_Amplitude",0);
-                return f.Asset(finish+"_"+id,copy,".mat");
-            }
-
-            static void DisableSurfaceEmission(Material mat)
-            {
-                // Synty's graphs branch on floats. Their unassigned emission texture samples white.
-                if (mat.HasProperty("_Enable_Emission")) mat.SetFloat("_Enable_Emission",0);
-                if (mat.HasProperty("_Emission_Amount")) mat.SetFloat("_Emission_Amount",0);
-                foreach (var prop in EmissionColors)
-                    if (mat.HasProperty(prop)) mat.SetColor(prop,Color.black);
-                mat.DisableKeyword("_EMISSION");
-                mat.globalIlluminationFlags=MaterialGlobalIlluminationFlags.EmissiveIsBlack;
-            }
-
-            void UpgradeOldTentMaterials()
-            {
-                // Pass 2 left these two unused, generated variants on disk with the pack's 4.59 white tint.
-                // Upgrade that exact signature so the same full-directory audit works on warm and clean builds.
-                foreach (var role in new[]{"Canvas","Ochre"})
-                {
-                    string path=GenDir+f.key+"_"+role+"_"+DungeonRealmsMaterialGuid+".mat";
-                    var mat=AssetDatabase.LoadAssetAtPath<Material>(path);
-                    if (!mat || !mat.HasProperty("_Emission_Color")) continue;
-                    var color=mat.GetColor("_Emission_Color");
-                    if (!Mathf.Approximately(color.r,4.594794f) || color.r!=color.g || color.r!=color.b) continue;
-                    DisableSurfaceEmission(mat);
-                    EditorUtility.SetDirty(mat);
-                }
-            }
-
-            Texture2D FieldAtlas(Texture source,string finish)
-            {
-                if (!palettes.TryGetValue((source,finish),out var result))
-                    palettes[(source,finish)]=result=Palette(source,finish);
-                return result;
-            }
-
-            static Color FinishColor(Color c,string finish)
-            {
-                Color.RGBToHSV(c,out float h,out float s,out float v);
-                bool reserved=s>.19f && (h<.075f || h>.83f);
-                switch (finish)
-                {
-                    case "Captured":
-                    case "HostCanvas":
-                        // Map every swatch, including the blue and yellow Dungeon Realms roofs.
-                        // Value differences retain the patched panels, leather and timber grain.
-                        h=.084f+.023f*c.g; s=.46f+.15f*v; v=.072f+.25f*v; break;
-                    case "Standard":
-                        h=.655f; s=.61f; v*=.44f; break;
-                    case "Hearth":
-                        h=.089f+.018f*v; v=.08f+(.32f+.15f*s)*v; s=.45f+.20f*s; break;
-                    case "Coals":
-                        h=.096f; s=.84f; v*=.44f; break;
-                    case "Leather":
-                        h=.099f; s=.37f+.20f*s; v=.18f+.57f*v; break;
-                    default:
-                        if (reserved) { h=.105f; s=Mathf.Max(.44f,s*.86f); }
-                        else if (s<.15f && finish!="Emissive") { h=.62f; s=.22f; }
-                        break;
-                }
-                var result=Color.HSVToRGB(h,s,v);
-                result.a=c.a;
-                return result;
-            }
 
             Mesh EmberMark()
             {
@@ -192,79 +76,17 @@ namespace Gravemarch.WorldEditor
                 ink.localScale=Vector3.one*Mathf.Min(radius,1.55f);
             }
 
-            Texture2D Palette(Texture source,string finish)
-            {
-                int w=source.width,h=source.height;
-                var previous=RenderTexture.active;
-                bool srgb=GL.sRGBWrite;
-                var rt=RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
-                var image=new Texture2D(w,h,TextureFormat.RGBA32,false);
-                try
-                {
-                    GL.sRGBWrite=QualitySettings.activeColorSpace==ColorSpace.Linear;
-                    Graphics.Blit(source,rt);
-                    RenderTexture.active=rt;
-                    image.ReadPixels(new Rect(0,0,w,h),0,0);
-                    var pixels=image.GetPixels32();
-                    for (int i=0;i<pixels.Length;i++) pixels[i]=FinishColor(pixels[i],finish);
-                    if (finish=="HostCanvas")
-                    {
-                        // Even the lightest albedo swatch in the charred palette is only 82/255 sRGB.
-                        byte peak=pixels.Max(p=>Math.Max(p.r,Math.Max(p.g,p.b)));
-                        if (peak>102) throw new InvalidDataException($"Canvas atlas {source.name} peaks at {peak}/255 (limit 102).");
-                        f.notes.Add($"Canvas atlas {source.name}: brightest RGB channel {peak}/255 sRGB.");
-                    }
-                    if (finish=="Deck") DeckBoards(pixels,w,h);
-                    image.SetPixels32(pixels); image.Apply();
-                    string id=AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(source));
-                    return SaveTexture(f.key+"_"+finish+"_Atlas_"+id,image,source.wrapMode==TextureWrapMode.Clamp,true,Mathf.NextPowerOfTwo(Math.Max(w,h)));
-                }
-                finally
-                {
-                    RenderTexture.active=previous; GL.sRGBWrite=srgb;
-                    RenderTexture.ReleaseTemporary(rt);
-                    if (image) Object.DestroyImmediate(image);
-                }
-            }
-
-            static void DeckBoards(Color32[] atlas,int width,int height)
-            {
-                // The drawbridge FBX unwraps its timber horizontally in this single swatch.
-                // Rotate the pack's tiled planks into that chart. All iron, rivet and edge UVs stay on the atlas.
-                const string path="Assets/Synty/PolygonDarkFortress/Textures/Env/Planks_Texture_01.png";
-                var planks=new Texture2D(2,2,TextureFormat.RGBA32,false);
-                try
-                {
-                    if (!planks.LoadImage(File.ReadAllBytes(path)))
-                        throw new InvalidDataException("Unreadable deck planks: "+path);
-                    planks.wrapMode=TextureWrapMode.Repeat;
-                    var seam=Hex("42321F");
-                    var oak=Hex("B49055");
-                    for (int y=height*3/8;y<height/2;y++)
-                    for (int x=width/2;x<width;x++)
-                    {
-                        float u=(x+.5f)/width-.5f, v=(y+.5f)/height-.375f;
-                        float cut=planks.GetPixelBilinear(v*4.1f,u*6.7f).grayscale;
-                        var original=(Color)atlas[y*width+x];
-                        var board=Color.Lerp(seam,oak,Mathf.Clamp01((cut-.045f)*4.7f));
-                        board*=.81f+.74f*original.grayscale;
-                        board.a=original.a;
-                        atlas[y*width+x]=board;
-                    }
-                }
-                finally { Object.DestroyImmediate(planks); }
-            }
-
             public void CheckMaterials(List<string> errors)
             {
                 int count=0, before=errors.Count;
                 string prefix=GenDir+f.key+"_";
-                foreach (var guid in AssetDatabase.FindAssets("t:Material",new[]{GenDir.TrimEnd('/')}))
+                var materials = f.root.GetComponentsInChildren<Renderer>(true)
+                    .SelectMany(renderer => renderer.sharedMaterials).Where(material => material).Distinct();
+                foreach (var mat in materials)
                 {
-                    string path=AssetDatabase.GUIDToAssetPath(guid);
-                    if (!Path.GetFileName(path).StartsWith("R37_",StringComparison.Ordinal)) continue;
+                    string path=AssetDatabase.GetAssetPath(mat);
+                    if (!path.StartsWith(prefix,StringComparison.Ordinal)) continue;
                     count++;
-                    var mat=AssetDatabase.LoadAssetAtPath<Material>(path);
                     if (!mat || !mat.shader || mat.shader.name=="Hidden/InternalErrorShader")
                     {
                         errors.Add("Unreadable R37 material or shader: "+path);
@@ -273,14 +95,7 @@ namespace Gravemarch.WorldEditor
                     string slot=AtlasSlots.FirstOrDefault(mat.HasProperty);
                     var map=slot==null ? null : mat.GetTexture(slot);
                     string mapPath=map ? AssetDatabase.GetAssetPath(map) ?? "" : "";
-                    bool canvas=path.StartsWith(prefix+"HostCanvas_",StringComparison.Ordinal);
-                    bool fireOrWindow=path==prefix+"Fire_FireFrames_01.mat" || path==prefix+"Fire_Ember_01.mat" ||
-                        path==prefix+"EmberSlits.mat";
-                    if (canvas && (!mapPath.StartsWith(prefix+"HostCanvas_Atlas_",StringComparison.Ordinal) ||
-                        mat.IsKeywordEnabled("_EMISSION") ||
-                        (mat.HasProperty("_Enable_Emission") && mat.GetFloat("_Enable_Emission")!=0) ||
-                        (mat.HasProperty("_Emission_Amount") && mat.GetFloat("_Emission_Amount")!=0)))
-                        errors.Add($"Tent requires its saved charred albedo atlas and disabled emission: {path}");
+                    bool fireOrWindow=path==prefix+"EmberSlits.mat";
 
                     void Check(string property,Color color,float limit)
                     {
@@ -301,12 +116,12 @@ namespace Gravemarch.WorldEditor
                     {
                         if (!mat.HasProperty(prop)) continue;
                         float gain=mat.HasProperty("_Emission_Amount") ? Mathf.Max(1,mat.GetFloat("_Emission_Amount")) : 1;
-                        Check(prop,mat.GetColor(prop)*gain,canvas ? 0 : 1.5f);
+                        Check(prop,mat.GetColor(prop)*gain,1.5f);
                     }
                 }
-                if (count==0) errors.Add("No generated R37 materials found in "+GenDir);
+                if (count==0) errors.Add("No generated R37 materials bound under "+f.root.name);
                 f.notes.Add($"R37 material luminance: {count} materials, {errors.Count-before} violations. " +
-                    "Base limit 0.9 (mapped unit tint 1), emission 1.5, tent emission 0. HDR exceptions: Fire_FireFrames_01, Fire_Ember_01, EmberSlits.");
+                    "Base limit 0.9 (mapped unit tint 1), emission 1.5. HDR exception: EmberSlits.");
             }
 
             public void ReportDensity()

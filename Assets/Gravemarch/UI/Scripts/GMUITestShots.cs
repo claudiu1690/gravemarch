@@ -31,12 +31,10 @@ public class GMUITestShots : MonoBehaviour
         if (a.Contains("-uiicons")) t.StartCoroutine(t.IconSurvey());
         if (a.Contains("-uicards")) t.StartCoroutine(t.CardSurvey());
         if (a.Contains("-uir30")) t.StartCoroutine(t.KeepHud());
-        if (a.Contains("-uirounds")) t.StartCoroutine(t.Rounds());
         if (a.Contains("-uir31")) { t.StartCoroutine(t.DomainToggle()); GameEvents.LevelUpOffered += t.OnOffer27; }
         if (a.Contains("-uir31") || a.Contains("-uisigil")) GameEvents.Banner += t.OnBanner31;
         if (a.Contains("-uir27")) { t.StartCoroutine(t.DomainCards()); t.StartCoroutine(t.RegentHud()); GameEvents.Banner += t.OnBanner27; GameEvents.PlaceEvent += t.OnPlace27; GameEvents.LevelUpOffered += t.OnOffer27; }
         if (a.Contains("-uiarena")) { t.arena = true; t.StartCoroutine(t.ArenaCards()); t.StartCoroutine(t.ArenaHud()); }
-        if (a.Contains("-uimarch")) { t.StartCoroutine(t.MarchCards(root)); t.StartCoroutine(t.MarchRoad()); GameEvents.Banner += t.OnBanner; }
     }
 
     void Shot(string name) { ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png")); Log("shot " + name); }
@@ -149,96 +147,6 @@ public class GMUITestShots : MonoBehaviour
         Log($"r31 pressed Keep: {GMSigilChoice.LastResolve}; open {GMSigilChoice.IsOpen}; carried {GameState.CarriedSigilId}");
     }
 
-    /// Round 31 (-uirounds): The Rounds' texts and markers in a Hold. With Core A's Grounds in the game, every GroundLit
-    /// line is logged and shot as it comes, and the markers at 0:20, 1:30 and 3:00. Without them, a stand-in over the real
-    /// battle: a main shrine 31 m behind the hero (at the edge) and a small captain marker ahead (on screen), every line once,
-    /// "Lit ground: +25% XP", and "Grounds 6 / 7" on the end screen.
-    IEnumerator Rounds()
-    {
-        while (GameState.Flow != FlowState.ConquestMap) yield return null;
-        yield return new WaitForSecondsRealtime(1f);
-        var sel = GameState.Provinces?.FirstOrDefault(p => p.id == GameState.SelectedProvinceId);
-        Shot("rounds_card_" + (sel?.id ?? "none"));
-        Log($"r31 rounds card: {(GMUIRoot.Instance?.map?.hintLabel?.text ?? "")}");
-        // round 32: with Core's data, listen before the battle starts (shrine 1 and the opening fire at 0:00)
-        if (GMGrounds.ContractPresent)
-        {
-            var f = typeof(GameEvents).GetField("GroundLit");
-            var seen = new HashSet<string>();
-            System.Action<string, string> on = (k, tx) => { Log($"GroundLit {k}: '{tx}' at {GameState.RunTime:0} s; shown '{GMGrounds.LastLine}'"); if (k != "opening" && seen.Add(k)) StartCoroutine(ShotLater("rounds_line_" + k)); else StartCoroutine(LogLater(k)); };
-            if (f != null && f.FieldType == typeof(System.Action<string, string>)) f.SetValue(null, System.Delegate.Combine(f.GetValue(null) as System.Delegate, on));
-            GameEvents.Banner += (t1, t2) => Log($"banner '{t1}' / '{t2}' at {GameState.RunTime:0.0} s");
-        }
-        while (GameState.Flow != FlowState.Battle) yield return null;
-        if (!GMGrounds.ContractPresent) GMGrounds.TestTotal = 7;   // stand-in: Rounds on, so the opening line shows
-        yield return new WaitForSecondsRealtime(GMGrounds.ContractPresent ? 1.5f : 5.4f);   // real: Core's opening banner is up; stand-in: after it
-        Log($"r31 rounds: contract {(GMGrounds.ContractPresent ? "in" : "not in")}; opening '{GMGrounds.LastLine}'");
-        Shot("rounds_opening_line");
-        if (GMGrounds.ContractPresent)
-        {
-            // the opening banner (Core's), then the markers through the battle, the gate at 5:30 and open at 5:50
-            Log($"rounds opening banner shot at {GameState.RunTime:0.0} s");
-            foreach (var at in new[] { 20f, 65f, 90f, 150f, 180f, 240f, 280f, 335f, 352f })
-            {
-                while (GameState.Flow != FlowState.Result && GameState.Flow != FlowState.ConquestMap && GameState.RunTime < at) yield return null;
-                if (GameState.Flow != FlowState.Battle) continue;
-                var placeMarks = (GameState.Places ?? new List<PlaceView>()).Where(p => p != null && p.edge && p.kind != "urn").Select(p => p.kind + " " + p.state);
-                Log($"rounds markers at {at:0} s: {string.Join("; ", GMGrounds.Lit().Select(g => GMGrounds.MarkerText(g) + (g.main ? " (main)" : "")))}; near {GMGrounds.NearLit}; {GMGrounds.Done}/{GMGrounds.Total}; places with edge (hidden under Rounds): [{string.Join(", ", placeMarks)}]");
-                Shot($"rounds_markers_{at:000}s");
-            }
-        }
-        else
-        {
-            float t0 = Time.realtimeSinceStartup;   // after the opening camera move (about 12 s of play)
-            while (GameState.RunTime < 14f && Time.realtimeSinceStartup - t0 < 40f) yield return null;
-            var h = Gravemarch.Core.Hero.I; var cam = Camera.main;
-            if (h && cam)
-            {
-                var fwd = cam.transform.forward; fwd.y = 0; fwd.Normalize();
-                var right = cam.transform.right; right.y = 0; right.Normalize();
-                Vector3 hp = h.transform.position;
-                Vector3 mainPos = hp - fwd * 26f + right * 16.5f, smallPos = hp + fwd * 9f - right * 6f;
-                GMGrounds.TestGrounds = new List<GMGrounds.Ground>
-                {
-                    new GMGrounds.Ground { kind = "shrine", state = "lit", main = true, pos = mainPos, metres = Vector3.Distance(hp, mainPos) },
-                    new GMGrounds.Ground { kind = "captain", state = "lit", main = false, pos = smallPos, metres = Vector3.Distance(hp, smallPos) },
-                };
-                GMGrounds.TestTotal = 7; GMGrounds.TestDone = 0;
-                yield return new WaitForSecondsRealtime(1.0f);
-                Log($"rounds stand-in markers: {string.Join("; ", GMGrounds.Lit().Select(g => GMGrounds.MarkerText(g) + (g.main ? " (main)" : "")))}");
-                Shot("rounds_markers_main_edge_small_onscreen");
-                yield return new WaitForSecondsRealtime(1.2f);
-                // the main one on screen too
-                var g0 = GMGrounds.TestGrounds[0]; g0.pos = hp + fwd * 14f + right * 4f; g0.metres = Vector3.Distance(hp, g0.pos); GMGrounds.TestGrounds[0] = g0;
-                yield return new WaitForSecondsRealtime(1.0f);
-                Shot("rounds_markers_main_onscreen"); yield return new WaitForSecondsRealtime(1.2f);
-            }
-            GMGrounds.TestNear = true; yield return new WaitForSecondsRealtime(1.0f); Shot("rounds_lit_ground_xp"); yield return new WaitForSecondsRealtime(1.2f);
-            foreach (var k in new[] { "shrine1", "captain", "reliquary", "warden", "altar", "shrine2", "shrine_extra", "gate", "gate_open", "captain_ignored", "warden_ignored", "elites_ignored", "shrine_failed" })
-            {
-                GMGrounds.Instance?.OnGroundLit(k, "");
-                yield return new WaitForSecondsRealtime(0.8f);
-                Log($"rounds line {k}: '{GMGrounds.LastLine}'");
-                Shot("rounds_line_" + k);
-                yield return new WaitForSecondsRealtime(1.2f);
-            }
-            GMGrounds.TestGrounds = null; GMGrounds.TestNear = false; GMGrounds.TestDone = 6;
-        }
-        while (GameState.Flow != FlowState.Result) yield return null;
-        yield return null;
-        // the autotest leaves the result within about 2 s: jump the screen's reveal to its end (time 4 s) and shoot at once
-        GMUIRoot.Instance?.result?.Evaluate(4f);
-        yield return new WaitForEndOfFrame();
-        Log($"rounds end screen: '{GMUIRoot.Instance?.result?.fieldLabel?.text}'");
-        Shot("rounds_end_screen");
-    }
-    IEnumerator ShotLater(string n) { yield return new WaitForSecondsRealtime(0.7f); Log($"{n}: on screen '{(GMGrounds.Instance && GMGrounds.Instance.lineLabel && GMGrounds.Instance.linePlate && GMGrounds.Instance.linePlate.gameObject.activeInHierarchy ? GMGrounds.Instance.lineLabel.text : "(no line)")}'"); Shot(n); }
-    IEnumerator LogLater(string k) { yield return new WaitForSecondsRealtime(0.7f); Log($"{k} again: on screen '{(GMGrounds.Instance && GMGrounds.Instance.lineLabel ? GMGrounds.Instance.lineLabel.text : "")}'"); }
-
-    // ------------------------------------------------------------------ round 30 (-uicards): the province card fits
-
-    /// At every conquest-map visit: select every province not held, measure the card and the Attack button on screen,
-    /// and shoot the tallest card of each type (March, Hold, Arena, Lord, Treasure, the Pale Keep).
     IEnumerator CardSurvey()
     {
         int visit = 0;
@@ -256,7 +164,7 @@ public class GMUITestShots : MonoBehaviour
                 foreach (var p in GameState.Provinces.Where(q => !q.held).ToList())
                 {
                     GameRequests.SelectProvince?.Invoke(p.id); yield return new WaitForSecondsRealtime(0.3f);
-                    string type = p.battle == "Arena" ? "Arena" : p.kind == "Boss" ? "PaleKeep" : p.battle == "March" ? "March" : p.kind == "Lord" ? "Lord" : p.kind == "Treasure" ? "Treasure" : "Hold";
+                    string type = p.kind == "Boss" ? "PaleKeep" : p.kind == "Lord" ? "Lord" : "Arena";
                     var (h, line) = CardLine(map);
                     Log($"visit {visit} {Screen.width}x{Screen.height} card {p.name} [{type}{(p.attackable ? ", open" : "")}]: {line}");
                     if (!best.TryGetValue(type, out var b) || h > b.h) best[type] = (p.id, h);
@@ -395,7 +303,6 @@ public class GMUITestShots : MonoBehaviour
     void OnBanner27(string a, string b)
     {
         string t = ((a ?? "") + " " + (b ?? "")).ToUpperInvariant();
-        if (t.Contains("REGENT") && regentShots < 10) { regentShots++; StartCoroutine(BannerShot("regent_banner_" + new string((a ?? "").Where(char.IsLetter).Take(24).ToArray()).ToLowerInvariant())); }
     }
 
     bool wardedShot;
@@ -477,58 +384,6 @@ public class GMUITestShots : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------------ round 23: March (-uimarch)
-
-    /// The province panel for a March and a Hold, before the autopilot's first attack (held meanwhile).
-    IEnumerator MarchCards(GMUIRoot root)
-    {
-        while (GameState.Flow != FlowState.ConquestMap) yield return null;
-        var attack = GameRequests.AttackProvince; string held = null;
-        GameRequests.AttackProvince = id => held = id;
-        yield return new WaitForSecondsRealtime(1.5f);
-        // until Core turns March on for this map, force one open province to March (test only)
-        if (!GameState.Provinces.Any(p => p.battle == "March"))
-        {
-            var f = GameState.Provinces.FirstOrDefault(p => p.attackable && !p.held && p.kind != "Boss");
-            if (f != null && Gravemarch.Core.GM.I) { Gravemarch.Core.GM.I.ForceMarch(f.id); Log("forced March on " + f.name); }
-        }
-        string keep = GameState.SelectedProvinceId;
-        var march = GameState.Provinces.FirstOrDefault(p => p.battle == "March" && p.attackable && !p.held) ?? GameState.Provinces.FirstOrDefault(p => p.battle == "March");
-        var hold = GameState.Provinces.FirstOrDefault(p => p.battle != "March" && p.attackable && !p.held) ?? GameState.Provinces.FirstOrDefault(p => p.battle != "March" && !p.held);
-        Log("provinces: " + string.Join(", ", GameState.Provinces.Select(p => p.name + " " + p.battle + " " + p.kind + (p.attackable ? " open" : ""))));
-        if (march != null) { GameRequests.SelectProvince?.Invoke(march.id); yield return new WaitForSecondsRealtime(1f); Shot("map_card_march_" + march.id); }
-        if (hold != null) { GameRequests.SelectProvince?.Invoke(hold.id); yield return new WaitForSecondsRealtime(1f); Shot("map_card_hold_" + hold.id); }
-        if (!string.IsNullOrEmpty(keep)) GameRequests.SelectProvince?.Invoke(keep);
-        yield return new WaitForSecondsRealtime(0.5f);
-        GameRequests.AttackProvince = attack;
-        float until = Time.realtimeSinceStartup + 20f;
-        while (held == null && Time.realtimeSinceStartup < until) yield return null;
-        if (held != null) attack?.Invoke(held);
-    }
-
-    /// The road bar at the start, just after the first wall opens, and at the site.
-    IEnumerator MarchRoad()
-    {
-        while (GameState.Flow != FlowState.Battle) yield return null;
-        yield return new WaitForSecondsRealtime(3f);
-        Log($"battle kind {GameState.BattleKind}");
-        if (GameState.BattleKind != "March") yield break;
-        Shot("road_1_start");
-        bool wall = false, site = false;
-        while (GameState.Flow == FlowState.Battle || GameState.Flow == FlowState.LevelUp || GameState.Flow == FlowState.Paused)
-        {
-            if (GameState.Flow == FlowState.Battle)
-            {
-                var open = typeof(GameState).GetField("MarchWallsOpen")?.GetValue(null) as System.Collections.IList;
-                bool w0 = open != null && open.Count > 0 && open[0] is bool b && b;
-                if (!wall && w0) { wall = true; yield return new WaitForSecondsRealtime(4f); Shot("road_2_after_wall1"); }
-                if (!site && GameState.Objective01 >= 0.97f) { site = true; yield return new WaitForSecondsRealtime(1.5f); Shot("road_3_site"); }
-            }
-            yield return null;
-        }
-    }
-
-    // round 24 (owner note 3): what floats over the field in a battle. Every 12 s: a shot, and a line naming each overlay on screen.
     IEnumerator IconSurvey()
     {
         int n = 0; float next = 6f; float start = -1f;
@@ -541,20 +396,9 @@ public class GMUITestShots : MonoBehaviour
                 {
                     next += 12f; n++;
                     var sb = new System.Text.StringBuilder();
-                    sb.Append($"icons {n:00} kind {GameState.BattleKind} t {GameState.RunTime:0}s road {GameState.Objective01:P0}: ");
-                    var om = FindFirstObjectByType<GMObjectiveMarker>();
-                    if (om && om.marker && GameState.HasObjectivePoint && om.group && om.group.alpha > 0.01f)
-                    {
-                        bool edge = om.arrow && om.arrow.gameObject.activeSelf;
-                        sb.Append($"objective marker '{(om.captionLabel ? om.captionLabel.text : "?")}' ON FIELD at canvas {om.marker.anchoredPosition} {(edge ? "CLAMPED to safe-box edge (target off screen)" : "over its target")}; ");
-                    }
-                    else sb.Append(GameState.HasObjectivePoint ? "objective marker not on field" : "no objective point");
-                    if (GMObjectiveMarker.SiteOffscreen) sb.Append(" (road-bar flag arrow showing the way)");
-                    sb.Append("; ");
+                    sb.Append($"icons {n:00} kind {GameState.BattleKind} t {GameState.RunTime:0}s progress {GameState.Objective01:P0}: ");
                     sb.Append($"rank markers {GameState.RankMarkers.Count}");
                     foreach (var r in GameState.RankMarkers) sb.Append($" [r{r.rank}]");
-                    sb.Append($"; places {GameState.Places.Count}");
-                    foreach (var p in GameState.Places) sb.Append($" [{p.kind}/{p.state}{(p.edge ? "/edge" : "")} '{p.label}']");
                     Log(sb.ToString());
                     Shot($"icons_{n:00}");
                 }
@@ -563,21 +407,7 @@ public class GMUITestShots : MonoBehaviour
         }
     }
 
-    int bannerN;
-    void OnBanner(string a, string b)
-    {
-        string t = ((a ?? "") + " " + (b ?? "")).ToLowerInvariant();
-        if (t.Contains("gathering behind") || t.Contains("close in")) { StartCoroutine(BannerShot(t.Contains("close in") ? "banner_600_big" : "banner_500_small")); return; }
-        // round 23 (lead): every other banner once, to check the readable face across all of them
-        string key = string.IsNullOrEmpty(a) ? b : a;
-        if (string.IsNullOrEmpty(key) || seenBanners.Count >= 10 || !seenBanners.Add(key)) return;
-        var slug = new System.Text.StringBuilder();
-        foreach (char c in key.ToLowerInvariant()) slug.Append(char.IsLetterOrDigit(c) ? c : '_');
-        StartCoroutine(BannerShot("banner_other_" + slug.ToString().Trim('_')));
-    }
-    readonly System.Collections.Generic.HashSet<string> seenBanners = new System.Collections.Generic.HashSet<string>();
 
-    IEnumerator BannerShot(string name) { yield return new WaitForSecondsRealtime(0.6f); Shot(name + "_" + (++bannerN)); }
 
     // ------------------------------------------------------------------ the Armoury check (-uiarmoury)
 

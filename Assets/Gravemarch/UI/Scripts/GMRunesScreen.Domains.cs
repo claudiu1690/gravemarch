@@ -10,48 +10,23 @@ using static GMMenuStyle;
 public sealed partial class GMRunesScreen
 {
     // Domain bonuses remain earned after points fall. Shares and deltas use the live, uncapped totals.
-    int lastThreshold;
     DominionDef[][] domainBonuses;
-    readonly TMP_Text[] rowTitles = new TMP_Text[4];
-    readonly RectTransform[] fills = new RectTransform[4], changes = new RectTransform[4];
-    readonly Image[] changePaint = new Image[4], lossArrows = new Image[4];
+    readonly GMDomainPointRow[] domainRows = new GMDomainPointRow[4];
     float detailWidth;
     RectTransform detailContent;
 
     void BuildDomains(RectTransform panel)
     {
-        // Build the display data after all static fields in the partial class are initialized.
-        var bonuses = BuildData.Dominions?.Where(bonus => bonus != null && bonus.rank > 0).ToArray()
-            ?? Array.Empty<DominionDef>();
-        lastThreshold = bonuses.Select(bonus => bonus.rank).DefaultIfEmpty(1).Max();
-        domainBonuses = Domains.Select(domain => bonuses.Where(bonus => bonus.domain == domain)
-            .OrderBy(bonus => bonus.rank).ToArray()).ToArray();
-
+        domainBonuses = Domains.Select(domain => GMMapWords.Bonuses(domain).OrderBy(bonus => bonus.rank).ToArray()).ToArray();
         TitlePlate(panel, "DOMAIN POINTS", 25, 11, 286, 69, 30);
-        const float rowsTop = 76, railStart = 321, railWidth = 251;
-        const float rowInset = TextPadding + BarRail, titleHeight = 32, rowHeight = titleHeight + 2 * rowInset;
-        const float titleStart = 59, titleWidth = railStart - titleStart - TextPadding;
-        const float iconSize = 31, railHeight = 11;
         for (int i = 0; i < Domains.Length; i++)
         {
-            var domain = Domains[i];
-            var row = Node(panel, domain + " points", 25, rowsTop + i * rowHeight, 604, rowHeight);
-            Picture(row, GMUIStyle.DomainIcon(domain), 14, (rowHeight - iconSize) / 2, iconSize, iconSize, DomainInk(domain));
-            var title = rowTitles[i] = Label(row, "", titleStart, rowInset, titleWidth, titleHeight, 25, name: domain + " point total");
-            title.color = DomainInk(domain);
-            lossArrows[i] = style.Arrow(row, railStart - 40, (rowHeight - 22) / 2, 22, Negative);
-            if (lossArrows[i]) lossArrows[i].enabled = false;
-            fills[i] = GMDomainCounter.IronBar(row, domain, railStart, (rowHeight - railHeight) / 2, railWidth, 0,
-                lastThreshold);
-            var rail = (RectTransform)fills[i].parent;
-            changes[i] = GMDomainLedger.Rect(rail, "Preview change");
-            changePaint[i] = GMDomainLedger.Paint(changes[i], DomainInk(domain));
-            Bind(row, FirstRow + i, style.RowEdge(row));
+            var row = domainRows[i] = new GMDomainPointRow(style, panel, Domains[i], 25, 84 + 88 * i);
+            Bind(row.Rect, FirstRow + i, style.RowEdge(row.Rect));
         }
 
-        float shareY = rowsTop + rowHeight * Domains.Length + 5;
-        swordShare = Label(panel, "", 36, shareY, 582, 62, 25, Muted, name: "Sword contribution");
-        float detailY = shareY + 66;
+        swordShare = Label(panel, "", 36, 440, 582, 40, CaptionSize, Muted, name: "Sword contribution");
+        const float detailY = 484;
         var plate = detailPlate = Plate(panel, "Domain detail panel", 24, detailY, 606, panel.rect.height - detailY - 28);
         var viewport = Node(plate, "Detail viewport", 34, 29, plate.rect.width - 68, plate.rect.height - 58);
         viewport.gameObject.AddComponent<RectMask2D>();
@@ -101,19 +76,17 @@ public sealed partial class GMRunesScreen
                 share.Append(shownShare).Append(' ').Append(d);
             }
         }
-        swordShare.text = share.Length == 0 ? "Your sword adds nothing yet." :
-            (pointPreview ? "Your sword would add:\n" : "Your sword adds:\n") + share;
-        if (detailDomain != domain || detailIsPreview != pointPreview)
-        {
-            detailDomain = domain;
-            detailIsPreview = pointPreview;
-            detailScroll.verticalNormalizedPosition = 1;
-        }
+        string weapon = layoutStaff ? "Your staff" : "Your sword";
+        swordShare.text = share.Length == 0 ? weapon + " adds nothing yet." :
+            weapon + (pointPreview ? " would add " : " adds ") + share + ".";
+        bool resetScroll = previousDetail == null || detailDomain != domain || detailIsPreview != pointPreview;
+        detailDomain = domain;
+        detailIsPreview = pointPreview;
         int index = domain.HasValue ? Array.IndexOf(Domains, domain.Value) : -1;
         string nextDetail = index >= 0 ? DomainDetails(index) : "Point at a rune to see what it gives.";
         if (previousDetail != nextDetail)
         {
-            float scroll = detailScroll.verticalNormalizedPosition;
+            float scroll = resetScroll ? 1 : detailScroll.verticalNormalizedPosition;
             previousDetail = detailText.text = nextDetail;
             float size = detailText.GetPreferredValues(nextDetail, detailWidth, 0).y + 10;
             detailText.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, size);
@@ -192,27 +165,114 @@ public sealed partial class GMRunesScreen
 
     void AnimateDomains(float pulse)
     {
-        float progress = Mathf.Clamp01((Time.unscaledTime - seatAt) / Mathf.Max(.01f, effectTime));
+        float progress = Mathf.Clamp01((Time.unscaledTime - seatAt) / .3f);
         for (int i = 0; i < Domains.Length; i++)
         {
-            float shownPoints = !pointPreview && progress < 1 ? Mathf.Lerp(beforeTotals[i], totals[i], progress) : totals[i];
-            int live = Mathf.RoundToInt(shownPoints);
-            int after = projected[i];
-            bool changed = pointPreview && after != live;
-            bool loss = changed && after < live;
-            string stat = changed ? $"{live} > {after}" : live.ToString();
-            string suffix = loss ? "  " + Ink("lose", Negative) : "";
-            rowTitles[i].text = $"{Domains[i]}  {stat}{suffix}";
-            if (lossArrows[i]) lossArrows[i].enabled = loss;
-            float currentFill = Fraction(loss ? after : shownPoints);
-            fills[i].anchorMax = new Vector2(currentFill, 1);
-            changes[i].anchorMin = new Vector2(currentFill, 0);
-            changes[i].anchorMax = new Vector2(changed ? Fraction(Mathf.Max(live, after)) : currentFill, 1);
-            changePaint[i].enabled = changed && changes[i].anchorMax.x > currentFill;
-            changePaint[i].color = loss ? new Color32(229, 218, 192, 255) :
-                WithAlpha(DomainInk(Domains[i]), .47f + .53f * pulse);
+            float points = !pointPreview && progress < 1 ? Mathf.Lerp(beforeTotals[i], totals[i], progress) : totals[i];
+            bool flash = bonusDomain == Domains[i] && Time.unscaledTime >= bonusAt;
+            float age = flash ? Time.unscaledTime - bonusAt : 1;
+            int rank = bonusDomain == Domains[i] && Time.unscaledTime < bonusAt ? previousBonusRank : earned[i];
+            domainRows[i].Paint(points, pointPreview ? projected[i] : null, rank, pulse, age,
+                flash ? previousBonusRank : rank);
         }
     }
 
-    float Fraction(float value) => Mathf.Clamp01(value / lastThreshold);
+}
+
+// The Runes, Domains and Stats pages use the same persistent threshold sockets.
+internal sealed class GMDomainPointRow
+{
+    internal RectTransform Rect { get; }
+    readonly Domain domain;
+    readonly Color ink;
+    readonly TMP_Text total, bonus;
+    readonly Image icon, badge, changePaint;
+    readonly Image[] rings = new Image[3], stones = new Image[3], sheens = new Image[3];
+    readonly RectTransform fill, change;
+    int lastRank = -1;
+
+    internal GMDomainPointRow(GMMenuStyle style, RectTransform parent, Domain domain, float x, float y, bool compact = false)
+    {
+        this.domain = domain;
+        ink = DomainInk(domain);
+        float height = compact ? 48 : 88;
+        float width = compact ? 586 : 604;
+        Rect = Node(parent, (compact ? "Compact " : "") + domain + " points", x, y, width, height);
+        float size = compact ? 44 : 64, badgeY = (height - size) / 2;
+        Picture(Rect, style.Art.recess, 12, badgeY, size, size, Recess);
+        icon = Picture(Rect, GMUIStyle.DomainIcon(domain), 12 + size * .2f, badgeY + size * .2f, size * .6f, size * .6f, ink);
+        badge = Picture(Rect, style.Art.socket, 12, badgeY, size, size, ink);
+        style.Label(Rect, domain.ToString(), compact ? 72 : 92, compact ? 0 : 11, 150,
+            compact ? height : 36, 28, ink, heading: true);
+        if (!compact)
+        {
+            bonus = style.Label(Rect, "", 92, 45, 230, 34, CaptionSize, Muted);
+            bonus.textWrappingMode = TextWrappingModes.NoWrap;
+            bonus.overflowMode = TextOverflowModes.Ellipsis;
+        }
+        total = style.Label(Rect, "", 238, compact ? 0 : 4, 82, compact ? height : 60,
+                compact ? 34 : 44, ink);
+            total.fontStyle = FontStyles.Bold;
+        total.alignment = TextAlignmentOptions.MidlineRight;
+        total.enableAutoSizing = true;
+        total.fontSizeMin = CaptionSize;
+        total.fontSizeMax = compact ? 34 : 44;
+        total.textWrappingMode = TextWrappingModes.NoWrap;
+        float railY = height / 2 - 6, railX = 336, railWidth = compact ? 216 : 236;
+        var rail = Node(Rect, "Point scale", railX, railY, railWidth, 12);
+        Layer(rail, style.Art.line, Track);
+        fill = GMDomainLedger.Rect(rail, "Current points");
+        Layer(fill, style.Art.line, ink);
+        change = GMDomainLedger.Rect(rail, "Preview change");
+        changePaint = Layer(change, style.Art.line, ink);
+        int domainIndex = Array.IndexOf(Domains, domain);
+        float socketSize = compact ? 36 : 40;
+        for (int i = 0; i < 3; i++)
+        {
+            float sx = railX + railWidth * (i + 1) / 3 - socketSize / 2;
+            float sy = (height - socketSize) / 2;
+            Picture(Rect, style.Art.recess, sx, sy, socketSize, socketSize, Recess);
+            stones[i] = Picture(Rect, style.Art.Stone(domainIndex), sx + 4, sy + 4, socketSize - 8, socketSize - 8, JewelInk(domain));
+            var shimmer = Node(Rect, "Threshold sheen", sx + 4, sy + 4, socketSize - 8, socketSize - 8);
+            shimmer.gameObject.AddComponent<RectMask2D>();
+            sheens[i] = Picture(shimmer, style.Art.sheen, 0, 0, socketSize - 8, socketSize - 8, Parchment);
+            rings[i] = Picture(Rect, style.Art.socket, sx, sy, socketSize, socketSize, IronTrim);
+        }
+    }
+
+    internal void Paint(float points, int? preview, int earned, float pulse = 0, float flashAge = 1, int previousRank = 0)
+    {
+        int now = Mathf.RoundToInt(points), after = preview ?? now;
+        bool changed = after != now, loss = changed && after < now;
+        total.text = changed ? $"{now} > {after}" : now.ToString();
+        total.color = now == 0 ? Muted : ink;
+        icon.color = SpriteInk(icon.sprite, WithAlpha(ink, now == 0 ? .45f : 1));
+        badge.color = WithAlpha(Color.white, now == 0 ? .45f : 1);
+        if (bonus && lastRank != earned)
+        {
+            lastRank = earned;
+            var latest = BuildData.Dominion(domain, earned);
+            bonus.text = latest?.name ?? "No bonus yet";
+            bonus.color = latest == null ? Muted : Gold;
+        }
+        float fraction = Mathf.Clamp01((loss ? after : points) / 9f);
+        fill.anchorMax = new Vector2(fraction, 1);
+        change.anchorMin = new Vector2(fraction, 0);
+        change.anchorMax = new Vector2(changed ? Mathf.Clamp01(Mathf.Max(now, after) / 9f) : fraction, 1);
+        changePaint.enabled = changed;
+        changePaint.color = loss ? Parchment : WithAlpha(ink, .47f + .53f * pulse);
+        for (int i = 0; i < rings.Length; i++)
+        {
+            int rank = 3 * (i + 1);
+            bool on = rank <= earned, aboutToLight = !on && preview.HasValue && rank <= after;
+            float flash = on && rank > previousRank ? 1 - Mathf.Clamp01(flashAge / .3f) : 0;
+            stones[i].enabled = on || aboutToLight;
+            stones[i].color = WithAlpha(JewelInk(domain), on ? 1 : .5f);
+            rings[i].color = WithAlpha(Color.white, on ? 1 : aboutToLight ? .55f + .45f * pulse : .55f);
+            sheens[i].enabled = flash > 0;
+            sheens[i].color = WithAlpha(Parchment, Mathf.Sin(flash * Mathf.PI));
+            if (flash > 0) sheens[i].rectTransform.anchoredPosition =
+                new Vector2(Mathf.Lerp(-18, 18, 1 - flash), 0);
+        }
+    }
 }

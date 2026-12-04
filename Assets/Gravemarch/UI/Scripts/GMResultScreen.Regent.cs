@@ -61,7 +61,6 @@ public partial class GMResultScreen
         regentView = (RectTransform)window.parent;
         regentPresentation = window.gameObject.AddComponent<CanvasGroup>();
         var body = regentBody = style.Panel(window, "Battle report", LeftColumn, DressedBodyTop, 992, 522);
-        style.Neutralize(body);
         style.Title(body, "THE PALE KEEP HAS FALLEN", 28, 16, 392, 72, PanelTitleSize);
         regentProvince = style.Label(body, "", 454, 16, 490, 72, color: Muted, name: "Province");
         style.Socket(body, RegentInset, 99, 44, null, IronTrim);
@@ -193,14 +192,10 @@ public partial class GMResultScreen
             int count = group.Count();
             string label = count == 1 ? $"Found {rune.Name}" : $"Found {rune.Name} ×{count}";
             var stone = regentStyle.Art.Stone(Array.IndexOf(Domains, rune.Domain));
-            var material = regentStyle.Art.StoneMaterial;
             Color ink = DomainInk(rune.Domain);
             regentStyle.Dress(content, Piece.Glow, x - 7, 0, 70, 70, WithAlpha(ink, .18f), finish: Finish.Additive);
             regentStyle.Socket(content, x, 7, 56, null, IronTrim);
-            if (stone && material)
-            {
-                Picture(content, stone, x + 10, 17, 36, 36, ink).material = material;
-            }
+            if (stone) Picture(content, stone, x + 10, 17, 36, 36, JewelInk(rune.Domain));
             else regentStyle.NeutralPicture(content, GMUIStyle.DomainIcon(rune.Domain), x + 10, 17, 36, ink);
             regentRuneGlints.Add(regentStyle.Dress(content, Piece.Glow, x + 14, 21, 28, 28,
                 WithAlpha(Parchment, .1f), finish: Finish.Additive));

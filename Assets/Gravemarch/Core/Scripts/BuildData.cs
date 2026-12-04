@@ -89,6 +89,8 @@ namespace Gravemarch.Core
         };
 
         /// Twelve runes, three per Form. They change how a skill behaves, not its numbers; one rune fits every skill of its Form.
+        static BuildData() => Skills.AddRange(SorcererSkills.AdditionalSkills);
+
         public static readonly List<RuneDef> Runes = new()
         {
             new RuneDef { id = "echo", name = "Echo", form = Form.Strike, line = "The strike repeats 0.4 s later at 60%." },

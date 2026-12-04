@@ -11,6 +11,10 @@ namespace Gravemarch.FX
     public static class GMFxWeaponHook
     {
         static RuneBladeGlow glow;
+        internal static void HideTrails(List<Renderer> hidden)
+        {
+            if (glow) glow.HideTrails(hidden);
+        }
         internal static bool HasRuneGlow => glow && glow.Visible;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -39,30 +43,36 @@ namespace Gravemarch.FX
         static bool OnSwing(SwingCall c)
         {
             var t = Type(c.type); var m = Move(c.move); var f = FinishOf(c.rarity); var dc = DomainTrail(c.domain);
+            // Use the clip's measured swing direction when there is one.
+            int dir = c.dir != 0 ? c.dir : c.move == "light1" ? -1 : 1;
             if (t == SwingType.Greatsword && Hero.I && c.hero == Hero.I.transform)
             {
+                var hero = Hero.I;
+                bool packSlash = CurrentKnight && KnightFx.IsOwned(KnightFx.WeaponSlash);
+                if (packSlash)
+                    hero.AtWeaponContact(_ => GMFxBlade.PlayKnightSlash(hero, c, dir));
+
                 var hilt = RuneBook.Socketed(0);
                 var tip = RuneBook.Socketed(1);
+                bool runeTrail = false;
                 if (hilt != null || tip != null)
                 {
                     dc = RuneTint((hilt ?? tip).Domain);
                     f = Finish.Ancient;
-                    if (glow && glow.StartTrail(hilt ?? tip, tip ?? hilt))
+                    runeTrail = glow && glow.StartTrail(hilt ?? tip, tip ?? hilt);
+                }
+                if (packSlash || runeTrail)
+                {
+                    if (m == SwingMove.Heavy)
                     {
-                        if (m == SwingMove.Heavy)
-                        {
-                            var aim = Vector3.ProjectOnPlane(c.aim, Vector3.up);
-                            var wave = FxPool.Play("gs_dust_wave", c.origin,
-                                Quaternion.LookRotation(aim.sqrMagnitude > .001f ? aim : Vector3.forward), 1f, 1.4f);
-                            if (wave) wave.transform.localScale = Vector3.one * c.reach;
-                        }
-                        return true;
+                        var aim = Vector3.ProjectOnPlane(c.aim, Vector3.up);
+                        var wave = FxPool.Play("gs_dust_wave", c.origin,
+                            Quaternion.LookRotation(aim.sqrMagnitude > .001f ? aim : Vector3.forward), 1f, 1.4f);
+                        if (wave) wave.transform.localScale = Vector3.one * c.reach;
                     }
+                    return true;
                 }
             }
-            // round 21 (Core A, owner: "a stab with a slash effect"): Core sends the measured direction of the blade (c.dir);
-            // the old rule (light 1 cuts from the right) only when Core sends none
-            int dir = c.dir != 0 ? c.dir : c.move == "light1" ? -1 : 1;
             if (t == SwingType.Mace)
             {
                 if (m == SwingMove.Cleave) { GMFxSwing.Ring(f, dc, c.ringAt == Vector3.zero ? c.origin : c.ringAt, c.ring > 0 ? c.ring : c.reach); return true; }
@@ -87,12 +97,24 @@ namespace Gravemarch.FX
         }
 
         static int hitsThisFrame, frame = -1;
+        static bool CurrentKnight => HeroKit.Current == HeroKit.Knight && !HeroKit.OldKnight;
 
         static bool OnHit(HitCall h)
         {
             if (Time.frameCount != frame) { frame = Time.frameCount; hitsThisFrame = 0; }
             if (++hitsThisFrame > 6) return true;   // budget: at most 6 marks per swing (the nearest come first from Core)
             var t = Type(h.type);
+            if (t == SwingType.Greatsword && h.skeleton && CurrentKnight && KnightFx.IsOwned(KnightFx.WeaponHit))
+            {
+                if (!FxPool.KnightImpactMuted)
+                {
+                    // Seat the flash on the near side of the ribs so it is visible at contact.
+                    Vector3 direction = h.dir.sqrMagnitude > .001f ? h.dir : Vector3.forward;
+                    FxPool.PlayOwnedKnight(KnightFx.WeaponHit, h.at - direction * .22f,
+                        Quaternion.LookRotation(-direction), Vector3.one * .36f, .20f, null);
+                }
+                return true;
+            }
             GMFxSwing.Hit(t, FinishOf(h.rarity), Color.gray, h.at - Vector3.up * 1.05f, h.dir, h.crit);
             return true;
         }
@@ -253,6 +275,7 @@ namespace Gravemarch.FX
             var model = body ? body.Held : null;
             bool usable = model && (GameState.Flow == FlowState.ConquestMap ? body.WeaponOf == "sword_G" :
                 Weapons.Current == WeaponType.Greatsword);
+            if (body && body.WeaponOf == "staff") usable=false;
             if (weapon != model)
             {
                 weapon = model;
@@ -271,7 +294,10 @@ namespace Gravemarch.FX
                 }
             }
             else Hide();
-            foreach (var ribbon in ribbons) if (ribbon.renderer.enabled) DrawRibbon(ribbon);
+            foreach (var ribbon in ribbons) if (ribbon.renderer.enabled)
+            {
+                DrawRibbon(ribbon);
+            }
         }
 
         Vector3 BladeStart => weapon.transform.TransformPoint(Vector3.Lerp(blade.pommel, blade.point, .30f));
@@ -446,15 +472,23 @@ namespace Gravemarch.FX
             properties.SetColor("_ColorCore", Color.Lerp(edge, Color.white, .20f));
             properties.SetColor("_ColorMid", core);
             properties.SetColor("_ColorEdge", core * .55f);
-            properties.SetFloat("_Alpha", .70f + .05f * Mathf.Max(inner.Points, outer.Points));
+            properties.SetFloat("_Alpha", Mathf.Min(.8f, .70f + .05f * Mathf.Max(inner.Points, outer.Points)));
             properties.SetFloat("_ArcDeg", 360);
             properties.SetFloat("_Dir", 1);
             ribbon.renderer.SetPropertyBlock(properties);
             ribbon.at = Time.time;
             ribbon.mesh.Clear();
+            ribbon.renderer.forceRenderingOff = false;
             ribbon.renderer.enabled = true;
             DrawRibbon(ribbon);
             return true;
+        }
+
+        internal void HideTrails(List<Renderer> hidden)
+        {
+            foreach (var ribbon in ribbons)
+                if (ribbon.renderer.enabled && !ribbon.renderer.forceRenderingOff)
+                { hidden.Add(ribbon.renderer); ribbon.renderer.forceRenderingOff = true; }
         }
 
         void DrawRibbon(Ribbon ribbon)
@@ -476,7 +510,7 @@ namespace Gravemarch.FX
                 float u = Mathf.InverseLerp(from, to, sample.time);
                 vertices.Add(sample.hilt); vertices.Add(sample.tip);
                 uv.Add(new Vector2(u, .3f)); uv.Add(new Vector2(u, 1));
-                var color = new Color(1, 1, fade * .9f, 1 - fade * .6f);
+                var color = new Color(1, 1, fade * .9f, 1 - fade);
                 colors.Add(color); colors.Add(color);
                 if (index == 0) continue;
                 triangles.Add(index - 2); triangles.Add(index - 1); triangles.Add(index + 1);

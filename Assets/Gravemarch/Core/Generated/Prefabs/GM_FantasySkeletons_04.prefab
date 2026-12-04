@@ -2515,7 +2515,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: bead278e17bec2240a9eccf1ae38ac94, type: 2}
+  - {fileID: 2100000, guid: 3a9d76fdc991e2b46ac9c0a5934014ca, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5903,10 +5903,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 23972635031709490, guid: 32ac8c61b483d20479fcf8caeec2c4fc, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 1d78e7b51e51c904bbd859dc46d2642c, type: 2}
     m_RemovedComponents:
     - {fileID: 64837772347492034, guid: 32ac8c61b483d20479fcf8caeec2c4fc, type: 3}
     m_RemovedGameObjects: []

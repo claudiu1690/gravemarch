@@ -8,9 +8,7 @@ using UnityEngine;
 
 namespace Gravemarch.CoreEditor
 {
-    /// Round 21, Core C (places on the field, the Reaping, the lord's guard): the props library and the test player.
-    /// Run: Tools\RunUnity.ps1 -Method Gravemarch.CoreEditor.GMR21C.PlayerR21cTest -Log docs/core_c_r21_build.log
-    /// Test players go to Builds/Player_r21c (never Build/). The core library (GMCoreLibrary) is not regenerated here.
+    /// Shared prop library and arena/Regent build presets.
     public static class GMR21C
     {
         const string Out = "Assets/Gravemarch/Core/Generated/FieldPlaces/";
@@ -46,18 +44,13 @@ namespace Gravemarch.CoreEditor
             return m;
         }
 
-        public static void PlayerR21cTest() { Prepare(); BuildExe("Builds/Player_r21c/Gravemarch.exe"); }
         /// Round 26: Keep Terrace (scene rebuilt by World's TerraceBuilder first), core library regenerated, test player.
         public static void PlayerR26() { TerraceBuilder.Build(); Prepare(); GMCoreBuild.Generate(); BuildExe("Builds/Player_r26_corec/Gravemarch.exe"); }
         /// Round 27: Gallows Heath, the Pale Keep, Keep Terrace (rebuilt), the start-corner / road-end markers; then the player.
         public static void PlayerR27() { HeathBuilder.Build(); TerraceBuilder.Build(); TerraceBuilder.BuildBoss(); WorldMarkers27.Patch(); Prepare(); GMCoreBuild.Generate(); BuildExe("Builds/Player_r27_corec/Gravemarch.exe"); }
         /// Round 31 (Core C): Gallows Heath (pools, sky, the tree and its hangs), Keep Terrace and the Pale Keep (box faces, the dais) rebuilt.
         public static void PlayerR31() { HeathBuilder.Build(); TerraceBuilder.Build(); TerraceBuilder.BuildBoss(); Prepare(); GMCoreBuild.Generate(); BuildExe("Builds/Player_r31_corec/Gravemarch.exe"); }
-        /// Round 31 (Core C), second build: Gallows Heath rebuilt (sky mapping, gates), The Rounds' slots and gates on the three Hold fields.
-        public static void PlayerR31b() { HeathBuilder.Build(); WorldRounds31.Patch(); Prepare(); GMCoreBuild.Generate(); BuildExe("Builds/Player_r31_corec/Gravemarch.exe"); }
-        public static void PlayerR21cQuick() { BuildExe("Builds/Player_r21c/Gravemarch.exe"); }
         /// With the core library regenerated (registers VFX's new place keys: shrine_dark, altar_awake, altar_pact_due, reliquary_guard).
-        public static void PlayerR21cFull() { Prepare(); GMCoreBuild.Generate(); BuildExe("Builds/Player_r21c/Gravemarch.exe"); }
 
         static void BuildExe(string path)
         {

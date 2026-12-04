@@ -1,0 +1,25 @@
+diff --git a/Assets__Gravemarch__UI__Scripts__GMRunesScreen.cs.main b/Assets__Gravemarch__UI__Scripts__GMRunesScreen.cs.lane
+index 4c1b415..b726d19 100644
+--- a/Assets__Gravemarch__UI__Scripts__GMRunesScreen.cs.main
++++ b/Assets__Gravemarch__UI__Scripts__GMRunesScreen.cs.lane
+@@ -187,4 +187,12 @@ public sealed partial class GMRunesScreen : MonoBehaviour
+         var hero = roadSwordSource ? roadSwordSource.body :
+             GameState.Flow == FlowState.ConquestMap ? (GM.I ? GM.I.RuneMapBody : null) : Hero.I ? Hero.I.body : null;
++#if GM_SANDBOX
++        if (SandboxArena.IsSorcerer && hero && hero.StaffAnchor)
++        {
++            sword.ShowStaff(hero, shown[Hilt], shown[Tip]);
++            lookLabel.text = hero.RuneSwordName;
++            return;
++        }
++#endif
+         var model = hero && hero.WeaponOf == "sword_G" ? hero.Held : null;
+         if (model) sword.Show(model, hero.rightHand ? hero.rightHand.position : model.transform.position);
+@@ -610,4 +618,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
+     internal void DropHeldRune() => CancelHold();
+ 
++    internal static Color StoneTint(DomainRune rune) =>
++        Color.Lerp(GMFxWeaponHook.RuneTint(rune.Domain), DomainInk(rune.Domain), rune.Domain == Domain.Blood ? .36f : .65f);
++
+ #if GM_SANDBOX
+     internal void TestPoint(DomainRune rune) => SetFocus(FirstStone + Array.IndexOf(RuneBook.Catalog.ToArray(), rune));

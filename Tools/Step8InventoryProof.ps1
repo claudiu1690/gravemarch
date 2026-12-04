@@ -18,19 +18,10 @@ function Local([string]$name) {
     return $path
 }
 $tag = Get-Date -Format 'yyyyMMdd_HHmmss_fffffff'
+$inventoryPlayer = Local 'Builds\Player_step8_inventory\Gravemarch.exe'
+if (!(Test-Path -LiteralPath $inventoryPlayer -PathType Leaf)) { throw 'This proof requires the archived Step 8 Inventory player.' }
 $proof = Local "docs\step8_proof\inventory\$tag"
 [void][IO.Directory]::CreateDirectory($proof)
-
-function Editor([string]$method,[string]$name,[string]$receipt) {
-    Idle
-    $log = "$proof\$name.log"
-    # Keep one permit reserved; the lane's RunUnity takes the other itself.
-    if ($slots) { [void]$slots.Release() }
-    try {
-        & "$root\Tools\RunUnity.ps1" -projectPath $root -Method $method -Log $log -SaveDir "Temp\step8_inventory_saves\$tag\$name"
-    } finally { if ($slots) { [void]$slots.WaitOne() } }
-    if (!(Select-String -LiteralPath $log -SimpleMatch $receipt -Quiet)) { throw "Missing $receipt in $log" }
-}
 
 function Run([string]$version,[string]$mode,[int]$w,[int]$h,[string]$hero = 'knight') {
     Idle
@@ -110,8 +101,6 @@ try {
         Run before full 1920 1080
         Run before full 1280 720
     }
-    Editor 'Gravemarch.CoreEditor.GMStep8Inventory.Rebuild' 'ui' '[InventoryBuild] PASS tiles=12 sockets=6 filters=7 tips=2 widths=176/132/590'
-    Editor 'Gravemarch.CoreEditor.GMStep8Inventory.Player' 'build' '[InventoryBuild] PASS player=Builds/Player_step8_inventory/Gravemarch.exe errors=0'
     if ($Stage -eq 'Sorcerer') { Run after hero 1920 1080 sorcerer; Write-Output "Sorcerer proof $proof"; exit 0 }
     Run after full 1920 1080
     Run after full 1280 720

@@ -132,7 +132,6 @@ public sealed partial class GMConquestUI : MonoBehaviour
         Action action, bool primary, Piece? icon, bool? picked = null)
     {
         var rim = w.ButtonPlate(box, primary || picked == true);
-        foreach (var image in box.GetComponentsInChildren<Image>(true)) w.Style.Neutralize(image);
         Image wash = null, bloom = null;
         if (primary || picked.HasValue)
         {

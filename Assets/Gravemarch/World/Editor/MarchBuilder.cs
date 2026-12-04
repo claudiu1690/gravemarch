@@ -323,11 +323,11 @@ public static class MarchBuilder
         var col = new GameObject("Ground"); col.transform.SetParent(root, false); col.layer = 0; col.isStatic = true;
         var bc = col.AddComponent<BoxCollider>(); bc.size = new Vector3(400, 2, 520); bc.center = new Vector3(0, -1, 105);
         if (T != Theme.Fen) return;
-        // the fen's water: a dark teal plane with a matt surface and no specular highlight (a glossy one turned to pale ice under the moon)
+        // Place the shipped swamp surface on the authored basin plane.
         var bed = GameObject.CreatePrimitive(PrimitiveType.Plane); bed.name = "FenWaterBed"; Object.DestroyImmediate(bed.GetComponent<Collider>());
         bed.transform.SetParent(tFen, false); bed.transform.position = new Vector3(0, WaterY - 0.05f, 105); bed.transform.localScale = new Vector3(60, 1, 70);
         var br = bed.GetComponent<MeshRenderer>(); br.shadowCastingMode = ShadowCastingMode.Off;
-        var wm = Lit("Blackfen_Water", Hex("062A2C"), 0.2f, Hex("0E7A68"), 0.22f); wm.SetFloat("_SpecularHighlights", 0f); wm.EnableKeyword("_SPECULARHIGHLIGHTS_OFF"); wm.SetFloat("_EnvironmentReflections", 0f); wm.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+        var wm = Gravemarch.WorldEditor.GMSceneryPackRebind.SwampWater();
         br.sharedMaterial = wm;
     }
 
@@ -419,21 +419,8 @@ public static class MarchBuilder
 
     // ------------------------------------------------------------------ ambush points beside the road (all marches)
 
-    // round 18 (VFX, lead-approved): the Cinder Host's spawn pools (ambush points and grave markers) are ember, not Wight green.
-    // Same values as the hand edit of Battle_Cinderwick on 2026-11-20 (FX/Editor/GMFxCinderPools.cs); other themes unchanged.
+    // Cinder pools use the original water and ember point lights.
     static Color PoolLight => T == Theme.Cinder ? new Color(1f, 0.45f, 0.16f) : Wight;
-    static void CinderPool(GameObject pool)
-    {
-        if (T != Theme.Cinder || !pool) return;
-        var ember = AssetDatabase.LoadAssetAtPath<Material>("Assets/Gravemarch/FX/Materials/SpiritPool_Ember.mat");
-        if (!ember) { Debug.LogWarning("[MarchBuilder] SpiritPool_Ember.mat missing: Cinder pools stay green"); return; }
-        foreach (var r in pool.GetComponentsInChildren<Renderer>(true))
-        {
-            var mats = r.sharedMaterials;
-            for (int i = 0; i < mats.Length; i++) if (mats[i] && mats[i].name == "Soul_Water_05") mats[i] = ember;
-            r.sharedMaterials = mats;
-        }
-    }
 
     static void Ambushes()
     {
@@ -447,7 +434,6 @@ public static class MarchBuilder
             ambush.Add(new Vector3(p.x, p.z, yaw + (side > 0 ? -90 : 90)));
             var pool = Put(DFO + "Environment/SM_Env_Spirit_Pool_01", tDress, new Vector3(p.x, -0.02f, p.z), R(0, 360), 0.42f, false);
             if (pool) { var sc = pool.transform.localScale; pool.transform.localScale = new Vector3(sc.x, sc.y * 0.35f, sc.z); }
-            CinderPool(pool);
             PointLight(tLights, "Light_Wight_Ambush", new Vector3(p.x, 1.1f, p.z), PoolLight, 8.5f, 13f, false);
             string grave = T == Theme.Cinder ? Pick(DFA + "Props/SM_Prop_Body_Pile_Burnt_01", DFA + "Props/SM_Prop_Rubble_Pile_Burnt_02")
                 : T == Theme.Fen ? Pick(DFO + "Props/SM_Prop_Coffin_01_Damaged_01", SWP + "SM_Prop_Tombstone_02", SWP + "SM_Prop_Tombstone_04")
@@ -894,7 +880,7 @@ public static class MarchBuilder
     {
         var bm = root.gameObject.AddComponent<BattleMarkers>();
         Vector2 e = End;
-        bm.provinceId = D.id; bm.provinceName = D.name; bm.kind = "March";
+        bm.provinceId = D.id; bm.provinceName = D.name; bm.kind = "Arena";
         bm.centre = new Vector3(e.x, 0, e.y); bm.radius = 16f; bm.halfExtents = new Vector2(Lat, Lat);
         bm.heroStart = Marker("HeroStart", Way[0].x, Way[0].y, 0);
         var route = new List<Transform>();
@@ -918,7 +904,6 @@ public static class MarchBuilder
             grave.Add(Marker($"Spawn_Grave_{grave.Count + 1:00}", e.x + dx, e.y + dz, YawTo(e.x + dx, e.y + dz, e.x, e.y)));
             var pool = Put(DFO + "Environment/SM_Env_Spirit_Pool_01", tDress, new Vector3(e.x + dx, -0.02f, e.y + dz), R(0, 360), 0.42f, false);
             if (pool) { var sc = pool.transform.localScale; pool.transform.localScale = new Vector3(sc.x, sc.y * 0.35f, sc.z); }
-            CinderPool(pool);
             PointLight(tLights, "Light_Wight_Grave", new Vector3(e.x + dx, 1.1f, e.y + dz), PoolLight, 8f, 11f, false);
         }
         bm.edgeSpawns = edge.ToArray(); bm.graveSpawns = grave.ToArray();

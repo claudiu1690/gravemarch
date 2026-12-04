@@ -1,0 +1,5 @@
+Implemented the Sorcerer sandbox on `round37` with all 13 skills, manual and automatic casting, four staff looks, independent head and shaft rune pickers, and the two-hero selection screen. Added both requested self-test flags and registered five new cast keys: `s_c_spread`, `s_c_push`, `s_c_call_down`, `s_c_staff_strike`, and `s_c_throw`.
+
+The sandbox player, regular player and editor C# sources compiled against the local Unity assemblies. All 47 Sorcerer FX prefab references resolved, with zero GUID overlap against the Knight’s 27 effects. No March runtime or conquest-map files changed.
+
+**Unity build and visual verification remain pending.** Per the brief, I did not launch Unity or generate PNGs. The crooked wood starter staff is the main asset choice awaiting visual confirmation. The runbook records that choice, the bolt and beam adaptations, every changed file, and the exact build and capture commands. [Sorcerer sandbox runbook](E:/Projects/Gravemarch_lanes/inventory/docs/sorc_commands.md)

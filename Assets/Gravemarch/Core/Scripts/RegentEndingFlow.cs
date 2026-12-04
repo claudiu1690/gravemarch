@@ -114,8 +114,8 @@ namespace Gravemarch.Core
             {
                 result = new RunResult { won = r.won, provinceName = r.provinceName, domain = r.domain, battle = r.battle,
                     siteName = r.siteName, time = r.time, level = r.level, kills = r.kills, elitesSlain = r.elitesSlain,
-                    damageTaken = r.damageTaken, flasksUsed = r.flasksUsed, urnsBroken = r.urnsBroken, urnsTotal = r.urnsTotal,
-                    reapKills = r.reapKills, reapIron = r.reapIron, xpFromPlaces = r.xpFromPlaces, fieldLines = r.fieldLines },
+                    damageTaken = r.damageTaken, flasksUsed = r.flasksUsed,
+                    fieldLines = r.fieldLines },
                 skill = r.damageShare.Select(x => x.skill).ToList(), share = r.damageShare.Select(x => x.share).ToList()
             };
         }

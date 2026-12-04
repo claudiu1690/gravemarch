@@ -39,7 +39,6 @@ public static partial class GMUIBuilder
             rt.sizeDelta = new Vector2(400, 80);
             var lab = SetText(go, "Label_Button_Name", labels[i]);
             if (lab != null) lab.font = FLabel;
-            if (i > 0) { var sel = Find(go.transform, "Selected"); if (sel != null) sel.gameObject.SetActive(false); }
             buttons[i] = go.GetComponent<Button>();
         }
         ts.continueGame = buttons[0]; ts.newGame = buttons[1]; ts.options = buttons[2]; ts.credits = buttons[3]; ts.quit = buttons[4];
@@ -211,26 +210,10 @@ public static partial class GMUIBuilder
         rt.anchoredPosition = new Vector2(0, y); rt.localScale = Vector3.one * 1.22f;
         var lab = SetText(go, "Label_Button_Name", label);
         if (lab != null) { lab.color = Parch; lab.margin = new Vector4(40, 0, 0, 0); }
-        Hide(go, "SPR_Greeble_Skull");   // no skull between On and Off
-        // On / Off: the lit plate (SPR_Active) is the Toggle's own graphic, so the state always shows without an animator
-        foreach (var tg in go.GetComponentsInChildren<Toggle>(true))
-        {
-            var ta = tg.GetComponent<Animator>(); if (ta != null) Object.DestroyImmediate(ta);
-            var act = Find(tg.transform, "SPR_Active");
-            if (act != null) { act.gameObject.SetActive(true); tg.graphic = act.GetComponent<Image>(); }
-            var tf = Find(tg.transform, "SPR_Frame");
-            tg.transition = Selectable.Transition.ColorTint; tg.colors = ColorBlock.defaultColorBlock;
-            if (tf != null) tg.targetGraphic = tf.GetComponent<Image>();
-            tg.toggleTransition = Toggle.ToggleTransition.None;
-        }
-        // the row itself is not a button in Gravemarch: only the slider / toggle on the right is
-        var rowButton = Find(go.transform, "Button_Menu_Item");
-        if (rowButton != null)
-        {
-            var an = rowButton.GetComponent<Animator>(); if (an != null) Object.DestroyImmediate(an);
-            var b = rowButton.GetComponent<Button>(); if (b != null) Object.DestroyImmediate(b);
-            var im = rowButton.GetComponent<Image>(); if (im != null) im.raycastTarget = false;
-        }
+        StripSamples(go);
+        // The row artwork stays; focus and activation belong to its own sliders and toggles.
+        var rowButton = Find<Button>(go, "Button_Menu_Item");
+        if (rowButton) rowButton.enabled = false;
         return go;
     }
 
@@ -300,7 +283,7 @@ public static partial class GMUIBuilder
         var name = Node("Province", body); name.At(0.5f, 1f, 0.5f, 0.5f, 0, -570, 2300, 400);
         r.nameGroup = name.gameObject.AddComponent<CanvasGroup>();
         var pn = Txt("Label_Province", name, "Province", FDisplay, 280, Color.white);
-        pn.fontSharedMaterial = MakeMaterial("GM_Logo.mat", FDisplay, 0.16f, new Color32(0x1A, 0x0A, 0x06, 255), true);
+        pn.fontSharedMaterial = DisplayShadow;
         pn.Fit(160); pn.rectTransform.At(0.5f, 0.5f, 0, 40, 2300, 300);
         r.provinceLabel = pn;
         r.verdictLabel = Txt("Label_Verdict", name, "", FLabel, 62, Gold);

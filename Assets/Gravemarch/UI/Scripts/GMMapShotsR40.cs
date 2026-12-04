@@ -18,7 +18,7 @@ public sealed partial class GMMapShots
     {
         string fixture = GMMapUi.Argument("-mapr40case");
         var map = GM.I.campaign;
-        Check40(map.mapSeed == 10 && !GMMapFake.Requested, "expected the seed 10 campaign and real map publisher");
+        Check40(map.mapSeed == 10, "expected the seed 10 campaign and real map publisher");
         yield return ResetMap();
         if (fixture == "loss") yield return Loss40();
         else if (fixture == "cards") yield return Cards40();
@@ -165,7 +165,7 @@ public sealed partial class GMMapShots
     {
         yield return ResetMap();
         var map = GM.I.campaign;
-        foreach (string battle in new[] { "March", "Arena", "Hold" })
+        foreach (string battle in new[] { "Arena" })
         {
             if (battle == photographedBattle) continue;
             var site = map.provinces.FirstOrDefault(p => !p.held && p.battle == battle);
@@ -200,8 +200,6 @@ public sealed partial class GMMapShots
         string elites = "at " + GMUIStyle.Clock(Progression.SkullElitesAt);
         return battle switch
         {
-            "Hold" => (captain, elites),
-            "March" => (captain + " or when the first gate opens, whichever comes first", elites),
             "Arena" => ($"in wave {Progression.CaptainWave}", $"in wave {Progression.EliteWave}"),
             _ => throw new InvalidOperationException("Unexpected loss fixture battle: " + battle)
         };

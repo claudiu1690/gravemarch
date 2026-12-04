@@ -60,27 +60,11 @@ namespace Gravemarch.WorldEditor
             var source=Original(reference);
             if(!source || source.name!="Soul_Water_05" || pools.Any(r=>Original(r.sharedMaterial)!=source))
                 throw new InvalidOperationException("Grave cues and reference must use the same owned water source.");
-            var material=reference;
-            if(matchGraves)
-            {
-                material=Variant(s,source,"GraveCuesColdHarrow",m=>
-                {
-                    // This PolygonShader graph samples a greyscale water texture and multiplies
-                    // it by _Emission_Color_Tint. The saved _Water_* colours belong to another graph.
-                    m.SetColor("_Color_Tint",reference.GetColor("_Color_Tint"));
-                    m.SetFloat("_Enable_Emission_Texture",1f);
-                    m.SetColor("_Emission_Color_Tint",H("005E51"));
-                    m.SetFloat("_Enable_Triplanar_Emission",0f);
-                    m.SetFloat("_Metallic",0f);
-                    m.SetFloat("_Smoothness",.24f);
-                });
-            }
             var northwest=NorthwestGravePool(s.original);
             foreach(var r in pools)
             {
                 bool visible=matchGraves || !final || r!=northwest;
-                if(r.sharedMaterial==material && r.enabled==visible) continue;
-                r.sharedMaterial=material;
+                if(r.enabled==visible) continue;
                 r.enabled=visible;
                 Changed(r);
             }
@@ -126,6 +110,7 @@ namespace Gravemarch.WorldEditor
             var ground=s.original.GetComponentsInChildren<MeshRenderer>(true)
                 .Single(r=>(s.Terrace ? r.name=="Paving" : r.name=="GroundVisual") &&
                     r.sharedMaterials.Any(m=>m && Original(m).name==s.GroundKey));
+            if (GMSceneryPackRebind.IsPackMesh(ground)) return;
             var slots=ground.sharedMaterials;
             for(int i=0;i<slots.Length;i++)
             {

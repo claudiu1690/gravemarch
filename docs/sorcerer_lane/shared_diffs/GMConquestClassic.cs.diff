@@ -1,0 +1,24 @@
+diff --git a/Assets__Gravemarch__UI__Scripts__GMConquestClassic.cs.main b/Assets__Gravemarch__UI__Scripts__GMConquestClassic.cs.lane
+index 7fdbb0e..cbe2d9c 100644
+--- a/Assets__Gravemarch__UI__Scripts__GMConquestClassic.cs.main
++++ b/Assets__Gravemarch__UI__Scripts__GMConquestClassic.cs.lane
+@@ -22,4 +22,5 @@ public sealed partial class GMConquestUI
+     {
+         const float barHeight = 52, iconSize = 26;
++        bool army = SpecialArmy(p);
+         var rewards = p.held ? Array.Empty<Domain>() : GMMapWords.Pays(p).ToArray();
+         bool loot = GMMapWords.RuneRewards(p).Any();
+@@ -52,5 +53,5 @@ public sealed partial class GMConquestUI
+             var mark = w.Box(root, "Attack mark", 56 + captionWidth, 6, 34, 38);
+             w.Style.Dress(mark, Piece.Attack, 4, 6, iconSize, iconSize, Bronze);
+-            Bind(mark, "attack-mark/" + p.id, () => new("Open to attack", GMMapWords.BattleLine(p)),
++            Bind(mark, "army-mark/" + p.id, () => army ? ArmyTip(p) : new("Open to attack", GMMapWords.BattleLine(p)),
+                 1, () => SelectProvince(p), province: p.id);
+         }
+@@ -92,5 +93,5 @@ public sealed partial class GMConquestUI
+         }
+ 
+-        var view = new TagView { province = p, root = root, plate = plate, wash = wash };
++        var view = new TagView { province = p, root = root, plate = plate, armyMark = army, wash = wash };
+         view.ring = w.Style.Edge(root, GMMenuStyle.Gold).rectTransform;
+         view.markerRoot = w.Box(groundMarks, p.name, 0, 0, width, height);

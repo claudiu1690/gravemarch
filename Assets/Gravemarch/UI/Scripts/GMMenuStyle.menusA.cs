@@ -39,41 +39,48 @@ internal sealed partial class GMMenuStyle
 
     internal Slider MenuSlider(RectTransform control, float initial)
     {
-        Hit(control);
-        var slider = control.gameObject.AddComponent<Slider>();
-        var track = Inset(control, "Slider track", 18, 22, control.rect.width - 36, 14);
-        var rail = Layer(track, Art.plateBack, Track, true, BarTrimScale);
-        var fillArea = Node(track, "Fill area", 0, 0, track.rect.width, track.rect.height);
-        var fill = Layer(fillArea, Art.plateBack, Bronze, true, BarTrimScale);
-        var handleArea = Node(control, "Handle travel", 18, 0, control.rect.width - 36, 58);
-        var handle = Picture(handleArea, Art.pip, 0, 0, 36, 36, PlateTrim);
-        // The Slider drives the horizontal anchors. Keep the diamond centred on those anchors.
-        var rect = handle.rectTransform;
-        rect.anchorMin = rect.anchorMax = new Vector2(0, .5f);
-        rect.pivot = Vector2.one * .5f;
+        var slider = Object.Instantiate(Dressing.SliderPrefab, control, false).GetComponent<Slider>();
+        var rect = (RectTransform)slider.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one * .5f;
         rect.anchoredPosition = Vector2.zero;
-        slider.fillRect = fill.rectTransform;
-        slider.handleRect = rect;
-        SkinSlider(slider, rail, fill, handle);
+        rect.localScale = Vector3.one * .5f;
+        rect.sizeDelta = new Vector2(control.rect.width * 2 - 20, 40);
+        slider.minValue = 0;
+        slider.maxValue = 1;
+        slider.wholeNumbers = false;
         slider.SetValueWithoutNotify(initial);
         return slider;
     }
 
     internal Button PickerArrow(RectTransform parent, string name, float x, float y, bool next)
     {
-        var button = Button(parent, "", x, y, ButtonHeight, () => { });
-        button.name = name;
+        var control = Node(parent, name, x, y, ButtonHeight, ButtonHeight);
+        var button = Object.Instantiate(Dressing.ArrowPrefab(next), control, false).GetComponent<Button>();
         var rect = (RectTransform)button.transform;
-        if (StepArrow)
-        {
-            var arrow = Arrow(rect, 16, 16, 26, PlateTrim, next ? 0 : 180);
-            Hook(rect, EventTriggerType.PointerEnter, _ => arrow.color = Gold);
-            Hook(rect, EventTriggerType.PointerExit, _ => arrow.color = PlateTrim);
-            Hook(rect, EventTriggerType.Select, _ => arrow.color = Gold);
-            Hook(rect, EventTriggerType.Deselect, _ => arrow.color = PlateTrim);
-        }
-        else Label(rect, next ? ">" : "<", 0, 0, 58, 58, center: true);
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one * .5f;
+        rect.anchoredPosition = Vector2.zero;
+        float longest = Mathf.Max(rect.rect.width, rect.rect.height);
+        if (longest > 0) rect.localScale = Vector3.one * (ButtonHeight / longest);
+        if (button.TryGetComponent<Animator>(out var animator)) animator.updateMode = AnimatorUpdateMode.UnscaledTime;
         return button;
+    }
+
+    internal (Toggle on, Toggle off) MenuTogglePair(RectTransform control)
+    {
+        var row = Object.Instantiate(Dressing.ToggleRowPrefab, control, false);
+        var group = (RectTransform)row.transform.Find("Content/Toggle_Group");
+        group.SetParent(control, false);
+        group.anchorMin = group.anchorMax = group.pivot = Vector2.one * .5f;
+        group.anchoredPosition = Vector2.zero;
+        group.localScale = Vector3.one * .5f;
+        group.sizeDelta = new Vector2(control.rect.width * 2, 96);
+        row.SetActive(false);
+        Object.Destroy(row);
+        foreach (var animator in group.GetComponentsInChildren<Animator>(true))
+            animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+        var on = group.Find("Toggle_00").GetComponent<Toggle>();
+        var off = group.Find("Toggle_01").GetComponent<Toggle>();
+        return (on, off);
     }
 
     internal TMP_InputField MenuInput(RectTransform parent, float x, float y, float width, int limit)

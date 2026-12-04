@@ -18,7 +18,7 @@ namespace Gravemarch.Core
             var scene = SceneManager.GetActiveScene().name;
             var marks = FindAnyObjectByType<BattleMarkers>();
             var nav = Battle.I.nav;
-            if (scene != "Battle_RedwaterGate" || !marks || !marks.heroStart || nav == null || Battle.I.marchReversed)
+            if (scene != "Battle_RedwaterGate" || !marks || !marks.heroStart || nav == null)
             { RejectProof("Expected the forward Redwater Gate field, HeroStart and flooded walk grid."); yield break; }
             var origin = marks.heroStart.position;
             var cells = Enumerable.Range(0, nav.w * nav.h).Where(nav.IsWalk).Select(nav.Centre).ToArray();

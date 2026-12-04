@@ -1,0 +1,42 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__HeroPreview.cs.main b/Assets__Gravemarch__Core__Scripts__HeroPreview.cs.lane
+index b4e2afd..c3fda85 100644
+--- a/Assets__Gravemarch__Core__Scripts__HeroPreview.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__HeroPreview.cs.lane
+@@ -14,17 +14,19 @@ namespace Gravemarch.Core
+         public static readonly Vector3 Stage = new(4000f, 0f, 4000f);
+ 
+-        public static HeroPreview Create(HeroLook look) => Create(look, false);
++        public bool rotating = true;
+ 
+-        internal static HeroPreview CreateStats(HeroLook look) => Create(look, true);
++        public static HeroPreview Create(HeroLook look, RenderTexture portrait = null, float stageOffset = 0) => Create(look, false, portrait, stageOffset);
+ 
+-        static HeroPreview Create(HeroLook look, bool stats)
++        internal static HeroPreview CreateStats(HeroLook look) => Create(look, true, null, 0);
++
++        static HeroPreview Create(HeroLook look, bool stats, RenderTexture portrait, float stageOffset)
+         {
+             var root = new GameObject(stats ? "[StatsHeroPreview]" : "[HeroPreview]");
+-            root.transform.position = stats ? Stage + Vector3.down * 2000 : Stage;
++            root.transform.position = (stats ? Stage + Vector3.down * 2000 : Stage) + Vector3.right * stageOffset;
+             var p = root.AddComponent<HeroPreview>();
+             if (stats)
+                 p.statsTarget = new RenderTexture(330, 630, 24, RenderTextureFormat.ARGB32)
+                     { name = "Stats hero", antiAliasing = 4 };
+-            else if (!GameState.HeroPreviewRT)
++            else if (!portrait && !GameState.HeroPreviewRT)
+             {
+                 // the UI's frame opening is ~1070 x 920 canvas units (aspect 1.16): render at that size and aspect
+@@ -41,5 +43,5 @@ namespace Gravemarch.Core
+             p.cam.nearClipPlane = .1f;
+             p.cam.farClipPlane = 30f;
+-            p.cam.targetTexture = stats ? p.statsTarget : GameState.HeroPreviewRT;
++            p.cam.targetTexture = stats ? p.statsTarget : portrait ? portrait : GameState.HeroPreviewRT;
+             camGo.transform.localPosition = new Vector3(0f, 1.25f, 5.6f);
+             camGo.transform.LookAt(root.transform.position + Vector3.up * 0.97f);
+@@ -106,4 +108,5 @@ namespace Gravemarch.Core
+             if (statsTarget) return;
+             // a slow turntable so the player sees the body from every side
++            if (!rotating) return;
+             spin += Time.unscaledDeltaTime * 14f;
+             if (body) body.transform.localRotation = Quaternion.Euler(0, 15f + Mathf.Sin(spin * Mathf.Deg2Rad) * 35f, 0);

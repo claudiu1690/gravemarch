@@ -123,8 +123,8 @@ public class GMSigilChoice : MonoBehaviour
     static void Fill(string id, Image icon, Image ring, TMP_Text name, TMP_Text line, Image glow, string prefix)
     {
         var d = DomainOf(id); var col = DomainInk(d);
-        if (icon) { icon.sprite = GMUIStyle.DomainIcon(d); icon.color = col; }
-        if (ring) ring.color = IronTrim;
+        if (icon) { icon.sprite = GMUIStyle.DomainIcon(d); icon.color = SpriteInk(icon.sprite, col); }
+        if (ring) ring.color = Color.white;
         if (glow) glow.color = WithAlpha(col, .18f);
         if (name) { name.text = Name(id, prefix); name.color = col; }
         if (line) line.text = Line(id, prefix);

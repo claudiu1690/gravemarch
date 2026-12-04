@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEngine;
 
 namespace Gravemarch.Core.Editor
@@ -24,19 +25,7 @@ namespace Gravemarch.Core.Editor
             float Level(AudioClip clip)
             {
                 if (levels.TryGetValue(clip,out float level)) return level;
-                var pcm=new float[clip.samples*clip.channels];
-                if (!clip.GetData(pcm,0)) throw new InvalidOperationException("Cannot measure "+clip.name);
-                // Loudest 50 ms RMS window avoids boosting leading silence or a long quiet tail.
-                int window=clip.channels*Math.Max(1,clip.frequency/20);
-                double peak=0;
-                for (int i=0;i<pcm.Length;i+=window) {
-                    double power=0;
-                    int end=Math.Min(i+window,pcm.Length);
-                    for (int j=i;j<end;j++) power+=(double)pcm[j]*pcm[j];
-                    peak=Math.Max(peak,power/(end-i));
-                }
-                if (peak<1e-9) throw new InvalidOperationException("Silent take "+clip.name);
-                return levels[clip]=(float)(10*Math.Log10(peak));
+                return levels[clip]=Measure(clip);
             }
             SoundLayer Part(AudioClip c,float target,int delay,int every) => new() {
                 clip=c,gainDb=Mathf.Clamp(target-Level(c),-50,0),delayMs=delay,every=every };
@@ -61,13 +50,87 @@ namespace Gravemarch.Core.Editor
                 Put(src.WithId(alias));
             }
             Alias("glyph.set","glyph"); Alias("ui.hero.select","click"); Alias("ui.hero.confirm","click");
+            // The four Sorcerer spells added in the sandbox have no recordings yet: borrow the matching Domain cue.
+            Alias("glacierheart","winterspear.nova"); Alias("witchfall","sigil.hex");
+            Alias("bloodstones","sigil.blood"); Alias("charnelskull","sigil.bone");
             foreach (var skill in BuildData.Skills)
                 if (!cues.Any(c=>c.id==skill.id)) throw new InvalidOperationException("Missing skill cue "+skill.id);
-            bank.cues=cues.ToArray();
             Mix(bank,cues,Level);
+            bank.cues=cues.ToArray();
             EditorUtility.SetDirty(bank);
             AssetDatabase.SaveAssetIfDirty(bank);
             Debug.Log($"[LookAudio] {Recordings.Length} recordings, {Recordings.Length*4} layers, 3 aliases, {cues.Count} bank cues");
+        }
+
+        static float Measure(AudioClip clip)
+        {
+            if (clip.loadType == AudioClipLoadType.DecompressOnLoad &&
+                (!clip.loadInBackground || clip.loadState == AudioDataLoadState.Loaded))
+                return MeasurePcm(clip);
+
+            string path = AssetDatabase.GetAssetPath(clip);
+            if (AssetImporter.GetAtPath(path) is not AudioImporter importer)
+                throw new InvalidOperationException("Missing audio importer for " + clip.name);
+
+            var platform = BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget);
+            bool hadOverride = importer.ContainsSampleSettingsOverride(platform);
+            var original = importer.GetOverrideSampleSettings(platform);
+            bool loadInBackground = importer.loadInBackground;
+            var readable = original;
+            readable.loadType = AudioClipLoadType.DecompressOnLoad;
+            readable.compressionFormat = AudioCompressionFormat.PCM;
+            readable.preloadAudioData = true;
+
+            // GMAudioImporter reapplies the runtime defaults on every import.
+            if (!importer.SetOverrideSampleSettings(platform, readable))
+                throw new BuildFailedException("Cannot set audio measurement override for " + path);
+            try
+            {
+                importer.loadInBackground = false;
+                ReimportAudio(path);
+                var reloaded = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                if (!reloaded || reloaded.loadType != AudioClipLoadType.DecompressOnLoad)
+                    throw new BuildFailedException("Audio measurement reimport did not decompress " + path);
+                return MeasurePcm(reloaded);
+            }
+            finally
+            {
+                var restored = (AudioImporter)AssetImporter.GetAtPath(path);
+                restored.loadInBackground = loadInBackground;
+                bool settingsRestored = hadOverride
+                    ? restored.SetOverrideSampleSettings(platform, original)
+                    : restored.ClearSampleSettingOverride(platform);
+                if (!settingsRestored)
+                    throw new BuildFailedException("Cannot restore audio import settings for " + path);
+                ReimportAudio(path);
+            }
+        }
+
+        static void ReimportAudio(string path)
+        {
+            AssetDatabase.WriteImportSettingsIfDirty(path);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        }
+
+        static float MeasurePcm(AudioClip clip)
+        {
+            if (clip.loadState != AudioDataLoadState.Loaded &&
+                (!clip.LoadAudioData() || clip.loadState != AudioDataLoadState.Loaded))
+                throw new InvalidOperationException("Cannot load audio data for " + clip.name);
+            var pcm = new float[clip.samples * clip.channels];
+            if (!clip.GetData(pcm, 0)) throw new InvalidOperationException("Cannot measure " + clip.name);
+            // Loudest 50 ms RMS window avoids boosting leading silence or a long quiet tail.
+            int window = clip.channels * Math.Max(1, clip.frequency / 20);
+            double peak = 0;
+            for (int i = 0; i < pcm.Length; i += window)
+            {
+                double power = 0;
+                int end = Math.Min(i + window, pcm.Length);
+                for (int j = i; j < end; j++) power += (double)pcm[j] * pcm[j];
+                peak = Math.Max(peak, power / (end - i));
+            }
+            if (peak < 1e-9) throw new InvalidOperationException("Silent take " + clip.name);
+            return (float)(10 * Math.Log10(peak));
         }
 
         // Round 38 mix check (no listening possible here): the loudest 50 ms of each cue's takes plus its take gain and
@@ -81,7 +144,7 @@ namespace Gravemarch.Core.Editor
                 for (int i=0;i<c.variants.Length;i++)
                     if (c.variants[i])
                         try { best=Math.Max(best,level(c.variants[i])+(c.variantDb!=null && i<c.variantDb.Length ? c.variantDb[i] : 0)); }
-                        catch (InvalidOperationException) { } // a streamed or silent take cannot be read in the editor
+                        catch (InvalidOperationException) { } // An unreadable or silent take has no measured level.
                 return best+Fader(c);
             }
             var hero=new HashSet<string>(Recordings.Concat(BuildData.Skills.Select(k=>k.id)));

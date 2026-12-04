@@ -212,11 +212,6 @@ namespace Gravemarch.WorldEditor
         {
             var grass=Asset<GameObject>(WorldKit.DFA+"Environment/SM_Env_Plant_Grass_02.prefab");
             var fern=Asset<GameObject>(WorldKit.DFA+"Environment/SM_Env_Plant_Fern_01.prefab");
-            var plantMaterial=MaterialCopy("VesperAbbey_Foliage",grass.GetComponent<MeshRenderer>().sharedMaterial);
-            if (grass.GetComponent<MeshRenderer>().sharedMaterial!=fern.GetComponent<MeshRenderer>().sharedMaterial)
-                throw new InvalidOperationException("The two plants require different atlas bindings.");
-            plantMaterial.enableInstancing=true;
-            EditorUtility.SetDirty(plantMaterial); AssetDatabase.SaveAssetIfDirty(plantMaterial);
             var rng=new System.Random(3601);
             float Range(float lo,float hi)=>Mathf.Lerp(lo,hi,(float)rng.NextDouble());
             // Include the landing and the broad fight pockets as well as the long road.
@@ -272,7 +267,8 @@ namespace Gravemarch.WorldEditor
 
             void Place(float x,float z,bool frond,string suffix,float minHeight,float maxHeight)
             {
-                var mesh=(frond ? fern : grass).GetComponent<MeshFilter>().sharedMesh;
+                var source=frond ? fern : grass;
+                var mesh=source.GetComponent<MeshFilter>().sharedMesh;
                 var plant=new GameObject("R36_Ground_"+(frond ? "Fern_" : "Tuft_")+suffix);
                 plant.transform.SetParent(root,false);
                 var b=mesh.bounds;
@@ -283,7 +279,7 @@ namespace Gravemarch.WorldEditor
                 plant.transform.rotation=Quaternion.Euler(0,Range(0,360),0);
                 plant.transform.position=new Vector3(x,site.Height(x,z)-b.min.y*scale-.025f,z);
                 plant.AddComponent<MeshFilter>().sharedMesh=mesh;
-                var r=plant.AddComponent<MeshRenderer>(); r.sharedMaterial=plantMaterial;
+                var r=plant.AddComponent<MeshRenderer>(); r.sharedMaterials=source.GetComponent<MeshRenderer>().sharedMaterials;
                 r.shadowCastingMode=ShadowCastingMode.Off;
             }
         }

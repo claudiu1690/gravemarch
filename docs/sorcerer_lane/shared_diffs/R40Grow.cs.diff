@@ -1,0 +1,18 @@
+diff --git a/Assets__Gravemarch__World__Editor__R40Grow.cs.main b/Assets__Gravemarch__World__Editor__R40Grow.cs.lane
+index 1928d89..c2ac3fe 100644
+--- a/Assets__Gravemarch__World__Editor__R40Grow.cs.main
++++ b/Assets__Gravemarch__World__Editor__R40Grow.cs.lane
+@@ -32,5 +32,5 @@ namespace Gravemarch.WorldEditor
+         static void Check(bool ok, string why) { if (!ok) throw new InvalidDataException(why); }
+ 
+-        [MenuItem("Gravemarch/Round 40/Grow arena fields")]
++        [MenuItem("Gravemarch/Round 40/Grow Purge fields")]
+         public static void Build() => Run(true);
+         internal static void RestoreSmallFields() => Run(false);
+@@ -123,5 +123,5 @@ namespace Gravemarch.WorldEditor
+             Check(m.startCorners.Length == 3 && m.edgeSpawns.Length == 10 && m.placeSlots.Length == 8 &&
+                 m.placeSlots.Contains(m.placeMiddle) && m.gateA == m.holdGateA.inside && m.gateB == m.holdGateB.inside,
+-                "Incomplete field markers");
++                "Incomplete Purge markers");
+             for (int i=0; i<8; i++)
+             for (int j=0; j<i; j++)

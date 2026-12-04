@@ -1,0 +1,197 @@
+diff --git a/Assets__Gravemarch__UI__Scripts__GMBannerView.cs.main b/Assets__Gravemarch__UI__Scripts__GMBannerView.cs.lane
+index 7b37461..a549e7d 100644
+--- a/Assets__Gravemarch__UI__Scripts__GMBannerView.cs.main
++++ b/Assets__Gravemarch__UI__Scripts__GMBannerView.cs.lane
+@@ -61,6 +61,145 @@ public class GMBannerView : MonoBehaviour
+     }
+ 
++    // The plan can announce a captain together with a shrine or the late elites.
++    // Each row keeps its own three seconds on the same strip.
++    readonly List<(string text, float until)> heralds = new();
++    readonly Dictionary<string, float> warnedUntil = new();
++    bool lastAnnounced, clearedAnnounced, purgeTiming;
++    float SignalClock => purgeTiming ? Time.time :
++        Gravemarch.Core.Battle.I ? Gravemarch.Core.Battle.I.time : float.MaxValue;
++    const string LastLine = "The last of them come.", ClearedLine = "The field is yours.";
++    void OnEnable()
++    {
++        GameEvents.Herald += Herald;
++        GameEvents.CaptainCall += CaptainCall;
++    }
++
++    void OnDisable()
++    {
++        GameEvents.Herald -= Herald;
++        GameEvents.CaptainCall -= CaptainCall;
++    }
++
++    void CaptainCall(Vector3 where, int count)
++    {
++        if (GMBattleHud.PurgeActive) Signal("The captain calls the dead.");
++    }
++
++    void LateUpdate()
++    {
++        if (GameState.Flow != FlowState.Battle || !GMBattleHud.PurgeActive || !GameState.CaptainCame) return;
++        if (GameState.FieldLeft == 0 && GameState.HudBoss.role != "captain") AnnounceEnd(true);
++        else if (GameState.FieldLeft > 0 && GameState.FieldLeft <= 8 && GameState.LastPacks?.Count > 0) AnnounceEnd(false);
++    }
++
++    void AnnounceEnd(bool cleared)
++    {
++        if (cleared ? clearedAnnounced : lastAnnounced) return;
++        if (cleared) clearedAnnounced = true; else lastAnnounced = true;
++        Signal(cleared ? ClearedLine : LastLine);
++    }
++
++    static bool Replaced(string heading, string line)
++    {
++        switch (heading)
++        {
++            case "THE CAPTAIN RISES": case "A SHRINE WAKES": case "THE WARDEN RISES":
++            case "THE DEAD CHARGE": case "THE DEMONS CHARGE": case "AN ELITE RISES":
++            case "TWO ELITES RISE": case "ACT II": case "ACT III": return true;
++            case "THE DEAD FALL BACK": case "THE DEMONS FALL BACK": return line == "Their lord comes for you.";
++            default: return line == "Face him alone.";
++        }
++    }
++
++    static string Direction(Vector3 origin, Vector3 target)
++    {
++        Vector3 delta = target - origin;
++        var cam = Camera.main;
++        // Project a short step in the bearing, so even a place behind the camera gives a stable direction.
++        Vector2 screen = cam ? (Vector2)(cam.WorldToScreenPoint(origin + delta.normalized) -
++            cam.WorldToScreenPoint(origin)) : new Vector2(delta.x, delta.z);
++        if (Mathf.Abs(screen.x) > Mathf.Abs(screen.y)) return screen.x > 0 ? "east" : "west";
++        return screen.y < 0 ? "south" : "north";
++    }
++
++    void Herald(string kind, Vector3 where)
++    {
++        var battle = Gravemarch.Core.Battle.I;
++        if (!battle || !Gravemarch.Core.Hero.I) return;
++        var dir = Direction(Gravemarch.Core.Hero.I.transform.position, where);
++        string captain = battle.kCaptain.name;
++        string article = "AEIOUaeiou".IndexOf(captain[0]) >= 0 ? "An" : "A";
++        bool purge = GMBattleHud.PurgeActive;
++        if (purge && kind != "captain" && kind != "lord") return;
++        string line = kind switch
++        {
++            "captain" when purge => $"A Bone Captain comes from the {dir}.",
++            "captain" => $"{article} {captain} rises to the {dir}.",
++            "shrine" => $"A shrine stirs to the {dir}.",
++            "warden" => $"The Warden comes from the {dir}.",
++            "surge" => (battle.Host ? "Demons surge from the " : "The dead surge from the ") + dir + ".",
++            "elites" => "Elites rise.",
++            "lord" => "The Lord comes.",
++            _ => null
++        };
++        if (line == null) return;
++        warnedUntil[kind] = battle.time + Gravemarch.Core.BattlePlan.HeraldLead + 1f;
++        Signal(line);
++    }
++
++    void Signal(string line)
++    {
++        // An overlapping call refreshes its own line. Every other line retains its expiry.
++        bool first = heralds.Count == 0;
++        if (first) purgeTiming = GMBattleHud.PurgeActive;
++        if (purgeTiming) heralds.RemoveAll(h => h.text == line);
++        heralds.Add((line, SignalClock + 3f));
++        if (first)
++        {
++            countdown = false;
++            countdownValue = default;
++            Begin("", line);
++            t = fade;
++            Paint();
++        }
++        SetHeraldText();
++    }
++
++    void SetHeraldText()
++    {
++        if (!subtitle) return;
++        subtitle.text = heralds.Count == 1 ? heralds[0].text :
++            string.Join("\n", heralds.ConvertAll(h => h.text));
++        if (iron) { IronTextLayout(); return; }
++        // Use the full quest strip. Fit long names and simultaneous warnings in the authored rect.
++        subtitle.enableAutoSizing = false;
++        float size = subSize * 2.05f;
++        subtitle.fontSize = size;
++        var rect = subtitle.rectTransform.rect;
++        Vector2 preferred = subtitle.GetPreferredValues(subtitle.text);
++        if (rect.width > 0 && rect.height > 0 && preferred.x > 0 && preferred.y > 0)
++            subtitle.fontSize = size * Mathf.Min(1f, (rect.width - 16f) / preferred.x, rect.height / preferred.y);
++    }
++
+     public void Show(string titleText, string subtitleText)
+     {
++        if (GMBattleHud.PurgeActive)
++        {
++            if (titleText == "THE FIELD IS YOURS" || titleText == ClearedLine || subtitleText == ClearedLine)
++            { AnnounceEnd(true); return; }
++            if (titleText == LastLine || subtitleText == LastLine) { AnnounceEnd(false); return; }
++        }
++        var kind = titleText switch
++        {
++            "THE CAPTAIN RISES" => "captain",
++            "A SHRINE WAKES" => "shrine",
++            "THE WARDEN RISES" => "warden",
++            "THE DEAD CHARGE" or "THE DEMONS CHARGE" => "surge",
++            "AN ELITE RISES" or "TWO ELITES RISE" => "elites",
++            _ => null
++        };
++        if (kind != null && warnedUntil.TryGetValue(kind, out float until) &&
++            Gravemarch.Core.Battle.I && Gravemarch.Core.Battle.I.time <= until) return;
++        if (Gravemarch.Core.BattleSky.IsHold && Replaced(titleText, subtitleText)) return;
+         if (string.Equals(titleText, GameState.ProvinceName, System.StringComparison.OrdinalIgnoreCase))
+         {
+@@ -68,5 +207,11 @@ public class GMBannerView : MonoBehaviour
+             else if (GameState.BattleKind == "Arena")
+                 subtitleText = Gravemarch.Core.MarchRun.Active ? $"Clear {GMArena.Waves} waves." : "Clear twenty waves.";
++            else if (GameState.BattleKind == "March") subtitleText = "Fight through the gates.";
++            else if (GMBattleHud.PurgeActive) subtitleText = "Kill the captain and clear the field.";
++            else if (subtitleText != null && subtitleText.StartsWith("Hold the field"))
++                subtitleText = subtitleText.Contains("lit ground") ? "Fight at the lit ground." : "Hold the field.";
+         }
++        else if (titleText == "AMBUSH") subtitleText = "Defeat the ambushers.";
++        else if (titleText != null && titleText.EndsWith(" IS GUARDED")) subtitleText = "Defeat the site guardians.";
+         queue.Enqueue((titleText, subtitleText));
+         if (t < 0f) Next();
+@@ -89,4 +234,5 @@ public class GMBannerView : MonoBehaviour
+     public void ShowCountdown(int seconds, int wave, int waves)
+     {
++        if (heralds.Count > 0) return;
+         var value = (seconds, wave, waves);
+         if (countdown && countdownValue == value) return;
+@@ -150,4 +296,15 @@ public class GMBannerView : MonoBehaviour
+     {
+         if (t < 0f) return;
++        if (heralds.Count > 0)
++        {
++            float clock = SignalClock;
++            int expired = 0;
++            while (expired < heralds.Count && heralds[expired].until <= clock) expired++;
++            if (expired == 0) return;
++            heralds.RemoveRange(0, expired);
++            if (heralds.Count > 0) SetHeraldText();
++            else Next();
++            return;
++        }
+         if (countdown)
+         {
+@@ -166,5 +323,5 @@ public class GMBannerView : MonoBehaviour
+         float a = t < fade ? t / fade : t > fade + hold ? 1f - (t - fade - hold) / fade : 1f;
+         if (group) group.alpha = Mathf.Clamp01(a);
+-        if (body) body.localScale = Vector3.one * BannerScale * Mathf.Lerp(1.08f, 1f, Mathf.Clamp01(t / fade)) * (small && !iron ? 0.8f : 1f);
++        if (body) body.localScale = Vector3.one * BannerScale * Mathf.Lerp(1.08f, 1f, Mathf.Clamp01(t / fade)) * (small && heralds.Count == 0 && !iron ? 0.8f : 1f);
+     }
+ 
+@@ -178,4 +335,4 @@ public class GMBannerView : MonoBehaviour
+     }
+ 
+-    public void Hide() { queue.Clear(); announcement = null; countdown = false; countdownValue = default; t = -1f; if (group) group.alpha = 0f; }
++    public void Hide() { lastAnnounced = clearedAnnounced = false; warnedUntil.Clear(); heralds.Clear(); queue.Clear(); announcement = null; countdown = false; countdownValue = default; t = -1f; if (group) group.alpha = 0f; }
+ }

@@ -27,6 +27,8 @@ Shader "Gravemarch/FX/Ground"
         _Offset ("Unused (kept so materials share one layout)", Float) = 0
         [Enum(Volume,8,Contact,4)] _ReceiverTest ("Receiver depth test", Float) = 8
         _ContactPlane ("Floor plane (world normal, distance)", Vector) = (0,0,0,0)
+        _KnightMaxRise ("Maximum receiver height", Float) = 0
+        _KnightRingWidth ("Ring width in metres", Float) = 0
         _BodyClip ("Ground only, not bodies (round 33)", Range(0,1)) = 0
     }
     SubShader
@@ -44,7 +46,7 @@ Shader "Gravemarch/FX/Ground"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             TEXTURE2D(_NoiseTex); SAMPLER(sampler_NoiseTex);
             CBUFFER_START(UnityPerMaterial)
-            float _ReceiverTest; float4 _ContactPlane;
+            float _ReceiverTest, _KnightMaxRise, _KnightRingWidth; float4 _ContactPlane;
             float4 _MainTex_ST; float4 _ColorEdge, _ColorMid, _ColorCore;
             float _NoiseScale, _NoiseAmt, _Cut, _Soft, _MidAt, _CoreAt, _BandSoft, _Opaque, _Alpha, _Wipe, _Offset, _BodyClip;
             CBUFFER_END
@@ -81,6 +83,7 @@ Shader "Gravemarch/FX/Ground"
                     float3 s = ComputeWorldSpacePosition(suv, depth, UNITY_MATRIX_I_VP);
                     float3 rel = s - i.centre;
                     clip(i.box.w - abs(rel.y));
+                    if (_KnightMaxRise > 0) clip(_KnightMaxRise - rel.y);
                     // round 33 (Core A, owner note 5: "the xp shrine has an odd glow on the characters while sitting inside it"):
                     // the box is tall enough for slopes, so the up-facing tops of bodies standing in it (heads, shoulders, arms)
                     // were painted with the ring's glow. Only ground near the ring's own height is painted now: 0.3 m at the
@@ -91,6 +94,14 @@ Shader "Gravemarch/FX/Ground"
                     float3 n = normalize(cross(ddy(s), ddx(s)));
                     clip(abs(n.y) - 0.2);   // loose on purpose: the rebuilt normal is noisy at grazing angles far from the camera
                     uv0 = l + 0.5;
+                }
+                if (_KnightRingWidth > 0)
+                {
+                    float2 radial = uv0 - 0.5;
+                    float distance = length(radial);
+                    float band = min(0.5, _KnightRingWidth / max(i.box.z, 0.001));
+                    clip(distance - (0.5 - band));
+                    uv0 = 0.5 + radial / max(distance, 0.001) * lerp(0.25, 0.5, saturate((distance - 0.5 + band) / band));
                 }
                 half4 t = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv0 * _MainTex_ST.xy + _MainTex_ST.zw, 1);   // fixed mip: screen derivatives jump at depth edges
                 float v = t.r * t.a;

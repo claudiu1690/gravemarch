@@ -5,7 +5,7 @@ using UnityEngine.UI;
 /// Gravemarch UI (round 18, brief r18_enemies C; built by Core while no UI agent runs): rank icons over special enemies.
 /// Screen space, fixed pixel size, never hidden behind bodies. Shape carries the rank (shield, diamond, skull, horned
 /// skull), colour only supports it. Drawn as the canvas's first child: above the world, below damage numbers and the HUD.
-/// Reads GameState.RankMarkers (Core fills it every frame) and GameState.SurgeActive / SurgeFrom (the surge edge arrow).
+/// Reads the live ranks and the Regent banner-bearer.
 /// Sprites: Resources/Markers (white glyphs with a baked dark outline, from Synty InterfaceDarkFantasyHUD flat icons).
 public class GMRankMarkers : MonoBehaviour
 {
@@ -23,15 +23,8 @@ public class GMRankMarkers : MonoBehaviour
     readonly Dictionary<int, float> seenAt = new();
     readonly List<(Slot s, Vector2 p, float size)> placed = new();
     Sprite[] glyphs; Sprite disc, arrowSprite;
-    Slot surge; Camera cam;
+    Camera cam;
 
-    readonly List<Vector3> groundSites = new List<Vector3>();
-    const float GroundSiteMetres = 12f;
-    bool AtGroundSite(Vector3 head)
-    {
-        foreach (var g in groundSites) { var d = head - g; d.y = 0f; if (d.sqrMagnitude < GroundSiteMetres * GroundSiteMetres) return true; }
-        return false;
-    }
     static Color Hex(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f);
 
     static Sprite Load(string name)
@@ -84,16 +77,6 @@ public class GMRankMarkers : MonoBehaviour
         placed.Clear();
         float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
         var r = area.rect;
-        // round 32 (The Rounds): the sites the ground markers own: every lit ground, and the Reliquary's camp while it is
-        // still unlit (it stands from 0:00 but is not shown until it lights). Foes standing there get no edge arrow of
-        // their own, so one place never has two arrows, and no early arrow leads to the Reliquary.
-        groundSites.Clear();
-        if (battle && GMGrounds.RoundsOn)
-        {
-            bool reliqLit = false;
-            foreach (var g in GMGrounds.Lit()) { groundSites.Add(g.pos); if (g.kind == "reliquary") reliqLit = true; }
-            if (!reliqLit && GameState.Places != null) foreach (var pl in GameState.Places) if (pl != null && pl.kind == "reliquary") groundSites.Add(pl.pos);
-        }
         if (battle && cam)
         {
             // higher ranks first, so they win the stacking
@@ -111,7 +94,7 @@ public class GMRankMarkers : MonoBehaviour
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(area, sp, null, out var local);
                 bool onScreen = !behind && local.x > r.xMin && local.x < r.xMax && local.y > r.yMin && local.y < r.yMax;
                 // round 21 (owner: "an arrow needs to appear to point towards it if it's not in view"): elites too, at full strength
-                bool clampKind = m.rank >= 2 && !AtGroundSite(m.head);   // round 32: a ground's own marker points there already
+                bool clampKind = m.rank >= 2;
                 float want = onScreen ? 1f : clampKind ? 1f : 0f;
                 s.alpha = Application.isPlaying ? Mathf.MoveTowards(s.alpha, want, dt / 0.2f) : want;   // the editor harness has no frames
                 Vector2 p = local; bool clamped = false;
@@ -154,7 +137,6 @@ public class GMRankMarkers : MonoBehaviour
             if (!s.used) { s.alpha = 0f; s.id = 0; }
         }
         if (seenAt.Count > 64) seenAt.Clear();
-        Surge(battle, r);
         Bearer(battle, r);
     }
 
@@ -187,22 +169,4 @@ public class GMRankMarkers : MonoBehaviour
         bearer.disc.color = Color.white; bearer.glyph.sprite = glyphs[1]; bearer.glyph.color = Grave;
     }
 
-    /// The surge's edge: an ember arrow at the screen edge pointing at where it comes from, while it lasts.
-    void Surge(bool battle, Rect r)
-    {
-        bool on = battle && cam && GameState.SurgeActive;
-        if (surge == null) { if (!on) return; surge = Make(); slots.Remove(surge); surge.disc.gameObject.SetActive(false); surge.glyph.gameObject.SetActive(false); }
-        surge.rt.gameObject.SetActive(on);
-        if (!on) return;
-        Vector3 sp = cam.WorldToScreenPoint(GameState.SurgeFrom);
-        bool behind = sp.z < 0f; if (behind) { sp.x = Screen.width - sp.x; sp.y = Screen.height - sp.y; }
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, sp, null, out var local);
-        Vector2 c = r.center, d = local - c; if (d.sqrMagnitude < 1f) d = Vector2.down;
-        float hx = r.width * 0.5f - 140f, hy = r.height * 0.5f - 140f;
-        float k = Mathf.Min(1f, Mathf.Min(hx / Mathf.Max(1f, Mathf.Abs(d.x)), hy / Mathf.Max(1f, Mathf.Abs(d.y))));
-        surge.rt.anchoredPosition = c + d * k; surge.rt.sizeDelta = Vector2.one * 120f; surge.rt.localScale = Vector3.one * (1f + 0.08f * Mathf.Sin(Time.unscaledTime * 8f));
-        var n = d.normalized; surge.arrow.gameObject.SetActive(true); surge.arrow.anchoredPosition = Vector2.zero;
-        surge.arrow.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(n.y, n.x) * Mathf.Rad2Deg); surge.arrow.sizeDelta = Vector2.one * 110f;
-        surge.arrow.GetComponent<Image>().color = new Color(0.94f, 0.45f, 0.18f, 0.95f);
-    }
 }

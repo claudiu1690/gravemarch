@@ -476,14 +476,13 @@ namespace Gravemarch.FX
             GMFxGround.Fade(g3); Clear(); yield return new WaitForSeconds(1f);
 
             // 3. the altar, awake and gold, as a lit ground (FieldPlaces' own altar prop if this field has one)
-            var fp = FieldPlaces.I; Vector3 altarAt = fp != null && fp.altar != null ? fp.altar.pos : OnGround(At(4f, 9f));
-            log.Add($"altar {(fp != null && fp.altar != null ? "FieldPlaces " + altarAt.ToString("F1") : "stand-in " + altarAt.ToString("F1"))}");
+            Vector3 altarAt = OnGround(At(4f, 9f));
             {
                 var h = H; var cc = h.GetComponent<CharacterController>(); if (cc) cc.enabled = false;
                 var toAlt = altarAt - hp; toAlt.y = 0; var stand = OnGround(altarAt - toAlt.normalized * 9f);
                 h.transform.SetPositionAndRotation(stand, Quaternion.LookRotation(toAlt.normalized)); if (cc) cc.enabled = true;
                 GameObject prop = null;   // no FieldPlaces in a clip run: stand the altar prop up as FieldPlaces does (scale 1.1)
-                if ((fp == null || fp.altar == null) && FieldPlacesLib.I && FieldPlacesLib.I.altar) { prop = Instantiate(FieldPlacesLib.I.altar, altarAt, Quaternion.LookRotation(-toAlt.normalized)); prop.transform.localScale *= 1.1f; }
+                if (FieldPlacesLib.I && FieldPlacesLib.I.altar) { prop = Instantiate(FieldPlacesLib.I.altar, altarAt, Quaternion.LookRotation(-toAlt.normalized)); prop.transform.localScale *= 1.1f; }
                 log.Add("altar prop " + (prop ? "placed" : "none"));
                 FxPool.Play("altar_wake", altarAt, Quaternion.identity, 1f, 2.5f);
                 var aw = FxPool.Play("altar_awake", altarAt, Quaternion.identity, 1f, 60f);

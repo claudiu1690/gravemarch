@@ -106,7 +106,6 @@ public static class GMUIHarness17d
         if (root.createHero.gameObject.activeInHierarchy) root.createHero.Load();
         if (root.pause.gameObject.activeInHierarchy) root.pause.Refresh();
         if (root.options.gameObject.activeInHierarchy) root.options.Load();
-        if (root.objectiveMarker) root.objectiveMarker.Refresh();
         for (int pass = 0; pass < 3; pass++)
         {
             Canvas.ForceUpdateCanvases();

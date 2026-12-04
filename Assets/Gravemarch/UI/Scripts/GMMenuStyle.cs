@@ -30,12 +30,16 @@ internal sealed partial class GMMenuStyle
     readonly Sprite grain;
     readonly float grainScale;
 
+    internal static string HeroDisplayName(HeroLook look) => !string.IsNullOrWhiteSpace(look?.name)
+        ? look.name : SorcererCombat.IsSorcerer ? HeroKit.Sorcerer.name : "Knight";
+
     internal GMMenuStyle(GMUIRoot root)
     {
         Art = RuneTabArt.Load();
         StepArrow = root.placeMarkers ? root.placeMarkers.arrow : null;
         var legacyTitle = root.pause ? root.pause.transform.Find("Panel_Menu/Label_Header")?.GetComponent<TMP_Text>() : null;
-        var legacyButton = root.pause && root.pause.resume ? root.pause.resume.GetComponentInChildren<TMP_Text>(true) : null;
+        var legacyButton = root.pause && root.pause.resume is GMMenuButton button ? button.Caption :
+            root.pause && root.pause.resume ? root.pause.resume.GetComponentInChildren<TMP_Text>(true) : null;
         display = root.runeArt?.display ? root.runeArt.display : legacyTitle ? legacyTitle.font : null;
         body = root.runeArt?.body ? root.runeArt.body : legacyButton ? legacyButton.font : null;
         var sheet = root.pause ? root.pause.sheet : null;
@@ -52,6 +56,31 @@ internal sealed partial class GMMenuStyle
         Domain.Bone => new Color32(242, 230, 196, 255),
         _ => Muted
     };
+
+    // Blood has a painted jewel. The other three use tint-ready pack gem silhouettes.
+    internal static Color JewelInk(Domain domain) => domain == Domain.Blood ? Color.white : DomainInk(domain);
+
+    internal static Color SpriteInk(Sprite sprite, Color tint)
+    {
+        if (!sprite) return tint;
+        string name = sprite.name;
+        bool pack = name.StartsWith("SPR_DarkFantasy", StringComparison.Ordinal) ||
+            name.StartsWith("SPR_HUD_DarkFantasy", StringComparison.Ordinal) ||
+            name.StartsWith("SPR_FX_DarkFantasy", StringComparison.Ordinal) ||
+            name.StartsWith("ICON_DarkFantasy", StringComparison.Ordinal) ||
+            name.StartsWith("ICON_SM_", StringComparison.Ordinal);
+        // Only the neutral texture families used by these views take vertex colour.
+        if (!pack || name.EndsWith("_Clean", StringComparison.Ordinal) || name.Contains("Sigil_") ||
+            name.Contains("FX_Glow") || name.Contains("Gradient_") || name.Contains("Vignette_") ||
+            name.Contains("Greeble_Banner_") || name.Contains("Line_Horizontal") || name.Contains("Box_01") ||
+            name.Contains("Box_Medium_02_Background") || name.Contains("Box_Large_Parchment_0") ||
+            name.Contains("Bar_Large_05_Background") || name.Contains("Diamond_01_Background") ||
+            name.Contains("Diamond_04_Background") ||
+            name.Contains("Ring_Large_01_Background") || name.Contains("Ring_Small_12_Background") ||
+            name.Contains("Frame_Ring_07_Background"))
+            return tint;
+        return WithAlpha(Color.white, tint.a);
+    }
 
     internal static Color WithAlpha(Color tint, float alpha) => new(tint.r, tint.g, tint.b, alpha);
     internal static string Ink(string text, Color color) => $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color>";
@@ -78,7 +107,7 @@ internal sealed partial class GMMenuStyle
     {
         var image = Node(parent, sprite ? sprite.name : "Image", x, y, w, h).gameObject.AddComponent<Image>();
         image.sprite = sprite;
-        image.color = tint;
+        image.color = SpriteInk(sprite, tint);
         image.preserveAspect = sprite;
         image.raycastTarget = false;
         return image;
@@ -163,11 +192,12 @@ internal sealed partial class GMMenuStyle
     internal Image Edge(RectTransform rect, Color tint, float slice = BarTrimScale) =>
         Layer(rect, Art.plate, tint, true, slice);
 
-    internal RectTransform Title(Transform parent, string text, float x, float y, float width, float height, float size)
+    internal RectTransform Title(Transform parent, string text, float x, float y, float width, float height, float size,
+        bool heading = true)
     {
         var rect = Node(parent, text + " title plate", x, y, width, height);
         Bar(rect, IronTrim);
-        Label(rect, text, 24, 0, width - 48, height, size, center: true, heading: true);
+        Label(rect, text, 24, 0, width - 48, height, size, center: true, heading: heading);
         return rect;
     }
 
@@ -178,7 +208,11 @@ internal sealed partial class GMMenuStyle
         // An inactive menu can measure the label before TMP's Awake sets this for uGUI.
         label.isOrthographic = true;
         var font = heading ? display : body;
-        if (font) label.font = font;
+        if (font)
+        {
+            label.font = font;
+            if (Dressing.TextPreset(font) is Material preset) label.fontSharedMaterial = preset;
+        }
         label.text = text;
         label.fontSize = label.fontSizeMax = Mathf.Max(CaptionSize, size);
         label.fontSizeMin = CaptionSize;
@@ -204,7 +238,8 @@ internal sealed partial class GMMenuStyle
     internal void Caption(RectTransform parent, string text, float x, float y, float width)
     {
         var label = Label(parent, text.ToUpperInvariant(), x, y, width, 36, CaptionSize, Bronze);
-        float start = label.GetPreferredValues().x + TextPadding;
+        label.margin = new Vector4(4, 0, 4, 0);
+        float start = label.GetPreferredValues().x + TextPadding + 4;
         if (width > start) Rule(parent, x + start, y + 16, width - start);
     }
 

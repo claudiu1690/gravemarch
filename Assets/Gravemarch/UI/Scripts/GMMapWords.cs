@@ -103,14 +103,9 @@ internal static class GMMapWords
         }
     }
     internal static MapTip RuneRewardTip(ProvinceView p) => new("Rune rewards", string.Join("\n", RuneRewards(p).Select(r => r.label)));
-    internal static string RiskLabel(string name) => name;
-    internal static MapTip Risk(ProvinceView p, string name) => new(name, BattlePlan.Description(name));
 
-    internal static bool IsPurge(ProvinceView p) => !p.isStronghold && p.kind != "Boss" && p.kind != "Home" &&
-        (p.battle == "Hold" || string.IsNullOrEmpty(p.battle));
-    internal static string BattleWord(ProvinceView p) => IsPurge(p) ? GameState.KindWord :
-        string.IsNullOrEmpty(p.battle) ? "Hold" : p.battle;
-    internal static string TagName(ProvinceView p) => IsPurge(p) && !p.held ? p.name + " · " + BattleWord(p) : p.name;
+    internal static string BattleWord(ProvinceView p) => p.isStronghold ? "Boss" : "Arena";
+    internal static string TagName(ProvinceView p) => p.name;
 
     internal static string Kind(ProvinceView p) => p.kind == "Elite" ? "Champion" : p.kind == "Boss" ? "Regent" : p.kind;
     internal static bool Ranked(ProvinceView p) => p.kind == "Elite" || p.kind == "Lord" || p.kind == "Boss";
@@ -148,7 +143,7 @@ internal static class GMMapWords
     static string EliteCount() => Progression.SkullEliteCount == 2 ? "two" : Progression.SkullEliteCount.ToString();
     static string EliteTime(ProvinceView p) => p?.battle == "Arena" ? $"in wave {Progression.EliteWave}" : $"at {GMUIStyle.Clock(Progression.SkullElitesAt)}";
     static string CaptainTime(ProvinceView p) => p?.battle == "Arena" ? $"in wave {Progression.CaptainWave}" :
-        $"at {GMUIStyle.Clock(Progression.SkullCaptainAt)}" + (p?.battle == "March" ? " or when the first gate opens, whichever comes first" : "");
+        $"at {GMUIStyle.Clock(Progression.SkullCaptainAt)}";
     internal static string SkullRow(ProvinceView p) => (Skulls(p) == 1 ? "Loss skull: " : "2 loss skulls: ") +
         $"one more {Captain(p)} {CaptainTime(p)}" + (Skulls(p) > 1 ? $" and {Progression.SkullEliteCount} more elites {EliteTime(p)}" : "") + ".";
     static Campaign lossCampaign;
@@ -187,9 +182,9 @@ internal static class GMMapWords
     }
     internal static MapTip Lord(ProvinceView p) => new("Lord: " + p.lordName,
         "Clear the field, then duel him. Win and you take a Lord’s Sigil and a rune.", Red, GMMapArt.Current.Sprite(GMMapArt.Helm));
-    internal static string BattleLine(ProvinceView p) => p.battle == "March" ? "March: fight up the road to the site. XP comes only from what stands ahead." :
-        p.battle == "Arena" ? "Arena: fight through the waves. Cards are dealt between waves." :
-        p.kind == "Boss" ? "Defeat the three banner-bearers, then kill the Pale Regent." : BattleWord(p) + ": " + GMUIStyle.KindHint(p);
+    internal static string BattleLine(ProvinceView p) => p.isStronghold
+        ? "Boss: break the three banners and defeat the Pale Regent."
+        : "Arena: fight through the waves. Cards are dealt between waves.";
     internal static MapTip Level() => new("Level " + GameState.Level, $"You are level {GameState.Level}. Levels and cards carry through this conquest. A lost battle keeps none of its levels.");
     internal static readonly string[] Keys = { "Yours", "Open to attack", "Locked", "Home", "Lord", "Treasure", "Champion", "Regent", "Loss skull", "Land" };
     internal static MapTip Key(string key) => new(key == "Loss skull" ? SkullTitle : key, key switch
@@ -204,7 +199,7 @@ internal static class GMMapWords
         "Regent" => "Defeat the Pale Regent to take the kingdom.",
         "Loss skull" => "A loss can leave a skull on each bordering province of the same Domain.\n" +
             Reinforcements(null, true) + " " +
-            $"The first gate can bring the captain sooner in a March. In an Arena, they join in waves {Progression.CaptainWave} and {Progression.EliteWave}.\n" +
+            $"In an Arena, they join in waves {Progression.CaptainWave} and {Progression.EliteWave}.\n" +
             "Take the marked province to clear its skulls.",
         _ => "Ember land is yours. Green edge: the dead. Red edge: demons."
     });

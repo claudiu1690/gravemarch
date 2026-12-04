@@ -96,7 +96,8 @@ namespace Gravemarch.Core
         void BeginArena()
         {
             ArenaKinds();
-            PortalLog.Clear(); for (int i = 0; i < portalUntil.Length; i++) portalUntil[i] = 0f;
+            PortalLog.Clear();
+            arenaPortalReservations = 0;
             wagers.Clear(); wagerOffered.Clear(); TwoCardPicks = 0; Hero.HealMul = 1f; ArenaLog.Clear();
             wave = 0; breakOn = false; cardsPhase = false; breakLeft = MarchRun.Active ? 0f : 3f; waveCleared = true; multiUntil = 0;
             GameState.BattleKind = "Arena"; GameState.ArenaWave = 0; GameState.ArenaWaves = WaveCount;
@@ -255,7 +256,15 @@ namespace Gravemarch.Core
             var sideCount = new int[S]; var sideSmall = new int[S];
             foreach (var x in plan) { sideCount[x.side]++; if (!x.big) sideSmall[x.side]++; }
             var portalSide = new bool[S];
-            for (int si = 0; si < S; si++) portalSide[si] = Host && sideSmall[si] >= PortalAt && !OldArena;
+            int room = crowdCap - LiveBodies() - arenaPortalReservations;
+            for (int si = 0; si < S; si++)
+            {
+                if (!Host || OldArena || sideSmall[si] < PortalAt || room < sideSmall[si] ||
+                    plan.Any(body => body.side == si && !body.big && !Horde.CanSpawn(body.k))) continue;
+                portalSide[si] = true;
+                room -= sideSmall[si];
+                arenaPortalReservations += sideSmall[si];
+            }
             var streamIdx = new int[S]; var smallIdx = new int[S];
             var groupSideIdx = new Dictionary<(int, string, EnemyKind), int>();
             var groupSideN = new Dictionary<(int, string, EnemyKind), int>();
@@ -293,7 +302,6 @@ namespace Gravemarch.Core
                 {
                     Vector3 into = centre - stairs[si]; into.y = 0; into = into.sqrMagnitude > 0.01f ? into.normalized : Vector3.forward;
                     float hold = PortalStream + 0.9f;   // the stream, then the last body's step out (the rift reveal, 0.8 s)
-                    portalUntil[si] = time + PortalOpen + hold;
                     float shut = Gravemarch.FX.GMFxPortal.Open(stairs[si], into, hold);   // VFX's demon portal (opens in 1 s, closes in 0.5 s)
                     ArenaPortal?.Invoke(stairs[si], into, hold);
                     PortalLog.Add($"wave {w}: portal at stair {si} ({stairs[si].x:0.0}, {stairs[si].z:0.0}) for {sideSmall[si]} demons, at {time:0.0} s, shut {shut:0.0} s later");
@@ -313,7 +321,7 @@ namespace Gravemarch.Core
         }
         /// -oldarena: round 28's Arena (the table's stairs, pop-in spawns, no portals) for comparison.
         static readonly bool OldArena = Array.IndexOf(Environment.GetCommandLineArgs(), "-oldarena") >= 0;
-        readonly float[] portalUntil = new float[8];
+        int arenaPortalReservations;
         Vector3 PortalPoint(int side, int q)
         {
             Vector3 s = stairs[side], into = centre - s; into.y = 0; into = into.sqrMagnitude > 0.01f ? into.normalized : Vector3.forward;
@@ -343,10 +351,10 @@ namespace Gravemarch.Core
 
         void ArenaDirector(float dt)
         {
+            if (duelPhase > 0) { DuelDirector(); return; }
             if (MarchRun.Active)
             {
-                if (duelPhase > 0) DuelDirector();
-                else if (wave == 0) StartWave(1);
+                if (wave == 0) StartWave(1);
                 else if (breakOn) TickMarchBreak(dt);
                 else TickMarchWave();
                 return;
@@ -363,25 +371,26 @@ namespace Gravemarch.Core
             {
                 var q = spawnQueue[i];
                 if (time < q.at) continue;
-                if (LiveBodies() >= crowdCap) { spawnQueue[i] = (time + 0.3f, q.k, q.p, q.worth, q.hpX, q.big, q.portal, q.wave); continue; }
+                bool viaPortal = q.portal >= 0;
+                if (!viaPortal && LiveBodies() + arenaPortalReservations >= crowdCap) continue;
                 spawnQueue.RemoveAt(i);
+                if (viaPortal) arenaPortalReservations--;
                 Enemy e;
                 if (q.k == kChampion)
                 {
                     e = horde.Spawn(q.k, q.p, Look(q.p), true, LordHp() * 0.45f / q.k.hp, DuelDmg() * (Curse(1) ? 1.25f : 1f));
-                    if (e) { champion = e; GameState.BossName = q.k.name + " of " + provinceName; GameState.Boss01 = 1f; GameEvents.Banner?.Invoke(Host ? "THE TYRANT COMES" : "THE CHAMPION COMES", ""); }
+                    if (e) { champion = e; GameState.BossName = q.k.name + " of " + provinceName; GameState.Boss01 = 1f; }
                 }
                 else
                 {
                     float hp = q.hpX * (q.k.warden ? 2.2f : 1f);
                     float dmg = Progression.ArenaBlows(taken, (wave - 1f) / (WaveCount - 1f)) * TierDmg * (Curse(1) ? 1.25f : 1f);
                     // round 29 (owner: "they should spawn like the others"): every body rises with its faction's spawn (the
-                    // grave for the dead, the flame rift for demons), as in Holds and Marches; through a portal while it is open
+                    // grave for the dead, the flame rift for demons), or through a portal while it is open
                     // the demon steps out of the ring with no rift of its own
-                    bool viaPortal = q.portal >= 0 && time <= portalUntil[q.portal];
-                    if (!OldArena) { Horde.NextTell = viaPortal ? 0.3f : 0.8f; Horde.NoRiseFx = viaPortal; }
-                    e = horde.Spawn(q.k, q.p, Look(q.p), OldArena ? q.big : true, hp, dmg);
-                    Horde.NoRiseFx = false; Horde.NextTell = 0.8f;
+                    if (!OldArena) Horde.NextTell = viaPortal ? 0.3f : 0.8f;
+                    e = horde.Spawn(q.k, q.p, Look(q.p), !OldArena || q.big, hp, dmg, prewarned: viaPortal);
+                    Horde.NextTell = 0.8f;
                     if (e && q.k.warden) { warden = e; GameState.BossName = q.k.name; GameState.Boss01 = 1f; }
                 }
                 if (e)
@@ -519,6 +528,12 @@ namespace Gravemarch.Core
 
         void ArenaWon()
         {
+            if (lordDuel)
+            {
+                GameState.ArenaBreak = false;
+                DuelDirector();
+                return;
+            }
             GameEvents.Banner?.Invoke(Host ? "THE TYRANT FALLS" : "THE CHAMPION FALLS", provinceName);
             Crumble();
             After2(2.5f, Win);

@@ -8,15 +8,10 @@ namespace Gravemarch.Core
         public Sprite oak, grain, vignette, frame, plate, plateBack, button, buttonBack;
         public Sprite socket, recess, bronzeRing, claw, line, pip, sheen;
         public Sprite[] stones;
-        public Shader stoneShader;
         public AudioClip seat, scrape, slide, bell;
         public AudioClip[] domains;
 
         static RuneTabArt fallback;
-        Material stoneMaterial;
-        internal Material StoneMaterial => stoneMaterial ? stoneMaterial : stoneShader ?
-            stoneMaterial = new Material(stoneShader) { hideFlags = HideFlags.HideAndDontSave } : null;
-
         internal Sprite Stone(int index) => stones != null && index >= 0 && index < stones.Length ? stones[index] : null;
         internal AudioClip DomainSound(int index) => domains != null && index >= 0 && index < domains.Length ? domains[index] : null;
 

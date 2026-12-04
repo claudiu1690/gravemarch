@@ -1,0 +1,5 @@
+Implemented Sorcerer Look 13 in the inventory lane. The changes restore authored particle playback, give Witchmark a glowing violet seeker, shade Bloodstones as wine-coloured crystals, and frame Witchfall’s close shot on the victim at 12 m. All edits are confined to Sorcerer files and the handoff. [Per-skill changes and full file list](E:/Projects/Gravemarch_lanes/inventory/docs/sorc_commands.md:5)
+
+The revised `[LookPass]` calibrates solid coverage and requires both the requested peak coverage and visible effect pixels within 3 m of the target. Rechecking the saved Look 12 captures confirmed that **11 of 13** fell below the new coverage floor.
+
+**All five C# configurations compiled with zero errors.** Both stages of both changed shaders passed DXC. Look 13’s in-player visibility, colour and framing remain pending the lead’s capture run.

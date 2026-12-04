@@ -5,6 +5,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Gravemarch.WorldEditor;
 using static WorldKit;
 using static R35FieldKit;
 
@@ -14,9 +15,6 @@ public static partial class R35FieldFord
     const uint WaterLightLayer = 1u << 2;
     const string FordAssets = GenDir + "R36_RedwaterFord_";
     const string FoamSource = "Assets/Synty/PolygonGeneric/Textures/Generic_Water_Texture_02.png";
-    const string SwampWater = "Assets/Synty/PolygonNatureBiomes/PNB_Swamp_Marshland/Materials/Water_Swamp.mat";
-    const string WaterGraph = "Assets/Synty/PNB_Core/Shaders/Water.shadergraph";
-
     // Sample the actual gameplay-height review PNG. Compare both flanks separately
     // because the moon reflection crosses one side of the ford at this camera yaw.
     internal static void ReportWaterBands(string path, Camera cam, Bounds hero, Bounds foe)
@@ -53,7 +51,7 @@ public static partial class R35FieldFord
 
     static void FordWater(R35FieldKit f, RoadLine road, List<Vector3> piers, List<Vector3> wakes)
     {
-        var water = RiverMaterial(f);
+        var water = GMSceneryPackRebind.SwampWater();
         var river = Group(f.ground,"East-flowing river");
         // Each renderer has its own local light list. Absolute metre-based UVs also keep
         // the moving crest texture continuous across renderer boundaries.
@@ -75,37 +73,16 @@ public static partial class R35FieldFord
                 var tile = f.MeshObject("Water " + column + "," + row,river,mesh,water);
                 tile.transform.position = origin;
                 tile.GetComponent<MeshRenderer>().renderingLayerMask |= WaterLightLayer;
+                GMSceneryPackRebind.AddFordOverlay(tile.GetComponent<MeshFilter>());
             }
 
         var stones = Group(f.props,"Ford stones and drowned kerb");
-        var instances = new Dictionary<Material,Material>();
         int shelfStones = 0, kerbStones = 0, rippleCount = 0;
         const string rocks = DR + "Environments/SM_Env_Rock_";
         GameObject Stone(string path, Vector3 p, float width, float length, float exposed, float sunk, float yaw)
         {
             p.y = WaterLevel - sunk;
-            var go = f.Fit(path,stones,p,At(width,length,exposed + sunk),yaw,shadow:false);
-            if (!go) return null;
-            foreach (var renderer in go.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                // The source meshes and atlas stay shared. Mark instances eligible for GPU instancing.
-                renderer.gameObject.isStatic = false;
-                var materials = renderer.sharedMaterials;
-                for (int j = 0; j < materials.Length; ++j)
-                {
-                    var original = materials[j];
-                    if (!original) continue;
-                    if (!instances.TryGetValue(original,out var copy))
-                    {
-                        AssetDatabase.TryGetGUIDAndLocalFileIdentifier(original,out string guid,out long id);
-                        copy = f.Asset($"Stone_{guid}_{id}",new Material(original) { enableInstancing = true },".mat");
-                        instances.Add(original,copy);
-                    }
-                    materials[j] = copy;
-                }
-                renderer.sharedMaterials = materials;
-            }
-            return go;
+            return f.Fit(path,stones,p,At(width,length,exposed + sunk),yaw,shadow:false);
         }
         void Ripple(Vector3 at,float scale)
         {
@@ -171,185 +148,6 @@ public static partial class R35FieldFord
         foreach (var foot in piers) Ripple(foot,1.05f);
         int quads = WakeMesh(f,road,piers,wakes);
         f.notes.Add($"River: 96 locally lit tiles at y=0.06; {shelfStones} shelf stones, {kerbStones} kerb stones, 15 channel rocks. {quads} scrolling wake quads, {rippleCount} owned ripple emitters, max 3 particles each, paused offscreen.");
-    }
-
-    static Material RiverMaterial(R35FieldKit f)
-    {
-        var source = AssetDatabase.LoadAssetAtPath<Material>(SwampWater);
-        if (!source || AssetDatabase.GetAssetPath(source.shader) != WaterGraph)
-            throw new InvalidDataException("Expected the owned PNB water graph on " + SwampWater);
-        string path = FordAssets + "Water.mat";
-        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (!m)
-        {
-            if (!AssetDatabase.CopyAsset(SwampWater,path)) throw new IOException("Could not copy " + SwampWater);
-            m = AssetDatabase.LoadAssetAtPath<Material>(path);
-        }
-        string graphPath = FordAssets + "WaterSurface.shadergraph";
-        string graph = R36FordGraph.ForFord(File.ReadAllText(WaterGraph));
-        if (!File.Exists(graphPath) || File.ReadAllText(graphPath) != graph)
-        {
-            File.WriteAllText(graphPath,graph);
-            AssetDatabase.ImportAsset(graphPath,ImportAssetOptions.ForceSynchronousImport);
-        }
-        var shader = AssetDatabase.LoadAssetAtPath<Shader>(graphPath);
-        if (!shader || ShaderUtil.ShaderHasError(shader)) throw new InvalidDataException("Ford surface shader import failed: " + graphPath);
-        m.shader = shader;
-        m.CopyPropertiesFromMaterial(source);
-        void Require(string key)
-        {
-            if (!m.HasProperty(key)) throw new InvalidDataException(WaterGraph + " lacks " + key);
-        }
-        void Scalar(string key,float value)
-        {
-            Require(key);
-            m.SetFloat(key,value);
-            f.notes.Add($"Water {key} = {m.GetFloat(key):0.#####}");
-        }
-        void Colour(string key,string hex)
-        {
-            Require(key);
-            m.SetColor(key,Hex(hex));
-            f.notes.Add($"Water {key} = #{hex}");
-        }
-        void Vector(string key,float x,float y)
-        {
-            Require(key);
-            m.SetVector(key,new Vector4(x,y,0,0));
-            f.notes.Add($"Water {key} = ({x:0.#####}, {y:0.#####})");
-        }
-        Colour("_Shallow_Color","33666D");
-        Colour("_Deep_Color","0A2630");
-        Colour("_Very_Deep_Color","061820");
-        Colour("_Scrolling_Texture_Tint","90ADB2");
-        Colour("_Shore_Foam_Color_Tint","C9D6D2");
-        Colour("_Shore_Wave_Color_Tint","C9D6D2");
-        Scalar("_Shallows_Opacity",0.72f);
-        Scalar("_Base_Opacity",0.92f);
-        Scalar("_Deep_Height",0.72f);
-        Scalar("_Very_Deep_Height",3.2f);
-        Scalar("_Smoothness",0.68f);
-        Scalar("_Enable_Normals",1);
-        // Graph multiplies this input by 0.04 before sampling its world-space normal map.
-        Scalar("_Normal_Tiling",6.0f);
-        Scalar("_Normal_Noise_Tiling",0.5f);
-        Scalar("_Normal_Noise_Intensity",0.11f);
-        Scalar("_Normal_Pan_Speed",-1.4f);
-        Require("_Normal_Texture");
-        var ripples = RippleTextures();
-        m.SetTexture("_Normal_Texture",ripples.normal);
-        f.notes.Add("Water _Normal_Texture = R36_RedwaterFord_RippleNormal. Smooth periodic slopes derived from PNB noise.");
-        Scalar("_Normal_Intensity",0.63f);
-        Scalar("_Enable_Top_Scrolling_Texture",1);
-        Scalar("_Scrolling_Texture_Opacity",0.16f);
-        Vector("_Scrolling_Texture_Tiling",2,3);
-        Vector("_Scrolling_Texture_Direction",1.3f/12,0);
-        Require("_Scrolling_Texture");
-        m.SetTexture("_Scrolling_Texture",ripples.crests);
-        f.notes.Add("Water _Scrolling_Texture = R36_RedwaterFord_RippleCrests. Soft broken wave tips move east at 1.3 m/s.");
-        Scalar("_Enable_Distortion",0);
-        f.notes.Add("Ford surface graph has no Scene Color sample. Refraction, caustics, global foam and ocean displacement paths pruned. Native depth, ripple normals, scrolling crests and shoreline foam retained.");
-        Scalar("_Enable_Shore_Foam",1);
-        Scalar("_Enable_Shore_Wave_Foam",1);
-        Scalar("_Enable_Shore_Animation",1);
-        Scalar("_Shore_Edge_Thickness",0.085f);
-        Scalar("_Shore_Edge_Opacity",0.16f);
-        Scalar("_Shore_Small_Foam_Opacity",0.16f);
-        Scalar("_Shore_Wave_Speed",0.12f);
-        Scalar("_Enable_Ocean_Wave",0);
-        Scalar("_Enable_Caustics",0);
-        Scalar("_Enable_Global_Foam",0);
-        m.DisableKeyword("_ENABLE_TERRAIN_SHORELINE");
-        m.renderQueue = 2980;
-        m.SetShaderPassEnabled("ShadowCaster",false);
-        EditorUtility.SetDirty(m);
-        AssetDatabase.SaveAssetIfDirty(m);
-        f.notes.Add("No graph slots for _Depth_Distance, _Water_Deep_Color, _Water_Near_Color, _Water_Far_Color, _Distant_Water_Color, _Top_Scroll_Color or _Shore_Foam_Intensity. _Foam_Color is unconnected. _Fade_Distance is Fresnel power (inherited 4). Normal pan is scalar on both projection axes. Shallow alpha before foam starts at 0.64. Terrain shoreline keyword off; ocean displacement off; transparent queue 2980, shadows off.");
-        return m;
-    }
-
-    static (Texture2D normal,Texture2D crests) RippleTextures()
-    {
-        const int size = 256;
-        const float tau = 2 * Mathf.PI;
-        const string sourcePath = "Assets/Synty/PNB_Core/Textures/Noise_Small.png";
-        var noise = new Texture2D(2,2,TextureFormat.RGBA32,true,true) { wrapMode = TextureWrapMode.Repeat };
-        var tile = new Texture2D(size,size,TextureFormat.RGBA32,false,true);
-        try
-        {
-            if (!ImageConversion.LoadImage(noise,File.ReadAllBytes(sourcePath))) throw new IOException(sourcePath);
-            noise.Apply(true);
-            var heights = new float[size*size];
-            var foam = new Color32[heights.Length];
-            var slopes = new Color32[heights.Length];
-            for (int y = 0; y < size; ++y)
-                for (int x = 0; x < size; ++x)
-                {
-                    float u = (x + 0.5f) / size, v = (y + 0.5f) / size;
-                    // Sample only broad bands of the kit noise. It bends and breaks up
-                    // the crests without putting a hard-edged texture on the surface.
-                    float bend = 1.3f * Mathf.Sin(tau*(2*v+u)) + 2.4f * (noise.GetPixelBilinear(u,v,5).r - 0.5f);
-                    float phase = tau * (11*u + 2*v) + bend;
-                    float cross = tau * (6*u - 5*v) + 1.2f * Mathf.Sin(tau*(u+2*v));
-                    float packet = 0.5f + 0.5f * Mathf.Sin(tau*(3*u-4*v) + bend);
-                    int i = y*size+x;
-                    heights[i] = (0.007f + 0.007f*packet)*Mathf.Sin(phase)
-                        + 0.006f*Mathf.Sin(cross) + 0.0028f*Mathf.Sin(tau*(17*u+7*v)-bend);
-                    float tip = SS(0.80f,0.995f,Mathf.Cos(phase)) * SS(0.35f,0.88f,packet) * SS(-0.5f,0.65f,Mathf.Sin(cross));
-                    byte value = (byte)Mathf.RoundToInt(255*tip);
-                    foam[i] = new Color32(value,value,value,255);
-                }
-
-            // Centred differences across the repeat seam give a continuous surface normal.
-            const float texelsPerMetre = size * 6f * 0.04f;
-            for (int y = 0; y < size; ++y)
-                for (int x = 0; x < size; ++x)
-                {
-                    float sx = heights[y*size+(x+size-1)%size] - heights[y*size+(x+1)%size];
-                    float sy = heights[((y+size-1)%size)*size+x] - heights[((y+1)%size)*size+x];
-                    var n = new Vector3(sx * texelsPerMetre * 0.5f,sy * texelsPerMetre * 0.5f,1).normalized;
-                    slopes[y*size+x] = new Color(0.5f+0.5f*n.x,0.5f+0.5f*n.y,0.5f+0.5f*n.z);
-                }
-
-            Texture2D Save(string suffix,Color32[] pixels,TextureImporterType type)
-            {
-                string path = FordAssets + suffix + ".png";
-                tile.SetPixels32(pixels);
-                tile.Apply(false);
-                File.WriteAllBytes(path,tile.EncodeToPNG());
-                AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
-                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-                importer.textureType = type;
-                importer.convertToNormalmap = false;
-                importer.sRGBTexture = false;
-                importer.wrapMode = TextureWrapMode.Repeat;
-                importer.mipmapEnabled = true;
-                importer.filterMode = FilterMode.Trilinear;
-                importer.anisoLevel = 4;
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
-                importer.SaveAndReimport();
-                return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            }
-            return (Save("RippleNormal",slopes,TextureImporterType.NormalMap),Save("RippleCrests",foam,TextureImporterType.Default));
-        }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(noise);
-            UnityEngine.Object.DestroyImmediate(tile);
-        }
-    }
-
-    static void RetirePaintedWater()
-    {
-        // Exact superseded assets of this field. Retire them only after its replacement scene saved.
-        string[] old = { "Water.mat","ShallowFilm.mat","CurrentDrift.anim","FordSurface.asset","CrossingFilm.asset",
-            "Current.png","ShallowCurrent.png","WaterGlints.mat","DisturbedSilt.mat","SiltCrescent.asset",
-            "DisturbedSilt.png","Wake.png","RippleHeight.png" };
-        foreach (string name in old)
-        {
-            string path = GenDir + "R35_RedwaterFord_" + name;
-            if (File.Exists(path) && !AssetDatabase.DeleteAsset(path)) throw new IOException("Could not retire " + path);
-        }
     }
 
     static Texture2D CurrentMask(R35FieldKit f)

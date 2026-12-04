@@ -60,11 +60,7 @@ namespace Gravemarch.Core
 
         public static void Set(string id)
         {
-#if GM_DEBUG || UNITY_EDITOR
             Current = string.Equals(id, Sorcerer.id, StringComparison.OrdinalIgnoreCase) ? Sorcerer : Knight;
-#else
-            Current = Knight;
-#endif
             GameState.HeroId = Current.id;
             SkillTracks.SelectKnightTracks(OldKnight);
         }

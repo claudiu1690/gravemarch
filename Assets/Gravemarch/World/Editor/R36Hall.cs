@@ -59,8 +59,6 @@ namespace Gravemarch.WorldEditor
             string dir = PassDirectory(Pass);
             report.Clear();
             missingPaths.Clear();
-            surfaceCache.Clear();
-            atlasCache.Clear();
             try
             {
                 OutputDirectory(Folder);
@@ -219,12 +217,7 @@ namespace Gravemarch.WorldEditor
                                 float yaw=0,string finish="Stone",string fallback=null,Quaternion? tip=null)
         {
             var go=Put(Resolve(path,fallback ?? BuildingFallback(path)),parent,Vector3.zero,0,1,true,true,isStatic:false);
-            if(go.GetComponentInChildren<ParticleSystem>(true))
-            {
-                TintParticles(go,Hex("FFE3AD"));
-                foreach(var particles in go.GetComponentsInChildren<ParticleSystemRenderer>(true))
-                    particles.sharedMaterials=particles.sharedMaterials.Select(FlameFinish).ToArray();
-            }
+            if (go.GetComponentInChildren<ParticleSystem>(true)) TintParticles(go,Hex("FFE3AD"));
             // Remove coloured glass, leaving the actual Synty tracery. No renderer with a
             // NavGrid solid keyword survives under a decorative shaft, effigy or ruined drum.
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
@@ -233,7 +226,6 @@ namespace Gravemarch.WorldEditor
                 if (r.name.IndexOf("Glass",StringComparison.OrdinalIgnoreCase)>=0) { r.enabled=false; continue; }
                 bool flag=r.name.EndsWith("_Flag",StringComparison.Ordinal);
                 bool wall=label.StartsWith("Wall",StringComparison.Ordinal);
-                r.sharedMaterials=r.sharedMaterials.Select(m=>Finish(m,finish)).ToArray();
                 r.name=flag ? r.name : (wall ? "Wall " : "")+label+" mesh";
                 r.receiveShadows=true;
                 if (size.y<.5f && foot.y<.1f) r.shadowCastingMode=ShadowCastingMode.Off;

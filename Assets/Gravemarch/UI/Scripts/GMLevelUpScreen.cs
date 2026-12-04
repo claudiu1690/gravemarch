@@ -87,10 +87,11 @@ public class GMLevelUpScreen : MonoBehaviour
         for (int i = 0; i < cards.Length; i++)
             if (templates[i]) cards[i] = GMCard.CreateFace(ironWindow, style, templates[i], i, index => Take(index));
 
-        beltFocus = OverlayImage("War Belt focus", style.Art.socket, new Vector2(84, 84));
+        beltFocus = OverlayImage("War Belt focus", style.DressingSprite(Piece.DomainSigilRing), new Vector2(84, 84));
+        beltFocus.material = style.Dressing.HudAdditive;
         flightStreak = OverlayImage("Flying icon streak", style.DressingSprite(Piece.Glow), Vector2.zero);
         flightStreak.preserveAspect = false;
-        flightStreak.material = style.Dressing.MaterialFor(Finish.Additive);
+        flightStreak.material = style.Dressing.MenusAdditive;
         flyingIcon = OverlayImage("Flying card icon", null, Vector2.zero);
     }
 
@@ -402,7 +403,7 @@ public class GMLevelUpScreen : MonoBehaviour
         var picked = cards[index];
         var target = choiceTarget;
         var sprite = beltFocus.sprite;
-        if (target) GMPickBeltPulse.Play(target, sprite, flightStreak.sprite, flightStreak.material);
+        if (target) GMPickBeltPulse.Play(target, sprite, beltFocus.material, flightStreak.sprite, flightStreak.material);
         if (!anotherLevel && string.IsNullOrEmpty(shownKind) && Hero.I)
         {
             GMPickCardArt.SparkKnight(picked.InkDomain is Domain domain ? GMMenuStyle.DomainInk(domain) : GMMenuStyle.Ember,
@@ -491,7 +492,7 @@ internal sealed class GMPickBeltPulse : MonoBehaviour
     Image ring, glint;
     float elapsed;
 
-    internal static void Play(RectTransform target, Sprite sprite, Sprite glow, Material additive)
+    internal static void Play(RectTransform target, Sprite sprite, Material ringMaterial, Sprite glow, Material additive)
     {
         var effect = GMMenuStyle.Node(target, GlintName, 0, 0, 0, 0);
         GMMenuStyle.Stretch(effect);
@@ -499,6 +500,7 @@ internal sealed class GMPickBeltPulse : MonoBehaviour
         var pulse = effect.gameObject.AddComponent<GMPickBeltPulse>();
         pulse.ring = GMMenuStyle.Layer(effect, sprite, GMMenuStyle.Gold);
         pulse.ring.preserveAspect = true;
+        pulse.ring.material = ringMaterial;
         pulse.glint = GMMenuStyle.Layer(effect, glow, GMMenuStyle.Parchment);
         pulse.glint.material = additive;
         pulse.glint.rectTransform.pivot = Vector2.one * .5f;

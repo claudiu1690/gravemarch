@@ -102,79 +102,38 @@ public static class GMUIHarness
         GMUIFake.Fill();
         GameState.SelectedProvinceId = "redwater";
 
-        // ---- Battle HUD: a march (road objective and the objective pointer), then holds
-        Stage("battle_04_gameplay_chapel.png");
-        GameState.ProvinceName = "Blackfen"; GameState.BattleKind = "March"; GameState.ObjectiveText = "MARCH TO THE HEX SHRINE"; GameState.Objective01 = 0.42f; GameState.ObjectiveTimeLeft = 0;
-        GameState.HasObjectivePoint = true; GameState.ObjectivePoint = new Vector3(520, 330, 0);
-        Shot("08a_battle_march_site_on_screen", FlowState.Battle, "March: road objective at 42 percent, the site marker on screen (harness: ObjectivePoint is in canvas units)", () => root.objectiveMarker.Refresh());
-        GameState.ObjectivePoint = new Vector3(4000, -300, 0); GameState.Objective01 = 0.15f;
-        Shot("08b_battle_march_pointer_right", FlowState.Battle, "March: site off screen to the right, edge pointer", () => root.objectiveMarker.Refresh());
-        GameState.ObjectivePoint = new Vector3(-2500, -3000, 0); GameState.Objective01 = 0.8f;
-        Shot("08c_battle_march_pointer_behind", FlowState.Battle, "March: site behind and to the left, pointer clamped above the skill bar", () => root.objectiveMarker.Refresh());
-        GameState.ObjectivePoint = new Vector3(-1500, 3000, 0);
-        Shot("08d_battle_march_pointer_up_left", FlowState.Battle, "March: site up and left, pointer clamped below the objective plate", () => root.objectiveMarker.Refresh());
-        // ---- Ambush feedback over the fen, a dark scene and two bright stand-ins
-        GameState.Objective01 = 0.55f; GameState.ObjectivePoint = new Vector3(600, 3000, 0);
-        string[] scenes = { "fen", "dark", "snow", "fire" };
-        for (int i = 0; i < scenes.Length; i++)
-        {
-            Stage("march_03_mid_road.png"); Wash(i == 1 ? new Color(0, 0, 0.04f, 0.72f) : i == 2 ? new Color(0.92f, 0.95f, 1f, 0.62f) : i == 3 ? new Color(1f, 0.5f, 0.12f, 0.55f) : Color.clear);
-            GameState.ObjectiveText = "BREAK THE AMBUSH"; GameState.HasObjectivePoint = false;
-            root.Apply(FlowState.Battle); root.banner.ShowNow("AMBUSH", "The dead bar the road. Break them to march on.");
-            Shot("09m_ambush_" + scenes[i], FlowState.Battle, "Ambush starts (" + scenes[i] + (i > 1 ? ", a colour wash standing in for World's scene" : "") + "): crimson objective plate mid-pulse, crimson banner", () => { root.battle.SetPulse(0.2f, true); root.objectiveMarker.Refresh(); });
-            GameState.ObjectiveText = "MARCH TO THE HEX SHRINE"; GameState.HasObjectivePoint = true;
-            root.banner.ShowNow("THE ROAD IS OPEN", "March on.");
-            Shot("09n_road_open_" + scenes[i], FlowState.Battle, "Ambush broken (" + scenes[i] + "): plate back to indigo with a gold flash, gold banner, pointer back", () => { root.battle.SetPulse(0.2f, false); root.objectiveMarker.Refresh(); });
-            root.banner.Hide();
-        }
-        Wash(Color.clear);
-        // the longest objective lines Core can send at a march site, plus damage numbers aimed at the HUD plates
-        string[] longest = { "BREAK THE GUARDIANS OF THE FROST ARMOURY", "BREAK THE GUARDIANS OF THE GREAT FORGE", "BREAK THE GUARDIANS OF THE IRON SHRINE" };
-        for (int i = 0; i < longest.Length; i++)
-        {
-            GameState.ObjectiveText = longest[i]; GameState.HasObjectivePoint = true; GameState.ObjectivePoint = new Vector3(300, 200, 0);
-            root.Apply(FlowState.Battle); root.damageNumbers.Clear(); root.damageNumbers.show = true;
-            root.damageNumbers.Spawn(new Vector3(-1500, 800, 0), 64, true); root.damageNumbers.Spawn(new Vector3(-900, 950, 0), 31, false);
-            root.damageNumbers.Spawn(new Vector3(-200, -900, 0), 48, false); root.damageNumbers.Spawn(new Vector3(700, 300, 0), 22, false);
-            root.damageNumbers.Tick(0.14f);
-            Shot("09p_long_objective_" + i, FlowState.Battle, "Longest site objective (" + longest[i] + ") inside its plate; four damage numbers, two aimed at the top-left plates and one at the skill bar, pushed clear", () => root.objectiveMarker.Refresh());
-        }
-        root.damageNumbers.Clear();
-        GMUIFake.Fill();
-
         // ---- New direction (round 9): auto-fire bar and the Lord's Sigil, over World's high top-down render
         Stage("battle_00_top_down_clean.png");
-        GameState.ProvinceName = "Cold Harrow"; GameState.ObjectiveText = "HOLD THE FIELD"; GameState.BattleKind = "Hold";
-        GameState.HasLordSigil = false; GameState.LordSigil01 = 0f; GameState.HasObjectivePoint = false;
+        GameState.ProvinceName = "Cold Harrow"; GameState.ObjectiveText = "THE GAUNTLET"; GameState.BattleKind = "Arena";
+        GameState.HasLordSigil = false; GameState.LordSigil01 = 0f;
         Shot("20_sigil_locked", FlowState.Battle, "High camera: auto-fire skill bar (no key labels), Lord's Sigil slot locked");
         GameState.ObjectiveText = "DEFEAT THE LORD OF COLD HARROW"; GameState.Objective01 = 0.1f; GameState.ObjectiveTimeLeft = 0;
         GameState.BossName = "The Lord of Cold Harrow"; GameState.Boss01 = 0.81f;
         root.Apply(FlowState.Battle); root.damageNumbers.Clear(); root.damageNumbers.show = true;
         root.damageNumbers.Spawn(new Vector3(60, 980, 0), 333, true); root.damageNumbers.Spawn(new Vector3(-500, 900, 0), 41, false); root.damageNumbers.Spawn(new Vector3(300, 100, 0), 57, false);
         root.damageNumbers.Tick(0.14f);
-        Shot("21_lord_duel", FlowState.Battle, "The duel: boss bar at the top centre; two damage numbers aimed at the bar are pushed below it", () => root.objectiveMarker.Refresh());
+        Shot("21_lord_duel", FlowState.Battle, "The duel: boss bar at the top centre; two damage numbers aimed at the bar are pushed below it");
         root.damageNumbers.Clear();
-        GameState.BossName = null; GameState.Boss01 = -1f; GameState.ObjectiveText = "HOLD THE FIELD"; GameState.Objective01 = 0.6f;
+        GameState.BossName = null; GameState.Boss01 = -1f; GameState.ObjectiveText = "THE GAUNTLET"; GameState.Objective01 = 0.6f;
         GameState.HasLordSigil = true; GameState.LordSigil01 = 1f;
         Shot("22_sigil_ready", FlowState.Battle, "Sigil owned and ready: bone sigil, gold ring, READY, key R / RMB");
         GameState.LordSigil01 = 0.35f;
         Shot("23_sigil_cooldown", FlowState.Battle, "Sigil on cooldown at 35 percent: dark sweep and a partly filled ring");
         Wash(new Color(0.92f, 0.95f, 1f, 0.6f)); GameState.LordSigil01 = 1f;
         GameState.BossName = "The Lord of Cold Harrow"; GameState.Boss01 = 0.4f;
-        Shot("24_duel_bright_scene", FlowState.Battle, "Duel and ready Sigil over a bright wash (stand-in for a snow scene)", () => root.objectiveMarker.Refresh());
+        Shot("24_duel_bright_scene", FlowState.Battle, "Duel and ready Sigil over a bright wash (stand-in for a snow scene)");
         Wash(Color.clear);
         GMUIFake.Fill(); GameState.HasLordSigil = true; GameState.LordSigil01 = 1f;
 
         Stage("battle_00_top_down_clean.png");
-        GameState.ProvinceName = "Brandholt"; GameState.HasObjectivePoint = false;
+        GameState.ProvinceName = "Brandholt";
         GameState.CarriedSigilId = "frost_verdict"; GameState.LordSigil01 = 0.4f; GameState.AutoAim = false; GameState.FlaskFill01 = 0.25f; GameState.Flasks = 1;
-        Shot("25_hud_frost_sigil_autoaim_off", FlowState.Battle, "HUD: carried Frost Sigil on cooldown in the centre slot, auto-aim off (dimmed), flask a quarter refilled", () => root.objectiveMarker.Refresh());
+        Shot("25_hud_frost_sigil_autoaim_off", FlowState.Battle, "HUD: carried Frost Sigil on cooldown in the centre slot, auto-aim off (dimmed), flask a quarter refilled");
         GMUIFake.Fill();
-        Shot("26_hud_sigil_ready_autoaim_on", FlowState.Battle, "HUD: carried Bone Sigil ready, auto-aim on, flask 60 percent refilled, no ultimate dial", () => root.objectiveMarker.Refresh());
+        Shot("26_hud_sigil_ready_autoaim_on", FlowState.Battle, "HUD: carried Bone Sigil ready, auto-aim on, flask 60 percent refilled, no ultimate dial");
 
         // ---- Battle HUD
         Stage("battle_04_gameplay_chapel.png");
-        root.objectiveMarker.Refresh();
         Shot("08_battle_hud", FlowState.Battle, "Battle HUD: flasks, six skills, ultimate ready, charges, objective, level on the experience line");
 
         GameState.BossName = "Abbot of the Pale Court"; GameState.Boss01 = 0.62f; GameState.Ultimate01 = 0.35f;
@@ -211,27 +170,21 @@ public static class GMUIHarness
         Shot("15a_result_won_reveal", FlowState.Result, "Province taken, 0.50 s into the reveal (crest landed, stamp slamming in)", () => root.result.Evaluate(0.50f));
         Shot("15b_result_won_counting", FlowState.Result, "Province taken, 1.55 s in (reward shown, stats counting up, damage bar starting)", () => root.result.Evaluate(1.55f));
         Shot("15c_result_won", FlowState.Result, "Province taken, finished", () => root.result.Evaluate(6.3f));
-        root.result.Show(GMUIFake.Result(true, "Blackfen", Domain.Hex, "March", "the Hex Shrine"));
-        Shot("15d_result_won_march", FlowState.Result, "Province taken by a march: the line names the road and the site", () => root.result.Evaluate(6.3f));
         root.result.Show(GMUIFake.Result(false));
-        Shot("16_result_lost", FlowState.Result, "Defeat in a hold, finished", () => root.result.Evaluate(6.3f));
-        root.result.Show(GMUIFake.Result(true, "Blackfen", Domain.Hex, "March", ""));
-        Shot("15e_result_won_march_no_site", FlowState.Result, "Province taken by a march when Core sends no site name (fallback wording)", () => root.result.Evaluate(6.3f));
-        root.result.Show(GMUIFake.Result(false, "Blackfen", Domain.Hex, "March", "the Hex Shrine"));
-        Shot("16b_result_lost_march", FlowState.Result, "Defeat on a march, finished", () => root.result.Evaluate(6.3f));
+        Shot("16_result_lost", FlowState.Result, "Defeat in an arena, finished", () => root.result.Evaluate(6.3f));
 
         // ---- War Belt in a crowd, then the alternative way of showing the automatic abilities
         Stage("stage_crowd_crop.png");
         GMUIFake.Fill(); GameState.ProvinceName = "Marrowgate"; GameState.Kills = 1904; GameState.RunTime = 247; GameState.Level = 9; GameState.Hp = 198; GameState.HpMax = 416;
         GameState.Skills.Add(new SkillView { id = "skulls", name = "Marrow Shards", domain = Domain.Bone, level = 1, cooldown01 = 0.5f });
-        Shot("30_after_war_belt_crowd", FlowState.Battle, "AFTER: the War Belt over a crop of the real 100-alive frame (docs/shots/round15/deep_pale/06_crowd_100.png). Centre: Sigil, flask, roll with keys. Sides: automatic abilities as round sockets; the third one is shown mid-flash.", () => { root.objectiveMarker.Refresh(); root.battle.slots[2].SetFlash(0.08f); });
+        Shot("30_after_war_belt_crowd", FlowState.Battle, "AFTER: the War Belt over a crop of the real 100-alive frame (docs/shots/round15/deep_pale/06_crowd_100.png). Centre: Sigil, flask, roll with keys. Sides: automatic abilities as round sockets; the third one is shown mid-flash.", () => { root.battle.slots[2].SetFlash(0.08f); });
         root.gameObject.SetActive(false);
         GMUIBuilder.AltAbilityLanes = true;
         var alt = GMUIBuilder.BuildRoot();
         GMUIBuilder.AltAbilityLanes = false;
         var main = root; root = alt;
         root.canvas.renderMode = RenderMode.ScreenSpaceCamera; root.canvas.worldCamera = cam; root.canvas.planeDistance = 5; root.canvas.sortingOrder = 100;
-        Shot("31_alternative_charge_lanes", FlowState.Battle, "ALTERNATIVE (mock-up, not in the prefab): the automatic abilities as charge lanes, a bar per ability that fills until it fires.", () => { root.objectiveMarker.Refresh(); root.battle.slots[2].SetFlash(0.08f); });
+        Shot("31_alternative_charge_lanes", FlowState.Battle, "ALTERNATIVE (mock-up, not in the prefab): the automatic abilities as charge lanes, a bar per ability that fills until it fires.", () => { root.battle.slots[2].SetFlash(0.08f); });
         Object.DestroyImmediate(alt.gameObject);
         root = main; root.gameObject.SetActive(true);
         File.WriteAllText(Out + "/README.txt", notes.ToString());

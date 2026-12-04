@@ -1,0 +1,47 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__BattleArena.cs.main b/Assets__Gravemarch__Core__Scripts__BattleArena.cs.lane
+index a03b945..1ffd7c2 100644
+--- a/Assets__Gravemarch__Core__Scripts__BattleArena.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__BattleArena.cs.lane
+@@ -257,5 +257,5 @@ namespace Gravemarch.Core
+             foreach (var x in plan) { sideCount[x.side]++; if (!x.big) sideSmall[x.side]++; }
+             var portalSide = new bool[S];
+-            int room = crowdCap - LiveBodies() - arenaPortalReservations;
++            int room = crowdCap - LiveBodies() - arenaPortalReservations - HeraldReservations();
+             for (int si = 0; si < S; si++)
+             {
+@@ -352,8 +352,8 @@ namespace Gravemarch.Core
+         void ArenaDirector(float dt)
+         {
+-            if (duelPhase > 0) { DuelDirector(); return; }
+             if (MarchRun.Active)
+             {
+-                if (wave == 0) StartWave(1);
++                if (duelPhase > 0) DuelDirector();
++                else if (wave == 0) StartWave(1);
+                 else if (breakOn) TickMarchBreak(dt);
+                 else TickMarchWave();
+@@ -373,5 +373,5 @@ namespace Gravemarch.Core
+                 if (time < q.at) continue;
+                 bool viaPortal = q.portal >= 0;
+-                if (!viaPortal && LiveBodies() + arenaPortalReservations >= crowdCap) continue;
++                if (!viaPortal && LiveBodies() + arenaPortalReservations + HeraldReservations() >= crowdCap) continue;
+                 spawnQueue.RemoveAt(i);
+                 if (viaPortal) arenaPortalReservations--;
+@@ -387,5 +387,5 @@ namespace Gravemarch.Core
+                     float dmg = Progression.ArenaBlows(taken, (wave - 1f) / (WaveCount - 1f)) * TierDmg * (Curse(1) ? 1.25f : 1f);
+                     // round 29 (owner: "they should spawn like the others"): every body rises with its faction's spawn (the
+-                    // grave for the dead, the flame rift for demons), or through a portal while it is open
++                    // grave for the dead, the flame rift for demons), as in Holds and Marches; through a portal while it is open
+                     // the demon steps out of the ring with no rift of its own
+                     if (!OldArena) Horde.NextTell = viaPortal ? 0.3f : 0.8f;
+@@ -529,10 +529,4 @@ namespace Gravemarch.Core
+         void ArenaWon()
+         {
+-            if (lordDuel)
+-            {
+-                GameState.ArenaBreak = false;
+-                DuelDirector();
+-                return;
+-            }
+             GameEvents.Banner?.Invoke(Host ? "THE TYRANT FALLS" : "THE CHAMPION FALLS", provinceName);
+             Crumble();

@@ -1,0 +1,145 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__Horde.cs.main b/Assets__Gravemarch__Core__Scripts__Horde.cs.lane
+index 10a1eab..79c2a5e 100644
+--- a/Assets__Gravemarch__Core__Scripts__Horde.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__Horde.cs.lane
+@@ -41,5 +41,5 @@ namespace Gravemarch.Core
+             if (I == this) I = null;
+             Enemy.All.Clear();
+-            GameState.RankMarkers.Clear();
++            GameState.RankMarkers.Clear(); GameState.SurgeActive = false;
+         }
+ 
+@@ -323,4 +323,7 @@ namespace Gravemarch.Core
+         public void Query(Vector3 p, float r, List<Enemy> into) => Query(p, r, into, null);
+ 
++        internal static bool HiddenFromQuery(Enemy e) =>
++            e.WaitingTarget && (Hero.AutomaticSkillTick || Battle.I && Battle.I.HiddenFromCarriedSkill(e));
++
+         internal static float QueryCentreReach(Enemy e, float r, float? meleePadding, float swingReach, float centreTrigger)
+         {
+@@ -348,4 +351,5 @@ namespace Gravemarch.Core
+                         {
+                             if (!e.Alive || e.inTell) continue;
++                            if (HiddenFromQuery(e)) continue;
+                             float dx = e.Pos.x - p.x, dz = e.Pos.z - p.z;
+                             float rr = QueryCentreReach(e, r, meleePadding, swingReach, centreTrigger);
+@@ -357,5 +361,5 @@ namespace Gravemarch.Core
+         {
+             int n = 0; float r2 = r * r;
+-            foreach (var e in Enemy.All) if (e.Alive && e.state != Enemy.State.Rising && (e.Pos - p).sqrMagnitude < r2) n++;
++            foreach (var e in Enemy.All) if (e.Alive && e.state != Enemy.State.Rising && (!engagedOnly || !e.WaitingTarget) && (e.Pos - p).sqrMagnitude < r2) n++;
+             return n;
+         }
+@@ -368,5 +372,5 @@ namespace Gravemarch.Core
+                 if (!e.Alive || e == except || e.inTell) continue;
+                 float d = (e.Pos - p).sqrMagnitude;
+-                if (d >= bd) continue;
++                if (d >= bd || e.WaitingTarget) continue;
+                 bd = d; best = e;
+             }
+@@ -405,5 +409,8 @@ namespace Gravemarch.Core
+                 }
+                 alive++;
+-                TickStatus(e, dt);
++                bool farStanding = e.FarStanding(hp);
++                e.SleepFieldAnimation(farStanding);
++                if (farStanding && ((Time.frameCount + e.serial) & 3) != 0) continue;
++                TickStatus(e, farStanding ? dt * 4f : dt);
+                 if (!e.Alive) continue;
+                 Think(e, dt, hero, hp);
+@@ -472,4 +479,31 @@ namespace Gravemarch.Core
+         void Think(Enemy e, float dt, Hero h, Vector3 hp)
+         {
++#if GM_SANDBOX
++            // Only the staged screenshot witnesses hold their marked places while waiting for the real hit.
++            if (e.sorcProofStation && e.held && e.state == Enemy.State.Chase && e.tideRecovery<=0) return;
++            if (e.tideRecovery > 0 && e.Alive)
++            {
++                // Integrate differences of the displacement curve so the landing is independent of frame rate.
++                float Ease(float age) => 1 - Mathf.Pow(1 - Mathf.Clamp01(age / .30f),3);
++                var delta = e.tideOffset * (Ease(e.tideAge + dt) - Ease(e.tideAge));
++                var at = e.Pos;
++                // Sweep even on a long frame. Stop along the throw direction at the first blocker.
++                int steps = Mathf.CeilToInt(delta.magnitude / .12f);
++                for (int step=0; step<steps; step++)
++                {
++                    var next = at + delta / steps;
++                    if ((nav != null && !nav.IsWalk(next)) || ((clampToDisc || nav == null) && Flat(next-centre).sqrMagnitude > radius*radius))
++                    { e.tideOffset = Vector3.zero; break; }
++                    at = next;
++                }
++                at.y = e.groundY = nav != null ? nav.Height(at,at.y) : GroundY(at,at.y);
++                e.transform.position = at;
++                e.tideAge += dt; e.tideRecovery -= dt;
++                e.timer = Mathf.Max(0,e.tideRecovery);
++                if (e.tideRecovery <= 0) { e.state = Enemy.State.Chase; e.anim.Stop(.15f); }
++                return;
++            }
++#endif
++            if (e.state == Enemy.State.Wander || e.state == Enemy.State.Startle) return;
+             var k = e.kind;
+             Vector3 p = e.Pos;
+@@ -496,9 +530,5 @@ namespace Gravemarch.Core
+             }
+             e.AmbientAnimation();
+-#if GM_SANDBOX
+-            bool summoning = k.captain && Battle.I && Battle.I.HoldingCaptainSummon(e);
+-#else
+-            const bool summoning = false;
+-#endif
++            bool summoning = k.captain && Battle.I && Battle.I.HoldingPurgeSummon(e);
+             switch (e.state)
+             {
+@@ -549,5 +579,5 @@ namespace Gravemarch.Core
+                     if (e.timer <= 0)
+                     {
+-                e.state = Enemy.State.Chase; e.inTell = false;
++                        e.state = e.pack != null ? Enemy.State.Wander : Enemy.State.Chase; e.inTell = false;
+                         if (e.moves.spawn == null || e.anim.Current != Library.AnimClip(e.moves.spawn))
+                             e.anim.Stop(e.riseStyle == 1 ? .3f : .15f);
+@@ -573,7 +603,6 @@ namespace Gravemarch.Core
+                     if (e.held) { Face(e, dir, 3f, dt); break; }   // round 27: the Regent on his dais, a warded Oath-bearer
+                     if (k.behaviour == "regent" && Regent(e, dist, dir)) break;
+-#if GM_SANDBOX
+-                    if (k.captain && Battle.I && Battle.I.RallyMove(e, slow, out move)) break;
+-#endif
++                    if (Battle.I && (Battle.I.PlaceDormant(e, dist) || Battle.I.RoundsDormant(e))) break;   // round 32: The Rounds' standing guards   // round 21 (Core C): the Reliquary's camp stands until woken (FieldPlaces)
++                    if (k.captain && Battle.I && Battle.I.purge && Battle.I.RallyMove(e, slow, out move)) break;
+                     if ((k.captain || k.elite) && k.behaviour != "boss" && k.behaviour != "lord" && EliteSlam(e, dist)) break;
+                     if (k.behaviour == "archer" && Archer(e, dt, h, dist, dir, ref move)) break;
+@@ -590,7 +619,5 @@ namespace Gravemarch.Core
+                         break;
+                     }
+-#if GM_SANDBOX
+-                    if (e.captainGuardSlot != 0 && Battle.I && Battle.I.FormGuardRank(e, slow, out move)) break;
+-#endif
++                    if (e.purgeGuardSlot != 0 && Battle.I && Battle.I.FormGuardRank(e, slow, out move)) break;
+                     // approach a personal slot round the hero so the crowd surrounds instead of stacking
+                     Vector3 target = hp;
+@@ -852,5 +879,5 @@ namespace Gravemarch.Core
+             if (Time.time >= e.special2At && dist < 16f && h && !h.Dead)
+             {
+-                e.special2At = Time.time + (4f + Random.value * 0.5f);   // tuned: every 4-4.5 s (brief 3); round 32: x1.35 on open ground
++                e.special2At = Time.time + (4f + Random.value * 0.5f) * Battle.ShotGap;   // tuned: every 4-4.5 s (brief 3); round 32: x1.35 on open ground
+                 bool bow = Library.Clip("b_draw") != null && e.model != null && e.model.key.StartsWith("SkeletonArcher");
+                 StartAttack(e, bow ? "b_draw" : "e_cast", 0.8f, bow ? "arrow" : "bolt");
+@@ -902,9 +929,9 @@ namespace Gravemarch.Core
+         {
+             var k = e.kind;
+-            if (Time.time >= e.specialAt && Battle.I
++            if (Time.time >= e.specialAt && Battle.I && (!Battle.I.purge
+ #if GM_SANDBOX
+-                && (!Battle.Quiet || Battle.I.SandboxCanSummon(e))
++                || Battle.I.SandboxCanSummon(e)
+ #endif
+-                )
++                ))
+             {
+                 e.specialAt = Time.time + 8f;
+@@ -918,5 +945,5 @@ namespace Gravemarch.Core
+             if (Time.time >= e.special2At && dist < 22f)
+             {
+-                e.special2At = Time.time + 3.6f;   // round 32: x1.35 on open ground
++                e.special2At = Time.time + 3.6f * Battle.ShotGap;   // round 32: x1.35 on open ground
+                 StartAttack(e, "e_cast", 0.85f, "bolt");
+                 e.curAttack = "bolt";

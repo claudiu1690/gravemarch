@@ -59,30 +59,15 @@ public sealed partial class GMMapShots
             yield return Capture(item.Item1);
         }
 
-        var risk = map.Views().Where(q => q.attackable && q.risks.Count == 2 && !string.IsNullOrEmpty(q.eventName))
-            .OrderBy(q => q.id != cold.id).ThenBy(q => q.id, StringComparer.Ordinal).First();
-        yield return Open40(risk.id);
-        foreach (string key in new[] { "card-army", "card-event" })
+        var eventSite = map.Views().Where(q => q.attackable && !string.IsNullOrEmpty(q.eventName))
+            .OrderBy(q => q.id != cold.id).ThenBy(q => q.id, StringComparer.Ordinal).FirstOrDefault();
+        if (eventSite != null)
         {
-            yield return Page40(key);
-            if (!Before40) CheckCaption(key, key == "card-army" ? $"Army: {risk.army}. {risk.armyLine}" :
-                $"Event: {risk.eventName}. {risk.eventLine}");
-            yield return Capture(key == "card-army" ? "army" : "event");
+            yield return Open40(eventSite.id);
+            yield return Page40("card-event");
+            if (!Before40) CheckCaption("card-event", $"Event: {eventSite.eventName}. {eventSite.eventLine}");
+            yield return Capture("event");
         }
-        if (!Before40) FitPage40();
-        yield return RiskClick("No Shrine");
-        yield return RiskClick("Two Captains");
-        Check40(ui.Selected.risksTaken.Count == 2 && risk.risks.All(r => ui.hits["risk/" + r].GetComponentInChildren<Toggle>().isOn),
-            "both risk toggles must be on");
-        if (!Before40)
-        {
-            foreach (var r in risk.risks) CheckCaption("risk/" + r, r + " · +50% Grave-iron");
-            CheckRiskArtClearance("risks_on");
-            FitPage40();
-        }
-        Log($"R40 state risks | {risk.id} {risk.army} / {risk.eventName} / {string.Join(", ", ui.Selected.risksTaken)}");
-        yield return Capture("risks_on");
-        yield return Tip40("risk/No Shrine", "risk_hover");
         if (Before40) yield break;
         yield return FitChips40(cold.id);
         // Inspect all pages, including held sites and less common gear names on this map.
@@ -167,17 +152,6 @@ public sealed partial class GMMapShots
             Check40(!new[] { "SWITCHES ON", "LOOT HERE", "IF YOU WIN", "SKULLS: NONE", "PICKS HERE" }
                 .Any(s => line.Contains(s, StringComparison.OrdinalIgnoreCase)), "obsolete card copy: " + line);
             Fit40((row ? row.name + " / " : "") + line, InFrame40(t, card) && (!row || InFrame40(t, row)));
-        }
-        foreach (var item in ui.hits.Where(k => k.Key.StartsWith("risk/") && k.Value.isActiveAndEnabled))
-        {
-            var toggle = item.Value.GetComponentInChildren<Toggle>();
-            var fields = toggle.GetComponentsInChildren<TMP_Text>();
-            var name = fields.First(t => t.name != "State");
-            var state = fields.Single(t => t.name == "State");
-            var plate = toggle.targetGraphic.rectTransform;
-            Fit40(item.Key + (toggle.isOn ? " on" : " off"), fields.All(t => InFrame40(t, plate) && t.textInfo.lineCount == 1) &&
-                ui.MapRect(name.rectTransform).xMax <= ui.MapRect(state.rectTransform).xMin + .1f &&
-                ui.MapRect(state.rectTransform).xMax <= ui.MapRect(toggle.graphic.rectTransform).xMin + .1f);
         }
         foreach (var item in ui.hits.Where(k => k.Value.isActiveAndEnabled &&
             (k.Key.StartsWith("reward/") || k.Key.StartsWith("unlock/") || k.Key.StartsWith("card-loot/"))))

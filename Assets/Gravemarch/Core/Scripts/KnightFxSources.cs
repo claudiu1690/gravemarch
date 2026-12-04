@@ -10,12 +10,12 @@ namespace Gravemarch.Core
         public sealed class Source
         {
             public string key, path, guid;
-            public string[] layers;
-            public float scaleCap;
             public GameObject prefab;
+            public string[] excludedLayers;   // Optional cuts from the owned Sorcerer prefab
+            public float scaleCap = 1;   // Sorcerer kit only
         }
 
         public Source[] sources;
-        public Shader spriteShader, facetShader;
+        public Texture wardBand, wardRing;
     }
 }

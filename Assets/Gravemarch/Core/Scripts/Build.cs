@@ -290,7 +290,11 @@ namespace Gravemarch.Core
                     var t = SkillTracks.Get(s).tracks.First(x => x.index == o.track);
                     var after = SkillTracks.Clone(s); after.up[o.track]++; after.Relevel();
                     v.title = o.skill.name; v.subtitle = t.sub; v.effect = t.line; v.icon = Library.Icon(o.skill.icon);
-                    if (string.IsNullOrEmpty(t.line)) v.stats = Top(SkillTracks.Changed(s, after, h));
+                    if (string.IsNullOrEmpty(t.line))
+                    {
+                        v.stats = Top(SkillTracks.Changed(s, after, h));
+                        if (Spells.Owns(s.def.id)) v.effect = SorcererSkills.UpgradeLine(s.def.id, t.index);
+                    }
                     v.rarity = o.track == SkillTracks.Count ? 1 : 0;
                     break;
                 }
@@ -335,6 +339,7 @@ namespace Gravemarch.Core
                     break;
             }
             if (v.effect != null && v.effect.Length > 110) v.effect = v.effect.Substring(0, 107) + "...";
+            if (o.skill?.id == "bolt") v.title = "Weapon Attack";
             return v;
         }
 
@@ -379,7 +384,7 @@ namespace Gravemarch.Core
 
         // ---------------------------------------------------------------- numbers
 
-        public float Cooldown(OwnedSkill s) => (HasKeystone("bloodprice") ? 0.35f : s.def.cooldown * Mathf.Pow(0.94f, s.level - 1)) * ShrineGifts.Multiplier(Gift.Cooldowns, .75f);
+        public float Cooldown(OwnedSkill s) => (HasKeystone("bloodprice") ? 0.35f : s.def.cooldown * Mathf.Pow(0.94f, s.level - 1));
         public float LevelMult(OwnedSkill s) => 1f + 0.25f * (s.level - 1);
         public string Name(OwnedSkill s) => s.evolved && s.def.evolution != null ? BuildData.Evolution(s.def.evolution).name : s.def.name;
 

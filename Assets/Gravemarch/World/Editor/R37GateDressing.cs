@@ -26,7 +26,6 @@ namespace Gravemarch.WorldEditor
             public Dressing(R35FieldKit field)
             {
                 f = field;
-                UpgradeOldTentMaterials();
                 window = Lit(f.key+"_EmberSlits", Hex("FFCA77"), .18f, Hex("FFCB79"), 2.3f);
                 window.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
                 aperture = f.Grid("ArrowSlit", 1, 1, (u,v) => new Vector3(u-.5f,v,0));
@@ -38,7 +37,6 @@ namespace Gravemarch.WorldEditor
             {
                 if (go)
                 {
-                    Recolour(go,finish);
                     placed.Add(go);
                     if (finish=="HostCanvas") StampTent(go);
                 }
@@ -490,7 +488,6 @@ namespace Gravemarch.WorldEditor
                 uint seed=3703;
                 foreach (var (wick,size,friendly,courtBasket) in fires)
                 {
-                    string role=courtBasket?"CourtFire":"Fire";
                     var fx=f.Fx(DFO+"FX/FX_Fire_01",wick,size,Color.white,courtBasket ? .72f : 1f);
                     if (fx)
                     {
@@ -506,22 +503,6 @@ namespace Gravemarch.WorldEditor
                                 new GradientColorKey(Hex("F1BA68"),1)},
                                 new[] {new GradientAlphaKey(.94f,0),new GradientAlphaKey(.83f,.55f),new GradientAlphaKey(0,1)});
                             over.enabled=true; over.color=gradient;
-                            var pr=ps.GetComponent<ParticleSystemRenderer>();
-                            if (pr && pr.sharedMaterial && pr.sharedMaterial.HasProperty("_BaseColor"))
-                            {
-                                var src=pr.sharedMaterial;
-                                if (!finishes.TryGetValue((src,role),out var fireMat))
-                                {
-                                    var copy=new Material(src);
-                                    // The fort basket exposes the overlapping additive cards right down to the coals.
-                                    var hdr=Mathf.Min(3f,src.GetColor("_BaseColor").maxColorComponent);
-                                    copy.SetColor("_BaseColor",courtBasket ? new Color(1f,.43f,.085f,1) :
-                                        new Color(hdr,hdr,hdr,1));
-                                    fireMat=f.Asset(role+"_"+src.name,copy,".mat");
-                                    finishes[(src,role)]=fireMat;
-                                }
-                                pr.sharedMaterial=fireMat;
-                            }
                         }
                     }
                     bool raised=wick.y>1.05f || size>1.1f;

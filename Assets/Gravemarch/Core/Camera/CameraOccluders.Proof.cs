@@ -110,25 +110,17 @@ public partial class CameraOccluders
             if (actor) actors++;
             Mesh mesh = r is SkinnedMeshRenderer skin ? skin.sharedMesh :
                 r.TryGetComponent<MeshFilter>(out var filter) ? filter.sharedMesh : null;
-            var applied = r.sharedMaterials;
-            bool swapped = fadeOrig.TryGetValue(r, out var source);
-            string state = glowOff.Contains(r) ? "off-glow" : offAtLens.Contains(r) ? "off-lens" :
-                swapped ? (hidden.Contains(r) ? "fade" : "restoring") : was.ContainsKey(r) ?
-                (solidSilhouettes.Contains(r) ? "off-silhouette" : r is MeshRenderer && LandmarkShape(r) ? "off-material" : "off-small") : "original";
+            var materials = r.sharedMaterials;
+            string state = "original";
+            if (glowOff.Contains(r)) state = "off-glow";
+            else if (was.ContainsKey(r))
+                state = !hidden.Contains(r) ? "restoring" : r.forceRenderingOff ? "off-shadowless" : "shadow-only";
             string discovered = initialScan.Contains(r) ? "initial" : known.Contains(r) ? "rescan" : "unscanned";
-            float alpha = 1f;
-            if (r.forceRenderingOff || r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) alpha = 0f;
-            else if (swapped)
-            {
-                var block = new MaterialPropertyBlock();
-                r.GetPropertyBlock(block, 0);
-                alpha = block.GetColor(BaseColorId).a;
-            }
-            Debug.Log($"[Fade] frame={Time.frameCount} state={state} opacity={alpha:F3} path={RendererPath(r.transform)} " +
+            float opacity = r.forceRenderingOff || r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly ? 0f : 1f;
+            Debug.Log($"[Fade] frame={Time.frameCount} state={state} opacity={opacity:F3} path={RendererPath(r.transform)} " +
                 $"id={r.GetEntityId()} mesh={(mesh ? mesh.name : "-")} layer={r.gameObject.layer} scan={discovered} rayHit={hit} visible={r.isVisible} " +
                 $"forceOff={r.forceRenderingOff} shadow={r.shadowCastingMode} center={b.center:F2} size={b.size:F2} " +
-                $"source=[{string.Join(" | ", (source ?? applied).Select(Describe))}] " +
-                $"applied=[{(swapped ? string.Join(" | ", applied.Select(Describe)) : "source")}]");
+                $"source=[{string.Join(" | ", materials.Select(Describe))}] applied=[source]");
         }
         Debug.Log(FormattableString.Invariant($"[Fade] shot={label} battle={battle.time:F3} step={Time.deltaTime:F3} frame={Time.frameCount} scene={scene} eye={sight.origin:F2} hero={target.position:F2} affected={affected} actorViolations={actors} file={file}"));
     }

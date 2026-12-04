@@ -1,0 +1,43 @@
+diff --git a/Assets__Gravemarch__UI__Scripts__GMRunesScreen.Sword.cs.main b/Assets__Gravemarch__UI__Scripts__GMRunesScreen.Sword.cs.lane
+index 4388a3b..638f6f5 100644
+--- a/Assets__Gravemarch__UI__Scripts__GMRunesScreen.Sword.cs.main
++++ b/Assets__Gravemarch__UI__Scripts__GMRunesScreen.Sword.cs.lane
+@@ -89,4 +89,38 @@ public sealed partial class GMRunesScreen
+             if (stage) stage.SetActive(on);
+         }
++#if GM_SANDBOX
++        DomainRune lastHead, lastShaft;
++        internal void ShowStaff(HeroBody hero, DomainRune head, DomainRune shaft)
++        {
++            if (source == hero.Held && lastHead == head && lastShaft == shaft) return;
++            if (model) { model.SetActive(false); Destroy(model); }
++            lastHead=head; lastShaft=shaft; source=hero.Held;
++            model=UnityEngine.Object.Instantiate(source,stage.transform,false);
++            HeroBody.AnimateStaffPreview(model);
++            var t=model.transform;
++            t.localRotation=Quaternion.Euler(0,0,-90);
++            t.localScale=source.transform.lossyScale;
++            t.localPosition=Vector3.zero;
++            var bounds=new Bounds();
++            bool first=true;
++            foreach(var r in model.GetComponentsInChildren<MeshRenderer>())
++            {
++                if(first){bounds=r.bounds;first=false;}else bounds.Encapsulate(r.bounds);
++                var paint=new MaterialPropertyBlock();
++                bool stone=r.transform.IsChildOf(t.Find("Shaft socket"));
++                var rune=stone?shaft:head;
++                var ink=SorcererFx.Palette(rune);
++                paint.SetColor("_Gem",rune!=null?ink.body:SorcererFx.RGB(0x1F6F60));
++                paint.SetColor("_Edge",rune!=null?ink.edge:SorcererFx.RGB(0x1F6F60));
++                r.SetPropertyBlock(paint);
++            }
++            t.position+=stage.transform.position-bounds.center;
++            foreach(var child in t.GetComponentsInChildren<Transform>(true)) child.gameObject.layer=StageLayer;
++            foreach(var r in t.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask=2;
++            camera.transform.localPosition=new Vector3(0,0,-5);
++            camera.orthographicSize=Mathf.Max(bounds.size.x*.53f*target.height/target.width,bounds.size.y*.55f);
++            glow=null; measured=true;
++        }
++#endif
+         internal void Show(GameObject held, Vector3 grip)
+         {

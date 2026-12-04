@@ -117,6 +117,8 @@ namespace Gravemarch.CoreEditor
                     if (map) AssetDatabase.AddObjectToAsset(map, looks); else report.AppendLine("MISSING map " + f.map);
                     mapCache[f.map] = map;
                 }
+                var preset = f.map.Split(' ');
+                fam.material = GMCoreBuild.SidekickPreset(preset[0], int.Parse(preset[1]));
                 fam.baseMap = map;
                 looks.families.Add(fam);
                 report.AppendLine($"{f.id} '{f.name}' ({f.slot}): {fam.parts.Count} parts + {fam.lordlyParts.Count} at Lordly, map {f.map}{(f.closed ? ", closed helm" : "")}");

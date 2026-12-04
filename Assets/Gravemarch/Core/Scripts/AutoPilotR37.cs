@@ -43,7 +43,7 @@ namespace Gravemarch.Core
             if (GameState.Flow != FlowState.Title) { FailCarry("title timeout"); yield break; }
             if (phase == "fresh")
             {
-                GameRequests.StartNewGame();
+                GM.I.StartKnightForTest();
                 yield return WaitFlow(FlowState.CreateHero);
                 GameRequests.ConfirmHero(GameState.HeroDraft);
             }
@@ -87,7 +87,7 @@ namespace Gravemarch.Core
             {
                 proofBattle = campaign.taken + 1;
                 var target = campaign.provinces.Where(p => campaign.Attackable(p) && !p.stronghold)
-                    .OrderBy(p => p.battle == "Hold" ? 0 : 1).ThenBy(campaign.Depth)
+                    .OrderBy(campaign.Depth)
                     .ThenBy(p => p.id == "cold_harrow" ? "" : p.id, StringComparer.Ordinal).FirstOrDefault();
                 if (target == null) { FailCarry("no neighbouring province"); yield break; }
                 string entry = Fingerprint(b);
@@ -145,7 +145,7 @@ namespace Gravemarch.Core
                         { FailCarry("Continue after abandonment"); yield break; }
                         string disk = File.ReadAllText(Campaign.SavePath);
                         string gearDisk = File.Exists(Gear.SavePath) ? File.ReadAllText(Gear.SavePath) : null;
-                        GM.I.QuickPlay(target.id, null, "Hold", null, -1, -1, Seed, 1);
+                        GM.I.QuickPlay(target.id, null, "Arena", null, Seed, 1);
                         yield return WaitFlow(FlowState.Battle, 90);
                         if (GameState.Flow != FlowState.Battle || !GM.QuickPlayActive || Gear.Persist)
                         { FailCarry("quick play isolation"); yield break; }
@@ -195,8 +195,7 @@ namespace Gravemarch.Core
                 }
                 string victory = Fingerprint(b);
                 var cards = cardLog.Skip(logStart).Where(s => System.Text.RegularExpressions.Regex.IsMatch(s, @"^L\d+: ")).ToList();
-                CarryLine($"Level {levelIn} -> {b.level}; level picks {b.level - levelIn} / target {BuildData.BattlePicks(proofBattle - 1)}; build cards chosen {cards.Count}; earned XP {BuildData.CumXp(b.level) + b.xp - xpIn}; Hold kills before depth {Battle.I.HoldKillXp}, depth bonus {Battle.I.DepthBonusXp}; slots out {b.skills.Count}/6; exit {Fingerprint(b)}");
-                if (Battle.I.places) CarryLine(Battle.I.places.XpLine(proofBattle));
+                CarryLine($"Level {levelIn} -> {b.level}; level picks {b.level - levelIn} / target {BuildData.BattlePicks(proofBattle - 1)}; build cards chosen {cards.Count}; earned XP {BuildData.CumXp(b.level) + b.xp - xpIn}; slots out {b.skills.Count}/6; exit {Fingerprint(b)}");
                 foreach (var line in cards) CarryLine(line);
                 if (GameState.SpoilsChoice.Count > 0) GameRequests.ChooseSpoil(0);
                 GameRequests.ReturnToMap();

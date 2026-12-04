@@ -46,7 +46,7 @@ namespace Gravemarch.Core
         {
             yield return WaitFlow(FlowState.Title);
             yield return new WaitForSecondsRealtime(1f);
-            GameRequests.StartNewGame?.Invoke();
+            GM.I.StartKnightForTest();
             yield return WaitFlow(FlowState.CreateHero);
             var look = GameState.HeroDraft; look.hair = 3; look.beard = 2; look.skinTone = 1; look.hairColour = 1;
             GameRequests.ConfirmHero?.Invoke(look);
@@ -80,7 +80,6 @@ namespace Gravemarch.Core
             if (Arg("-clipset") == "duel") { yield return Duel(h, fwd); Application.Quit(); yield break; }   // round 29
             if (Arg("-clipset") == "regentsword") { yield return RegentSword(h, fwd); Application.Quit(); yield break; }   // round 30
             if (Arg("-clipset") == "regentbody") { yield return RegentBody(h, fwd); Application.Quit(); yield break; }   // round 31
-            if (Arg("-clipset") == "wallends") { yield return WallEnds(h); Application.Quit(); yield break; }   // round 25
             // round 7: a crowd fight with several Sigil spells
             bool crowd = Arg("-clipset") == "crowd";
             if (crowd) yield return CrowdSpells(h, fwd);
@@ -576,39 +575,6 @@ namespace Gravemarch.Core
         /// Round 25 (owner: "that purple barricade is not wide enough.. i can go on the edge and it feels like an invisible
         /// wall"): at both ends of each rune wall the hero runs at the wall for 1.5 s (straight, then slanting outward), in close
         /// third person and the high view. Logged: where he stopped, against the curtain's span and the wall's plane.
-        IEnumerator WallEnds(Hero h)
-        {
-            var b = Battle.I; if (!b || !b.march) { log.Add("wallends: not a March province"); yield break; }
-            Hero.Manual = true; b.ClipMarch(); Battle.Quiet = true;
-            var rig = CameraRig.I; var cc = h.GetComponent<CharacterController>();
-            string prov = Arg("-clipprovince") ?? "?";
-            var lines = new List<string>();
-            for (int w = 0; w < 3; w++)
-                for (int side = -1; side <= 1; side += 2)
-                    foreach (var (view, zoom) in new[] { ("third", 0f), ("high", 1f) })
-                    {
-                        if (!b.WallEnd(w, side, out var at, out var f, out var half)) continue;
-                        var wt = b.WallTransform(w);
-                        Vector3 outward = wt.right * side;
-                        cc.enabled = false; h.transform.SetPositionAndRotation(at, Quaternion.LookRotation(f)); cc.enabled = true;
-                        if (rig) { rig.enabled = true; rig.SetZoom(zoom, true); rig.SnapBehindTarget(); }
-                        for (int i = 0; i < 45; i++)
-                        {
-                            var it = h.intent; it.Clear();
-                            it.move = (i < 25 ? f : (f + outward * 0.8f).normalized); it.aim = it.move;
-                            yield return null;
-                        }
-                        Vector3 lp = wt.InverseTransformPoint(h.transform.position);
-                        var ct = b.CurtainTransform(w); Vector3 lc = ct ? ct.InverseTransformPoint(h.transform.position) : Vector3.zero;
-                        string name = $"wall{w + 1}_{(side < 0 ? "left" : "right")}_{view}";
-                        ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"{prov}_{name}.png"));
-                        yield return null; yield return null;
-                        lines.Add($"{prov} {name}: hero stopped {(-lp.z):0.00} m short of the wall's plane, {Mathf.Abs(lp.x):0.00} m from its middle (curtain half-span {half:0.00} m) -> {(Mathf.Abs(lp.x) <= half + 0.05f && lp.z < 0.4f ? "held by the curtain" : lp.z >= 0.4f ? "PASSED THE WALL" : "outside the curtain")}; hero at {h.transform.position}, block at {wt.position}, curtain at {(ct ? ct.position : Vector3.zero)}, hero in the curtain's space {lc}, standing on {(Physics.Raycast(h.transform.position + Vector3.up * 0.5f, Vector3.down, out var gh, 3f, Horde.GroundMask, QueryTriggerInteraction.Ignore) ? gh.collider.name + " (" + gh.collider.GetType().Name + ")" : "nothing")}, camera at {(GM.I && GM.I.cam ? GM.I.cam.transform.position : Vector3.zero)}");
-                    }
-            for (int w = 0; w < 3; w++) lines.Add($"{prov} wall {w + 1}: free {b.WallSpans[w].left:0.0} m left, {b.WallSpans[w].right:0.0} m right of the road's line");
-            File.AppendAllLines(Path.Combine(dir, "wallends.txt"), lines);
-        }
-
         static int ClipFps => int.TryParse(Arg("-clipfps"), out var v) && v >= 10 ? v : 30;
         static bool NoFrames => Environment.GetCommandLineArgs().Contains("-noframes");
         IEnumerator Flow(Hero h, Vector3 fwd)

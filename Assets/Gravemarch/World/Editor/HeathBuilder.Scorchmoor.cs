@@ -7,6 +7,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using static WorldKit;
 using Object = UnityEngine.Object;
 
@@ -15,6 +16,11 @@ public static partial class HeathBuilder
     public const string ScorchmoorPath = SceneDir + "Battle_Scorchmoor.unity";
     const string Hell = R35FieldKit.DR + "Environments/SM_Env_Hell_";
     const string Particles = "Assets/Synty/PolygonParticleFX/Prefabs/";
+    const string ScorchmoorRim = "Light through the smoke";
+    const string ScorchmoorFill = "Reflected lava";
+    const string ScorchmoorVent = "Lava at the basalt foot";
+    const float ScorchmoorVentRange = 22f, ScorchmoorVentIntensity = 18f;
+    static readonly Color ScorchmoorVentColor = Hex("FFAC59");
     // Break the horizon into outcrops, leaving a notch north of the bone hands.
     static readonly Vector2[] ScoriaBeds = {
         new(-34, 57), new(30, 65), new(67, 18), new(55, -41),
@@ -46,6 +52,8 @@ public static partial class HeathBuilder
         ScorchedRises(oldTree);
         ScorchedWalls();
         BasaltSkyline();
+        foreach (var ridge in tBack.GetComponentsInChildren<MeshRenderer>(true))
+            ridge.shadowCastingMode = ShadowCastingMode.Off;
         ScorchedNight();
         if (missing.Count != 0) throw new FileNotFoundException(string.Join(", ", missing));
         BakeScorchmoor(field);
@@ -57,19 +65,6 @@ public static partial class HeathBuilder
     static float Straw(float x, float z) => SS(.50f, .72f, Mathf.PerlinNoise(x * .112f + 41, z * .089f + 19));
     static void PaintScorchmoor()
     {
-        var cracks = new R35FieldKit.FloorCracks();
-        foreach (var rise in Rises)
-        {
-            float x = rise.c.x, z = rise.c.y;
-            cracks.Trace(.32f, (x-4,z-2), (x-2,z-1.6f), (x-.7f,z+.1f), (x+1,z+.4f), (x+3.4f,z+2));
-            cracks.Trace(.20f, (x-.7f,z+.1f), (x-.3f,z+2), (x+1.5f,z+3.3f));
-        }
-        // Paint directly onto the walk surface so these forks follow its slope at zero height.
-        cracks.Trace(.34f, (-9,-29), (-6,-26), (-6.6f,-24.3f), (-3,-23), (-1,-20));
-        cracks.Trace(.19f, (-6.6f,-24.3f), (-8,-23.8f), (-10,-21));
-        cracks.Trace(.28f, (13,-20), (10,-16), (11,-14), (8,-12.5f), (6,-9));
-        cracks.Trace(.31f, (-16,20), (-12,17), (-12.7f,15), (-8,13), (-6,10));
-
         var channels = new R35FieldKit.FloorCracks();
         foreach (var bed in ScoriaBeds)
         {
@@ -100,8 +95,10 @@ public static partial class HeathBuilder
             var soil = Color.Lerp(ash, mud, Mathf.PerlinNoise(x * .16f + 2, z * .11f));
             soil = Color.Lerp(soil, Color.Lerp(cinder, rust, grain), Straw(x,z));
             soil = Color.Lerp(soil, rut, SS(1.75f,.15f,track) * (.4f + .5f * SS(.35f,.08f,Mathf.Abs(track-.92f))));
-            pixels[v * size + u] = soil * (.80f + .34f * grain);
-            float glow = Mathf.Max(cracks.Sample(x,z,grain), channels.Sample(x,z,grain));
+            // Cool ash over the red earth balances the brass key. Keep hot seams at the basalt foot.
+            soil.r = .5f * (soil.r + soil.g);
+            pixels[v * size + u] = soil * (.80f + .34f * grain) + new Color32(14, 30, 45, 0);
+            float glow = channels.Sample(x,z,grain);
             heat[v * size + u] = Color.Lerp(rim, core, glow * (.5f + .5f * grain)) * glow;
         }
         Texture2D Save(string name, Color32[] data)
@@ -172,13 +169,10 @@ public static partial class HeathBuilder
         var posts = tBlock.Cast<Transform>().Where(t => t.name == "B_Gibbet" ||
             (t.name == "B_Cage" && t.position.x < 0)).OrderBy(t => t.position.z).ToArray();
         if (posts.Length != 4) throw new InvalidDataException("Expected four west-rise sockets.");
-        var black = Lit("Scorchmoor_Obsidian", Hex("30241E"), .19f);
         var obelisks = new Bounds[4];
         for (int i = 0; i < posts.Length; i++)
         {
             var go = ScorchProp(Hell + $"Obelisk_{i+1:00}", tProps, posts[i].position, i*37, .72f+i*.08f);
-            foreach (var mesh in go.GetComponentsInChildren<MeshRenderer>())
-                mesh.sharedMaterials = mesh.sharedMaterials.Select(_ => black).ToArray();
             obelisks[i] = BoundsOf(go);
             SolidFootprint(posts[i], obelisks[i]);
         }
@@ -232,7 +226,6 @@ public static partial class HeathBuilder
     static void ScorchedWalls()
     {
         int trees = 0, segments = 0;
-        var straw = Lit("Scorchmoor_StandingStraw", Hex("493321"), .05f);
         foreach (var t in tDress.Cast<Transform>().ToArray())
         {
             var p = t.position;
@@ -240,8 +233,7 @@ public static partial class HeathBuilder
             {
                 if (Straw(p.x,p.z) > .52f && TrackD(p.x,p.z) > 1.75f)
                 {
-                    var g = ScorchProp(R35FieldKit.DR + "Generic/SM_Env_Grass_Tuft_02", tDress, On(p.x,p.z), R(0,360), R(.18f,.42f));
-                    foreach (var mesh in g.GetComponentsInChildren<MeshRenderer>()) mesh.sharedMaterial = straw;
+                    ScorchProp(R35FieldKit.DR + "Generic/SM_Env_Grass_Tuft_02", tDress, On(p.x,p.z), R(0,360), R(.18f,.42f));
                 }
                 Object.DestroyImmediate(t.gameObject);
             }
@@ -285,7 +277,8 @@ public static partial class HeathBuilder
             FitScorch(Hell + $"Rock_{i%8+1:00}", tBack,
                 On(bed - along*5 - outward*4) - Vector3.up*.7f, yaw-51, new Vector3(8, height*.32f, 7), 12);
             var vent = On(bed + along*2 - outward*5);
-            PointLight(tLights, "Lava at the basalt foot", vent + Vector3.up, Hex("FF6325"), 15, 16, false);
+            PointLight(tLights, ScorchmoorVent, vent + Vector3.up, ScorchmoorVentColor,
+                ScorchmoorVentRange, ScorchmoorVentIntensity, false);
         }
         for (int i=0; i<4; i++)
         {
@@ -299,26 +292,74 @@ public static partial class HeathBuilder
 
     static void ScorchedNight()
     {
-        Light Direction(string name, string colour, float intensity, Vector3 rotation)
+        Light Direction(string name, Vector3 rotation)
         {
             var t = Group(tSky,name);
             t.rotation = Quaternion.Euler(rotation);
             var l = t.gameObject.AddComponent<Light>();
-            l.type = LightType.Directional; l.color = Hex(colour); l.intensity = intensity;
+            l.type = LightType.Directional;
             return l;
         }
-        var rim = Direction("Light through the smoke","FFAE73",1.12f,new Vector3(23,141,0));
+        var rim = Direction(ScorchmoorRim,new Vector3(23,141,0));
         rim.shadows = LightShadows.Soft; rim.shadowStrength = .82f;
-        Direction("Reflected lava","FF652D",.76f,new Vector3(-23,-24,0));
+        Direction(ScorchmoorFill,new Vector3(-23,-24,0));
         RenderSettings.sun = rim;
         RenderSettings.skybox = WorldSky.BuildSmoke("Scorchmoor_Sky");
+        var post = PostVolume(tSky, "Scorchmoor_Post", new Grade { vignette = .28f });
+        if (post.sharedProfile.TryGet<Vignette>(out var vignette))
+            vignette.smoothness.Override(.40f);
+        ApplyScorchmoorLighting(root);
+    }
+
+    // Shared by construction and the in-place lighting refresh of the current packed scene.
+    internal static VolumeProfile ApplyScorchmoorLighting(Transform field)
+    {
+        var lighting = field.Find("Lighting");
+        var rim = lighting.Find(ScorchmoorRim).GetComponent<Light>();
+        var fill = lighting.Find(ScorchmoorFill).GetComponent<Light>();
+        var profile = lighting.Find("PostFX").GetComponent<Volume>().sharedProfile;
+        if (!profile.TryGet<ColorAdjustments>(out var adjust) ||
+            !profile.TryGet<ShadowsMidtonesHighlights>(out var range) ||
+            !profile.TryGet<Bloom>(out var bloom))
+            throw new InvalidDataException("Scorchmoor is missing its authored grade overrides.");
+
+        rim.color = Hex("FFC17E");
+        rim.intensity = 1.16f;
+        fill.color = Hex("FFA044");
+        fill.intensity = .38f;
+        foreach (var vent in field.Find("Lights").GetComponentsInChildren<Light>())
+        {
+            if (vent.name != ScorchmoorVent || vent.type != LightType.Point) continue;
+            vent.color = ScorchmoorVentColor;
+            vent.range = ScorchmoorVentRange;
+            vent.intensity = ScorchmoorVentIntensity;
+        }
+
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = Hex("322924"); RenderSettings.ambientEquatorColor = Hex("523225");
-        RenderSettings.ambientGroundColor = Hex("83381A"); RenderSettings.reflectionIntensity = .12f;
+        RenderSettings.ambientSkyColor = Hex("343642");
+        RenderSettings.ambientEquatorColor = Hex("3E332B");
+        RenderSettings.ambientGroundColor = Hex("392B1D");
+        RenderSettings.reflectionIntensity = .16f;
         RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogColor = Hex("4B2A20"); RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 190;
-        PostVolume(tSky,"Scorchmoor_Post",new Grade { exposure=-.10f, contrast=18, saturation=6,
-            bloom=.28f, bloomThreshold=1.05f, vignette=.20f, vignetteColor=Hex("160D09") });
+        RenderSettings.fogColor = Hex("66482E");
+        RenderSettings.fogStartDistance = 40f;
+        RenderSettings.fogEndDistance = 150f;
+
+        adjust.postExposure.Override(.46f);
+        adjust.contrast.Override(15f);
+        adjust.saturation.Override(16f);
+        // Hold back red in the ash and lift the brighter, ivory-lit surfaces.
+        range.shadows.Override(new Vector4(.875f, 1.04f, 1.005f, 0));
+        range.midtones.Override(new Vector4(.95f, 1.04f, 1.08f, .025f));
+        range.highlights.Override(new Vector4(1.01f, 1.01f, 1f, .025f));
+        bloom.threshold.Override(1f);
+        bloom.intensity.Override(.33f);
+        bloom.scatter.Override(.60f);
+        bloom.tint.Override(new Color(1f, .90f, .80f));
+        if (profile.TryGet<SplitToning>(out var split)) split.active = false;
+        foreach (var component in profile.components) EditorUtility.SetDirty(component);
+        EditorUtility.SetDirty(profile);
+        return profile;
     }
 
     static void BakeScorchmoor(BattleMarkers field)

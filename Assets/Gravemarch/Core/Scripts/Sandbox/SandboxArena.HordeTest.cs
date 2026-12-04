@@ -174,7 +174,6 @@ namespace Gravemarch.Core
                 foreach (var e in Enemy.All)
                 {
                     if (!e || !e.Alive) continue;
-                    idleFoe |= e.WaitingTarget;
                     if (e.kind == EnemyKind.Necromancer) summoners++;
                 }
                 excessSummoners |= summoners > 2;

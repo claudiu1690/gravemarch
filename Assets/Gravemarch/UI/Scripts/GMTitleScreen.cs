@@ -40,7 +40,7 @@ public class GMTitleScreen : MonoBehaviour
         FitMenu(layout, root.canvas);
         var vignette = style.Dress(layout, Piece.Vignette, 0, 0, 1920, 1080, WithAlpha(TitleShade, .45f), stretch: true);
         Stretch(vignette.rectTransform);
-        style.Dress(layout, Piece.Gradient, 0, 0, 820, 1080, WithAlpha(TitleShade, .78f), stretch: true, finish: Finish.ShadeGradient);
+        style.Dress(layout, Piece.Gradient, 0, 0, 820, 1080, WithAlpha(TitleShade, .78f), stretch: true);
         var shadow = style.Dress(layout, Piece.Cloth, 98, 260, 544, 676, new Color(0, 0, 0, .55f), stretch: true);
         shadow.sprite = style.Art.oak;
         shadow.type = Image.Type.Sliced;
@@ -62,12 +62,13 @@ public class GMTitleScreen : MonoBehaviour
             CaptionSize, Muted, center: true, name: "Checkpoint summary");
         saveSummary.textWrappingMode = TextWrappingModes.NoWrap;
         marker = style.SelectionMark(ironPanel, MainWidth, 72, arrows: true);
-        help = style.Label(layout, "", 110, 984, 570, 48, CaptionSize, Muted, name: "Title controls");
+        var controls = Node(layout, "Controls plate", 94, 984, 574, 48);
+        style.Bar(controls, IronTrim);
+        help = style.Label(controls, "", 20, 0, 534, 48, CaptionSize, Muted, name: "Title controls");
         var version = style.Label(layout, Application.version, 1510, 1018, 386, 38, CaptionSize, Muted);
         version.alignment = TextAlignmentOptions.MidlineRight;
         shownState = -1;
 
-        style.Dress(layout, Piece.Glow, 620, 10, 1300, 420, WithAlpha(TitleShade, .5f), stretch: true);
         var header = Node(layout, "Wordmark header", 700, 84, 1140, 300);
         var logo = transform.Find("Label_Logo")?.GetComponent<TMP_Text>();
         if (logo)
@@ -174,7 +175,7 @@ public class GMTitleScreen : MonoBehaviour
             float panelHeight = state == 1 ? 652 : 554;
             ironPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight);
             panelShadow.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight + 24);
-            GMBuildSheet.TL(help.rectTransform, 110, 262 + panelHeight + TitleSkullOverhang + 26, 570, 42);
+            GMBuildSheet.TL((RectTransform)help.transform.parent, 94, 262 + panelHeight + TitleSkullOverhang + 26, 574, 48);
             var summary = state == 1 ? Campaign.TitleSaveSummary() : "";
             saveSummary.text = summary;
             saveSummary.gameObject.SetActive(summary.Length != 0);

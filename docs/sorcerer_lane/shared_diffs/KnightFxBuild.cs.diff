@@ -1,0 +1,11 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__Editor__KnightFxBuild.cs.main b/Assets__Gravemarch__Core__Scripts__Editor__KnightFxBuild.cs.lane
+index 0f6e5c9..9bf3c48 100644
+--- a/Assets__Gravemarch__Core__Scripts__Editor__KnightFxBuild.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__Editor__KnightFxBuild.cs.lane
+@@ -69,5 +69,5 @@ namespace Gravemarch.CoreEditor
+         {
+             if (report != null && scene.path == KnightLooksBuild.Boot &&
+-                !PlayerSettings.productName.EndsWith(" Knight Sandbox", StringComparison.Ordinal))
++                !PlayerSettings.productName.EndsWith(Gravemarch.CoreEditor.GMSandboxBuild.ProductSuffix, StringComparison.Ordinal))
+                 Install(scene);
+         }

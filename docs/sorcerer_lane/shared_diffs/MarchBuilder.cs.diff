@@ -1,0 +1,11 @@
+diff --git a/Assets__Gravemarch__World__Editor__MarchBuilder.cs.main b/Assets__Gravemarch__World__Editor__MarchBuilder.cs.lane
+index e68f4d5..e2030cb 100644
+--- a/Assets__Gravemarch__World__Editor__MarchBuilder.cs.main
++++ b/Assets__Gravemarch__World__Editor__MarchBuilder.cs.lane
+@@ -881,5 +881,5 @@ public static class MarchBuilder
+         var bm = root.gameObject.AddComponent<BattleMarkers>();
+         Vector2 e = End;
+-        bm.provinceId = D.id; bm.provinceName = D.name; bm.kind = "Arena";
++        bm.provinceId = D.id; bm.provinceName = D.name; bm.kind = "March";
+         bm.centre = new Vector3(e.x, 0, e.y); bm.radius = 16f; bm.halfExtents = new Vector2(Lat, Lat);
+         bm.heroStart = Marker("HeroStart", Way[0].x, Way[0].y, 0);

@@ -1,0 +1,12 @@
+diff --git a/Assets__Gravemarch__FX__Runtime__GMFxWeaponHook.cs.main b/Assets__Gravemarch__FX__Runtime__GMFxWeaponHook.cs.lane
+index b5173ca..b89d200 100644
+--- a/Assets__Gravemarch__FX__Runtime__GMFxWeaponHook.cs.main
++++ b/Assets__Gravemarch__FX__Runtime__GMFxWeaponHook.cs.lane
+@@ -276,4 +276,7 @@ namespace Gravemarch.FX
+             bool usable = model && (GameState.Flow == FlowState.ConquestMap ? body.WeaponOf == "sword_G" :
+                 Weapons.Current == WeaponType.Greatsword);
++#if GM_SANDBOX
++            if (body && body.WeaponOf == "staff") usable=false;
++#endif
+             if (weapon != model)
+             {

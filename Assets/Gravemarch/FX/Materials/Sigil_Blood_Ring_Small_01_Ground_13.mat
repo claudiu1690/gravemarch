@@ -24,7 +24,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 93e4aac57e7ac764ca8fe263186de589, type: 3}
+        m_Texture: {fileID: 2800000, guid: 5f95939169a921047aa69b8815262844, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NoiseTex:
@@ -35,18 +35,23 @@ Material:
     m_Floats:
     - _Alpha: 1
     - _BandSoft: 0.2
+    - _BodyClip: 0
     - _CoreAt: 0.6
     - _Cut: 0.1
+    - _KnightMaxRise: 0
+    - _KnightRingWidth: 0
     - _MidAt: 0.05
     - _NoiseAmt: 0
     - _NoiseScale: 1
     - _Offset: 0
     - _Opaque: 0.6
+    - _ReceiverTest: 8
     - _Soft: 0.25
     - _Wipe: 0
     m_Colors:
     - _ColorCore: {r: 1.6243374, g: 0.07757982, b: 0.07223294, a: 1.3}
     - _ColorEdge: {r: 0.23546094, g: 0.0029798762, b: 0.0025541796, a: 0.55}
     - _ColorMid: {r: 1.5909892, g: 0.008682422, b: 0.006941253, a: 1.3}
+    - _ContactPlane: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

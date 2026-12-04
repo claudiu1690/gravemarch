@@ -81,7 +81,7 @@ namespace Gravemarch.FXEditor
             });
             mCrack = GMFxKit.Sprite("Sigil_Bone_Crack_Ground", crack, new Color(0.13f, 0.09f, 0.05f), new Color(0.07f, 0.045f, 0.025f), new Color(0.03f, 0.02f, 0.01f),
                 1f, 0.12f, 0.12f, 0.3f, 0.7f, 0.1f, 0, 1, false, 0, 0.9f, true);
-            mDust = GMFxKit.Sprite("Sigil_Bone_Dust", GMFxKit.Tex(GMFxKit.AI + "Shapes/Smoke17.png"), new Color(0.2f, 0.14f, 0.08f), new Color(0.32f, 0.23f, 0.13f), new Color(0.42f, 0.32f, 0.19f),
+            mDust = GMFxKit.Sprite("Sigil_Bone_Dust", GMFxMasks.Get("DustPuffs"), new Color(0.2f, 0.14f, 0.08f), new Color(0.32f, 0.23f, 0.13f), new Color(0.42f, 0.32f, 0.19f),
                 1f, 0.12f, 0.2f, 0.15f, 0.55f, 0.15f, 0.3f, 1.3f, false, 0, 0.6f);
 
             var rnd = new System.Random(1701);

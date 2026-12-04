@@ -64,7 +64,7 @@ namespace Gravemarch.Core
         static SkillTracks()
         {
             foreach (var pair in Techniques.Tracks) Defs.Add(pair.Key, pair.Value);
-            foreach (var pair in Spells.Tracks) Defs.Add(pair.Key, pair.Value);
+            foreach (var pair in SorcererSkills.Tracks) Defs.Add(pair.Key, pair.Value);
         }
 
         internal static void SelectKnightTracks(bool legacy) => Defs["cleave"] = legacy ? oldCleave : weaponAttack;
@@ -73,7 +73,7 @@ namespace Gravemarch.Core
         public static bool HasCleave(OwnedSkill s) => s?.def.id == "cleave" && (HeroKit.OldKnight || s.mastery);
         public static bool HasShockwave(OwnedSkill s) => HeroKit.OldKnight ? s.mastery : s.mastery && U(s, Extra) > 0;
         static int U(OwnedSkill s, int t) => s.up != null && t < s.up.Length ? s.up[t] : 0;
-        static float QH => (1f - 0.05f * Stats.Pass("quickhands")) * ShrineGifts.Multiplier(Gift.Cooldowns, .75f);
+        static float QH => (1f - 0.05f * Stats.Pass("quickhands"));
 
         // ------------------------------------------------------------------ the numbers (Abilities reads these)
 
@@ -87,7 +87,7 @@ namespace Gravemarch.Core
             "shards" => 1f * (1f - 0.1f * U(s, Speed)) * QH,
             "bulwark" => 8f * (1f - 0.12f * U(s, Speed)) * QH,
             "gravecircle" => Mathf.Max(3f, 5f - U(s, Speed)) * QH,
-            _ => Techniques.Every(s) ?? Spells.Every(s) ?? 0f,
+            _ => Techniques.Every(s) ?? SorcererSkills.Every(s) ?? 0f,
         };
         public static float Radius(OwnedSkill s) => s.def.id switch
         {
@@ -98,7 +98,7 @@ namespace Gravemarch.Core
             "harvest" => 3.5f + 0.35f * U(s, Area),
             "aegis" => 4f + 0.4f * U(s, Area),
             "spikes" => 1.7f + 0.15f * U(s, Area),
-            _ => Techniques.Radius(s) ?? Spells.Radius(s) ?? 0f,
+            _ => Techniques.Radius(s) ?? SorcererSkills.Radius(s) ?? 0f,
         };
         public static float CleaveArc(OwnedSkill s) => 178f + (HeroKit.OldKnight ? 16f * U(s, Area) : Stats.SwingArcPerCard * U(s, Count));
         public static float CleaveKnock(OwnedSkill s) => 2.2f + (HeroKit.OldKnight ? U(s, Extra) : 0);

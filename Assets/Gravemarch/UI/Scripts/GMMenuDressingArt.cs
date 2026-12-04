@@ -1,4 +1,6 @@
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public sealed class GMMenuDressingArt : ScriptableObject
 {
@@ -59,13 +61,186 @@ public sealed class GMMenuDressingArt : ScriptableObject
         Time,
         Kills,
         Elite,
+        DomainCloth,
+        DomainChain,
+        DomainRing,
+        DomainRingBack,
+        DomainSigilRing,
+        DomainGem,
+        DomainGlint,
     }
 
     [SerializeField] Sprite[] sprites;
     [SerializeField] Shader shader;
-    readonly Material[] materials = new Material[8];
+    [SerializeField] Material menusAdditive, hudAdditive;
+    [SerializeField] GameObject menuButton;
+    [SerializeField] GameObject basicButton;
+    [SerializeField] GameObject primaryButton;
+    [SerializeField] GameObject slider;
+    [SerializeField] GameObject toggleRow;
+    [SerializeField] GameObject arrowLeft;
+    [SerializeField] GameObject arrowRight;
+    [SerializeField] GameObject questBanner;
+    [SerializeField] GameObject locationBanner;
+    [SerializeField] GameObject hudKey;
+    [SerializeField] GameObject hudFlask;
+    [SerializeField] GameObject bossBar;
+    [SerializeField] GameObject tooltip;
+    internal GameObject TooltipPrefab => tooltip;
+    [SerializeField] Material logoPreset;
+    [SerializeField] Material displayPreset;
+    [SerializeField] Material bodyPreset;
+    [SerializeField] Material labelPreset;
+    [SerializeField] Sprite slicedRim;
+    [SerializeField] Sprite greaterRing;
+    [SerializeField] Sprite grandRing;
+    internal GameObject ButtonPrefab(bool menu, bool primary) => menu ? menuButton : primary ? primaryButton : basicButton;
+    internal GameObject SliderPrefab => slider;
+    internal GameObject ToggleRowPrefab => toggleRow;
+    internal GameObject ArrowPrefab(bool next) => next ? arrowRight : arrowLeft;
 
-    internal enum Finish { Neutral, Additive, Silhouette, Halo, Steel, Portrait, ShadeGradient, EmberWash }
+    internal Sprite RuneRing(Gravemarch.Core.RuneGrade grade, Sprite normal) =>
+        grade == Gravemarch.Core.RuneGrade.Grand ? grandRing :
+        grade == Gravemarch.Core.RuneGrade.Greater ? greaterRing : normal;
+
+    internal Material TextPreset(TMP_FontAsset font)
+    {
+        if (!font) return null;
+        if (font.name.StartsWith("PirataOne", System.StringComparison.Ordinal)) return displayPreset;
+        if (font.name.StartsWith("MarkaziText", System.StringComparison.Ordinal)) return bodyPreset;
+        if (font.name.StartsWith("LTMuseum", System.StringComparison.Ordinal)) return labelPreset;
+        return font.material;
+    }
+
+    public bool RestoreLegacyArt(Transform root)
+    {
+        bool changed = false;
+        foreach (var label in root.GetComponentsInChildren<TMP_Text>(true))
+        {
+            var preset = label.fontSharedMaterial;
+            if (!preset || (preset.name != "GM_Logo" && preset.name != "GM_Number")) continue;
+            label.fontSharedMaterial = preset.name == "GM_Logo" ? logoPreset : TextPreset(label.font);
+            changed = true;
+        }
+        foreach (var image in root.GetComponentsInChildren<Image>(true))
+        {
+            if (!image.sprite || image.sprite.name != "GM_PanelRim") continue;
+            image.sprite = slicedRim;
+            image.color = GMMenuStyle.WithAlpha(Color.white, image.color.a);
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = Mathf.Max(5, image.pixelsPerUnitMultiplier);
+            changed = true;
+        }
+        return changed;
+    }
+
+    internal void RestoreBannerArt(Transform target, bool boss = false)
+    {
+        var prefab = boss ? bossBar : questBanner;
+        if (!prefab || !target) return;
+        foreach (var source in prefab.GetComponentsInChildren<Image>(true))
+        {
+            string path = source.name;
+            for (var parent = source.transform.parent; parent && parent != prefab.transform; parent = parent.parent)
+                path = parent.name + "/" + path;
+            var image = target.Find(path)?.GetComponent<Image>();
+            if (!image) continue;
+            CopyStockImage(source, image);
+            image.gameObject.SetActive(source.gameObject.activeSelf);
+            if (boss) continue;
+            if (source.name == "SPR_Background" && locationBanner)
+            {
+                foreach (var neutral in locationBanner.GetComponentsInChildren<Image>(true))
+                    if (neutral.name == source.name)
+                    {
+                        CopyStockImage(neutral, image);
+                        break;
+                    }
+            }
+            // Both QuestCurrent versions have red glows. The stock location face has no glow.
+            if (source.name == "SPR_Gradient") image.enabled = false;
+        }
+        if (boss)
+        {
+            var flames = target.Find("SliderBox/ParticleFX_Flame_Small");
+            if (flames) flames.gameObject.SetActive(true);
+            var stockSlider = target.Find("SliderBox/Slider_Horizontal")?.GetComponent<Slider>();
+            if (stockSlider && target.Find("SliderBox/Boss_Fill"))
+            {
+                stockSlider.gameObject.SetActive(true);
+                if (stockSlider.fillRect) stockSlider.fillRect.gameObject.SetActive(false);
+            }
+            if (stockSlider)
+            {
+                stockSlider.interactable = false;
+                foreach (var graphic in stockSlider.GetComponentsInChildren<Graphic>(true))
+                    graphic.raycastTarget = false;
+            }
+        }
+    }
+
+    internal void RestoreHudKey(Image target)
+    {
+        if (hudKey && target && hudKey.TryGetComponent<Image>(out var source))
+            CopyStockImage(source, target);
+    }
+
+    internal void RestoreHudFlask(Image fill, Image[] pips)
+    {
+        if (!hudFlask || !fill) return;
+        var root = fill.transform.parent;
+        var body = root.Find("SPR_Flask_Body")?.GetComponent<Image>();
+        var empty = root.Find("SPR_Flask_Empty")?.GetComponent<Image>();
+        foreach (var source in hudFlask.GetComponentsInChildren<Image>(true))
+        {
+            if (source.name == "SPR_Flask_Body" && body) CopyStockImage(source, body);
+            if (source.name != "SPR_Flask_Glass") continue;
+            CopyStockImage(source, fill);
+            fill.type = Image.Type.Filled;
+            if (empty)
+            {
+                CopyStockImage(source, empty);
+                empty.color = GMMenuStyle.WithAlpha(source.color, source.color.a * .25f);
+            }
+            foreach (var pip in pips)
+                if (pip) pip.color = GMMenuStyle.WithAlpha(source.color, pip.color.a);
+        }
+    }
+
+    static void CopyStockImage(Image source, Image target)
+    {
+        target.sprite = source.sprite;
+        target.material = source.material == source.defaultMaterial ? null : source.material;
+        target.color = source.color;
+        target.type = source.type;
+        target.pixelsPerUnitMultiplier = source.pixelsPerUnitMultiplier;
+        target.preserveAspect = source.preserveAspect;
+        target.fillCenter = source.fillCenter;
+        target.enabled = source.enabled;
+    }
+
+    internal Material MenusAdditive => menusAdditive;
+    internal Material HudAdditive => hudAdditive;
+    internal Material EffectMaterial(Piece piece) =>
+        piece == Piece.DomainSigilRing ? hudAdditive : menusAdditive;
+    [SerializeField] GameObject marchMist;
+    internal GameObject MarchMist => marchMist;
+    [System.Serializable]
+    struct SwordMesh
+    {
+        public Mesh source, preview;
+    }
+
+    [SerializeField] SwordMesh[] swordMeshes = new SwordMesh[0];
+    internal Mesh SwordPreview(Mesh source)
+    {
+        foreach (var mesh in swordMeshes)
+            if (mesh.source == source) return mesh.preview;
+        return null;
+    }
+    readonly Material[] materials = new Material[9];
+
+    internal enum Finish { Neutral, Additive, Silhouette, Halo, Steel, Portrait, Foil = 8 }
 
     internal Sprite this[Piece piece] =>
         sprites != null && (uint)piece < (uint)sprites.Length ? sprites[(int)piece] : null;
@@ -77,7 +252,7 @@ public sealed class GMMenuDressingArt : ScriptableObject
         {
             var material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             material.SetFloat("_Finish", index);
-            if (finish is Finish.Additive or Finish.Halo)
+            if (finish is Finish.Additive or Finish.Halo or Finish.Foil)
                 material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
             materials[index] = material;
         }
@@ -93,6 +268,7 @@ public sealed class GMMenuDressingArt : ScriptableObject
             editorArt = CreateInstance<GMMenuDressingArt>();
             editorArt.hideFlags = HideFlags.HideAndDontSave;
             editorArt.Import();
+            editorArt.BakeSwordPreviews(persist: false);
         }
         return editorArt;
 #else
@@ -161,6 +337,13 @@ public sealed class GMMenuDressingArt : ScriptableObject
         Hud + "Icons_Status/ICON_DarkFantasy_Status_Time_01_Clean.png",
         Hud + "Icons_Map/ICON_DarkFantasy_Map_Skull_01_Clean.png",
         Hud + "Icons_Map/ICON_DarkFantasy_Map_Monster_01_Clean.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Greeble_Banner_03.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Greeble_Chain_04.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Ring_Large_01.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Ring_Large_01_Background.png",
+        Hud + "HUD/SPR_FX_DarkFantasy_Sigil_Ring_Large_05.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Greeble_Gem_01_Red.png",
+        Menus + "FX/SPR_DarkFantasyMenus_FX_Glow_Dot_01.png",
     };
 
     void Import()
@@ -173,8 +356,121 @@ public sealed class GMMenuDressingArt : ScriptableObject
             sprites[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(Paths[i]);
             if (!sprites[i]) throw new System.InvalidOperationException("Missing menu sprite: " + Paths[i]);
         }
+        menusAdditive = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Synty/InterfaceDarkFantasyMenus/Materials/MAT_DarkFantasyMenus_General_01_Additive.mat");
+        hudAdditive = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Synty/InterfaceDarkFantasyHUD/Materials/MAT_DarkFantasy_HUD_Additive.mat");
+        menuButton = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyMenus/Prefabs/Buttons/Button_DarkFantasyMenus_Menu_Item_04.prefab");
+        basicButton = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyMenus/Prefabs/Buttons/Button_DarkFantasyMenus_Basic_01.prefab");
+        primaryButton = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyMenus/Prefabs/Buttons/Button_DarkFantasyMenus_Basic_07.prefab");
+        slider = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyMenus/Prefabs/_CommonComponents/Slider_DarkFantasyMenus_Horizontal_01.prefab");
+        toggleRow = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyMenus/Prefabs/Settings/Settings_DarkFantasyMenus_Item_Toggle_01.prefab");
+        arrowLeft = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyMenus/Prefabs/Buttons/Button_DarkFantasyMenus_Arrow_Horizontal_02_Left.prefab");
+        arrowRight = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyMenus/Prefabs/Buttons/Button_DarkFantasyMenus_Arrow_Horizontal_02_Right.prefab");
+        questBanner = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyHUD/Prefabs/Events/HUD_DarkFantasy_Event_QuestCurrent_01.prefab");
+        locationBanner = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyHUD/Prefabs/Events/HUD_DarkFantasy_Event_NewLocation_01.prefab");
+        hudKey = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyHUD/Prefabs/Input_Interactions/_Parts/Input_DarkFantasy_Key_01.prefab");
+        hudFlask = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyHUD/Prefabs/Flasks/HUD_DarkFantasy_Flask_03_Ortho.prefab");
+        bossBar = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyHUD/Prefabs/Events/HUD_DarkFantasy_Event_BossBar_02.prefab");
+        tooltip = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/InterfaceDarkFantasyHUD/Prefabs/Events/HUD_DarkFantasy_Event_Tooltip_01.prefab");
+        logoPreset = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Synty/InterfaceDarkFantasyHUD/Fonts/Pirata One/PirataOne-Regular-Gradient.mat");
+        displayPreset = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Synty/InterfaceDarkFantasyHUD/Fonts/Pirata One/PirataOne-Regular-Dark.mat");
+        bodyPreset = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Synty/InterfaceDarkFantasyHUD/Fonts/Markazi/MarkaziText-SemiBold-Underlay.mat");
+        labelPreset = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(
+            "Assets/Synty/InterfaceDarkFantasyMenus/Fonts/LT Museum/LTMuseum-Bold-Shadow-Soft.mat");
+        slicedRim = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(
+            "Assets/Synty/InterfaceDarkFantasyMenus/Sprites/DarkFantasyMenus/SPR_DarkFantasyMenus_Frame_Box_Medium_02.png");
+        greaterRing = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(
+            "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Variant_02.png");
+        grandRing = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(
+            "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Variant_03.png");
         shader = UnityEditor.AssetDatabase.LoadAssetAtPath<Shader>("Assets/Gravemarch/UI/Art/GMMenuDressing.shader");
         if (!shader) throw new System.InvalidOperationException("Missing menu dressing shader.");
+        marchMist = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Synty/PolygonParticleFX/Prefabs/FX_Fog_Small_01.prefab");
+    }
+
+    // The four Knight look meshes are imported read-only. Bake copies for the rune bay.
+    void BakeSwordPreviews(bool persist)
+    {
+        var owned = new[]
+        {
+            "PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Large_03.prefab",
+            "PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Large_02.prefab",
+            "PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Sword_03.prefab",
+            "PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Sword_01.prefab"
+        };
+        var meshes = new System.Collections.Generic.List<SwordMesh>();
+        var seen = new System.Collections.Generic.HashSet<Mesh>();
+        foreach (var path in owned)
+        {
+            var sword = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Synty/" + path);
+            if (!sword) throw new System.InvalidOperationException("Missing sword preview source: " + path);
+            foreach (var part in sword.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var source = part.sharedMesh;
+                if (!source || !seen.Add(source)) continue;
+                var copy = CopySword(source);
+                var previous = persist ? SwordPreview(source) : null;
+                if (previous)
+                {
+                    UnityEditor.EditorUtility.CopySerialized(copy, previous);
+                    DestroyImmediate(copy);
+                    copy = previous;
+                }
+                else if (persist) UnityEditor.AssetDatabase.AddObjectToAsset(copy, this);
+                else copy.hideFlags = HideFlags.HideAndDontSave;
+                meshes.Add(new SwordMesh { source = source, preview = copy });
+            }
+        }
+        swordMeshes = meshes.ToArray();
+    }
+
+    static Mesh CopySword(Mesh source)
+    {
+        using var snapshot = UnityEditor.MeshUtility.AcquireReadOnlyMeshData(source);
+        var read = snapshot[0];
+        var output = Mesh.AllocateWritableMeshData(1);
+        var write = output[0];
+        var preserveBounds = UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds;
+        write.SetVertexBufferParams(read.vertexCount, source.GetVertexAttributes());
+        for (int stream = 0; stream < read.vertexBufferCount; stream++)
+            read.GetVertexData<byte>(stream).CopyTo(write.GetVertexData<byte>(stream));
+        if (read.indexFormat == UnityEngine.Rendering.IndexFormat.UInt16)
+        {
+            var indices = read.GetIndexData<ushort>();
+            write.SetIndexBufferParams(indices.Length, read.indexFormat);
+            indices.CopyTo(write.GetIndexData<ushort>());
+        }
+        else
+        {
+            var indices = read.GetIndexData<uint>();
+            write.SetIndexBufferParams(indices.Length, read.indexFormat);
+            indices.CopyTo(write.GetIndexData<uint>());
+        }
+        write.subMeshCount = read.subMeshCount;
+        for (int i = 0; i < read.subMeshCount; i++) write.SetSubMesh(i, read.GetSubMesh(i), preserveBounds);
+        var copy = new Mesh { name = source.name + " (Runes preview)" };
+        Mesh.ApplyAndDisposeWritableMeshData(output, copy, preserveBounds);
+        copy.bounds = source.bounds;
+        GMRunesScreen.SmoothSwordNormals(copy);
+        return copy;
     }
 
     public static void BuildPlayerArt()
@@ -188,6 +484,7 @@ public sealed class GMMenuDressingArt : ScriptableObject
             UnityEditor.AssetDatabase.CreateAsset(art, path);
         }
         else art.Import();
+        art.BakeSwordPreviews(persist: true);
         UnityEditor.EditorUtility.SetDirty(art);
         UnityEditor.AssetDatabase.SaveAssetIfDirty(art);
     }

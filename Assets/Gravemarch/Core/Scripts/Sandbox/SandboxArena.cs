@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 namespace Gravemarch.Core
 {
     [DefaultExecutionOrder(-200)]
-    public sealed partial class SandboxArena : MonoBehaviour
+    public sealed partial class SandboxArena : SorcererCombat
     {
         internal static readonly string[] Hotbar = {
             "rimesweep", "shatterblow", "markingthrust", "headsmansleap",
@@ -19,7 +19,33 @@ namespace Gravemarch.Core
         internal static bool Auto { get; private set; }
         internal enum ShakeMode { HeavyOnly, EverySkill, None }
         internal static ShakeMode SkillShake { get; private set; }
-        internal static string SaveFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "save"));
+        internal static string DefaultSaveFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "save"));
+        internal static string ProjectFolder
+        {
+            get
+            {
+                var directory = new DirectoryInfo(Application.dataPath);
+                while (directory != null && !File.Exists(Path.Combine(directory.FullName,"ProjectSettings","ProjectVersion.txt")))
+                    directory = directory.Parent;
+                return directory?.FullName ?? throw new IOException("Sandbox proof requires the player inside the project.");
+            }
+        }
+        internal static string SaveFolder
+        {
+            get
+            {
+                if (AutoPilot.IsolatedSaveFolder != null) return AutoPilot.IsolatedSaveFolder;
+                var args = Environment.GetCommandLineArgs();
+                int index = Array.FindIndex(args,a => string.Equals(a,"-savedir",StringComparison.OrdinalIgnoreCase));
+                if (index < 0) return DefaultSaveFolder;
+                if (index+1 >= args.Length) throw new IOException("Missing -savedir directory.");
+                string root=ProjectFolder;
+                string path=Path.GetFullPath(Path.Combine(root,args[index+1]));
+                if (!path.StartsWith(root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("The sandbox save directory must be inside the project.");
+                return path;
+            }
+        }
         internal static void OpenSaveFolder()
         {
             Directory.CreateDirectory(SaveFolder);
@@ -36,7 +62,10 @@ namespace Gravemarch.Core
         }
         readonly Dictionary<string, Row> byId = new();
         readonly List<Row> rows = new();
-        Battle battle;
+        bool sorcTest;
+        protected override bool Training => true;
+        protected override bool ShakeEnabled => SkillShake != ShakeMode.None;
+        protected override void OnSpellReleased(string id) => Record(id, null);
         SelfTest selfTest;
         HordeTest hordeTest;
         FxTest fxTest;
@@ -52,19 +81,30 @@ namespace Gravemarch.Core
         {
             battle = owner;
             Auto = false;
-            for (int i = 0; i < Hotbar.Length; i++)
+            if (IsSorcerer)
             {
-                var skill = Battle.Build.Owned(Hotbar[i]);
-                if (skill == null) continue;
-                Add(skill.def.id, "F" + (i + 1), skill.def.name, skill);
+                for (int i = 0; i < SpellIds.Length; i++)
+                {
+                    var skill = i == 0 ? Battle.Build.attack : Battle.Build.Owned(SpellIds[i]);
+                    Add(SpellIds[i], i == 0 ? "LMB" : "F" + i, i == 0 ? "Staff Bolt" : skill.def.name, skill);
+                }
             }
-            Add("weapon", "Mouse", Battle.Build.attack.def.name, Battle.Build.attack);
-            if (Battle.Build.attack.mastery) Add("cleave", "", "Cleave", Battle.Build.attack);
+            else
+            {
+                for (int i = 0; i < Hotbar.Length; i++)
+                {
+                    var skill = Battle.Build.Owned(Hotbar[i]);
+                    if (skill == null) continue;
+                    Add(skill.def.id, "F" + (i + 1), skill.def.name, skill);
+                }
+                Add("weapon", "Mouse", Battle.Build.attack.def.name, Battle.Build.attack);
+                if (Battle.Build.attack.mastery) Add("cleave", "", "Cleave", Battle.Build.attack);
+            }
             Current = this;
             try
             {
                 log = new StreamWriter(Path.Combine(SaveFolder, "sandbox_casts.log"), true);
-                log.WriteLine("# Knight sandbox " + DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                log.WriteLine("# " + HeroKit.Current.name + " sandbox " + DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
                 log.WriteLine("# game_seconds\tweapon\tskill\tevent\treason");
                 log.Flush();
             }
@@ -75,6 +115,18 @@ namespace Gravemarch.Core
             bool Requested(string flag) => Array.Exists(args, arg => string.Equals(arg, flag, StringComparison.OrdinalIgnoreCase));
             bool testFx = Requested("-sandboxfxtest");
             bool validFx = KnightFx.Begin(testFx);
+            if (IsSorcerer)
+            {
+                Bind(owner);
+                ShowSorcLook(Mathf.Max(GM.I.SandboxLook("sorcerer"), GM.I.campaign.KnightLookIndex));
+                Respawn();
+                if (Requested("-sandboxsorctest") || Requested("-sandboxsorclooktest"))
+                {
+                    sorcTest = true;
+                    StartCoroutine(SorcererTest(Requested("-sandboxsorclooktest")));
+                }
+                return;
+            }
             if (Requested("-sandboxrunetest"))
             {
                 runeTest = true;
@@ -161,7 +213,7 @@ namespace Gravemarch.Core
             try
             {
                 log.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0:F3}\t{1}\t{2}\t{3}\t{4}",
-                    Time.time, "greatsword", id, eventName, reason));
+                    Time.time, IsSorcerer ? "staff" : "greatsword", id, eventName, reason));
             }
             catch (IOException e) { LogFailed(e); }
         }
@@ -183,7 +235,7 @@ namespace Gravemarch.Core
                 var d = foe.Pos - origin;
                 float sq = d.x * d.x + d.z * d.z;
                 if (sq < livingSq) { livingSq = sq; nearestLiving = foe; }
-                if (sq < validSq && Techniques.Targetable(foe) && !Horde.HiddenFromQuery(foe))
+                if (sq < validSq && Techniques.Targetable(foe))
                 { validSq = sq; nearestValid = foe; }
             }
 
@@ -206,11 +258,10 @@ namespace Gravemarch.Core
                 float limit = Horde.QueryCentreReach(foe, hitReach, Techniques.For(skill).meleePadding, swingReach, centreTrigger);
                 string filter;
                 if (foe.InTell) filter = "spawn tell";
-                else if (Horde.HiddenFromQuery(foe)) filter = "waiting target";
                 else if (sq > limit * limit) filter = "outside reach";
                 else if (!queried.Contains(foe)) filter = "spatial grid";
                 else if (foe.warded) filter = "warded";
-                else if (foe.state == Enemy.State.Wander || foe.state == Enemy.State.Rising) filter = foe.state.ToString();
+                else if (foe.state == Enemy.State.Rising) filter = foe.state.ToString();
                 else filter = "aim selection";
                 return FormattableString.Invariant($"{foe.kind.id}#{foe.serial} centre_m={centre:F3} edge_m={edge:F3} triggerCentre_m={limit:F3} angle_deg={angle:F1} filter={filter}");
             }
@@ -230,8 +281,9 @@ namespace Gravemarch.Core
             try { writer?.Dispose(); } catch (IOException e) { Debug.LogError(e.Message); }
         }
 
-        void OnDestroy()
+        protected override void OnDestroy()
         {
+            base.OnDestroy();
             GameEvents.SkillFired -= OnAbilityFired;
             if (Current == this) Current = null;
             if (knightLookMode) Weapons.Override = previousWeaponOverride;
@@ -252,12 +304,12 @@ namespace Gravemarch.Core
                 flushAt = Time.unscaledTime + .5f;
                 try { log.Flush(); } catch (IOException e) { LogFailed(e); }
             }
-            if (runeTest || UpdateRuneControls()) return;
+            if (picker || sorcTest || runeTest || UpdateRuneControls()) return;
             var hero = Hero.I;
             if (!hero || GameState.Flow != FlowState.Battle) return;
             if (fxTest != null) { fxTest.Tick(hero); return; }
             if (moveTest || animTest != null || lookTest) return;
-            if (GameState.CaptainCame) battle.TickCaptainCalls();
+            if (battle.SandboxCaptainArrived) battle.TickCaptainCalls();
             battle.TickSandboxHorde();
             if (hordeTest != null) return;
             if (selfTest != null) { selfTest.Tick(); return; }
@@ -269,9 +321,17 @@ namespace Gravemarch.Core
             if (kb.tKey.wasPressedThisFrame)
             {
                 Auto = !Auto;
-                if (!Auto) hero.SandboxStopAuto();
+                if (!Auto) { hero.SandboxStopAuto(); if (IsSorcerer) stonesActive = false; }
             }
-            if (knightLooks && kb.kKey.wasPressedThisFrame)
+            if (IsSorcerer)
+            {
+                if (kb.pKey.wasPressedThisFrame) { OpenHeroPicker(); return; }
+                if (kb.bKey.wasPressedThisFrame) hangingTree = !hangingTree;
+                if (kb.kKey.wasPressedThisFrame) ShowSorcLook((sorcLook + 1) % 4);
+                if (kb.nKey.wasPressedThisFrame) CycleSocket(0);
+                if (kb.mKey.wasPressedThisFrame) CycleSocket(1);
+            }
+            else if (knightLooks && kb.kKey.wasPressedThisFrame)
                 ShowKnightLook((lookIndex + 1) % knightLooks.sets.Length);
             if (kb.gKey.wasPressedThisFrame) Hero.ClipInvulnerable = !Hero.ClipInvulnerable;
             if (kb.equalsKey.wasPressedThisFrame || kb.numpadPlusKey.wasPressedThisFrame) ChangeLevel(hero, 1);
@@ -293,13 +353,20 @@ namespace Gravemarch.Core
                 else SpawnCaptain();
             }
             if (kb.backspaceKey.wasPressedThisFrame) { battle.ClearSandboxFoes(); status = "Field cleared"; }
+            if (IsSorcerer)
+            {
+                for (int i = 1; i < SpellIds.Length; i++)
+                    if (kb[Key.F1 + i - 1].wasPressedThisFrame) CastSpell(byId[SpellIds[i]].skill);
+                return;
+            }
             for (int i = 0; i < Hotbar.Length; i++)
                 if (kb[Key.F1 + i].wasPressedThisFrame && byId.TryGetValue(Hotbar[i], out var row))
                     hero.SandboxFire(row.skill);
         }
 
-        void LateUpdate()
+        protected override void LateUpdate()
         {
+            if (IsSorcerer) base.LateUpdate();
             hordeTest?.Tick();
             if (!Hero.I) return;
             if (knightLookMode) CloseKnightLeftHand(Hero.I);
@@ -318,7 +385,9 @@ namespace Gravemarch.Core
 
         void OnGUI()
         {
-            if (!overlayShown || runeTest || sandboxRuneRoot || RunningFxTest || animTest != null || lookTest || !battle || !Hero.I ||
+            if (IsSorcerer && overlayShown && !picker && !sorcTest && !runeTest && !sandboxRuneRoot && battle && GameState.Flow == FlowState.Battle)
+                DrawModeControls();
+            if (picker || sorcTest || !overlayShown || runeTest || sandboxRuneRoot || RunningFxTest || animTest != null || lookTest || !battle || !Hero.I ||
                 Event.current.type != EventType.Repaint) return;
             if (label == null)
             {
@@ -346,7 +415,7 @@ namespace Gravemarch.Core
                 int seconds = Mathf.FloorToInt(battle.SandboxElapsed);
                 string horde = battle.SandboxHordeBroken ? "Horde clear" :
                     battle.SandboxHordeRunning ? $"Horde {seconds / 60}:{seconds % 60:00} · {battle.SandboxLiving} foes · ×{battle.SandboxScale:0.##}" : "Horde off";
-                string look = lookIndex >= 0 && knightLooks ? knightLooks.sets[lookIndex].name : "Look unavailable";
+                string look = IsSorcerer ? Hero.I.body.StaffName : lookIndex >= 0 && knightLooks ? knightLooks.sets[lookIndex].name : "Look unavailable";
                 Cell(7, width - 14, horde + "   |   " + look, label);
                 y += rowHeight;
                 Cell(7, width - 14, $"Lv {Battle.Build.level} · HP {Hero.I.Hp:0}/{Hero.I.HpMax:0} · Auto {(Auto ? "on" : "off")}" +
@@ -365,7 +434,7 @@ namespace Gravemarch.Core
                 }
                 if (notice.Length > 0) Cell(7, width - 14, notice, muted);
 
-                string help = "Tab HUD  |  WASD Move  Space Dodge  L/RMB Attack  F1–F8 Cast  K Look  H Horde  [ ] Size  " +
+                string help = IsSorcerer ? "WASD Move  Space Roll  LMB Staff Bolt  F1-F12 Cast  Wheel Zoom  Tab HUD  H Horde  [ ] Size  R Respawn  C Captain  G Invincible  J Grant rune  U Runes  Esc Quit" : "Tab HUD  |  WASD Move  Space Dodge  L/RMB Attack  F1–F8 Cast  K Look  H Horde  [ ] Size  " +
                     "Backspace Clear  R Respawn  C Captain  T Auto  V Shake  G Invincible  J Grant rune  U Runes  +/− Level  Wheel Zoom  Esc Quit";
                 float bottom = Screen.height / scale - 25f;
                 float helpWidth = muted.CalcSize(new GUIContent(help)).x + 14f;

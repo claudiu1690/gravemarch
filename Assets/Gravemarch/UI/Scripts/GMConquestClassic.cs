@@ -20,8 +20,7 @@ public sealed partial class GMConquestUI
 
     void ClassicTag(ProvinceView p)
     {
-        const float barHeight = 50, iconSize = 26;
-        bool army = SpecialArmy(p);
+        const float barHeight = 52, iconSize = 26;
         var rewards = p.held ? Array.Empty<Domain>() : GMMapWords.Pays(p).ToArray();
         bool loot = GMMapWords.RuneRewards(p).Any();
         bool danger = !p.held && p.danger > 0;
@@ -39,12 +38,10 @@ public sealed partial class GMConquestUI
         root.sizeDelta = new Vector2(width, height);
         caption.rectTransform.sizeDelta = new Vector2(captionWidth, barHeight);
         var plate = GMMenuStyle.Layer(root, w.Style.Art.plateBack, GMMenuStyle.Iron, true, GMMenuStyle.BarTrimScale);
-        w.Style.Neutralize(plate);
         plate.transform.SetAsFirstSibling();
         var wash = w.Style.SelectionWash(root, out _, .12f, withBloom: false);
         wash.transform.SetSiblingIndex(1);
         wash.enabled = false;
-        w.Style.Neutralize(w.Style.Edge(root, GMMenuStyle.IronTrim));
         Bind(root, "tag/" + p.id, () => GMMapWords.Tag(p), 1, () => SelectProvince(p), province: p.id);
 
         var kind = w.Box(root, "Kind", 16, 6, 34, 38);
@@ -54,7 +51,7 @@ public sealed partial class GMConquestUI
         {
             var mark = w.Box(root, "Attack mark", 56 + captionWidth, 6, 34, 38);
             w.Style.Dress(mark, Piece.Attack, 4, 6, iconSize, iconSize, Bronze);
-            Bind(mark, "army-mark/" + p.id, () => army ? ArmyTip(p) : new("Open to attack", GMMapWords.BattleLine(p)),
+            Bind(mark, "attack-mark/" + p.id, () => new("Open to attack", GMMapWords.BattleLine(p)),
                 1, () => SelectProvince(p), province: p.id);
         }
 
@@ -94,7 +91,7 @@ public sealed partial class GMConquestUI
             Bind(mark, "lord/" + p.id, () => GMMapWords.Lord(p), 1, province: p.id);
         }
 
-        var view = new TagView { province = p, root = root, plate = plate, armyMark = army, wash = wash };
+        var view = new TagView { province = p, root = root, plate = plate, wash = wash };
         view.ring = w.Style.Edge(root, GMMenuStyle.Gold).rectTransform;
         view.markerRoot = w.Box(groundMarks, p.name, 0, 0, width, height);
         var ground = w.Box(view.markerRoot, "Province ring", (width - 66) / 2, height + 2, 66, 23);
@@ -368,7 +365,7 @@ public sealed partial class GMConquestUI
 
     void ClassicHero()
     {
-        const float width = 400, height = 124;
+        const float width = 400, height = 132;
         var hero = w.Box(layout, "Hero summary", 32, 30, width, height);
         w.Style.DressedFrame(hero, window: false);
         GMMenuStyle.Hit(hero);
@@ -378,7 +375,7 @@ public sealed partial class GMConquestUI
         var sigil = GameState.Sigils?.Find(s => s != null && s.id == GameState.CarriedSigilId);
         float contentWidth = sigil != null ? 211 : 254;
         var namePlate = w.Style.Title(hero, string.IsNullOrWhiteSpace(name) ? "MARSHAL" : name.ToUpperInvariant(),
-            125, 0, contentWidth, 57, 28);
+            125, 4, contentWidth, 53, 28);
         var title = namePlate.GetComponentInChildren<TMP_Text>();
         title.enableAutoSizing = true;
         title.textWrappingMode = TextWrappingModes.NoWrap;
@@ -390,7 +387,7 @@ public sealed partial class GMConquestUI
             162, 81, contentWidth - 37, 34, 24);
         Bind(held.rectTransform, "held", () => new("Provinces",
             $"You hold {GameState.MapProvincesHeld} of {GameState.MapProvincesTotal} provinces, including Home."), 3);
-        var bar = w.Box(hero, "Province progress", 128, 107, contentWidth - 3, 11);
+        var bar = w.Box(hero, "Province progress", 128, 112, contentWidth - 3, 9);
         GMMenuStyle.Layer(bar, null, GMMenuStyle.Track);
         int total = Mathf.Max(1, GameState.MapProvincesTotal);
         float fill = bar.rect.width * Mathf.Clamp01((float)GameState.MapProvincesHeld / total);

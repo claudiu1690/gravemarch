@@ -135,7 +135,7 @@ namespace Gravemarch.Core
         static System.Func<Vector3, bool> MarchCorridor()
         {
             var bm = Object.FindFirstObjectByType<BattleMarkers>();
-            if (!bm || bm.kind != "March" || bm.route == null || bm.route.Length < 2) return null;
+            if (!bm || !bm.IsRoad || bm.route == null || bm.route.Length < 2) return null;
             var way = new List<Vector2>(); foreach (var t in bm.route) if (t) way.Add(new Vector2(t.position.x, t.position.z));
             var path = new List<Vector2>();
             for (int i = 0; i + 1 < way.Count; i++)

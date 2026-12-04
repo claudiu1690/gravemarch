@@ -134,7 +134,7 @@ public sealed partial class GMConquestUI
         {
             var d = domains[i];
             int gain = province != null && !province.held ? GMMapWords.Gain(province, d) : 0;
-            float height = gain > 0 ? 162 : 142;
+            float height = gain > 0 ? 168 : 148;
             var med = w.Box(rail, d.ToString(), 10, cellTop, 156, height);
             var hit = Bind(med, "domain/" + d, () => GMMapWords.DomainTip(d), action: () => DomainClick(d), domain: d);
             Gauge(med, d, 28, 0, 100, gain, true);
@@ -143,13 +143,13 @@ public sealed partial class GMConquestUI
             hit.focusRing = focusRim.gameObject;
             hit.focusRing.SetActive(false);
             if (gain > 0)
-                w.Style.Label(med, GMMapWords.Change(d, gain), 18, 113, 120, 44, 24, center: true);
+                w.Style.Label(med, GMMapWords.Change(d, gain), 18, 119, 120, 44, 24, center: true);
             float labelHeight = gain > 0 ? 36 : 40;
             var name = w.Style.Label(med, d.ToString(), 0, 0, 120, labelHeight, 24, GMMenuStyle.DomainInk(d), name: "Domain name");
             float titleWidth = name.GetPreferredValues(d.ToString()).x + 6;
             float nameLeft = (156 - titleWidth - 34) / 2;
-            GMBuildSheet.TL(name.rectTransform, nameLeft + 34, 95, titleWidth, labelHeight);
-            w.Style.DressedIcon(med, GMMapWords.DomainIcon(d), nameLeft, 95 + (labelHeight - 24) / 2, 24, GMMenuStyle.DomainInk(d));
+            GMBuildSheet.TL(name.rectTransform, nameLeft + 34, 101, titleWidth, labelHeight);
+            w.Style.DressedIcon(med, GMMapWords.DomainIcon(d), nameLeft, 101 + (labelHeight - 24) / 2, 24, GMMenuStyle.DomainInk(d));
             if (i < domains.Length - 1)
             {
                 ClassicRule(med, 17, height - 5, 122);
@@ -211,7 +211,7 @@ public sealed partial class GMConquestUI
             float ang = n * 40 * Mathf.Deg2Rad;
             float sealTop = size * (.5f - .44f * Mathf.Cos(ang)) - sealSize / 2;
             float sealX = classic && n < 9 ? (n == 3 ? size : 0) - sealSize / 2 : size * (.5f + .44f * Mathf.Sin(ang)) - sealSize / 2;
-            if (classic) sealTop = n == 9 ? Mathf.Max(2, sealTop) : size * .72f - sealSize / 2;
+            if (classic) sealTop = n == 9 ? Mathf.Max(2, sealTop) : size * .78f - sealSize / 2;
             Point(ring, d, n, sealX, sealTop,
                 sealSize, gain, primary ? "" : "ledger-");
         }

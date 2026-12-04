@@ -16,8 +16,9 @@ internal sealed partial class GMMenuStyle
     internal Image Dress(Transform parent, Piece piece, float x, float y, float w, float h, Color tint,
         bool stretch = false, bool flip = false, Finish finish = Finish.Neutral)
     {
-        var image = Picture(parent, Dressing[piece], x, y, w, h, tint);
-        image.material = Dressing.MaterialFor(finish);
+        var sprite = Dressing[piece];
+        var image = Picture(parent, sprite, x, y, w, h, tint);
+        if (finish == Finish.Additive) image.material = Dressing.EffectMaterial(piece);
         image.preserveAspect = !stretch;
         if (flip)
         {
@@ -27,19 +28,10 @@ internal sealed partial class GMMenuStyle
         return image;
     }
 
-    Image DressedLayer(RectTransform parent, Sprite sprite, Color tint, bool sliced = false, float multiplier = 2.3f)
-    {
-        var image = Layer(parent, sprite, tint, sliced, multiplier);
-        image.material = Dressing.MaterialFor(Finish.Neutral);
-        return image;
-    }
-
     internal RectTransform DressedWindow(Transform parent, string name, Vector2 size)
     {
         var rect = Window(parent, name, size);
         rect.gameObject.AddComponent<GMMenuDressingWindow>();
-        foreach (var image in rect.GetComponentsInChildren<Image>(true))
-            image.material = Dressing.MaterialFor(Finish.Neutral);
         return rect;
     }
 
@@ -77,7 +69,7 @@ internal sealed partial class GMMenuStyle
         var crest = Node(window, "GMCrest", (window.rect.width - size) / 2, -.4f * size, size, size);
         if (!Mark(crest, GMMenuOrnament.Top)) return;
         if (!defeated)
-            Dress(crest, Piece.Glow, -.25f * size, -.25f * size, 1.5f * size, 1.5f * size, WithAlpha(Ember, .2f));
+            Dress(crest, Piece.Glow, -.25f * size, -.25f * size, 1.5f * size, 1.5f * size, WithAlpha(Ember, .2f), finish: Finish.Additive);
         Dress(crest, Piece.Swords, 0, 0, size, size, new Color32(205, 200, 190, 255));
         Dress(crest, Piece.ShieldFill, .18f * size, .18f * size, .64f * size, .64f * size, Cloth);
         Dress(crest, Piece.ShieldRim, .18f * size, .18f * size, .64f * size, .64f * size, Brass);
@@ -176,13 +168,13 @@ internal sealed partial class GMMenuStyle
         mask.offsetMin = Vector2.one * BarRail;
         mask.offsetMax = -mask.offsetMin;
         mask.gameObject.AddComponent<RectMask2D>();
-        var wash = DressedLayer(mask, Dressing[Piece.Gradient], WithAlpha(Ember, alpha));
-        wash.material = Dressing.MaterialFor(Finish.EmberWash);
+        var wash = Layer(mask, Dressing[Piece.Gradient], WithAlpha(Ember, alpha));
+        wash.material = Dressing.MenusAdditive;
         bloom = null;
         if (withBloom)
         {
-            bloom = DressedLayer(mask, Dressing[Piece.Glow], WithAlpha(Ember, .1f));
-            bloom.material = Dressing.MaterialFor(Finish.Additive);
+            bloom = Layer(mask, Dressing[Piece.Glow], WithAlpha(Ember, .1f));
+            bloom.material = Dressing.MenusAdditive;
             bloom.rectTransform.anchorMin = new Vector2(-.2f, -.6f);
             bloom.rectTransform.anchorMax = new Vector2(1.2f, 1.6f);
         }
@@ -209,22 +201,22 @@ internal sealed partial class GMMenuStyle
     }
 
     internal GMDisplayBay DisplayBay(RectTransform parent, string name, float x, float y, float w, float h,
-        Vector2 spotlight, Vector2 lightCenter)
+        Vector2 spotlight, Vector2 lightCenter, byte spotlightAlpha = 38)
     {
         var bay = Node(parent, name, x, y, w, h);
         bay.gameObject.AddComponent<RectMask2D>();
-        DressedLayer(bay, null, BayCloth);
-        DressedLayer(bay, Dressing[Piece.Cloth], BayCloth, true, PanelTrimScale);
+        Layer(bay, null, BayCloth);
+        Layer(bay, Dressing[Piece.Cloth], BayCloth, true, PanelTrimScale);
         if (grain)
         {
-            var weave = DressedLayer(bay, grain, new Color32(95, 73, 52, 28));
+            var weave = Layer(bay, grain, new Color32(95, 73, 52, 28));
             weave.type = Image.Type.Tiled;
             weave.pixelsPerUnitMultiplier = grainScale;
         }
         Dress(bay, Piece.Glow, lightCenter.x - spotlight.x / 2, lightCenter.y - spotlight.y / 2,
-            spotlight.x, spotlight.y, new Color32(255, 190, 120, 38), stretch: true, finish: Finish.Additive);
-        DressedLayer(bay, Dressing[Piece.EdgeShade], new Color(0, 0, 0, .7f));
-        DressedLayer(bay, Dressing[Piece.Frame], Brass, true, PanelTrimScale);
+            spotlight.x, spotlight.y, new Color32(255, 190, 120, spotlightAlpha), stretch: true, finish: Finish.Additive);
+        Layer(bay, Dressing[Piece.EdgeShade], new Color(0, 0, 0, .7f));
+        Layer(bay, Dressing[Piece.Frame], Brass, true, PanelTrimScale);
         return bay.gameObject.AddComponent<GMDisplayBay>();
     }
 
@@ -233,7 +225,8 @@ internal sealed partial class GMMenuStyle
     {
         var raw = Node(parent, name, x, y, w, h).gameObject.AddComponent<RawImage>();
         raw.color = tint;
-        raw.material = Dressing.MaterialFor(finish);
+        // The iron kit's neutral sprite grade is monochrome. Live neutral renders keep their RGB.
+        if (finish != Finish.Neutral) raw.material = Dressing.MaterialFor(finish);
         raw.raycastTarget = false;
         if (finish is Finish.Steel or Finish.Portrait) bay.Subject = raw;
         return raw;

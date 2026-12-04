@@ -1,0 +1,18 @@
+diff --git a/Assets__Gravemarch__Core__Scripts__Skills.cs.main b/Assets__Gravemarch__Core__Scripts__Skills.cs.lane
+index efb2442..c0fad5d 100644
+--- a/Assets__Gravemarch__Core__Scripts__Skills.cs.main
++++ b/Assets__Gravemarch__Core__Scripts__Skills.cs.lane
+@@ -244,5 +244,5 @@ namespace Gravemarch.Core
+ 
+         /// One hit with statuses. Returns true if it killed.
+-        public static bool HitOne(Enemy e, Vector3 from, float dmg, OwnedSkill s, bool stagger, float knock, float bleed, int chill, float curse)
++        public static bool HitOne(Enemy e, Vector3 from, float dmg, OwnedSkill s, bool stagger, float knock, float bleed, int chill, float curse, float tideTravel = 0)
+         {
+             if (!e.Alive) return false;
+@@ -259,5 +259,5 @@ namespace Gravemarch.Core
+             if (s == null && WeaponBleed > 0f) bleed += dmg * WeaponBleed;   // round 20: the axe (15% of the hit over 3 s)
+             if (bleed > 0) e.ApplyBleed(bleed / 3f, 3f);
+-            bool killed = dmg > 0 && e.Hurt(dmg, from, stagger, knock, crit, s != null ? Battle.Build?.Name(s) : null);
++            bool killed = dmg > 0 && e.Hurt(dmg, from, stagger, knock, crit, s != null ? Battle.Build?.Name(s) : null, tideTravel);
+             if (!killed && s == null && StaggerSec > 0f && !special) e.Stagger(StaggerSec);
+             if (!killed && s == null && FoeFreeze > 0f && e.anim) e.anim.HitStop(FoeFreeze);   // round 20: the mace's weight

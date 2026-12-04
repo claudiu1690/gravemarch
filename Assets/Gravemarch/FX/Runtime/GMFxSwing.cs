@@ -158,6 +158,12 @@ namespace Gravemarch.FX
             fromHero.y = 0; if (fromHero.sqrMagnitude < 1e-4f) fromHero = Vector3.forward; fromHero.Normalize();
             var rot = Quaternion.LookRotation(fromHero);
             Vector3 chest = foePos + Vector3.up * 1.05f;
+            if (t == SwingType.Greatsword)
+            {
+                FxPool.PlayKnightPart("hit_spark", chest, rot, 1f, 0f);
+                FxPool.PlayKnightPart("hit_gs_push", foePos, rot, 1f, 0f);
+                return;
+            }
             string mark = f == Finish.Worn ? "hit_puff" : f == Finish.Lordly ? "hit_spark_lordly" : "hit_spark";
             Finishing(Play(mark, chest, rot, 1f, 0.6f), f, domain);
             if (f == Finish.Ancient) Finishing(Play("hit_puff", chest, rot, 1f, 0.8f), f, domain);   // a Domain-coloured mark
@@ -166,7 +172,6 @@ namespace Gravemarch.FX
                 case SwingType.Sword: if (crit) Finishing(Play("hit_sword_crit", chest, rot, 1f, 0.5f), f, domain); break;
                 case SwingType.Axe: Play("hit_axe_blood", chest, rot, 1f, 1.2f); break;
                 case SwingType.Mace: Finishing(Play("hit_mace_stagger", foePos, rot, 1f, 0.6f), f, domain); break;
-                case SwingType.Greatsword: Play("hit_gs_push", foePos, rot, 1f, 0.9f); break;
             }
         }
 

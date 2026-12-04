@@ -28,7 +28,6 @@ public partial class GMUIRoot : MonoBehaviour
     public Button creditsBack;
     public GMDamageNumbers damageNumbers;
     public GMBannerView banner;
-    public GMObjectiveMarker objectiveMarker;
     public GMPlaceMarkers placeMarkers;    // round 21: places on the field (Core C)
     public GMSkillTip skillTip;            // round 17: the hover panel over War Belt sockets (paused / level-up only)
     [Header("Round 19: gear")]
@@ -77,7 +76,6 @@ public partial class GMUIRoot : MonoBehaviour
             GMGear.OnSpoils = (v, one) => { if (spoils) spoils.ShowObjects(v, one); };
         }
         if (Application.isPlaying) GMRankMarkers.Ensure(canvas);
-        if (Application.isPlaying) GMGrounds.Hook();   // round 32: The Rounds' lines, heard even while the battle HUD is off
         if (Application.isPlaying) GMUITestShots.Ensure(this);   // round 22: player-side UI screenshots, only with -uishots   // round 18 (Core, brief C): rank icons over special enemies
         if (Application.isPlaying) GMMapShots.Ensure(this);
 #if GM_DEBUG
@@ -85,6 +83,7 @@ public partial class GMUIRoot : MonoBehaviour
 #endif
         if (wired) return;
         wired = true;
+        if (Application.isPlaying) GMMenuDressingArt.Load().RestoreLegacyArt(transform);
         if (battle && battle.socketsCanvas) battle.socketsCanvas.overrideSorting = false;
         if (dim) dimInput = dim.GetComponent<CanvasGroup>() ?? dim.AddComponent<CanvasGroup>();
         if (title) { title.root = this; title.Wire(); }
@@ -226,12 +225,11 @@ public partial class GMUIRoot : MonoBehaviour
         if (Application.isPlaying) SetRegentMapNotice(f == FlowState.ConquestMap && !overlay);
         Set(battle, inBattle);
         Set(damageNumbers, inBattle);
-        Set(objectiveMarker, f == FlowState.Battle);
         if (dimInput) dimInput.blocksRaycasts = f != FlowState.LevelUp || overlay;
         Set(dim, (f == FlowState.LevelUp && !Application.isPlaying) || f == FlowState.Result ||
             (overlay && f != FlowState.Title && f != FlowState.Paused));
         Set(levelUp, f == FlowState.LevelUp);
-        Set(pause, f == FlowState.Paused && !runesOpen);
+        Set(pause, f == FlowState.Paused && !runesOpen || f == FlowState.MarchRoute && pause && pause.RoadOpen);
         if (pause && f == FlowState.Paused) pause.Suspend(optionsOpen || creditsOpen);
         Set(result, f == FlowState.Result);
         Set(options, optionsOpen);

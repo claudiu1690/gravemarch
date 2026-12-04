@@ -1,8 +1,12 @@
+param([string]$PlayerPath)
+
 $ErrorActionPreference = 'Stop'
 if ($env:GM_MACHINE_LOCK -ne '1') { throw 'Run this audit through Tools\MachineLock.ps1.' }
 
 $project = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$player = Join-Path $project 'Builds\Player_8A\Gravemarch.exe'
+$player = if ($PlayerPath) { (Resolve-Path -LiteralPath $PlayerPath).ProviderPath } else {
+    Join-Path $project 'Builds\Player_8A\Gravemarch.exe'
+}
 $save = Join-Path $project 'Logs\cards2_save'
 $pauseSave = Join-Path $project 'Logs/cards2_pause'
 [void][IO.Directory]::CreateDirectory($save); [void][IO.Directory]::CreateDirectory($pauseSave)

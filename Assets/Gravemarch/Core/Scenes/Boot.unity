@@ -119,79 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1057855746
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1057855748}
-  - component: {fileID: 1057855747}
-  m_Layer: 0
-  m_Name: GM
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1057855747
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1057855746}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6629339266d15b54c96d2fe476a2143f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Gravemarch.Core.GM
-  rig: {fileID: 0}
-  cam: {fileID: 0}
-  battleScenes:
-  - Battle_ColdHarrow
-  mapScene: Conquest_Harrowmark_Wide
-  titleScene: 
-  HasUI: 0
-  fps: 0
-  LastResult:
-    won: 0
-    provinceName: 
-    domain: 0
-    battle: Hold
-    siteName: 
-    time: 0
-    level: 0
-    kills: 0
-    elitesSlain: 0
-    damageTaken: 0
-    flasksUsed: 0
-    gearFound: []
-    urnsBroken: 0
-    urnsTotal: 0
-    reapKills: 0
-    reapIron: 0
-    xpFromPlaces: 0
-    fieldLines: []
-  lastLoot: 
---- !u!4 &1057855748
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1057855746}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1270537449
+--- !u!1001 &451714251
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -300,9 +228,76 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dbb24517f7debe54f8e419e5f4a6050c, type: 3}
+--- !u!1 &1540529632
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1540529634}
+  - component: {fileID: 1540529633}
+  m_Layer: 0
+  m_Name: GM
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1540529633
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1540529632}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6629339266d15b54c96d2fe476a2143f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gravemarch.Core.GM
+  rig: {fileID: 0}
+  cam: {fileID: 0}
+  battleScenes:
+  - Battle_ColdHarrow
+  mapScene: Conquest_Harrowmark_Wide
+  titleScene: 
+  HasUI: 0
+  fps: 0
+  LastResult:
+    won: 0
+    provinceName: 
+    domain: 0
+    battle: Arena
+    siteName: 
+    time: 0
+    level: 0
+    kills: 0
+    elitesSlain: 0
+    damageTaken: 0
+    flasksUsed: 0
+    gearFound: []
+    fieldLines: []
+  lastLoot: 
+--- !u!4 &1540529634
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1540529632}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1057855748}
-  - {fileID: 1270537449}
+  - {fileID: 1540529634}
+  - {fileID: 451714251}

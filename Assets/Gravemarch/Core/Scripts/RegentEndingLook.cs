@@ -9,7 +9,6 @@ namespace Gravemarch.Core
     internal sealed class RegentEndingLook
     {
         readonly List<Behaviour> muted = new();
-        readonly Dictionary<Material,Material> skins=new();
         readonly List<Renderer> sheddingBody=new();
         readonly GameObject overlay;
         readonly Canvas ownCanvas;
@@ -34,8 +33,8 @@ namespace Gravemarch.Core
         readonly List<(Light light, Color color)> yardLamps = new();
         Light sun;
         Color sunColor, fogColor, ambientSky, ambientEquator, ambientGround;
-        float sunPower, ambient, skyExposure, lastYardShade;
-        Material skyOriginal, skyCopy;
+        float sunPower, ambient, lastYardShade;
+        readonly AtmosphereVolume stormGrade;
         bool fog, rainInYard, gradientAmbient, onMap, rainFlight;
         readonly List<Light> dais = new();
         readonly List<float> daisPower = new();
@@ -87,7 +86,6 @@ namespace Gravemarch.Core
                 if (ui.damageNumbers) ui.damageNumbers.Clear();
                 if (ui.battle) ui.battle.gameObject.SetActive(false);
                 if (ui.banner) ui.banner.Hide();
-                if (ui.objectiveMarker) ui.objectiveMarker.gameObject.SetActive(false);
                 Mute(ui);
             }
             var daisRune=GameObject.Find("DaisRune");
@@ -118,6 +116,7 @@ namespace Gravemarch.Core
             strikeLight.renderMode=LightRenderMode.ForcePixel;
             strikeLight.color=new Color(.54f,.76f,1f);
             strikeLight.range=18f; strikeLight.intensity=0; strikeLight.enabled=false;
+            stormGrade = new AtmosphereVolume("Regent storm", root, cam, new Vector4(.80f, .94f, 1f, -.25f));
             RememberLight();
         }
 
@@ -167,8 +166,6 @@ namespace Gravemarch.Core
 
         internal void RememberLight()
         {
-            // Scene activation switches RenderSettings. Release the departing rain sky after it is unbound.
-            if (skyCopy) { Object.Destroy(skyCopy); skyCopy=null; }
             sun = RenderSettings.sun;
             if (!sun) foreach (var light in Object.FindObjectsByType<Light>())
                 if (light.type == LightType.Directional && light.enabled) { sun = light; break; }
@@ -179,12 +176,6 @@ namespace Gravemarch.Core
             ambientEquator=RenderSettings.ambientEquatorColor;
             ambientGround=RenderSettings.ambientGroundColor;
             fog = RenderSettings.fog; fogColor = RenderSettings.fogColor;
-            skyOriginal = RenderSettings.skybox;
-            if (skyOriginal && skyOriginal.HasProperty("_Exposure"))
-            {
-                skyCopy = new Material(skyOriginal); skyExposure = skyCopy.GetFloat("_Exposure");
-                RenderSettings.skybox = skyCopy;
-            }
         }
 
         // Both the project and its lights are linear. Attenuating emitted colour leaves FireFlicker's
@@ -221,20 +212,17 @@ namespace Gravemarch.Core
             }
             else if (!rainInYard) RenderSettings.ambientIntensity=ambient*(1f-.25f*storm);
             if (fog) RenderSettings.fogColor = Color.Lerp(fogColor,new Color(0.037f,0.13f,0.20f),storm*0.8f);
-            if (skyCopy) skyCopy.SetFloat("_Exposure",skyExposure*(1-0.5f*storm));
+            stormGrade.SetWeight(storm);
             strikeLight.enabled=flash>.001f;
             strikeLight.intensity=flash*(onMap ? 13f : 29f);
             veil.SetFloat("_Flash",flash);
         }
 
-        internal void RestoreLight()
-        {
-            Light(0f);
-            if (skyCopy) { RenderSettings.skybox = skyOriginal; Object.Destroy(skyCopy); skyCopy=null; }
-        }
+        internal void RestoreLight() => Light(0f);
         internal void LeaveBattle()
         {
             if (!rainInYard) RestoreLight();
+            stormGrade.SetWeight(0f);
             rainInYard=false;
             yardLamps.Clear();
             strikeLight.enabled=false;
@@ -378,26 +366,8 @@ namespace Gravemarch.Core
 
         void GatherBody(Enemy regent)
         {
-            foreach (var part in regent.GetComponentsInChildren<Renderer>(true))
-            {
-                if (!(part is SkinnedMeshRenderer || part is MeshRenderer)) continue;
-                sheddingBody.Add(part);
-                var materials=part.sharedMaterials;
-                for (int i=0;i<materials.Length;i++)
-                {
-                    var original=materials[i];
-                    if (!original) continue;
-                    if (!skins.TryGetValue(original,out var skin))
-                    {
-                        skin=new Material(kit.dustSkin);
-                        if (original.mainTexture) skin.SetTexture("_BaseMap",original.mainTexture);
-                        skin.SetColor("_BaseColor",original.HasProperty("_BaseColor") ? original.GetColor("_BaseColor") : Color.white);
-                        skins.Add(original,skin);
-                    }
-                    materials[i]=skin;
-                }
-                part.sharedMaterials=materials;
-            }
+            if (regent.rends != null) sheddingBody.AddRange(regent.rends);
+            if (regent.props != null) sheddingBody.AddRange(regent.props);
         }
 
         void SampleBody(Enemy regent)
@@ -437,10 +407,8 @@ namespace Gravemarch.Core
         {
             if (fraction<=0f || !regent) return;
             if (sheddingBody.Count==0) GatherBody(regent);
-            if (dustSites==null || (grains<150 && fraction*560>=150)) SampleBody(regent);
-            foreach (var skin in skins.Values) skin.SetFloat("_Dissolve",fraction);
-            if (fraction>=1f && grains<560)
-                foreach (var part in sheddingBody) if (part) part.forceRenderingOff=true;
+            if (dustSites==null) SampleBody(regent);
+            regent.Dissolve(fraction, kit.dustSkin);
             for (int i=0;i<dais.Count;i++) if (dais[i]) dais[i].intensity=daisPower[i]*(1f-fraction);
             if (fraction>=.85f) foreach (var r in runes) if (r && r.activeSelf) r.SetActive(false);
             int total=Mathf.FloorToInt(fraction*560);
@@ -471,11 +439,11 @@ namespace Gravemarch.Core
         internal void Close()
         {
             RestoreLight();
+            stormGrade.Release();
             overlay.SetActive(false);
             if (drops) Object.Destroy(drops.gameObject);
             foreach (var b in muted) if (b) b.enabled=true;
             if (gameplayUI) gameplayUI.SetActive(true);
-            foreach (var m in skins.Values) Object.Destroy(m);
             if (wet) Object.Destroy(wet);
             Object.Destroy(veil);
         }

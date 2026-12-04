@@ -147,7 +147,7 @@ namespace Gravemarch.WorldEditor
         // lines, preserving the bends along the road instead of outlining the destination arena.
         static Vector2[] Outline(BattleMarkers m)
         {
-            if (m.kind != "March")
+            if (!m.IsRoad)
             {
                 // Hold collision follows the cut-corner court. The marker radius describes spawning.
                 Vector2 h = m.halfExtents, c = XZ(m.centre);
@@ -382,34 +382,12 @@ namespace Gravemarch.WorldEditor
 
             public void Dress(TerrainSurface s)
             {
-                var tint = WorldKit.Hex(field switch
-                {
-                    "PaleKeep" or "KeepTerrace" => "ABA1C2",
-                    "ColdHarrow" or "Blackfen" => "92B4AD",
-                    "GallowsHeath" => "B9A480",
-                    "RedwaterGate" => "AB9D88",
-                    "Cinderwick" or "CinderSeat" => "BC9677",
-                    "Rimewatch" => "99AECB",
-                    _ => "ABA0BB"
-                });
-                var finishes = new Dictionary<Material,Material>();
-                Material Recede(Material source)
-                {
-                    if (finishes.TryGetValue(source,out var finish)) return finish;
-                    finish = new Material(source) { name = "R40 " + field + " " + source.name };
-                    foreach (var property in new[] { "_BaseColor","_Color" })
-                        if (source.HasProperty(property)) finish.SetColor(property,source.GetColor(property)*tint);
-                    finish.DisableKeyword("_EMISSION");
-                    finishes.Add(source,finish);
-                    return finish;
-                }
                 var art = Palette(field).Select(path =>
                 {
                     var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path+".prefab");
                     if (!prefab) throw new FileNotFoundException("Missing owned POLYGON model",path);
                     var f = prefab.GetComponentsInChildren<MeshFilter>().First(m => m.sharedMesh && m.GetComponent<MeshRenderer>());
-                    var local = authored.FirstOrDefault(r => r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh == f.sharedMesh);
-                    return (filter:f, mats:(local ? local : f.GetComponent<MeshRenderer>()).sharedMaterials.Select(Recede).ToArray());
+                    return (filter:f, mats:f.GetComponent<MeshRenderer>().sharedMaterials);
                 }).ToArray();
                 var obstacles = authored.Select(r => r.bounds).Where(b => b.size.y > .65f &&
                     b.size.x < 50 && b.size.z < 50).ToList();

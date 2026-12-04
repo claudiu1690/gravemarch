@@ -234,7 +234,6 @@ namespace Gravemarch.FX
         }
         IEnumerator Sound()
         {
-            if (!BattleSky.IsHold) throw new InvalidOperationException("Sound proof requires a Hold");
             var ids=HeroKit.Current.ranged ? Sorcerer : Knight;
             var attack=Battle.Build.attack;attack.mastery=attack.capstone=attack.evolved=true; attack.up[SkillTracks.Extra]=1; attack.Relevel();
             Belt(ids,true);

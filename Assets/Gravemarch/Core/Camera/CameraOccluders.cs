@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// Keeps the sightline and the final lens position clear of battlefield scenery at every zoom.
 [DefaultExecutionOrder(1000)] // Check the lens after CameraRig applies collision, ground clearance, blends and shake.
@@ -50,8 +51,7 @@ public partial class CameraOccluders : MonoBehaviour
         {
             if (IsSilhouette(t.name)) { solidSilhouettes.Add(r); break; }
         }
-        // round 34 (Core A): see-through glow (World's Wightlight cards: additive, queue 3000) hides nothing and its fade
-        // copy (lit, alpha blended) drew it as solid teal flames across the screen at Cold Harrow's north gate and statues
+        // See-through glows such as the Wightlight cards have their own near-camera visibility rules.
         if (!solidSilhouettes.Contains(r) && IsGlowOnly(r))
         {
             if (r is MeshRenderer)
@@ -88,7 +88,7 @@ public partial class CameraOccluders : MonoBehaviour
     readonly List<(Renderer mesh, Renderer owner)> glows = new();
     readonly Dictionary<Transform, (Renderer owner, List<Renderer> cards)> beacons = new();
     readonly HashSet<Renderer> glowOff = new();
-    bool Covered(Renderer r) => r && (hidden.Contains(r) || fadeOrig.ContainsKey(r));
+    bool Covered(Renderer r) => r && was.ContainsKey(r);
 
     // The three crossed cards sit under Lighting/Wightlight, separate from the north wall.
     // The beacon stands behind the gatehouse. In Cold Harrow the front wall is 14 authored
@@ -97,9 +97,7 @@ public partial class CameraOccluders : MonoBehaviour
     {
         Vector3 foot = card.transform.parent.position;
         float radius = card.transform.TransformVector(Vector3.right).magnitude + 2f;
-        foreach (var r in hidden)
-            if (r && walls.Contains(r) && r.bounds.SqrDistance(foot) <= radius * radius) return true;
-        foreach (var r in fadeA.Keys) // keep cards off until a returning wall is opaque
+        foreach (var r in was.Keys) // keep cards off until a returning wall is visible
             if (r && walls.Contains(r) && r.bounds.SqrDistance(foot) <= radius * radius) return true;
         return false;
     }
@@ -200,9 +198,48 @@ public partial class CameraOccluders : MonoBehaviour
         return n;
     }
 
+    // The bot's close camera renders immediately, between gameplay camera updates.
+    // Test its proposed sightline against the same scenery as the gameplay lens.
+    internal float ClearShotDistance(Vector3 focus, Vector3 outward, float distance, float padding, out Renderer blocker)
+    {
+        blocker = null;
+        var ray = new Ray(focus, outward);
+        float clear = distance;
+        foreach (var (mesh, _) in candidates)
+        {
+            if (!mesh || !mesh.enabled || !mesh.gameObject.activeInHierarchy || mesh.forceRenderingOff ||
+                mesh.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) continue;
+
+            var bounds = mesh.bounds;
+            bounds.Expand(2f * padding);
+            if (!bounds.IntersectRay(ray, out float entry) || entry >= clear) continue;
+            if (!mesh.isPartOfStaticBatch)
+            {
+                var worldToLocal = mesh.worldToLocalMatrix;
+                var direction = worldToLocal.MultiplyVector(outward);
+                float localPerMetre = direction.magnitude;
+                if (localPerMetre <= Mathf.Epsilon) continue;
+                var localBounds = mesh.localBounds;
+                // Use the linear part only. Translation must not inflate the bounds.
+                var localPadding = new Vector3(
+                    new Vector3(worldToLocal.m00, worldToLocal.m01, worldToLocal.m02).magnitude,
+                    new Vector3(worldToLocal.m10, worldToLocal.m11, worldToLocal.m12).magnitude,
+                    new Vector3(worldToLocal.m20, worldToLocal.m21, worldToLocal.m22).magnitude);
+                localBounds.Expand(localPadding * (2f * padding));
+                if (!localBounds.IntersectRay(new Ray(worldToLocal.MultiplyPoint3x4(focus), direction), out entry))
+                    continue;
+                entry /= localPerMetre;
+            }
+            if (entry >= clear) continue;
+            clear = Mathf.Max(0f, entry - .02f);
+            blocker = mesh;
+        }
+        return clear;
+    }
+
     void LateUpdate()
     {
-        if (!target || !lens) return;
+        if (!target || !lens) { RestoreOccluders(); return; }
         ScanNew();
         Vector3 cam = transform.position;
         Vector3 aim = target.position + Vector3.up * 1.3f;
@@ -249,9 +286,12 @@ public partial class CameraOccluders : MonoBehaviour
             bool inSight = bounds.IntersectRay(ray, out float d) && (OldFade ? d < dist - .6f : aboveFeet && d <= dist);
             if (clearance >= 1f && !inSight) { Show(r); continue; }
             Hide(r);
-            // Never leave a nearly opaque first frame across the hero. The margin still eases in.
-            if (clearance < 1f) lensAlpha[r] = FadeAlpha * Mathf.Clamp01(clearance);
-            else if (crossesCentre) lensAlpha[r] = FadeAlpha;
+            // Use the previous fade progress to time the return of a blocked set piece.
+            if (fadeA.ContainsKey(r))
+            {
+                if (clearance < 1f) lensAlpha[r] = FadeAlpha * Mathf.Clamp01(clearance);
+                else if (crossesCentre) lensAlpha[r] = FadeAlpha;
+            }
         }
         UpdateFades();
         UpdateGlows(ray, dist);
@@ -268,34 +308,26 @@ public partial class CameraOccluders : MonoBehaviour
         foreach (var pair in fadeA)
         {
             var r = pair.Key;
-            if (!r || !r.isVisible || !hidden.Contains(r) || pair.Value < 0.01f || pair.Value > FadeAlpha + 0.01f) continue;
+            if (!r || !hidden.Contains(r) || pair.Value < 0.01f || pair.Value > FadeAlpha + 0.01f) continue;
             string name = r.name;
             if (!name.Contains("Statue") && !name.Contains("Tower") && !name.Contains("Gates_Cemetary")) continue;
             var hp = lens.WorldToViewportPoint(target.position + Vector3.up);
             if (hp.z <= 0f || hp.x < 0f || hp.x > 1f || hp.y < 0f || hp.y > 1f) continue;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(proofDir, "34_landmark.png"));
-            Debug.Log($"[R34Fixes] 34_landmark.png: {name} at {r.bounds.center:F2}, alpha {pair.Value:F2}, " +
+            Debug.Log($"[R34Fixes] 34_landmark.png: {name} at {r.bounds.center:F2}, {StateOf(r)}, " +
                 $"camera {transform.position:F2}, hero {target.position:F2}, zoom {CameraRig.I.Zoom01:F2}");
             proofDir = null;
             break;
         }
     }
 
-    // Keep the shape of textured landmarks such as the gallows tree. Layered silhouettes
-    // and meshes whose materials cannot transfer to the fade shader only cast their shadow.
     public static readonly bool OldFade = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oldfade") >= 0;
     public const float FadeAlpha = 0.12f, FadeTime = 0.25f;
-    static Material fadeBase; static bool fadeLoaded;
-    readonly Dictionary<Material, Material> fadeCopies = new();
-    readonly Dictionary<Material, Color> fadeTint = new();
-    readonly Dictionary<Renderer, Material[]> fadeOrig = new();
+    // World screenshot tools settle this timer directly in editor batches.
     readonly Dictionary<Renderer, float> fadeA = new();
     readonly List<Renderer> fadeDone = new();
     readonly List<Renderer> fading = new();
-    readonly HashSet<Renderer> offAtLens = new();
     readonly List<Material> materialSlots = new();
-    MaterialPropertyBlock mpb;
-    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), BaseMapId = Shader.PropertyToID("_BaseMap");
     static readonly string[] texNames = { "_Albedo_Map", "_Base_Texture", "_Albedo_Texture", "_BaseMap", "_Albedo", "_AlbedoMap", "_MainTex" };
 
     public static bool IsSetPiece(Renderer r)
@@ -310,52 +342,40 @@ public partial class CameraOccluders : MonoBehaviour
             r.name.IndexOf("Statue", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             r.name.IndexOf("Tower", System.StringComparison.OrdinalIgnoreCase) >= 0;
     }
-    Material FadeCopy(Material src)
+    bool UsesTimedRestore(Renderer r)
     {
-        if (!src) return null;
-        if (fadeCopies.TryGetValue(src, out var m)) return m;
-        // A generic Lit material cannot reproduce leaf/trunk masks, double-sided cards or additive passes.
-        // Cache rejection too: a multi-LOD tree can cross the sightline repeatedly.
-        fadeCopies[src] = null;
-        if (src.renderQueue >= 3000 || src.HasProperty("_Leaf_Texture") ||
-            (src.HasProperty("_Cull") && src.GetFloat("_Cull") != (float)UnityEngine.Rendering.CullMode.Back)) return null;
-        if (!fadeLoaded) { fadeLoaded = true; fadeBase = Resources.Load<Material>("GM_OccluderFade"); }
-        if (!fadeBase) return null;
-        string tn = null;
-        foreach (var n in texNames) if (src.HasProperty(n) && src.GetTexture(n) is Texture2D) { tn = n; break; }
-        if (tn == null) return null;
-        m = new Material(fadeBase) { name = src.name + " (fade)" };
-        m.SetTexture(BaseMapId, src.GetTexture(tn));
-        m.SetTextureScale(BaseMapId, src.GetTextureScale(tn));
-        m.SetTextureOffset(BaseMapId, src.GetTextureOffset(tn));
-        Color c = src.HasProperty("_Color_Tint") ? src.GetColor("_Color_Tint") :
-            src.HasProperty(BaseColorId) ? src.GetColor(BaseColorId) : src.HasProperty("_Color") ? src.GetColor("_Color") : Color.white;
-        c.a = 1f; fadeTint[m] = c; m.SetColor(BaseColorId, c);
-        fadeCopies[src] = m; return m;
-    }
-    bool StartFade(Renderer r)
-    {
-        if (fadeOrig.ContainsKey(r)) return true;
-        if (r.HasPropertyBlock()) return false; // authored per-renderer overrides must survive occlusion
-        var orig = r.sharedMaterials; var copies = new Material[orig.Length];
-        if (orig.Length == 0) return false;
-        for (int i = 0; i < orig.Length; i++) { copies[i] = FadeCopy(orig[i]); if (!copies[i]) return false; }
-        fadeOrig[r] = orig; fadeA[r] = 1f; r.sharedMaterials = copies;
+        // Preserve the quarter-second return for the same textured landmarks as before.
+        if (solidSilhouettes.Contains(r) || !IsSetPiece(r) || r.HasPropertyBlock()) return false;
+        r.GetSharedMaterials(materialSlots);
+        if (materialSlots.Count == 0) return false;
+        foreach (var material in materialSlots)
+        {
+            if (!material || material.renderQueue >= 3000 || material.HasProperty("_Leaf_Texture") ||
+                (material.HasProperty("_Cull") && material.GetFloat("_Cull") != (float)CullMode.Back)) return false;
+            bool textured = false;
+            foreach (var property in texNames)
+            {
+                if (!material.HasProperty(property) || !(material.GetTexture(property) is Texture2D)) continue;
+                textured = true;
+                break;
+            }
+            if (!textured) return false;
+        }
         return true;
     }
-    /// Test probe: how a renderer is shown now ("shown", "switched off", "faded to 30%" ...).
+    /// Test probe for the renderer's current visibility state.
     public static string StateOf(Renderer r)
     {
         if (!r) return "missing";
         var o = FindAnyObjectByType<CameraOccluders>();
-        if (o && o.fadeA.TryGetValue(r, out var a)) return $"faded to {a * 100f:0}% ({(o.hidden.Contains(r) ? "in the way" : "clear, coming back")})";
-        if (r.forceRenderingOff || r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) return "switched off (shadow only)";
+        if (o && o.fadeA.ContainsKey(r) && !o.hidden.Contains(r)) return "clear, coming back";
+        if (r.forceRenderingOff) return "switched off";
+        if (r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) return "shadow only";
         return "shown";
     }
     void UpdateFades()
     {
         if (fadeA.Count == 0) return;
-        mpb ??= new MaterialPropertyBlock();
         float step = Time.unscaledDeltaTime / FadeTime * (1f - FadeAlpha);
         fadeDone.Clear();
         fading.Clear(); fading.AddRange(fadeA.Keys);
@@ -364,60 +384,58 @@ public partial class CameraOccluders : MonoBehaviour
             if (!r) { fadeDone.Add(r); continue; }
             float a = Mathf.MoveTowards(fadeA[r], hidden.Contains(r) ? FadeAlpha : 1f, step);
             if (lensAlpha.TryGetValue(r, out float limit)) a = Mathf.Min(a, limit);
-            // A transparent URP material can still contribute specular highlights at zero alpha.
-            if (a == 0f && !r.forceRenderingOff) { r.forceRenderingOff = true; offAtLens.Add(r); }
-            if (a > 0f && offAtLens.Remove(r)) r.forceRenderingOff = false;
             fadeA[r] = a;
-            if (a >= 1f && !hidden.Contains(r)) { fadeDone.Add(r); continue; }
-            r.GetSharedMaterials(materialSlots);
-            for (int i = 0; i < materialSlots.Count; i++)
-            {
-                var mat = materialSlots[i];
-                var c = mat && fadeTint.TryGetValue(mat, out var t) ? t : Color.white; c.a = a;
-                mpb.Clear(); mpb.SetColor(BaseColorId, c); r.SetPropertyBlock(mpb, i);
-            }
+            if (a >= 1f && !hidden.Contains(r)) fadeDone.Add(r);
         }
         foreach (var r in fadeDone)
         {
             fadeA.Remove(r);
-            if (r && fadeOrig.TryGetValue(r, out var orig)) RestoreMaterials(r, orig);
-            fadeOrig.Remove(r);
+            hidden.Remove(r);
+            RestoreRenderer(r);
         }
     }
-    static void RestoreMaterials(Renderer r, Material[] original)
+    void RestoreRenderer(Renderer r)
     {
-        r.sharedMaterials = original;
-        for (int i = 0; i < original.Length; i++) r.SetPropertyBlock(null, i);
-    }
-    void OnDestroy()
-    {
-        foreach (var r in offAtLens) if (r) r.forceRenderingOff = false;
-        foreach (var r in glowOff) if (r) r.forceRenderingOff = false;
-        foreach (var kv in was) if (kv.Key) { kv.Key.shadowCastingMode = kv.Value; kv.Key.forceRenderingOff = false; }
-        foreach (var kv in fadeOrig) if (kv.Key) RestoreMaterials(kv.Key, kv.Value);
-        foreach (var copy in fadeCopies.Values)
-        {
-            if (!copy) continue;
-            if (Application.isPlaying) Destroy(copy); else DestroyImmediate(copy);
-        }
-        fadeOrig.Clear(); fadeA.Clear();
+        if (!was.Remove(r, out var original) || !r) return;
+        r.shadowCastingMode = original.shadows;
+        r.forceRenderingOff = original.forceOff;
     }
 
-    // a shadow-casting piece keeps its shadow (ShadowsOnly); a shadowless one is switched off; both are restored as they were
-    readonly Dictionary<Renderer, UnityEngine.Rendering.ShadowCastingMode> was = new();
+    void OnDisable() => RestoreOccluders();
+    void OnDestroy() => RestoreOccluders();
+
+    void RestoreOccluders()
+    {
+        foreach (var r in glowOff) if (r) r.forceRenderingOff = false;
+        foreach (var (r, original) in was)
+        {
+            if (!r) continue;
+            r.shadowCastingMode = original.shadows;
+            r.forceRenderingOff = original.forceOff;
+        }
+        glowOff.Clear();
+        was.Clear();
+        hidden.Clear();
+        fadeA.Clear();
+        next = 0f;
+    }
+
+    readonly Dictionary<Renderer, (ShadowCastingMode shadows, bool forceOff)> was = new();
     void Hide(Renderer r)
     {
-        if (!hidden.Add(r)) return;
-        if (!solidSilhouettes.Contains(r) && IsSetPiece(r) && StartFade(r)) return;
-        was[r] = r.shadowCastingMode;
-        if (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off) r.forceRenderingOff = true;
-        else r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+        if (!hidden.Add(r) || was.ContainsKey(r)) return;
+        if (UsesTimedRestore(r)) fadeA[r] = 1f;
+        var shadows = r.shadowCastingMode;
+        was[r] = (shadows, r.forceRenderingOff);
+        // The opaque PolygonShader has no opacity control. PolygonShaderTransparent's
+        // _Alpha_Transparency is on a separate shader outside the opaque set-piece eligibility.
+        // Foliage's dither is driven by the LOD system.
+        r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+        // Preserve the absence of shadows on pieces authored with casting disabled.
+        if (shadows == ShadowCastingMode.Off) r.forceRenderingOff = true;
     }
     void Show(Renderer r)
     {
-        if (!hidden.Remove(r)) return;
-        if (fadeOrig.ContainsKey(r)) return;   // round 31: Update brings it back to full and restores its own materials
-        if (was.TryGetValue(r, out var m)) { r.shadowCastingMode = m; was.Remove(r); }
-        r.forceRenderingOff = false;
+        if (hidden.Remove(r) && !fadeA.ContainsKey(r)) RestoreRenderer(r);
     }
 }

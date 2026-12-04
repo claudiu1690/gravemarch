@@ -55,7 +55,7 @@ namespace Gravemarch.Core
                 foreach (var p in Borders(queue.Dequeue()))
                 {
                     if (!seen.Add(p)) continue;
-                    if (!frontier.Contains(p) && !p.start && !p.stronghold && !p.endClaimed && p.kind == "Treasure" && p.battle != "Arena") return p;
+                    if (!frontier.Contains(p) && !p.start && !p.stronghold && !p.endClaimed && p.kind == "Treasure" && !GauntletField(p)) return p;
                     queue.Enqueue(p);
                 }
             }
@@ -85,21 +85,21 @@ namespace Gravemarch.Core
                 var p = Find(bits[0]);
                 if (p == null) continue;
                 p.kind = bits[1];
-                if (!p.forcedMarch) { p.battle = bits[2]; p.battleScene = bits[3]; }
+                p.battle = p.stronghold ? "Boss" : bits[2];
+                p.battleScene = bits[3];
                 p.lordName = bits[4];
                 int.TryParse(bits[5], out p.amountB);
             }
 
             var home = provinces.FirstOrDefault(p => p.start);
             var frontier = home == null ? new HashSet<Province>() : Borders(home).ToHashSet();
-            if (!legacyRoads && !OldBattles) MoveShallowEncounters();
+            if (!legacyRoads) MoveShallowEncounters();
             foreach (var p in frontier.OrderBy(p => p.id, StringComparer.Ordinal))
             {
-                if (p.endClaimed || (p.kind != "Lord" && p.kind != "Elite" && p.battle != "Arena")) continue;
+                if (p.endClaimed || (p.kind != "Lord" && p.kind != "Elite" && !GauntletField(p))) continue;
                 var q = NearestTreasure(p, frontier);
                 if (q == null) { Debug.LogWarning($"[Rules] no unpaid safe swap for {p.id}"); continue; }
                 (p.kind, q.kind) = (q.kind, p.kind);
-                (p.battle, q.battle) = (q.battle, p.battle);
                 (p.battleScene, q.battleScene) = (q.battleScene, p.battleScene);
                 (p.amountB, q.amountB) = (q.amountB, p.amountB);
                 p.lordName = "";
@@ -107,10 +107,10 @@ namespace Gravemarch.Core
                 RememberEncounter(p);
                 RememberEncounter(q);
             }
-            // A Lord keeps his province's terrain. The battle director already supports a Hold on a road field.
-            foreach (var p in provinces.Where(p => p.kind == "Lord" && !p.endClaimed && !p.forcedMarch)) p.battle = "Hold";
-            return $"[Rules] seed {mapSeed} Home borders {string.Join(", ", frontier.Select(p => $"{p.id} {p.kind}/{p.battle}"))}; totals {string.Join(", ", provinces.GroupBy(p => p.kind).Select(g => g.Key + "=" + g.Count()))}, Arena={provinces.Count(p => p.battle == "Arena")}";
+            return $"[Rules] seed {mapSeed} Home borders {string.Join(", ", frontier.Select(p => $"{p.id} {p.kind}/{p.battle}"))}; totals {string.Join(", ", provinces.GroupBy(p => p.kind).Select(g => g.Key + "=" + g.Count()))}, Arena={provinces.Count(p => GauntletField(p))}";
         }
+
+        static bool GauntletField(Province p) => p.battleScene is "Battle_KeepTerrace" or "Battle_CinderSeat";
 
         void MoveShallowEncounters()
         {
@@ -120,11 +120,11 @@ namespace Gravemarch.Core
             {
                 int min = arena ? 6 : 4;
                 var early = provinces.Where(p => !p.held && !p.endClaimed && depth[p] < min &&
-                    (arena ? p.battle == "Arena" : p.kind == "Lord")).OrderBy(p => p.id, StringComparer.Ordinal).ToList();
+                    (arena ? GauntletField(p) : p.kind == "Lord")).OrderBy(p => p.id, StringComparer.Ordinal).ToList();
                 foreach (var p in early)
                 {
                     var q = provinces.Where(s => !s.held && !s.endClaimed && !s.stronghold && depth[s] >= min &&
-                        s.battle != "Arena" && (s.kind != "Lord" || arena))
+                        !GauntletField(s) && (s.kind != "Lord" || arena))
                         .OrderByDescending(s => s.faction == p.faction).ThenBy(s => depth[s])
                         .ThenBy(s => s.kind == "Lord").ThenBy(s => s.id, StringComparer.Ordinal).FirstOrDefault();
                     if (q == null)
@@ -133,13 +133,11 @@ namespace Gravemarch.Core
                         continue;
                     }
                     (p.kind, q.kind) = (q.kind, p.kind);
-                    (p.battle, q.battle) = (q.battle, p.battle);
                     (p.battleScene, q.battleScene) = (q.battleScene, p.battleScene);
                     (p.amountB, q.amountB) = (q.amountB, p.amountB);
                     foreach (var site in new[] { p, q })
                     {
                         site.lordName = site.kind == "Lord" ? LordName(site, new System.Random(mapSeed ^ Hash(site.id))) : "";
-                        if (site.kind == "Lord" || depth[site] == 1) site.battle = "Hold";
                         RememberEncounter(site);
                     }
                 }

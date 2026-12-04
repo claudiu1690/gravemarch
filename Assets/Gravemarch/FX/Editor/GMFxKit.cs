@@ -86,30 +86,6 @@ namespace Gravemarch.FXEditor
             return px;
         }
 
-        /// The red glyph painted on a Synty rune-stone icon, as a centred square mask (size x size).
-        public static float[] RuneMask(string iconPath, int size)
-        {
-            const int S = 512;
-            var px = Read(Tex(iconPath), S, S);
-            var m = new float[S * S]; int x0 = S, x1 = 0, y0 = S, y1 = 0;
-            for (int i = 0; i < px.Length; i++)
-            {
-                var c = px[i]; float v = Mathf.Clamp01((c.r - Mathf.Max(c.g, c.b)) * 2.6f) * c.a; m[i] = v;
-                if (v > 0.3f) { int x = i % S, y = i / S; x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x); y0 = Mathf.Min(y0, y); y1 = Mathf.Max(y1, y); }
-            }
-            var o = new float[size * size];
-            if (x1 <= x0) return o;
-            float bw = x1 - x0, bh = y1 - y0, side = Mathf.Max(bw, bh) * 1.25f, cx = (x0 + x1) * 0.5f, cy = (y0 + y1) * 0.5f;
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float sx = cx + ((x + 0.5f) / size - 0.5f) * side, sy = cy + ((y + 0.5f) / size - 0.5f) * side;
-                    int ix = Mathf.RoundToInt(sx), iy = Mathf.RoundToInt(sy);
-                    o[y * size + x] = ix < 0 || iy < 0 || ix >= S || iy >= S ? 0 : m[iy * S + ix];
-                }
-            return o;
-        }
-
         // ------------------------------------------------------------------ meshes
 
         public class MB
@@ -178,7 +154,7 @@ namespace Gravemarch.FXEditor
             float noise = 0f, float noiseScale = 1f, bool wipe = false, float offset = 0f, float alpha = 1f, bool ground = false)
         {
             var m = new Material(Shader.Find(ground ? "Gravemarch/FX/Ground" : "Gravemarch/FX/Sprite")) { name = name };
-            m.SetTexture("_MainTex", tex); m.SetTexture("_NoiseTex", noiseTex);
+            m.SetTexture("_MainTex", GMFxMasks.ReplaceLegacy(tex) ?? tex); m.SetTexture("_NoiseTex", noiseTex);
             m.SetColor("_ColorEdge", edge.linear); m.SetColor("_ColorMid", mid.linear); m.SetColor("_ColorCore", core.linear);   // palettes are written as sRGB; [HDR] properties take linear
             m.SetFloat("_Opaque", opaque); m.SetFloat("_Cut", cut); m.SetFloat("_Soft", soft); m.SetFloat("_MidAt", midAt); m.SetFloat("_CoreAt", coreAt);
             m.SetFloat("_BandSoft", bandSoft); m.SetFloat("_NoiseAmt", noise); m.SetFloat("_NoiseScale", noiseScale); m.SetFloat("_Wipe", wipe ? 1 : 0);
