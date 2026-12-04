@@ -46,6 +46,40 @@ public class CameraRig : MonoBehaviour
     public static Transform DuelFoe;      // round 9c: the lord, so the duel frame holds both
     float highD = 16f, highCrowd, curFov = 60f; Vector3 highFocus, highFocusVel;
     const string ZoomPref = "gm_cam_zoom";
+
+    /// Camera test (4 Dec, roadmap step 8, decision 108): F2 cycles today's camera, option A and option C.
+    ///   0 today: pitch 50, FOV 40, 16 m easing to 22 m in a crowd.
+    ///   1 A (Fable's pick): pitch 50, FOV 40, the wheel owns 16-28 m past the third-person end; no crowd pull.
+    ///   2 C (Megabonk-like): low chase, pitch 37.5, FOV 58, the wheel owns 14-18 m; look point 2.5 m ahead so more
+    ///     field shows ahead; horizon in view (no sky or edge dressing yet: field edges look raw).
+    /// -camstyle N picks one for tests. The choice is remembered (PlayerPrefs).
+    public static int Style;
+    const string StylePref = "gm_cam_style";
+    static readonly string[] StyleNames = { "Camera: current", "Camera: A (far, 50°)", "Camera: C (low chase)" };
+    float far, farTarget, styleNoteUntil;
+    // C steadiness (4 Dec, owner: "too jiggly when fully zoomed out and you move the camera"): the 2.5 m look-ahead is
+    // added after the smoothing and turns with the camera at once (before, the smoothed look point lagged the turn, so
+    // the hero slid and snapped back), and C's turn itself is eased over ~0.07 s so mouse twitches don't shake the far view
+    // 4 Dec, second pass: the first fix eased the turn with a one-step lag (LerpAngle, 0.07 s). A lag of that kind still
+    // starts and stops the turn's speed in a single frame, and at C's 12 m orbit radius one frame of a mouse (or the
+    // bot's 240 deg/s) turn starting is a 0.2 m kink in the camera's path; measured: camera jerk 99th 0.28 m. A
+    // critically damped turn (SmoothDampAngle) ramps the turn's speed in and out instead. The hero stays centred,
+    // since the camera still orbits the hero's own look point. -camcyaw T sets the time (-1 = the first fix's ease).
+    static readonly float CYawTime = ArgFloat("-camcyaw", 0.2f);
+    // C only: the look point follows the hero a little tighter (0.12 s elsewhere) so the hero stays centred while the
+    // turn is eased; -camcfocus T for tests
+    static readonly float CFocusTime = ArgFloat("-camcfocus", 0.09f);
+    static float ArgFloat(string name, float fallback)
+    {
+        var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, name);
+        return i >= 0 && i + 1 < a.Length && float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : fallback;
+    }
+    Vector3 highLead; float cYaw, cYawVel;
+    float StylePitch => Style == 2 ? 37.5f : highPitch;
+    float StyleFov => Style == 2 ? 58f : highFov;
+    float StyleMin => Style == 1 ? 16f : Style == 2 ? 14f : highDistMin;
+    float StyleMax => Style == 1 ? 28f : Style == 2 ? 18f : highDistMax;
     public bool IsHigh => zoomSmooth > 0.5f;
     /// Round 23 (owner: when fully zoomed out the mouse turns the camera the same way as in third person): the mouse turns
     /// the camera at every zoom and the cursor is locked, so aiming works as in third person. `-oldmouse` keeps round 22
@@ -76,6 +110,11 @@ public class CameraRig : MonoBehaviour
         if (!OldTilt) minPitch = Mathf.Max(minPitch, R31MinPitch);
         zoomTarget = zoomSmooth = PlayerPrefs.GetFloat(ZoomPref, 1f);
         foreach (var a in System.Environment.GetCommandLineArgs()) if (a == "-thirdperson") zoomTarget = zoomSmooth = 0f;
+        Style = Mathf.Clamp(PlayerPrefs.GetInt(StylePref, 0), 0, 2);
+        var args = System.Environment.GetCommandLineArgs();
+        int ci = System.Array.IndexOf(args, "-camstyle");
+        if (ci >= 0 && ci + 1 < args.Length && int.TryParse(args[ci + 1], out int cs)) Style = Mathf.Clamp(cs, 0, 2);
+        farTarget = far = PlayerPrefs.GetFloat(StylePref + "_far", 0.5f);
         Probe.Init(this);
     }
 
@@ -93,12 +132,32 @@ public class CameraRig : MonoBehaviour
 
     void UpdateZoom(float dt)
     {
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null && kb.f2Key.wasPressedThisFrame)
+        {
+            Style = (Style + 1) % 3;
+            PlayerPrefs.SetInt(StylePref, Style);
+            styleNoteUntil = Time.unscaledTime + 2.5f;
+        }
         int s = GameInput.ZoomSteps;
         if (s != 0)
         {
-            zoomTarget = Mathf.Clamp01(zoomTarget - s * 0.12f);
+            if (Style == 0) zoomTarget = Mathf.Clamp01(zoomTarget - s * 0.12f);
+            else
+            {
+                // A and C: past the third-person blend the wheel keeps going and moves the war-table distance
+                // (zooming out: first reach the war table, then push farther; zooming in: first come closer, then blend)
+                for (int i = 0; i < Mathf.Abs(s); i++)
+                {
+                    bool outward = s < 0;
+                    if (outward) { if (zoomTarget < 1f) zoomTarget = Mathf.Clamp01(zoomTarget + 0.12f); else farTarget = Mathf.Clamp01(farTarget + 0.125f); }
+                    else { if (farTarget > 0f) farTarget = Mathf.Clamp01(farTarget - 0.125f); else zoomTarget = Mathf.Clamp01(zoomTarget - 0.12f); }
+                }
+                PlayerPrefs.SetFloat(StylePref + "_far", farTarget);
+            }
             PlayerPrefs.SetFloat(ZoomPref, zoomTarget);
         }
+        far = Mathf.Lerp(far, farTarget, 1 - Mathf.Exp(-Mathf.Max(dt, 0.001f) * 6f));
         zoomSmooth = Mathf.Lerp(zoomSmooth, zoomTarget, 1 - Mathf.Exp(-Mathf.Max(dt, 0.001f) * 6f));
         if (Mathf.Abs(zoomSmooth - zoomTarget) < 0.002f) zoomSmooth = zoomTarget;
     }
@@ -108,14 +167,17 @@ public class CameraRig : MonoBehaviour
         int n = CountEnemiesNear != null ? CountEnemiesNear(target.position, 14f) : 0;
         highCrowd = Mathf.MoveTowards(highCrowd, Mathf.InverseLerp(12f, 60f, n), Mathf.Max(dt, 0.001f) / 2.5f);
         bool duelFrame = Duel && OldDuelCam;   // round 25: the duel no longer has its own framing (see below)
-        float wantD = duelFrame ? duelDist : Duel ? highDistMax : Mathf.Lerp(highDistMin, highDistMax, highCrowd);
+        float wantD = duelFrame ? duelDist
+            : Style != 0 ? (Duel ? Mathf.Max(Mathf.Lerp(StyleMin, StyleMax, far), Mathf.Lerp(StyleMin, StyleMax, 0.75f)) : Mathf.Lerp(StyleMin, StyleMax, far))
+            : Duel ? highDistMax : Mathf.Lerp(highDistMin, highDistMax, highCrowd);
         highD = Mathf.Lerp(highD, wantD, 1 - Mathf.Exp(-Mathf.Max(dt, 0.001f) * 1.2f));
-        float p = Mathf.Lerp(highPitch, duelPitch, duelFrame ? 1f : 0f);
+        float p = Mathf.Lerp(StylePitch, duelPitch, duelFrame ? 1f : 0f);
         rot = Quaternion.Euler(p, highYaw, 0);
         Vector3 fwd = Quaternion.Euler(0, highYaw, 0) * Vector3.forward;
         // the hero sits a little above the screen centre: more room ahead of him than behind is not wanted here,
         // the horde comes from every side; the look point is 1.2 m toward the camera
-        Vector3 want = target.position + Vector3.up * 1.0f - fwd * 1.2f;
+        highLead = Style == 2 && !(Duel && OldDuelCam) ? fwd * 2.5f : Vector3.zero;
+        Vector3 want = target.position + Vector3.up * 1.0f + (Style == 2 ? Vector3.zero : fwd * -1.2f);
         if (Duel)
         {
             // round 9c: the boss bar sits top centre and the HUD along the bottom: the hero in the lower middle (the look
@@ -132,11 +194,21 @@ public class CameraRig : MonoBehaviour
                 if (DuelFoe) { Vector3 f = DuelFoe.position - target.position; f.y = 0; want += Vector3.ClampMagnitude(f * 0.3f, 3f); }
             }
         }
-        if (dt > 0) highFocus = Vector3.SmoothDamp(highFocus, want, ref highFocusVel, 0.12f, Mathf.Infinity, dt);
+        if (dt > 0) highFocus = Vector3.SmoothDamp(highFocus, want, ref highFocusVel, Style == 2 ? CFocusTime : 0.12f, Mathf.Infinity, dt);
         if ((highFocus - want).sqrMagnitude > 400f || highFocus == Vector3.zero) highFocus = want;   // was 5 m: the duel step glides now
-        pos = highFocus - rot * Vector3.forward * highD;
+        pos = highFocus + highLead - rot * Vector3.forward * highD;
     }
     void OnDestroy() { if (I == this) I = null; }
+
+    // camera test only: a plain note for 2.5 s after F2 says which camera is on (removed when one is picked)
+    void OnGUI()
+    {
+        if (Time.unscaledTime > styleNoteUntil) return;
+        var st = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Screen.height / 40f), alignment = TextAnchor.UpperCenter };
+        var r = new Rect(0, Screen.height * 0.12f, Screen.width, Screen.height / 20f);
+        st.normal.textColor = new Color(0, 0, 0, 0.8f); GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), StyleNames[Style], st);
+        st.normal.textColor = new Color(0.93f, 0.89f, 0.80f); GUI.Label(r, StyleNames[Style], st);
+    }
 
     void Start()
     {
@@ -149,7 +221,7 @@ public class CameraRig : MonoBehaviour
 
     public void AddTrauma(float t) { if (!ReduceMotion) trauma = Mathf.Clamp01(trauma + t * ShakeScale); }
 
-    Vector3 kick, kickVel;
+    Vector3 kick, kickVel, unshaken;
     /// Brief shake levels: 1 = single small kick, 2 = kick + oscillation, 3 = big noise burst. Directional:
     /// the camera is pushed away from the source.
     public static void Shake(int level, Vector3 source, float range = 999f, float amount = 1f)
@@ -177,7 +249,7 @@ public class CameraRig : MonoBehaviour
     {
         if (!target) return;
         yaw = target.eulerAngles.y; pitch = 14f;
-        highYaw = yaw; highFocus = Vector3.zero;
+        highYaw = cYaw = yaw; cYawVel = 0f; highFocus = Vector3.zero;
         pivot = target.position + Vector3.up * pivotHeight;
         pivotVel = Vector3.zero;
         curDist = distance; camFrac = 1f;
@@ -221,6 +293,7 @@ public class CameraRig : MonoBehaviour
             rot = Quaternion.Slerp(blendFromRot, rot, k);
         }
 
+        unshaken = pos;   // the camera test separates the rig's own motion from hit shake and kicks
         trauma = Mathf.Max(0, trauma - 1.6f * dt);
         float s = trauma * trauma;
         if (s > 0 && !paused)
@@ -384,7 +457,14 @@ public class CameraRig : MonoBehaviour
         if (high && OldMouse) pitch = Mathf.MoveTowards(pitch, 14f, 60f * dt);   // round 22: third person waited at 14 degrees
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
         if (dt > 0) QETurn(dt, z >= 0.5f);
-        highYaw = yaw;
+        if (Style != 2) { cYaw = yaw; cYawVel = 0f; }
+        else if (dt > 0)
+        {
+            if (CYawTime < 0f) cYaw = Mathf.LerpAngle(cYaw, yaw, 1 - Mathf.Exp(-dt / 0.07f));   // 4 Dec first fix, for the A/B
+            else cYaw = Mathf.SmoothDampAngle(cYaw, yaw, ref cYawVel, CYawTime, Mathf.Infinity, dt);
+        }
+        float useYaw = Style == 2 ? cYaw : yaw;
+        highYaw = useYaw;
 
         // the third-person end: the shoulder pivot (eased) and its distance
         Quaternion yawRot = Quaternion.Euler(0, yaw, 0);
@@ -404,7 +484,7 @@ public class CameraRig : MonoBehaviour
 
         // one camera
         float colW = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.6f, z));
-        float highP = Mathf.Lerp(highPitch, duelPitch, Duel ? 1f : 0f);
+        float highP = Style != 0 ? StylePitch : Mathf.Lerp(highPitch, duelPitch, Duel ? 1f : 0f);
         // round 23: the mouse's tilt (pitch away from the default 14) carries into the war-table view too, so the two ends
         // turn and tilt alike and every zoom step between is the same blend (no jump)
         // round 24 (owner: "the zoom out max.. is a bit lower right now?"): round 23 carried the mouse's tilt into the war-table
@@ -414,8 +494,8 @@ public class CameraRig : MonoBehaviour
         float highTilt = OldMouse || !R23Tilt ? highP : Mathf.Clamp(highP + (pitch - 14f), 25f, 80f);
         float camPitch = Mathf.Lerp(Mathf.Clamp(pitch + liftPitch * colW, minPitch, maxPitch), highTilt, k);
         LastPitch = camPitch;
-        rot = Quaternion.Euler(camPitch, yaw, 0);
-        Vector3 focus = Vector3.Lerp(pivot, highFocus, k);
+        rot = Quaternion.Euler(camPitch, useYaw, 0);
+        Vector3 focus = Vector3.Lerp(pivot, highFocus + highLead, k);
         Vector3 want = focus + rot * Vector3.back * Mathf.Lerp(followDist, highD, k);
         // collision from the hero's own centre: in a corner the old cast started at the shoulder pivot, already inside the
         // wall, and a sphere cast never sees a collider it starts in, so the camera went through Cold Harrow's corner walls
@@ -432,7 +512,7 @@ public class CameraRig : MonoBehaviour
         // when walls press in, raise the camera rather than bury it (third person, as before)
         liftPitch = Mathf.MoveTowards(liftPitch, colW > 0.5f && curDist < 3.2f ? 26f : 0f, Mathf.Max(dt, 0.001f) * 60f);
         pos = safe + ray * Mathf.Lerp(1f, camFrac, colW);
-        fov = Mathf.Lerp(baseFovTarget, highFov, k);
+        fov = Mathf.Lerp(baseFovTarget, StyleFov, k);
     }
 
     /// Round 21 tests (player builds; nothing happens without the flags):
@@ -445,8 +525,10 @@ public class CameraRig : MonoBehaviour
     {
         static bool on; static float holdZoom = -1f, yawOff; static bool sweep; static string file;
         static float sweepT; static readonly bool sweepY = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-camsweepy") >= 0;
-        static Vector3 prevRel, prevRel2; static Vector2 prevScr, prevScr2; static int n;
-        static readonly System.Collections.Generic.List<float> scrJerk = new(), camJerk = new(), scrX = new();
+        static Vector3 prevRel, prevRel2, prevCalm, prevCalm2, prevF, prevF2, prevO, prevO2; static float prevY, prevY2;
+        static readonly System.Collections.Generic.List<float> focusJerk = new(), orbitJerk = new(), yawJerk = new(), evenJerk = new();
+        static float prevDt; static Vector2 prevScr, prevScr2; static int n;
+        static readonly System.Collections.Generic.List<float> scrJerk = new(), camJerk = new(), scrX = new(), calmJerk = new(), frameDt = new();
         static float nextWrite;
         static string Arg(string name) { var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, name); return i >= 0 && i < a.Length - 1 ? a[i + 1] : null; }
         public static void Init(CameraRig r)
@@ -607,17 +689,28 @@ public class CameraRig : MonoBehaviour
             if (!on || !r.target || !r.cam) return;
             if (spin && Time.frameCount % 4 == 0) SpinCheck(r);
             Vector3 rel = r.transform.position - r.target.position;
+            Vector3 calm = r.unshaken - r.target.position;
+            Vector3 fo = r.highFocus - r.target.position, orb = r.unshaken - r.highFocus; float cy = r.cYaw;
             var sp = r.cam.WorldToViewportPoint(r.target.position + Vector3.up * 1.0f);
             Vector2 scr = new Vector2(sp.x * 1920f, sp.y * 1080f);
             if (n >= 2)
             {
                 camJerk.Add((rel - 2f * prevRel + prevRel2).magnitude);
+                calmJerk.Add((calm - 2f * prevCalm + prevCalm2).magnitude);
+                focusJerk.Add((fo - 2f * prevF + prevF2).magnitude);
+                orbitJerk.Add((orb - 2f * prevO + prevO2).magnitude);
+                yawJerk.Add(Mathf.Abs(Mathf.DeltaAngle(prevY, cy) - Mathf.DeltaAngle(prevY2, prevY)));
+                frameDt.Add(Time.unscaledDeltaTime);
+                // the same jerk with uneven frames taken out: the change of velocity between frames, scaled to a 60 fps frame
+                float dt1 = Mathf.Max(1e-4f, Time.unscaledDeltaTime), dt0 = Mathf.Max(1e-4f, prevDt);
+                Vector3 accel = ((rel - prevRel) / dt1 - (prevRel - prevRel2) / dt0) * (2f / (dt0 + dt1));
+                evenJerk.Add(accel.magnitude / (60f * 60f));
                 scrJerk.Add((scr - 2f * prevScr + prevScr2).magnitude);
                 scrX.Add(scr.x - 960f);
             }
             poseN++; poseH += rel.y; poseD += new Vector2(rel.x, rel.z).magnitude; poseP += r.LastPitch; poseF += r.cam.fieldOfView; poseMinP = Mathf.Min(poseMinP, r.LastPitch); poseMinH = Mathf.Min(poseMinH, rel.y);
             if (Duel && n >= 1) { duelSlide += (rel - prevRel).magnitude; duelSlideN++; duelScr += (scr - prevScr).magnitude; }
-            prevRel2 = prevRel; prevRel = rel; prevScr2 = prevScr; prevScr = scr; n++;
+            prevRel2 = prevRel; prevRel = rel; prevCalm2 = prevCalm; prevCalm = calm; prevF2 = prevF; prevF = fo; prevO2 = prevO; prevO = orb; prevY2 = prevY; prevY = cy; prevDt = Time.unscaledDeltaTime; prevScr2 = prevScr; prevScr = scr; n++;
             if (file != null && Time.unscaledTime >= nextWrite) { nextWrite = Time.unscaledTime + 10f; Write(r); }
         }
         static void Write(CameraRig r)
@@ -632,6 +725,11 @@ public class CameraRig : MonoBehaviour
             var ci = System.Globalization.CultureInfo.InvariantCulture;
             string line = string.Format(ci, "{0} zoom {1:0.00} yaw+{2:0} sweep {3}: frames {4}; hero on screen: jerk mean {5:0.0} px, 99th {6:0.0}, max {7:0.0}, frames over 12 px {8}, over 30 px {9}; hero x off centre sd {10:0} px; camera jerk 99th {11:0.000} m, max {12:0.000}, frames over 0.15 m {13}",
                 OldBlend ? "OLD" : "NEW", r.zoomSmooth, yawOff, sweep ? "on" : "off", scrJerk.Count, mean, P(scrJerk, 0.99f), P(scrJerk, 1f), pops, pops2, sd, P(camJerk, 0.99f), P(camJerk, 1f), cpop);
+            int calmPop = 0; foreach (var v in calmJerk) if (v > 0.15f) calmPop++;
+            line += string.Format(ci, " | without hit shake: camera jerk 99th {0:0.000} m, frames over 0.15 m {1}; frame time mean {2:0.0} ms, 99th {3:0.0} ms",
+                P(calmJerk, 0.99f), calmPop, 1000f * System.Linq.Enumerable.Average(frameDt), 1000f * P(frameDt, 0.99f));
+            line += string.Format(ci, " | parts (99th): look-point lag {0:0.000} m, orbit {1:0.000} m, turn {2:0.00} deg; camera jerk with even frames (per 60 fps frame) 99th {3:0.000} m",
+                P(focusJerk, 0.99f), P(orbitJerk, 0.99f), P(yawJerk, 0.99f), P(evenJerk, 0.99f));
             if (duelSlideN > 0) line += string.Format(ci, " | in the duel the camera moved {0:0.000} m and the hero {1:0.00} px a frame against each other, on average", duelSlide / duelSlideN, duelScr / duelSlideN);
             if (askD + askO > 0) line += string.Format(ci, "\nturn: the mouse asked {0:0} deg in the duel and the camera turned {1:0} deg ({2:0}%), {3} duel frames; outside the duel asked {4:0}, turned {5:0} ({6:0}%)", askD, gotD, askD > 0 ? 100 * gotD / askD : 0, duelFrames, askO, gotO, askO > 0 ? 100 * gotO / askO : 0);
             line += $" | frames by turned/asked (<0.6, 0.6-0.95, 0.95-1.05, >1.05): duel {hD[0]}/{hD[1]}/{hD[2]}/{hD[3]}, outside {hO[0]}/{hO[1]}/{hO[2]}/{hO[3]}";

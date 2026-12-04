@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1001 &451714251
+--- !u!1001 &117739506
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -228,7 +228,7 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dbb24517f7debe54f8e419e5f4a6050c, type: 3}
---- !u!1 &1540529632
+--- !u!1 &513408606
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -236,8 +236,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1540529634}
-  - component: {fileID: 1540529633}
+  - component: {fileID: 513408608}
+  - component: {fileID: 513408607}
   m_Layer: 0
   m_Name: GM
   m_TagString: Untagged
@@ -245,13 +245,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1540529633
+--- !u!114 &513408607
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1540529632}
+  m_GameObject: {fileID: 513408606}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6629339266d15b54c96d2fe476a2143f, type: 3}
@@ -280,13 +280,13 @@ MonoBehaviour:
     gearFound: []
     fieldLines: []
   lastLoot: 
---- !u!4 &1540529634
+--- !u!4 &513408608
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1540529632}
+  m_GameObject: {fileID: 513408606}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -299,5 +299,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1540529634}
-  - {fileID: 451714251}
+  - {fileID: 513408608}
+  - {fileID: 117739506}

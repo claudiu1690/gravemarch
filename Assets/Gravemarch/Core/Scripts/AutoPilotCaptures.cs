@@ -13,6 +13,7 @@ namespace Gravemarch.Core
     public partial class AutoPilot
     {
         const int FxFrameRate = 60;
+        static readonly int[] ContactFrames = { 0, 3, 9, 18 };
         readonly List<string> fxShots = new(), zeroParticleFx = new();
         static bool RosterShots => Environment.GetCommandLineArgs().Contains("-rostershots");
         static readonly string[] SharedFxCases = { "gravecircle", "bulwark", "aegis" };
@@ -281,7 +282,9 @@ namespace Gravemarch.Core
                 for (int i = 0; i < foes.Length; i++)
                 {
                     var p = positions[i];
-                    var foe = Horde.I.Spawn(EnemyKind.Skeleton, p, Quaternion.LookRotation(FlatCapture(home - p)), false, 40f, 0f);
+                    // Dooming Blow's foes outlive the crit so the held doom strand can be checked.
+                    var foe = Horde.I.Spawn(EnemyKind.Skeleton, p, Quaternion.LookRotation(FlatCapture(home - p)), false,
+                        id == "doomingblow" ? 400f : 40f, 0f);
                     if (!foe) throw new InvalidOperationException($"Could not spawn skeleton {i + 1} for {id}.");
                     foe.noXp = true;
                     foe.speedAbs = .02f;
@@ -335,6 +338,12 @@ namespace Gravemarch.Core
                     contact = frame;
                 }
                 yield return endOfFrame;
+                // The held ward (Bulwark charge, filled Aegis) before the test fire spends it.
+                if (frame == FxFrameRate / 3 - 1 && (id is "bulwark" or "aegis"))
+                {
+                    capture.Game(capture.mid);
+                    capture.Write(capture.mid, stem + "_held");
+                }
                 struck ??= foes.FirstOrDefault(e => e && e.hp < e.maxHp);
                 if (contact < 0 && (technique ? hero.PreviousTechniqueHit != priorTechnique :
                         id == "harvest" || (hitOnly || id == "gravecircle" ? struck != null :
@@ -346,6 +355,12 @@ namespace Gravemarch.Core
                     start = frame;
                     capture.Game(capture.frame);
                     capture.Write(capture.frame, stem + "_1");
+                }
+                // Brief proof frames: contact +0, +50, +150 and +300 ms at the battle camera.
+                if (contact >= 0 && Array.IndexOf(ContactFrames, frame - contact) >= 0)
+                {
+                    capture.Game(capture.mid);
+                    capture.Write(capture.mid, $"{stem}_c{Mathf.RoundToInt((frame - contact) * 1000f / FxFrameRate):000}");
                 }
                 if (start >= 0)
                 {
@@ -380,7 +395,8 @@ namespace Gravemarch.Core
                     capture.Write(capture.frame, stem + "_4");
                     capture.Write(capture.close, stem + "_close");
                     int hitFoes = foes.Count(foe => foe && foe.hp < foe.maxHp);
-                    Note($"FX {id}: {peak} live particles at peak, {hitFoes}/{foes.Length} skeletons damaged (start/peak/mid/end frames {start}/{peakFrame}/{midFrame}/{frame}, contact {contact}, {FxFrameRate} fps)");
+                    float dealt = foes.Where(foe => foe).Sum(foe => foe.maxHp - Mathf.Max(0f, foe.hp));
+                    Note($"FX {id}: {peak} live particles at peak, {hitFoes}/{foes.Length} skeletons damaged, {dealt:0} damage dealt (start/peak/mid/end frames {start}/{peakFrame}/{midFrame}/{frame}, contact {contact}, {FxFrameRate} fps)");
                     if (peak == 0) zeroParticleFx.Add(id);
                     yield break;
                 }

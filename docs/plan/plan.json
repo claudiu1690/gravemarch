@@ -1,7 +1,7 @@
 {
   "title": "Gravemarch: road to Early Access",
-  "updated": "2026-12-03",
-  "now": "Build/ (3 Dec, late) is the latest: arena only (Hold, Purge and the old road battle removed from the code; bot played all 9 steps and both side battles, 0 errors). Also in it: every bought pack now renders with its own shaders and materials (your rule, 3 Dec). Enemies, knight looks, UI, skill effects and all battle scenes are back on pack materials; Scorchmoor and Cinder Seat relit with light only. Checked by the bot: all 8 march battles and all 14 skills, 0 errors. Build_previous/ = the pack-materials round 3 build. Nothing committed. Next: the Knight step (camera first, then the rune and look check, the last three skills), then run variety, then the Steam Coming Soon page. The Sorcerer sandbox is merged into the game (4 Dec). Hero select replaces character creation (not built yet).",
+  "updated": "2026-12-04",
+  "now": "Build/ (3 Dec, late) is the latest: arena only (Hold, Purge and the old road battle removed from the code; bot played all 9 steps and both side battles, 0 errors). Also in it: every bought pack now renders with its own shaders and materials (your rule, 3 Dec). Enemies, knight looks, UI, skill effects and all battle scenes are back on pack materials; Scorchmoor and Cinder Seat relit with light only. Checked by the bot: all 8 march battles and all 14 skills, 0 errors. Build_previous/ = the pack-materials round 3 build. Nothing committed. 4 Dec evening: Build/ is the step 8 final build: camera test (F2: today's, A, C with the jiggle fix), the last three Knight skills, textured rings, look-unlock message, rune fix. Build/ also has Thrall A red again; Build_previous/ = the step 8 build without it. Next: you play it and pick a camera, then run variety, then the Steam Coming Soon page.",
   "steps": [
     {
       "n": 0,
@@ -786,16 +786,20 @@
       "goal": "One fixed hero kit, tuned and readable, with runes instead of items.",
       "items": [
         [
-          "todo",
+          "doing",
+          "Camera test in Build/ (4 Dec): F2 switches today's camera, A and C; the wheel zooms past the war table (A 16-28 m, C 14-18 m). C has no sky or edge dressing yet. Pick one, then the others are removed"
+        ],
+        [
+          "doing",
           "Fix the fully zoomed-out battle camera (Fable, 3 Dec): today the wheel stops at 16 m, 22 m only comes with a crowd, and you see 11-16 m ahead but only 4-6 m behind. Both options let the wheel own the full zoom and put the hero mid-screen above the skill bar"
         ],
         [
-          "todo",
+          "doing",
           "Camera option A (Fable's pick): same 50° angle and 40° FOV, zoom 16-28 m; at max ~17 m ahead, 10 m behind, 40 m wide, hero ~55 px at 1080p; no horizon"
         ],
         [
-          "todo",
-          "Camera option C (Megabonk-like): low chase camera, 35-40° angle, 55-60° FOV, zoom 14-18 m, follows the mouse; big hero, far view ahead, nothing behind, horizon in view (needs sky, fog and field-edge dressing)"
+          "doing",
+          "Camera option C (Megabonk-like): low chase camera, 35-40° angle, 55-60° FOV, zoom 14-18 m, follows the mouse; big hero, far view ahead, nothing behind, horizon in view (needs sky, fog and field-edge dressing). Jiggle fix (4 Dec): smoother turn, hero drift 51 to 14 px, camera jerk 0.057 m"
         ],
         [
           "done",
@@ -834,16 +838,24 @@
           "RUNES tab to Fable's design (G on the map, read-only in pause), 0 layout problems at both sizes"
         ],
         [
-          "todo",
-          "Check in play: a rune drop and a look unlock after a Lord"
+          "done",
+          "Checked by the bot (4 Dec): looks unlock after 1, 3 and 5 Lord wins; runes from Lords work; fixed: from the 2nd march Lords stopped giving their rune. A look unlock now says \"New look unlocked: <name>\""
+        ],
+        [
+          "done",
+          "The last three Knight skills to Fable's designs (4 Dec): Rime Stomp (white frost splash), Dooming Blow (black chop, bone star, smoke strand), War Cry (white bellow and air lines; stagger only, your call). No purple left on any Knight skill; Grave Circle, Crimson Aegis and Bulwark rings now textured (brass, steel, gold), Aegis no longer red"
+        ],
+        [
+          "done",
+          "Cinder Seat checked (4 Dec): no bug; every skill hits there, the bot just took no damage"
+        ],
+        [
+          "done",
+          "Basic demon Thrall A red again (4 Dec): Synty's charred man is grey in all 12 colour sheets, so it gets a red copy of its sheet on Synty's own shader (your call); Thrall B and the Fiend keep their pack colours"
         ],
         [
           "todo",
-          "The last three Knight skills (Rime Stomp, Dooming Blow, War Cry): sandbox first, Fable designs effects, Codex builds"
-        ],
-        [
-          "todo",
-          "Check: the Cinder Seat skill dealt no damage in the 2 Dec bot test"
+          "You play the 4 Dec final build: the new skills, ring textures and the camera C feel"
         ]
       ]
     },
@@ -1707,6 +1719,21 @@
     [
       "107",
       "Hero roster: Knight and Sorcerer for Early Access; Dual axes and Necromancer after launch (you, 2026-12-03)",
+      "decided"
+    ],
+    [
+      "108",
+      "Camera test: only A and C, built into main behind one switch key; Fable's option D (far, flat Long Lens) not tested (you, 2026-12-04)",
+      "decided"
+    ],
+    [
+      "109",
+      "Rings on skills are acceptable only if textured, never a solid colour; War Cry stays stagger only; camera C keeps the smooth turn (you, 2026-12-04)",
+      "decided"
+    ],
+    [
+      "110",
+      "Thrall A is the one exception to the pack-materials rule: a red copy of Synty's Generic_01_A sheet on Synty's shader (you, 2026-12-04)",
       "decided"
     ]
   ],

@@ -742,24 +742,27 @@ namespace Gravemarch.Core
             }
         }
 
-        // Rime Stomp: a ring round the hero; every foe is hit, the nearest few freeze (a captain, elite, Warden or
+        // Rime Stomp: all round the hero; every foe is hit, the nearest few freeze (a captain, elite, Warden or
         // Lord among them is Chilled 3 stacks, short of freezing), the rest are Chilled 2 stacks.
         static void Stomp(Blow b)
         {
             var s = b.skill; var rule = For(s);
             Sound(s.def.id, b.origin, "hit.heavy");
-            KnightEffects.FrostDust(b.origin, b.reach);
             // The nearest foes that survive the blow freeze (in a dense crowd the nearest often die of it).
             var foes = Contacts(b.origin, b.reach, b.aim);
             var survivors = new List<Enemy>();
+            var struck = new List<Enemy>();
+            var frozenNow = new List<Enemy>();
             foreach (var e in foes)
-                if (Hit(b, e, b.origin, b.power, true, stop: rule.staggerSeconds) && e.Alive) survivors.Add(e);
+            {
+                if (!Hit(b, e, b.origin, b.power, true, stop: rule.staggerSeconds)) continue;
+                struck.Add(e);
+                if (e.Alive) survivors.Add(e);
+            }
             int freeze = FreezeCount(s), frozen = 0;
-            int flashes = 0;
             for (int i = 0; i < survivors.Count; i++)
             {
                 var e = survivors[i];
-                if (flashes++ < MaxHitFlashes) KnightEffects.IceChips(e.Pos + Vector3.up, b.aim);
                 if (i >= freeze || Special(e))
                 {
                     if (i >= freeze) e.ApplyChill(rule.chillStacks);
@@ -769,8 +772,10 @@ namespace Gravemarch.Core
                 e.ApplyChill(DomainRules.FreezeStacks);
                 e.frozenUntil = Mathf.Max(e.frozenUntil, Time.time + FreezeSeconds(s));
                 stompFrozen[e] = e.frozenUntil;
+                frozenNow.Add(e);
                 frozen++;
             }
+            KnightFxWave2.StompAt(b.hero, b.origin, b.aim, b.reach, struck, frozenNow);
             AutoPilotStep8Knight.StompFroze(frozen);
         }
 
@@ -791,8 +796,8 @@ namespace Gravemarch.Core
             UnityEngine.Random.state = st;
             float power = rolled ? b.power : b.power * Stats.CritDamage;
             bool lord = target.kind.boss;
-            KnightFx.Doom(target.Pos + Vector3.up, target.transform, DoomCurse(s), target.MarkerPoint);
             if (!Hit(b, target, b.origin, power, !lord, stop: lord ? 0 : rule.staggerSeconds, curse: DoomCurse(s))) return;
+            KnightFxWave2.DoomAt(b.hero, target, DoomCurse(s));
             AutoPilotStep8Knight.DoomHit(Special(target));
             if (!s.mastery) return;
             // The Curse lands before the blow (HitOne), so a foe the blow kills also dies Cursed.
@@ -801,7 +806,7 @@ namespace Gravemarch.Core
         }
         static void SpreadDoom(Enemy e, Rule rule)
         {
-            KnightFx.DoomSpread(e.MarkerPoint);
+            KnightFxWave2.DoomSpreadAt(e.Pos);
             int n = 0;
             foreach (var other in Contacts(e.Pos, rule.doom.spreadRadius, Vector3.forward))
                 if (other != e) { other.ApplyCurse(rule.doom.spreadCurse); n++; }
@@ -814,13 +819,15 @@ namespace Gravemarch.Core
         {
             var s = b.skill; var rule = For(s);
             Sound(s.def.id, b.origin, "harvest");
-            KnightFx.WarCry(b.origin + Vector3.up * 1.2f, b.reach);
+            var staggered = new List<Enemy>();
             foreach (var e in Contacts(b.origin, b.reach, b.aim))
             {
                 if (Special(e)) continue;
                 e.Stagger(rule.staggerSeconds);
+                staggered.Add(e);
                 b.Count(e);
             }
+            KnightFxWave2.CryAt(b.hero, b.reach, staggered);
             cryUntil = Time.time + CrySeconds(s); cryBonus = 0; cryBoost = CryBoost(s);
             AutoPilotStep8Knight.CryFired();
         }
@@ -904,9 +911,6 @@ namespace Gravemarch.Core
                 });
         }
 
-        internal static void IceChips(Vector3 at, Vector3 aim)
-            => KnightFx.StompIce(at, aim);
-
         internal static void Shards(Vector3 at, Vector3 aim, float radius)
         {
             var rot = Quaternion.LookRotation(aim);
@@ -978,9 +982,6 @@ namespace Gravemarch.Core
 
         internal static void Scatter(Vector3 at, float radius)
             => GroundDust(at, radius, Bone);
-
-        internal static void FrostDust(Vector3 at, float radius)
-            => KnightFx.Stomp(at, radius);
 
         static void GroundDust(Vector3 at, float radius, Color color)
         {

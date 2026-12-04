@@ -79,13 +79,6 @@ namespace Gravemarch.Core
             bool standing = key.StartsWith("ward_iron") && key != "ward_iron_end" ||
                 key == "aegis.shell" || group == "gravecircle" && !key.EndsWith("_tick");
             used.TryGetValue(group,out var spent);
-            if (key == "warcry.ring" && renderer.name == "pulse")
-            {
-                // A ring charges its band, including empty corners in the projection.
-                float radius = Mathf.Max(.001f,renderer.bounds.extents.x);
-                float inside = Mathf.Clamp01(1f - .35f/radius);
-                area *= 1f - inside*inside;
-            }
             float solid = alpha > .5f && !floor ? area : 0;
             float solidLimit = key == "rendingflurry.primary" && age > .20f ? .03f : limit.solid;
             float touchedLimit = key == "shatterblow.frozen" ? Mathf.Min(.06f,limit.touched) : limit.touched;

@@ -623,20 +623,20 @@ namespace Gravemarch.Core
             if (p.kind == "Lord")
             {
                 if (!AutoPilot.I) RuneBook.GrantFromLord(p.id, RuneRewardTier);
-                RecordLordLook(result, announceKnight: true);
+                RecordLordLook(result);
             }
             else if ((p.kind is "Treasure" or "Elite" or "Boss") && !AutoPilot.I)
                 RuneBook.GrantFromChest(RuneRewardTier);
         }
 
-        string RecordLordLook(RunResult result, bool announceKnight)
+        // Both heroes announce a new look the same way: on the receipt and, on the march, on the "Field taken" plate.
+        string RecordLordLook(RunResult result)
         {
             if (!campaign.RecordLordWin()) return null;
             if (hero) DressBody(hero.body);
-            if (!SorcererCombat.IsSorcerer && !announceKnight) return null;
             string message = SorcererCombat.IsSorcerer
                 ? "Your staff is re-forged: " + SorcererCatalogue.Current.looks[campaign.KnightLookIndex].name
-                : "Your arms are re-forged: " + KnightLooks.NameOf(campaign.KnightLookIndex);
+                : "New look unlocked: " + KnightLooks.NameOf(campaign.KnightLookIndex);
             result.fieldLines.Insert(0, message);
             return message;
         }

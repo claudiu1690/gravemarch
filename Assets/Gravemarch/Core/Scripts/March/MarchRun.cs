@@ -196,8 +196,10 @@ namespace Gravemarch.Core
         {
             campaign = new Campaign { look = look, march = new MarchRun.Checkpoint() };
             campaign.InheritMarchLooks(previous);
+            // Runes carry into a new march, Lord claims do not: march province ids repeat every road
+            // (scene + step), so an old claim would block the same Lord's rune in every later march.
             if (keepRunes && previous != null)
-                campaign.Runes.Restore(previous.Runes.SavePouch(), previous.Runes.SaveSockets(), previous.Runes.SaveLordClaims(), previous.Runes.SaveUnseen());
+                campaign.Runes.Restore(previous.Runes.SavePouch(), previous.Runes.SaveSockets(), null, previous.Runes.SaveUnseen());
             AutoPilot.I?.SeedKnightLook(campaign);
             if (AutoPilot.I && AutoPilot.Seed >= 0) campaign.mapSeed = AutoPilot.Seed;
             BeginMarchFlow();
@@ -323,7 +325,7 @@ namespace Gravemarch.Core
                 if (node.Lord != null)
                 {
                     RuneBook.GrantFromLord(attacking.id, RuneRewardTier);
-                    lookReward = RecordLordLook(result, announceKnight: false);
+                    lookReward = RecordLordLook(result);
                 }
                 if (node.Rune)
                 {

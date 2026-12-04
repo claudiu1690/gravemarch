@@ -556,8 +556,12 @@ namespace Gravemarch.Core
             // the packs' demo scripts move, collide, destroy or shake the camera (All In 1's "No AllIn1Shaker found" errors in
             // round 5); the pool, the missiles and our camera own all of that, so every script on a pooled effect is removed
             foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(mb);
-            if (role.StartsWith("zone_hex", StringComparison.Ordinal))
+            // Grave Circle's curse marks on enemies and its mastery pulse are Hex violet; the Knight wears brass (owner,
+            // 2026-12-04). Pools are cleared on every scene change, so the hero cannot change under a pooled copy.
+            if (role.StartsWith("zone_hex", StringComparison.Ordinal) ||
+                HeroKit.Current == HeroKit.Knight && role is "curse_mark" or "burst_hex")
                 KnightFxLimits.TintGraveCircle(go);
+            else if (authored && KnightFxWave2.Owns(role)) KnightFxWave2.Shape(role, go);
             else if (authored) KnightFxLimits.Tint(role, go);
             if (!authored && !Hero.LegacyAnim && Dim.TryGetValue(role, out var dim)) ApplyDim(go, dim);
             foreach (var r in go.GetComponentsInChildren<ParticleSystemRenderer>(true))

@@ -46,6 +46,13 @@ namespace Gravemarch.Core
             Pose(0);
         }
 
+        internal static void SlideObject(GameObject go, Vector3 distance, float seconds)
+        {
+            var motion = go.GetComponent<KnightFxMotion>() ?? go.AddComponent<KnightFxMotion>();
+            motion.Begin();
+            motion.Slide(distance, seconds);
+        }
+
         internal void Slide(Vector3 distance, float seconds)
         {
             slide = distance;
@@ -70,7 +77,7 @@ namespace Gravemarch.Core
                 transform.localScale = new Vector3(scale.x, scale.y,
                     scale.z * Mathf.Lerp(.60f, 1f, Mathf.Clamp01(age / .03f)));
             }
-            if (skill == KnightFx.Shatter) facing *= Quaternion.Euler(0f, -90f, 0f);
+            if (skill == KnightFx.Shatter || skill == KnightFx.Doom) facing *= Quaternion.Euler(0f, -90f, 0f);
             if (skill == KnightFx.Flurry)
             {
                 facing *= Quaternion.Euler(0f, 0f, cut == 0 ? 25f : -25f);

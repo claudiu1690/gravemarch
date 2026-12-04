@@ -247,6 +247,7 @@ public static class EnemyBuilder
         string mp = GenDir + "CH_Mesh_" + key + ".asset"; var have = AssetDatabase.LoadAssetAtPath<Mesh>(mp);
         if (have) { mesh.name = "CH_Mesh_" + key; EditorUtility.CopySerialized(mesh, have); EditorUtility.SetDirty(have); Object.DestroyImmediate(mesh); mesh = have; } else mesh = SaveMesh("CH_Mesh_" + key, mesh);
         var keep = smrs[0]; keep.sharedMesh = mesh; keep.bones = bones.ToArray(); keep.sharedMaterials = slots.ToArray();
+        if (key == "CH_Thrall_A") keep.sharedMaterials = ThrallARed.Swap(keep.sharedMaterials); // owner, 4 Dec: red Thrall A
         var rb = keep.rootBone ? keep.rootBone : keep.transform; keep.rootBone = rb;
         var lb = new Bounds(rb.InverseTransformPoint(wb.center), Vector3.zero);
         for (int i = 0; i < 8; i++) lb.Encapsulate(rb.InverseTransformPoint(wb.center + Vector3.Scale(wb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1))));

@@ -172,19 +172,19 @@ namespace Gravemarch.Core
                             Raw(Library.Fx("gs_dust_wave"), from, Quaternion.identity, new Vector3(3,.35f,3));
                             Raw(viewer.ice, foe.Pos + Vector3.up, rot, Vector3.one * (.34f * .55f));
                         }
-                        else { KnightEffects.FrostDust(from, 3); KnightEffects.IceChips(foe.Pos + Vector3.up, aim); }
+                        else KnightFxWave2.StompAt(Hero, from, aim, 3f, new[] { foe }, Array.Empty<Enemy>());
                     });
                     break;
                 case "doomingblow":
                     AtContact(() => {
                         if (RawReference) Raw(Library.Fx("curse_hit"), foe.Pos + Vector3.up, Quaternion.identity, Vector3.one * .46f);
-                        else KnightFx.Doom(foe.Pos + Vector3.up, foe.transform, 2f, foe.MarkerPoint);
+                        else KnightFxWave2.DoomAt(Hero, foe, 2f);
                     });
                     break;
                 case "warcry":
                     AtContact(() => {
                         if (RawReference) Raw(Library.Fx("burst_hex"), from + Vector3.up * 1.2f, rot, Vector3.one * .48f);
-                        else KnightFx.WarCry(from + Vector3.up * 1.2f, 4f);
+                        else KnightFxWave2.CryAt(Hero, 4f, new[] { foe });
                     });
                     break;
                 case "gravecircle":

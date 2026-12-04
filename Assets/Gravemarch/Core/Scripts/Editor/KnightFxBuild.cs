@@ -19,6 +19,9 @@ namespace Gravemarch.CoreEditor
         const string Toolkit = "Assets/Plugins/AllIn1Assets/AllIn1VfxToolkit/Demo & Assets/Demo/Prefabs/";
         const string Particles = "Assets/Synty/PolygonParticleFX/Prefabs/FX_";
         const string Rivals = "Assets/Synty/PolygonFantasyRivals/Prefabs/FX/";
+        const string Generic = "Assets/Synty/PolygonGeneric/Prefabs/FX/";
+        const string Dungeon = "Assets/Synty/PolygonDungeonRealms/Prefabs/FX/";
+        const string DarkFantasy = "Assets/Synty/PolygonDarkFantasy/Prefabs/FX/";
 
         static string Step8(string key)
         {
@@ -55,12 +58,23 @@ namespace Gravemarch.CoreEditor
             ("cleave.ground", Fx + "Knight/CleaveWave"),
             ("weapon.slash", Hovl + "Sword Slash 1"),
             ("weapon.hit", Toolkit + "Blue Impact"),
-            ("rimestomp.ring", Fx + "Knight/StompRing"),
-            ("rimestomp.ice", Fx + "Knight/StompIce"),
+            // Wave 2 (docs/briefs/knight_skill_vfx_design_wave2.md, owner answers 2026-12-04): no rings, no violet,
+            // no embers, no wine. The optional cold-hanging steam is left out (Dungeon Realms FX_Steam_01 draws
+            // default-material spheres, the reason the Sorcerer lane dropped it too).
+            ("rimestomp.boot", Particles + "Trail_Exhaust_01"),
+            ("rimestomp.spray", Particles + "Impact_Water_01"),
+            ("rimestomp.tongue", Generic + "FX_Waterfall_Foam_01"),
+            ("rimestomp.foe", Brush + "lance_cast"),
+            ("doomingblow.blade", Hovl + "Sword Slash 5"),
+            ("doomingblow.star", Toolkit + "Gun Muzzle Flash"),
+            ("doomingblow.feet", Particles + "Gunshot_Heavy_Repeating_Tracers_Impact_01"),
+            ("doomingblow.strand", DarkFantasy + "FX_Incense_01"),
+            ("doomingblow.spread", Particles + "Smoke_Black_01"),
+            ("warcry.mouth", Particles + "CannonShot_01"),
+            ("warcry.air", Rivals + "FX_EnergyPush_01"),
+            ("warcry.foe", Dungeon + "FX_FallingDust_Small_01"),
             ("aegis.shell", Step8("ward_blood")),
-            ("aegis.break", Step8("burst_blood")),
-            ("warcry.ring", Step8("burst_hex")),
-            ("doomingblow.mark", Step8("curse_hit"))
+            ("aegis.break", Step8("burst_blood"))
         };
 
         public int callbackOrder => 1;

@@ -20,7 +20,7 @@ namespace Gravemarch.CoreEditor
         static readonly string[] NewSpells = { "glyph", "bloodray", "redtide" };
         static readonly string[] Shared = { "bulwark", "gravecircle", "aegis" };
         static readonly string[] KnightSkills = { "harvest", "rimesweep", "shatterblow", "markingthrust", "headsmansleap",
-            "rendingflurry", "bonebreaker", "gravequake" };
+            "rendingflurry", "bonebreaker", "gravequake", "rimestomp", "doomingblow", "warcry" };
 
         static void Check(bool pass, string message)
         {
@@ -39,7 +39,7 @@ namespace Gravemarch.CoreEditor
                 Gear.NoPersist = true;
                 Abilities.On = true;
                 foreach (var id in new[] { "rimestomp", "doomingblow", "warcry" })
-                    Check(BuildData.Skill(id) == null, "Deferred technique is registered: " + id);
+                    Check(BuildData.Skill(id)?.hero == "knight" && Techniques.Owns(id), "Wave 2 technique is not offered: " + id);
                 CheckKit("knight", false);
                 CheckKit("knight", true);
                 CheckKit("sorcerer", false);

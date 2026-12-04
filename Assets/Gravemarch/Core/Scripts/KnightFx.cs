@@ -14,7 +14,7 @@ namespace Gravemarch.Core
     {
         internal const string Rime = "rimesweep", Shatter = "shatterblow", Thrust = "markingthrust",
             Leap = "headsmansleap", Flurry = "rendingflurry", Bone = "bonebreaker", Quake = "gravequake",
-            Harvest = "harvest", Cleave = "cleave";
+            Harvest = "harvest", Cleave = "cleave", Doom = "doomingblow";
         internal const string WeaponSlash = "weapon.slash", WeaponHit = "weapon.hit";
 
         static readonly Dictionary<string, KnightFxSources.Source> sources = new(StringComparer.Ordinal);
@@ -28,7 +28,7 @@ namespace Gravemarch.Core
             catalogue = UnityEngine.Object.FindAnyObjectByType<KnightFxSources>();
             sources.Clear();
             var errors = new List<string>();
-            if (!catalogue || !catalogue.wardBand || !catalogue.wardRing || catalogue.sources?.Length != 34)
+            if (!catalogue || !catalogue.wardBand || !catalogue.wardRing || catalogue.sources?.Length != 42)
                 errors.Add("The Knight effect catalogue is incomplete.");
             if (catalogue && catalogue.sources != null)
                 foreach (var source in catalogue.sources)
@@ -116,24 +116,27 @@ namespace Gravemarch.Core
 
         internal static float Lead(string skill) => skill switch
         {
-            Rime or Cleave => .12f, Shatter => .10f, Thrust => .03f, Flurry => .08f, _ => 0f
+            Rime or Cleave => .12f, Shatter => .10f, Thrust => .03f, Flurry => .08f,
+            // Dooming Blow's stroke only rides the greatsword slam; a one-handed pommel jab has none.
+            Doom => Weapons.Current == WeaponType.Greatsword ? .09f : 0f, _ => 0f
         };
 
         internal static GameObject Swing(Hero hero, string skill, Vector3 aim, int cut)
         {
             var at = hero.transform.position;
             var rot = Face(aim);
-            string role = skill == Shatter ? ".blade" : ".primary";
+            string role = skill is Shatter or Doom ? ".blade" : ".primary";
             var scale = skill switch
             {
                 Rime => Vector3.one * 1.2f,
                 Thrust => new Vector3(1, 1, 1.3f),
                 Flurry => Vector3.one * 1.15f,
+                Doom => Vector3.one * .6f,
                 _ => Vector3.one
             };
             float life = skill switch
             {
-                Rime => .34f, Shatter => .18f, Thrust => .20f, Flurry => cut == 0 ? .74f : .24f, _ => .30f
+                Rime => .34f, Shatter => .18f, Doom => .16f, Thrust => .20f, Flurry => cut == 0 ? .74f : .24f, _ => .30f
             };
             return Play(skill + role, at, rot, scale, life, motion => motion.OnBlade(hero, skill, aim, cut));
         }
@@ -205,22 +208,6 @@ namespace Gravemarch.Core
         {
             Play(Cleave + ".ground", Ground(centre), Face(aim), new Vector3(reach, .35f, reach), .30f);
         }
-
-        internal static void Stomp(Vector3 at, float radius)
-            => Play("rimestomp.ring", Ground(at), Quaternion.identity, new Vector3(radius, .35f, radius), .45f);
-
-        internal static void StompIce(Vector3 at, Vector3 aim)
-            => Play("rimestomp.ice", Ground(at), Face(aim), .34f * .55f, .70f);
-
-        internal static void WarCry(Vector3 chest, float radius)
-            => Play("warcry.ring", chest, Quaternion.identity, radius / 1.5f, .40f);
-
-        internal static void DoomSpread(Vector3 at)
-            => Play("doomingblow.mark", at, Quaternion.identity, .35f, .10f);
-
-        internal static void Doom(Vector3 chest, Transform target, float seconds, Vector3 mark)
-            => Play("doomingblow.mark", chest, Quaternion.identity, .46f, seconds,
-                motion => motion.Mark(target, mark));
 
         internal static GameObject AegisShell(Vector3 at, Transform target)
         {
