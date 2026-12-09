@@ -190,16 +190,29 @@ namespace Gravemarch.CoreEditor
             IEnumerable<Beat> Layers(GameObject root)
             {
                 yield return Decal(root, "well", pool, 0, 3.0f, .08f, 1.6f, .6f, .9f, 2.2f);
-                yield return Jets("geysers", spout, true, 1.0f, 2.8f, highlight);
-                yield return Jets("geysers_core", spoutCore, false, .5f, 2.1f, highlight);
+                // rt2: the flood stain rolls out from the well to the 7 m edge under the geysers.
+                yield return Decal(root, "flood", pool, .06f, 7.2f, .32f, 1.3f, .8f, 1f, 2.4f);
+
+                // rt3: the tide fills the whole 7 m disc with low, churning blood haze (like the frost fog).
+                var sea = System(root, "sea", mist, 110, new Range(.9f, 1.2f), new Range(1.8f, 2.9f));
+                Sheet(sea);
+                ErosionStream(sea, .70f);
+                Size(sea, Curve(K(0, .5f), K(.3f, 1f), K(1, 1.25f)));
+                Colour(sea, Ink(0x7A0A0A), Ink(0x2A0303), A(0, 0), A(.12f, .85f), A(.6f, .7f), A(1, 0));
+                yield return At(sea, 110, .06f, Motion.Static, new Range(.4f, 6.9f), new Range(.05f, .35f));
+                // rt1 (2026-12-09): three rings of tall geysers roll the tide out to the 7 m edge.
+                yield return Jets("geysers", spout, true, 1.3f, 4.2f, highlight, 12, 2.4f, 0f);
+                yield return Jets("geysers_core", spoutCore, false, .6f, 3.2f, highlight, 12, 2.4f, 0f);
+                yield return Jets("geysers_mid", spout, true, 1.2f, 3.4f, body, 16, 4.6f, .07f);
+                yield return Jets("geysers_rim", spout, true, 1.1f, 2.6f, body, 20, 6.6f, .14f);
 
                 // Each geyser is a column of thrown blood, not one sprite.
-                var column = System(root, "columns", drop, 150, new Range(.45f, .65f), new Range(.04f, .08f));
+                var column = System(root, "columns", drop, 240, new Range(.50f, .75f), new Range(.04f, .08f));
                 Stretch(column, 3f);
                 Drag(column, 2.2f, 0);
                 Colour(column, highlight, body, A(0, 1f), A(.8f, .9f), A(1, 0));
-                var rise = At(column, 150, .02f, Motion.Ballistic, Fixed(2.4f), new Range(.1f, .5f),
-                    new Range(.2f, 1.2f), new Range(6f, 9f));
+                var rise = At(column, 240, .02f, Motion.Ballistic, Fixed(2.4f), new Range(.1f, .5f),
+                    new Range(.2f, 1.2f), new Range(6f, 8.5f));
                 rise.spread = .12f;
                 yield return rise;
 
@@ -221,12 +234,12 @@ namespace Gravemarch.CoreEditor
                     new Range(3f, 5f), new Range(.2f, .6f));
 
                 // The tide itself: a low wall of blood haze thrown out to the 7 m edge.
-                var tide = System(root, "tide", mist, 44, new Range(.7f, .95f), new Range(1.3f, 2.1f));
+                var tide = System(root, "tide", mist, 90, new Range(.8f, 1.1f), new Range(1.6f, 2.6f));
                 Sheet(tide);
                 ErosionStream(tide, .72f);
                 Size(tide, Curve(K(0, .7f), K(1, 1.5f)));
-                Colour(tide, Ink(0x620808), Ink(0x2A0303), A(0, .65f), A(.45f, .5f), A(1, 0));
-                var wave = At(tide, 44, .15f, Motion.Front, Fixed(2.4f), new Range(.2f, .7f));
+                Colour(tide, Ink(0x8E1010), Ink(0x3A0505), A(0, .9f), A(.45f, .75f), A(1, 0));
+                var wave = At(tide, 90, .05f, Motion.Front, Fixed(1.6f), new Range(.2f, .8f));
                 wave.endRadius = 6.8f;
                 yield return wave;
 
@@ -241,17 +254,18 @@ namespace Gravemarch.CoreEditor
                     yield return splat;
                 }
 
-                Beat Jets(string name, Material material, bool sheet, float width, float height, Color tint)
+                Beat Jets(string name, Material material, bool sheet, float width, float height, Color tint,
+                    int count, float radius, float delay)
                 {
-                    var ps = System(root, name, material, 10, Fixed(.50f), Fixed(1));
+                    var ps = System(root, name, material, count, Fixed(.80f), Fixed(1));
                     var r = ps.GetComponent<ParticleSystemRenderer>();
                     r.renderMode = ParticleSystemRenderMode.VerticalBillboard;
                     if (sheet) Sheet(ps);
                     ErosionStream(ps, .68f);
                     SizeAxes(ps, new Vector3(width, height, 1), One(),
                         Curve(K(0, .02f), K(.28f, 1), K(.48f, 1), K(1, 0)), One());
-                    Colour(ps, tint, shadow, A(0, .6f), A(.2f, 1f), A(.70f, .9f), A(1, 0));
-                    var beat = At(ps, 10, 0, Motion.Spout, annulus: Fixed(2.4f), height: Fixed(.03f));
+                    Colour(ps, tint, shadow, A(0, .7f), A(.2f, 1f), A(.70f, .9f), A(1, 0));
+                    var beat = At(ps, count, delay, Motion.Spout, annulus: new Range(radius - .5f, radius + .5f), height: Fixed(.03f));
                     beat.even = true;
                     return beat;
                 }

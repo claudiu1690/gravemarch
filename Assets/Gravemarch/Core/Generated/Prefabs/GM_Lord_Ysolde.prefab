@@ -32,7 +32,7 @@ Transform:
   - {fileID: 1055550226922710980}
   m_Father: {fileID: 6093415765295829946}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &73524889692553427
+--- !u!1 &131647891032011640
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -40,8 +40,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1672468954688290486}
-  - component: {fileID: 2165669320277396239}
+  - component: {fileID: 5193952688323744382}
+  - component: {fileID: 2008451826654325755}
   m_Layer: 0
   m_Name: SM_Chr_Attach_DarkLord_Mask_01
   m_TagString: Untagged
@@ -49,13 +49,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1672468954688290486
+--- !u!4 &5193952688323744382
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 73524889692553427}
+  m_GameObject: {fileID: 131647891032011640}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -64,13 +64,13 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2177202621782173650}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!137 &2165669320277396239
+--- !u!137 &2008451826654325755
 SkinnedMeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 73524889692553427}
+  m_GameObject: {fileID: 131647891032011640}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -1577,7 +1577,7 @@ Transform:
   - {fileID: 4647353737459854862}
   - {fileID: 2328799963162383776}
   - {fileID: 258699335213950607}
-  - {fileID: 1672468954688290486}
+  - {fileID: 5193952688323744382}
   m_Father: {fileID: 8320602491027254646}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5802333280296375024
