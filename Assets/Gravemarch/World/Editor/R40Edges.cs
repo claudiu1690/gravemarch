@@ -15,8 +15,11 @@ namespace Gravemarch.WorldEditor
     {
         public const string Root = "R40_Edge";
         // Harrowmark Fields35 plus the Regent override. Ford was replaced by Gate.
-        public static readonly string[] Fields = { "PaleKeep", "ColdHarrow", "GallowsHeath", "RedwaterGate",
-            "Blackfen", "Cinderwick", "CinderSeat", "KeepTerrace", "Rimewatch", "VesperAbbey" };
+        // Cinderwick and Rimewatch left 2026-12-04, Blackfen and Vesper Abbey 2026-12-05: arenas with their own far ground
+        // (ArenaCinderwick, ArenaRimewatch, ArenaBlackfen, ArenaVesper), no skirt.
+        // Redwater Gate left 2026-12-05 (ArenaGate, its own far ground).
+        public static readonly string[] Fields = { "PaleKeep", "ColdHarrow", "GallowsHeath",
+            "CinderSeat", "KeepTerrace" };
         const string Fantasy = WorldKit.DFA + "Environment/SM_Env_";
         const string Fortress = WorldKit.DFO + "Environment/SM_Env_";
         const string Rubble = WorldKit.DFO + "Buildings/SM_Bld_Wall_Rubble_Flat_01";
@@ -35,11 +38,7 @@ namespace Gravemarch.WorldEditor
             "ColdHarrow" => new[] { Fantasy + "Rock_Cliff_03", Tree, Stones },
             "GallowsHeath" => new[] { Tree, Ruin, Boulder },
             "RedwaterGate" => new[] { Rubble, Fortress + "Tree_Dead_02", Fortress + "Rubble_Brick_02" },
-            "Blackfen" => new[] { Tree, Fantasy + "Basalt_04", Stones },
-            "Cinderwick" => new[] { Ruin, Fortress + "Tree_Dead_02", WorldKit.DFA + "Props/SM_Prop_Rubble_Pile_Burnt_02" },
             "CinderSeat" => new[] { Cliff, Fantasy + "Basalt_04", Fortress + "Rubble_Brick_02" },
-            "Rimewatch" => new[] { Fantasy + "Rock_Cliff_03", Fantasy + "Basalt_04", Stones },
-            "VesperAbbey" => new[] { Tree, Grave, Boulder },
             _ => throw new ArgumentException(field)
         };
 

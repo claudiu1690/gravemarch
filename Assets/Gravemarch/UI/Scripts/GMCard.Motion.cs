@@ -1,12 +1,13 @@
-using Gravemarch.Core;
+﻿using Gravemarch.Core;
 using UnityEngine;
 using UnityEngine.UI;
 using static GMMenuDressingArt;
 
 public partial class GMCard
 {
-    const float LandingTime = .18f;
-    RectTransform faceSweep;
+    internal const float LandingTime = .18f;
+    RectTransform faceSweep, faceSweepClip;
+    int activeSweepLayer;
     RectTransform rareFrameSweep, rareKindSweep;
     RawImage legendaryFoil;
     Material foilMaterial;
@@ -26,9 +27,10 @@ public partial class GMCard
 
     void BuildFaceMotion()
     {
-        var clip = GMMenuStyle.Node(face, "Clipped light sweep", 0, 0, FaceWidth, FaceHeight);
+        var clip = faceSweepClip = GMMenuStyle.Node(face, "Clipped light sweep", 0, 0, FaceWidth, FaceHeight);
         clip.gameObject.AddComponent<RectMask2D>();
         clip.SetSiblingIndex(titleLabel.transform.GetSiblingIndex());
+        activeSweepLayer = clip.GetSiblingIndex();
         faceSweep = BuildSweep(clip, GMMenuStyle.Parchment, .16f, sweepHalves);
         motes = new GMMenuMotes(ironStyle, face, FaceWidth, FaceHeight, edges: true);
         legendaryGlow = ironStyle.Dress(face, Piece.Glow, 0, 0, FaceWidth, FaceHeight, Color.clear,
@@ -109,6 +111,7 @@ public partial class GMCard
         face.localScale = socket.localScale = Vector3.one;
         faceGroup.alpha = 0;
         frameLight.color = Color.clear;
+        passiveGlow.color = Color.clear;
         faceSweep.gameObject.SetActive(false);
         rareFrameSweep.gameObject.SetActive(false);
         rareKindSweep.gameObject.SetActive(false);
@@ -129,24 +132,30 @@ public partial class GMCard
             sweepAt = t;
         }
         highlighted = focus && landed;
-        if (focusMark) focusMark.gameObject.SetActive(highlighted);
+        if (focusMark) focusMark.gameObject.SetActive(highlighted && !passiveFace);
         focusAmount = Mathf.MoveTowards(focusAmount, highlighted ? 1f : 0f, dt / .10f);
         float appear = Mathf.Clamp01(t / LandingTime);
         float rise = 1 - (1 - appear) * (1 - appear);
         faceGroup.alpha = appear;
-        face.anchoredPosition = Vector2.up * (12 * focusAmount - 40 * (1 - rise));
-        face.localScale = Vector3.one * (1 + .04f * focusAmount);
+        face.anchoredPosition = Vector2.up * ((passiveFace ? 0f : 12 * focusAmount) - 40 * (1 - rise));
+        face.localScale = Vector3.one * (passiveFace ? 1f : 1 + .04f * focusAmount);
         frameLight.color = A(GMMenuStyle.Gold, .37f * focusAmount);
+        // UI redesign (2026-12-09): focus lights the passive frame and keeps the stat plate still.
+        if (passiveFace)
+        {
+            frame.color = Color.Lerp(tierMetal, GMMenuStyle.Gold, focusAmount);
+            passiveGlow.color = A(GMMenuStyle.Gold, .40f * focusAmount);
+        }
         float iconLand = Mathf.Clamp01((t - LandingTime - .05f) / .15f);
         float bump = Mathf.Sin(Mathf.Clamp01((t - focusAt) / .25f) * Mathf.PI);
-        socket.localScale = Vector3.one * Mathf.Min(1.08f, Mathf.Lerp(.8f, 1, iconLand) + .08f * bump);
+        socket.localScale = Vector3.one * Mathf.Min(1.08f, Mathf.Lerp(.8f, 1, iconLand) + (passiveFace ? 0f : .08f * bump));
         if (runeCircle.gameObject.activeSelf) runeCircle.rectTransform.localRotation = Quaternion.Euler(0, 0, t * 6);
         if (previewPip >= 0)
             facePips[previewPip].color = A(GMMenuStyle.Gold, .75f + .25f * Mathf.Sin(t * (2 * Mathf.PI / 1.2f)));
         float stagger = index * .42f;
         float wave = Mathf.Sin((t + stagger) * (2 * Mathf.PI / 3f));
         float glow = (rarity == 2 ? .55f : rarity == 1 ? .40f : .25f) * (1 + .08f * wave) * (1 + focusAmount);
-        foreach (var rail in railGlow) rail.color = A(railInk, Mathf.Clamp01(glow));
+        foreach (var rail in railGlow) rail.color = A(railInk, passiveFace ? 0f : Mathf.Clamp01(glow));
         float breath = .11f + .11f * Mathf.Sin((t + stagger) * (2 * Mathf.PI / 2.8f));
         float flare = 1 - Mathf.Clamp01((t - focusAt) / .25f);
         sigilLight.color = A(lightInk, Mathf.Lerp(breath, .45f, flare));

@@ -26,6 +26,11 @@ namespace Gravemarch.Core
             RequireFlow(FlowState.MarchRoute);
             if (!SorcererCombat.IsSorcerer || Battle.Build.attack.def.id != "bolt")
                 throw new InvalidOperationException("The selected hero did not enter the march with Staff Bolt.");
+            if (RuneWeaponProof)
+            {
+                yield return PlayPlayerMarch();
+                yield break;
+            }
 
             var ui = GMUIRoot.Instance;
             GM.I.MarchMapView.OpenRunes();

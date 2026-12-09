@@ -71,11 +71,11 @@ namespace Gravemarch.Core
             {
                 var attack = build.attack;
                 var track = SkillTracks.Get(attack);
-                string effect = attack.evolved ? BuildData.Evolution(attack.def.evolution).line : attack.def.line;
+                var side = Forks.PickedSide(attack);
+                string effect = (attack.evolved && attack.def.evolution != null ? BuildData.Evolution(attack.def.evolution)?.line : null) ?? attack.def.line;
                 Add("Weapon attack", build.Name(attack), "", attack.level > 1 || attack.evolved,
-                    $"Level {attack.level} · Upgrades {attack.Upgrades}. {effect}",
+                    effect, side?.line ?? "",
                     attack.mastery ? track?.masteryLine : "", attack.capstone ? track?.capstoneLine : "",
-                    attack.def.id == "cleave" && !HeroKit.OldKnight && SkillTracks.HasShockwave(attack) ? "Each cleave sends a shockwave ahead." : "",
                     string.Join(", ", attack.runes.Select(rune => rune.name)));
             }
             // round 19: the sword's reach and foes per swing, and the source of each Domain's points
@@ -99,14 +99,13 @@ namespace Gravemarch.Core
             foreach (var d in BuildData.Domains)
             {
                 if (Pt(d) <= 0) continue;
-                int runePoints = RuneBook.DomainPoints(d);
-                Add($"{d} points", runePoints > 0 ? $"{Pt(d)} (provinces {Pt(d) - runePoints}, runes {runePoints})" : Pt(d).ToString(), d.ToString(), true);
+                Add($"{d} points", Pt(d).ToString(), d.ToString(), true);
             }
             return r;
         }
         public static float CritDamage => 1.5f + 0.25f * Pass("cruelmark");
         public static float BrittleBonus => 0.05f * Pass("fragile");
-        public static float MoveSpeed => (1f + 0.06f * Pass("fleet"));
+        public static float MoveSpeed => (1f + 0.06f * Pass("fleet")) * Forks.MoveSpeed;
 
         // ---------------------------------------------------------------- round 19: gear and the start cut (brief r19_gear, section 4)
         /// -oldstart: the round-18 sword (no foe limit, reach 2.6 / 2.9 / 3.2 m, +10% damage per level, today's crowd, Cleave 3.6 m).
@@ -148,7 +147,7 @@ namespace Gravemarch.Core
         public static float Crit => HexCrit * Pt(Domain.Hex) + 0.05f * Pass("keeneye");
         public static float CurseDamage => HexCurse * Pt(Domain.Hex);
         public static float LifeSteal => BloodHeal * Pt(Domain.Blood) + 0.01f * Pass("leech") + Techniques.CrySteal;   // step 8: War Cry
-        public static float AttackSpeed => (1f + BloodSpeed * Pt(Domain.Blood) + 0.06f * Pass("fervour")) * (1f + SwingSpeedPerCard * WeaponCards(SkillTracks.Speed)) * Techniques.CrySpeed;   // step 8: War Cry
+        public static float AttackSpeed => (1f + BloodSpeed * Pt(Domain.Blood) + 0.06f * Pass("fervour")) * (1f + SwingSpeedPerCard * WeaponCards(SkillTracks.Speed)) * Techniques.CrySpeed * Forks.AttackSpeed;   // step 8: War Cry
         public static int ExtraProjectiles => Pt(Domain.Bone) / ProjectileInterval + Pass("splinters");
         public static float ProjectileDamage => 1f + BoneDamage * Pt(Domain.Bone) + 0.10f * Pass("marrow");
 

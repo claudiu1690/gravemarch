@@ -294,7 +294,6 @@ its crest, its icons, its skull and its selection marks back.
   the hairline that is there now.
 - No tagline, no version text, no extra art: I have none that is true. If Codex finds a real version string in
   the build, it goes bottom right in Muted 24, 24 from the edges.
-- "F10: Debug" stays in development builds only and is not part of the design.
 
 ### 2.5 Checks
 - At 1280x720 everything is 0.667 of these numbers. The crest is 133, the buttons 267 x 48, the label 18 px.

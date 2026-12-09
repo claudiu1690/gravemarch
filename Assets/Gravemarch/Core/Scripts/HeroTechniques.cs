@@ -198,6 +198,7 @@ namespace Gravemarch.Core
 
         void TickBladeEffects()
         {
+            if (storePose) return;
             PoseFirstFlurryCut();
             GuideGreatsword();
             // Evaluate against the pose Unity just produced, before sampling or drawing either cut.
@@ -268,12 +269,51 @@ namespace Gravemarch.Core
             finally { AutomaticSkillTick = auto; }
         }
 
-        bool TryCastTechnique(OwnedSkill s, bool audition)
+        bool TryCastTechnique(OwnedSkill s, bool audition) => TryCastTechnique(s, audition, storeCast: false, out _);
+
+        bool TryCastTechnique(OwnedSkill s, bool audition, bool storeCast, out string reason)
         {
-            if (!Techniques.IsEquipped(s)) { SandboxCastTrace.Skip(s.def.id, "Skill no longer held", nameof(TryCastTechnique)); return false; }
-            if (!audition && s.cd > 0) { SandboxCastTrace.Skip(s.def.id, "On cooldown", nameof(TryCastTechnique)); return false; }
-            if (!Techniques.TryTake(s, out var take, casting: true) || !Techniques.Aim(this, s, out var dir, out var destination, casting: true))
+            reason = null;
+            if (!Techniques.IsEquipped(s))
+            {
+                reason = "skill is no longer equipped or the Knight technique lane is disabled";
+                SandboxCastTrace.Skip(s.def.id, "Skill no longer held", nameof(TryCastTechnique));
                 return false;
+            }
+            if (!audition && !storeCast && s.cd > 0)
+            {
+                reason = "skill is on cooldown";
+                SandboxCastTrace.Skip(s.def.id, "On cooldown", nameof(TryCastTechnique));
+                return false;
+            }
+            if (!Techniques.TryTake(s, out var take, casting: true))
+            {
+                reason = $"weapon {Weapons.Current} has no clip for this skill in GMCoreLibrary";
+                return false;
+            }
+            if (storeCast && !Horde.I)
+            {
+                reason = "battle horde is unavailable";
+                return false;
+            }
+            Vector3 dir, destination;
+#if GM_SANDBOX
+            if (audition && SandboxArena.Current &&
+                SandboxArena.Current.TryForkPlayAim(s, out dir, out destination))
+            {
+                if (s.def.id == "headsmansleap")
+                {
+                    destination = ForkPlayLeapPoint(destination, dir);
+                    dir = Flat(destination - transform.position, dir);
+                }
+            }
+            else
+#endif
+            if (!Techniques.Aim(this, s, out dir, out destination, casting: true, storeCast: storeCast))
+            {
+                reason = s.def.id == "headsmansleap" ? "no clear landing ahead" : "no eligible target in reach";
+                return false;
+            }
             leapStart = transform.position; leapEnd = destination;
             aim = castAim = dir; castSkill = s; castOpenHand = false;
             techniqueTake = take;
@@ -285,8 +325,11 @@ namespace Gravemarch.Core
             {
                 techniqueTake = null;
                 castSkill = null;
+                reason = "could not play clip " + take.key;
                 return false;
             }
+            if (storeCast && s.cd > 0f)
+                Debug.Log($"[StoreShots] {s.def.id} started with {s.cd:0.00}s of cooldown remaining.");
             techniqueBladeFx ??= new TechniqueBladeFx();
             nextFlurryTrace = 0;
             techniqueBladeFx.Begin(this);
@@ -319,6 +362,8 @@ namespace Gravemarch.Core
             readonly List<int> triangles = new();
             Mesh mesh;
             MeshRenderer renderer;
+            string trailKey;
+            internal string StoreLiveTrail => renderer && renderer.enabled ? trailKey : null;
             GameObject held;
             Vector3 hiltLocal, headLocal;
             float castStart, reach, trailStart, trailCast, trailContactTime, fade, thickness, harvestReach, reachScale;
@@ -342,6 +387,7 @@ namespace Gravemarch.Core
             internal bool Trail(string key, float radius, float seconds, float width, TrailInk ink, bool fullBlade = false)
             {
                 if (samples.Count < 2 || !PrepareRenderer(key, ink, out var source)) return false;
+            trailKey = key;
                 reach = radius;
                 this.fullBlade = fullBlade;
                 trailStart = Time.time;
@@ -619,24 +665,38 @@ namespace Gravemarch.Core
             techniqueTake = null; queuedTechnique = null;
         }
 
-        // The body stays hittable throughout the leap.
         internal bool LeapTarget(List<Enemy> near, Techniques.Rule rule, out Vector3 landing)
         {
             var from = transform.position;
             var direction = Flat(intent.move, transform.forward);
             landing = from;
             int best = 0;
-            float nearSq = rule.leap.minimum * rule.leap.minimum, farSq = rule.trigger * rule.trigger;
+            var skill = Battle.Build?.Owned("headsmansleap");
+            float far = Techniques.LeapFar(skill);
+            float nearSq = rule.leap.minimum * rule.leap.minimum, farSq = far * far;
             float facing = Mathf.Cos(rule.leap.halfAngle * Mathf.Deg2Rad);
             var grid = Battle.I.nav;
             if (grid == null) return false;
+            bool chooseHead = Forks.A(skill) && Forks.Has("headsmansleap.a.chosenhead");
+            Enemy chosen = null;
+            Vector3 chosenPoint = from;
             leapCrowd.Clear();
             foreach (var e in near)
             {
                 var d = e.Pos - from; d.y = 0;
-                if (Techniques.Targetable(e) && d.sqrMagnitude >= nearSq &&
-                    d.sqrMagnitude <= farSq && Vector3.Dot(direction, d.normalized) >= facing) leapCrowd.Add(e.Pos);
+                if (!Techniques.Targetable(e) || d.sqrMagnitude < nearSq ||
+                    d.sqrMagnitude > farSq || Vector3.Dot(direction, d.normalized) < facing) continue;
+                var point = e.Pos;
+                leapCrowd.Add(point);
+                if (!chooseHead || !e.Cursed) continue;
+                bool priority = Techniques.CaptainOrLord(e);
+                bool chosenPriority = chosen && Techniques.CaptainOrLord(chosen);
+                if (chosen && (!priority && chosenPriority || priority == chosenPriority && e.hp <= chosen.hp)) continue;
+                if (!LegalLanding(ref point)) continue;
+                chosen = e;
+                chosenPoint = point;
             }
+            if (chosen) { landing = chosenPoint; return true; }
             foreach (var centre in leapCrowd)
             {
                 Vector3 sum = Vector3.zero; int n = 0;
@@ -664,6 +724,7 @@ namespace Gravemarch.Core
             }
         }
         readonly List<Vector3> leapCrowd = new();
+        float forkLeapStart = float.NegativeInfinity;
 
         bool LeapClear(Vector3 from, Vector3 to, NavGrid grid)
         {
@@ -678,17 +739,42 @@ namespace Gravemarch.Core
         bool AdvanceLeap(bool contact)
         {
             var grid = Battle.I.nav;
-            if (grid == null || !LeapClear(transform.position, leapEnd, grid))
+            bool canLand = grid != null && LeapClear(transform.position, leapEnd, grid);
+#if GM_SANDBOX
+            // If terrain blocks every forward landing, show the strike at the hero's feet.
+            if (SandboxArena.Current && SandboxArena.Current.TryForkPlayAim(castSkill, out _, out _) &&
+                (transform.position - leapEnd).sqrMagnitude < .01f) canLand = true;
+#endif
+            if (!canLand)
             {
                 RefundTechnique("ground");
                 ToFree(.1f);
                 return false;
             }
-            float k = contact ? 1f : Mathf.Clamp01((Time.time - atkStart) / Techniques.For(castSkill).leap.travel);
+            float travel = Techniques.For(castSkill).leap.travel;
+            bool longLeap = Forks.B(castSkill);
+            bool protectedLeap = longLeap && Forks.Has("headsmansleap.b.untouchable");
+            if (longLeap && forkLeapStart != atkStart)
+            {
+                forkLeapStart = atkStart;
+                float cooldown = Techniques.LeapCooldown(castSkill);
+                castSkill.cd = Mathf.Max(0f, castSkill.cd - (castSkill.lastCdTotal - cooldown));
+                castSkill.lastCdTotal = cooldown;
+                if (protectedLeap) Forks.Untouchable("leap", travel + Techniques.LeapProtectionTail);
+            }
+            float k = contact ? 1f : Mathf.Clamp01((Time.time - atkStart) / travel);
             var p = Vector3.Lerp(leapStart, leapEnd, Mathf.SmoothStep(0, 1, k));
-            p.y = grid.Height(p, transform.position.y);
+            if (grid != null) p.y = grid.Height(p, transform.position.y);
             cc.enabled = false; transform.position = p; cc.enabled = true; yVel = 0;
-            if (contact) KnightEffects.LeapTrail(leapStart, p, castAim);
+            if (contact)
+            {
+                if (longLeap)
+                {
+                    KnightFxFork.BeginCast3(this, castSkill, p);
+                    if (protectedLeap) Forks.Untouchable("leap", Techniques.LeapProtectionTail);
+                }
+                else KnightEffects.LeapTrail(leapStart, p, castAim);
+            }
             return true;
         }
 

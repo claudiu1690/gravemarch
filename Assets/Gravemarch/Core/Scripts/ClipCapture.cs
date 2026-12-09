@@ -18,6 +18,17 @@ namespace Gravemarch.Core
 
         public static bool Requested() => Environment.GetCommandLineArgs().Any(a => a == "-clips");
 
+#if GM_SANDBOX
+        // Call after the frame is composited to include screen-space UI.
+        internal static void WriteStill(string path)
+        {
+            var image = ScreenCapture.CaptureScreenshotAsTexture();
+            if (!image) throw new IOException("Could not read the composited UI frame.");
+            try { File.WriteAllBytes(path, image.EncodeToPNG()); }
+            finally { Destroy(image); }
+        }
+#endif
+
         static string Arg(string name)
         {
             var a = Environment.GetCommandLineArgs();
@@ -375,7 +386,8 @@ namespace Gravemarch.Core
             if (verdict)
             {
                 Battle.Build.skills.Clear();
-                Battle.Build.attack.evolved = true;
+                if (HeroKit.OldKnight) Battle.Build.attack.evolved = true;
+                else Forks.DebugTake(Battle.Build, "cleave", ForkSide.B, "longreach", "breakingwave", "quickverdict", "last");
                 Abilities.Reset();
                 Dummies(h, fwd, 8, 4.5f);
                 yield return Clip("skill_cleave_verdict", 3.2f, "game", t => { var it = Intent(Vector3.zero, fwd); it.attack = t > 0.3f; return it; });
@@ -822,7 +834,7 @@ namespace Gravemarch.Core
                         if (hit) { reach[x.line] = Mathf.Max(reach[x.line], x.d); if (x.e.Alive) { var mv = x.e.Pos - x.at; mv.y = 0; thrown += mv.magnitude; nThrown++; } }
                     }
                     var rows = SkillTracks.Rows(s, h);
-                    string card = string.Join(", ", rows.Where(r2 => r2.label == "Reach" || r2.label == "Radius" || r2.label == "Spike radius" || r2.label == "Arc" || r2.label == "Throws").Select(r2 => r2.label + " " + r2.now));
+                    string card = string.Join(", ", rows.Where(r2 => r2.label == "Reach" || r2.label == "Radius" || r2.label == "Spike Radius" || r2.label == "Arc" || r2.label == "Knockback" || r2.label == "Cleave Reach").Select(r2 => r2.label + " " + r2.now));
                     lines.Add($"{def.name} | {(area >= 0 ? tr[area].sub : "-")} {lv}/{cap} | {card} | {reach[0]:0.00} / {reach[1]:0.00} / {reach[2]:0.00} | {(nThrown > 0 ? thrown / nThrown : 0):0.00} | {drawn:0.0} |");
                 }
             }

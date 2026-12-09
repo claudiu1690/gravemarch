@@ -1,0 +1,11 @@
+## Lane D1
+
+- Cold Harrow and Marrowgate hide the north Wight Gate mesh and its banners, lights and spirit fire. Graven Hollow keeps that gate and adds the Pale Keep's outer walls and towers under pale moonlight. Marrowgate adds an ossuary and a charnel house under blue-green lanterns.
+- Blackfen keeps its authored look. Mirewake adds sunk cottages, a belfry, a boardwalk and low marsh mist. Vesper Abbey keeps its authored look. Hollowfane replaces the exterior nave and bell tower dressing with a fallen belfry, toppled saints, burnt timber and candle clusters.
+- The active scene selects its variant at battle startup, including F10 quick play. The Provinces tab uses the dealer's names, scenes and Domains and reuses the Synty textures already bound to `RuneTabArt`.
+- Line 8 slot 0 now deals Graven Hollow on Cold Harrow as a Bone Lord with the line's Greater rune reward. The coastal Blood choice remains available. The map bake still provides Frost art at line 8 slot 0. Add Harrow to that spot's map dressing and paint bake in the lead lane, retaining Frost support for saved deals.
+- Apply the staged files, run the base arena builders, then run `Gravemarch.WorldEditor.ArenaVariantsBuild.RunAll` last. `GMCoreBuildR40.Prepare` already calls it last. Run `Gravemarch.WorldEditor.ArenaVariantsBuild.ShotsAll` for the lane captures. Lane D1 writes seven Camera C stills to `Logs/variants_dec6`, which is linked to the dated Gravemarch output on D: by the existing capture helper.
+- Offline Unity-reference C# 9 compilation passed for the runtime and Editor assemblies with `GM_DEBUG` and all four variant builders. Warning totals matched the unstaged baseline. The dealer probe passed 20,000 seeds and matched all 30 province options to 15 scenes. All 26 D1 prefab paths and the source scene object names checked out.
+- Unity scene regeneration, camera review and quick-play checks are pending. Review the gate-less North road for residual shadows from the existing combined shadow meshes. Check the Mirewake boardwalk contact and the visibility of each landmark at the battle camera's rim before publishing.
+
+References consulted in Claude's read-only game development wiki include the Gravemarch hub, Gravemarch Design Docs, and Shape Language and Silhouettes.

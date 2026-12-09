@@ -28,7 +28,7 @@ namespace Gravemarch.Core
             catalogue = UnityEngine.Object.FindAnyObjectByType<KnightFxSources>();
             sources.Clear();
             var errors = new List<string>();
-            if (!catalogue || !catalogue.wardBand || !catalogue.wardRing || catalogue.sources?.Length != 42)
+            if (!catalogue || !catalogue.wardBand || !catalogue.wardRing || (catalogue.sources?.Length ?? 0) < 42)
                 errors.Add("The Knight effect catalogue is incomplete.");
             if (catalogue && catalogue.sources != null)
                 foreach (var source in catalogue.sources)
@@ -123,6 +123,15 @@ namespace Gravemarch.Core
 
         internal static GameObject Swing(Hero hero, string skill, Vector3 aim, int cut)
         {
+            if (skill == Thrust && Forks.Side(Thrust) != ForkSide.A || skill == Doom && Forks.Side(Doom) == ForkSide.B)
+                return null;
+            if (skill == Flurry
+#if GM_LOOKS
+                && !(LooksEffects.Current && LooksEffects.Current.RawReference)
+#endif
+                )
+                return KnightFxFork.FlurrySwing3(hero, aim, cut, Forks.Side(Flurry) == ForkSide.None);
+
             var at = hero.transform.position;
             var rot = Face(aim);
             string role = skill is Shatter or Doom ? ".blade" : ".primary";
@@ -130,13 +139,13 @@ namespace Gravemarch.Core
             {
                 Rime => Vector3.one * 1.2f,
                 Thrust => new Vector3(1, 1, 1.3f),
-                Flurry => Vector3.one * 1.15f,
+                Flurry => new Vector3(.98f, .52f, .98f),
                 Doom => Vector3.one * .6f,
                 _ => Vector3.one
             };
             float life = skill switch
             {
-                Rime => .34f, Shatter => .18f, Doom => .16f, Thrust => .20f, Flurry => cut == 0 ? .74f : .24f, _ => .30f
+                Rime => .34f, Shatter => .18f, Doom => .16f, Thrust => .20f, Flurry => KnightFxFork.FlurryCutLife3, _ => .30f
             };
             return Play(skill + role, at, rot, scale, life, motion => motion.OnBlade(hero, skill, aim, cut));
         }
@@ -173,7 +182,6 @@ namespace Gravemarch.Core
         {
             at = Ground(at);
             Play(Quake + ".ground", at, yaw, new Vector3(1.3f, 1f, 1.3f), 1.48f);
-            Play(Quake + ".primary", at, yaw, .5f, .50f);
         }
 
         internal static void QuakeSpikes(Vector3 at, Vector3 hero, Quaternion yaw, IReadOnlyList<Enemy> foes, bool after)
@@ -227,7 +235,13 @@ namespace Gravemarch.Core
         internal static void Hits(string skill, IEnumerable<Enemy> hit, Vector3 origin, Vector3 aim, int cut = 0,
             HashSet<Enemy> alreadyShown = null, float sweep = 1f, bool repeat = false)
         {
-            int cap = skill == Harvest ? 8 : 10;
+            int cap = skill switch
+            {
+                Harvest => 8,
+                Thrust when Forks.Side(Thrust) != ForkSide.A => int.MaxValue,
+                _ => 10
+            };
+            bool baseThrust = skill == Thrust && Forks.Side(Thrust) == ForkSide.None;
             int shown = 0;
             var nearest = hit.Where(e => e).Distinct().OrderBy(e => Flat(e.Pos - origin).sqrMagnitude).ToArray();
             foreach (var e in nearest)
@@ -251,20 +265,26 @@ namespace Gravemarch.Core
                     Harvest => Hero.KnightHarvestDuration * (Mathf.Repeat(angle, 360f) / 360f),
                     _ => 0f
                 };
-                Quaternion facing = Face(skill is Rime or Leap ? outward : aim);
-                if (skill == Bone) facing = Face(Direction(Flat(e.knock), outward));
-                if (skill == Flurry) facing *= Quaternion.Euler(0, 0, cut == 0 ? 25f : -25f);
+                Vector3 direction = skill is Rime or Leap ? outward : aim;
+                if (skill == Bone) direction = Direction(Flat(e.knock), outward);
                 if (skill == Quake) at = Ground(at);
                 else at += Vector3.up * (skill == Bone ? .72f : .85f);
                 if (skill == Thrust) at = e.MarkerPoint;
-                var (scale, life) = skill switch
-                {
-                    Rime => (1f, .55f), Shatter => (.50f, .16f), Thrust => (1f, .50f), Leap => (.60f, .20f),
-                    Flurry => (.70f, .20f), Bone => (1.3f, .60f), Quake => (1f, .40f), Harvest => (.28f, .35f),
-                    _ => (1.5f, .20f)
-                };
-                Later(delay, () => Play(skill + ".foe", at, facing, scale, life));
+                Later(delay, () => HitArt(skill, at, direction, cut, baseThrust));
             }
+        }
+
+        static void HitArt(string skill, Vector3 at, Vector3 aim, int cut, bool baseThrust = false)
+        {
+            var facing = Face(aim);
+            if (skill == Flurry) facing *= Quaternion.Euler(0, 0, cut == 0 ? 25f : -25f);
+            var (scale, life) = skill switch
+            {
+                Rime => (1f, .55f), Shatter => (.50f, .16f), Thrust => (1f, .50f), Leap => (.60f, .20f),
+                Flurry => (.70f, .20f), Bone => (1.3f, .60f), Quake => (1f, .40f), Harvest => (.28f, .35f),
+                _ => (1.5f, .20f)
+            };
+            Play(skill + ".foe", at, facing, baseThrust ? scale * 1.20f : scale, life);
         }
 
         static void Later(float delay, Action play)
@@ -275,6 +295,11 @@ namespace Gravemarch.Core
 #endif
             Battle.After(delay, () => { if (Battle.I && !Battle.I.over) play(); });
         }
+
+#if GM_SANDBOX
+        internal static void PreviewHit(string skill, Vector3 at, Vector3 aim, int cut = 0)
+            => HitArt(skill, at + Vector3.up * (skill == Thrust ? 1.15f : .85f), aim, cut);
+#endif
     }
 
     public partial class Hero
@@ -313,6 +338,7 @@ namespace Gravemarch.Core
 
         internal void ShowKnightFlurryFx(float cast, int index)
         {
+            if (Forks.B(castSkill)) return;
             if (knightFlurryStart != cast)
             {
                 knightFlurryStart = cast;

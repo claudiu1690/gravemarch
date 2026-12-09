@@ -7,7 +7,7 @@ namespace Gravemarch.Core
     public sealed class KnightLooks : MonoBehaviour
     {
         public const float HeldLength = 1.60f;
-        static readonly int[] LordWinMilestones = { 1, 3, 5 };
+        static readonly int[] LordWinMilestones = { 1, 5, 12 };
         internal static int LastIndex => LordWinMilestones.Length;
         internal static int WinsForIndex(int index) => index == 0 ? 0 : LordWinMilestones[index - 1];
 
@@ -26,6 +26,9 @@ namespace Gravemarch.Core
             var catalogue = Current;
             return (catalogue ? catalogue.LookAt(index)?.name : null) ?? "Knight";
         }
+
+        internal static string NameOf(int index, bool sorcerer) => sorcerer
+            ? SorcererCatalogue.Current.looks[index].name : NameOf(index);
 
         internal static bool Dress(HeroBody body, int index)
         {

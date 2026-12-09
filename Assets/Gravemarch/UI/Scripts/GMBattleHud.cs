@@ -1,3 +1,4 @@
+using Gravemarch.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -91,7 +92,7 @@ public partial class GMBattleHud : MonoBehaviour
 
     internal enum Goal
     {
-        Lord, Regent, Bearer, Court, Wave, NextWave, Champion, Sigil, ChooseSigil
+        Lord, Regent, Bearer, Court, Wave, NextWave, Champion, Sigil, ChooseSigil, Named
     }
 
     internal static string Heading(string province, int act) =>
@@ -108,6 +109,7 @@ public partial class GMBattleHud : MonoBehaviour
         Goal.Bearer => "Kill the banner-bearer",
         Goal.NextWave => "Prepare for wave " + wave,
         Goal.Champion => "Defeat the champion",
+        Goal.Named => "Defeat " + Battle.I.Named.kind.name,
         _ => throw new System.ArgumentOutOfRangeException(nameof(goal))
     };
 
@@ -126,6 +128,7 @@ public partial class GMBattleHud : MonoBehaviour
             progress = GameState.RegentBannersBroken / (float)GameState.RegentBanners;
             return GameState.BearerAlive ? Goal.Bearer : Goal.Court;
         }
+        if (MarchRun.Active && Battle.I && !Battle.I.lordDuel && Battle.I.Named) return Goal.Named;
         if (boss.role == "lord" || order == "THE LORD COMES") return Goal.Lord;
         if (boss.role == "regent") return Goal.Regent;
         progress = GameState.Objective01;
@@ -221,7 +224,8 @@ public partial class GMBattleHud : MonoBehaviour
         if (healthFill) healthFill.fillAmount = hp01;
         if (healthSlider) healthSlider.normalizedValue = hp01;
         if (resourceSlider) resourceSlider.normalizedValue = Mathf.Clamp01(GameState.Resource01);
-        if (healthLabel) healthLabel.text = Mathf.CeilToInt(Mathf.Max(0f, GameState.Hp)) + " <size=70%>/ " + Mathf.CeilToInt(GameState.HpMax) + "</size>";
+        if (healthLabel) healthLabel.text = GMBattleNumber.Format(Mathf.CeilToInt(Mathf.Max(0f, GameState.Hp)))
+            + " <size=70%>/ " + GMBattleNumber.Format(Mathf.CeilToInt(GameState.HpMax)) + "</size>";
         if (resourceFill) resourceFill.fillAmount = Mathf.Clamp01(GameState.Resource01);
         if (resourceLabel) resourceLabel.text = Mathf.RoundToInt(Mathf.Clamp01(GameState.Resource01) * 100f) + "%";
         if (xpFill) xpFill.fillAmount = Mathf.Clamp01(GameState.Xp01);
@@ -257,6 +261,9 @@ public partial class GMBattleHud : MonoBehaviour
             if (slots[i]) slots[i].Set(skills != null && i < skills.Count ? skills[i] : null, "", !autoFire);
 
         bool sigil = GameState.HasLordSigil;
+        bool redPact = sigil && RuneBook.Has(RuneHooks.RedPact);
+        bool pactReady = redPact && Hero.I && Hero.I.SigilReady;
+        bool lowLife = redPact && Hero.I && !RuneHooks.CanAffordPact(Hero.I);
         SigilView carried = null;
         if (GameState.Sigils != null)
             foreach (var sv in GameState.Sigils) if (sv != null && sv.id == GameState.CarriedSigilId) { carried = sv; break; }
@@ -267,18 +274,19 @@ public partial class GMBattleHud : MonoBehaviour
             bool ownIcon = carried != null && carried.icon != null;
             sigilIcon.sprite = ownIcon ? carried.icon : GMUIStyle.DomainIcon(dom);
             sigilIcon.color = ownIcon ? Color.white : GMUIStyle.DomainColor(dom);
+            if (lowLife) sigilIcon.color *= new Color(.55f, .55f, .55f, .6f);
         }
         if (flaskFill) flaskFill.fillAmount = GameState.FlasksMax > 0 && GameState.Flasks >= GameState.FlasksMax ? 1f : Mathf.Clamp01(GameState.FlaskFill01);
         if (flaskKey) flaskKey.text = GameInput.Glyph(Act.Flask);
         if (dodgeKey) dodgeKey.text = GameInput.Glyph(Act.Dodge);
         if (autoAim) autoAim.alpha = GameState.AutoAim ? 1f : 0.45f;
         if (autoAimLabel) autoAimLabel.text = GameState.AutoAim ? "AUTO-AIM ON" : "AUTO-AIM OFF";
-        float s01 = Mathf.Clamp01(GameState.LordSigil01);
-        bool sReady = sigil && s01 >= 0.999f;
+        float s01 = redPact ? (pactReady ? 1f : 0f) : Mathf.Clamp01(GameState.LordSigil01);
+        bool sReady = redPact ? pactReady : sigil && s01 >= 0.999f;
         if (sigilOwned && sigilOwned.activeSelf != sigil) sigilOwned.SetActive(sigil);
         if (sigilLocked && sigilLocked.activeSelf == sigil) sigilLocked.SetActive(!sigil);
         if (sigilKeyPlate && sigilKeyPlate.activeSelf != sigil) sigilKeyPlate.SetActive(sigil);
-        if (sigilCooldown) { sigilCooldown.enabled = sigil && !sReady; sigilCooldown.fillAmount = 1f - s01; }
+        if (sigilCooldown) { sigilCooldown.enabled = sigil && !redPact && !sReady; sigilCooldown.fillAmount = 1f - s01; }
         if (sigilCharge) { sigilCharge.enabled = sigil; sigilCharge.fillAmount = s01; }
         if (sigilReadyGlow) sigilReadyGlow.enabled = sReady;
         // round 31 (lead): with no Sigil yet, the "LORD'S SIGIL / SLAY THE LORD" caption shows only in a battle that has a Lord
@@ -287,7 +295,7 @@ public partial class GMBattleHud : MonoBehaviour
         if (sigilState && sigilState.gameObject.activeSelf != caption) sigilState.gameObject.SetActive(caption);
         if (sigilState)
         {
-            sigilState.text = !sigil ? "SLAY THE LORD" : sReady ? "READY" : Mathf.FloorToInt(s01 * 100f) + "%";
+            sigilState.text = !sigil ? "SLAY THE LORD" : sReady ? "READY" : lowLife ? "LOW LIFE" : Mathf.FloorToInt(s01 * 100f) + "%";
             sigilState.color = sReady ? GMUIStyle.Gold : GMUIStyle.Parchment;
         }
 

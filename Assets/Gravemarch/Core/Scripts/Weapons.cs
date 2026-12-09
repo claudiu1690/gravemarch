@@ -176,7 +176,8 @@ namespace Gravemarch.Core
         /// The type of an item (null if not a weapon).
         public static WeaponType? TypeOf(string itemId) { var d = GearTable.Get(itemId); return d != null && d.slot == GearSlot.Weapon ? d.weaponType : null; }
 
-        public static WeaponType Current => HeroKit.Current.ranged ? WeaponType.Staff : WeaponType.Greatsword;
+        public static WeaponType Current => AutoPilot.I && AutoPilot.I.StagingStoreShot && Forced is WeaponType staged
+            ? staged : HeroKit.Current.ranged ? WeaponType.Staff : WeaponType.Greatsword;
         public static WeaponKind Kind => Of(Current);
         // Compatibility values for the existing weapon FX hooks.
         public static int Rarity => -1;

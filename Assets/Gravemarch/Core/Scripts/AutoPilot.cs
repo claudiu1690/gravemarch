@@ -71,6 +71,7 @@ namespace Gravemarch.Core
         readonly List<float> frameMs = new();
         readonly List<string> log = new();
         int peakAlive; float fpsAtPeakSum; int fpsAtPeakN; float minFpsHeavy = 999f;
+        readonly List<float> marchCrowdFrameMs = new();
         float lastShotAt = -10f, battleWorstHeavy = 999f, hitchSec = 1f / 60f; int slowHeavy, hitchHeavy; string worstAt = "-";
         readonly List<float> battleMs = new(); readonly List<string> battleStats = new();
         int shots; float nextShot;
@@ -78,11 +79,12 @@ namespace Gravemarch.Core
         public static int Seed = -1;
         public static bool ForceSigil => Environment.GetCommandLineArgs().Any(a => a == "-lordsigil");   // round 8: -seed N fixes card offers, picks and the start of the spawn sequence
         float lastLevelOfferAt; readonly List<string> cardLog = new();
+        bool tookPassiveLevel;
         readonly List<float> offerDelays = new(), landMargins = new();
         float t0, minHp01 = 1f;
 
         internal static bool QuickSaveProof => Requested() && Arg("-savedir") != null && Environment.GetCommandLineArgs().Contains("-quickproof");
-        public static bool Requested() => Environment.GetCommandLineArgs().Any(a => a == "-autotest");
+        public static bool Requested() => StoreShotsRequested || Environment.GetCommandLineArgs().Any(a => a == "-autotest");
 
         static string Arg(string name)
         {
@@ -95,7 +97,7 @@ namespace Gravemarch.Core
         {
             I = this;
 #if GM_SANDBOX
-            if (MarchRun.TestRequested)
+            if (!StoreShotsRequested && MarchRun.TestRequested)
             {
                 InitMarchTest();
                 return;
@@ -145,6 +147,7 @@ namespace Gravemarch.Core
 
         void Start()
         {
+            if (StoreShotsRequested) { StartCoroutine(RunWithReport(RunStoreShots())); return; }
 #if GM_SANDBOX
             if (MarchRun.TestRequested)
             {
@@ -174,6 +177,13 @@ namespace Gravemarch.Core
             ReadFxShots();
             yield return WaitFlow(FlowState.Title);
             RequireFlow(FlowState.Title);
+            // VFX redesign (2026-12-09)
+            if (VfxShotsRequested)
+            {
+                yield return CaptureVfxRedesign();
+                FinishPlayerTest();
+                yield break;
+            }
             yield return new WaitForSecondsRealtime(2.5f);
             Shot("01_title");
             yield return new WaitForSecondsRealtime(0.5f);   // the capture happens at the end of the frame: let it land first
@@ -478,6 +488,11 @@ namespace Gravemarch.Core
             Note($"Voluntary return restored entry build and awarded zero skulls {restored}");
         }
 
+        static readonly float MarchQuickWin = float.TryParse(Arg("-marchquickwin") ?? "", System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var quick) ? quick : 0f;
+
+        Battle quickWinNoted;
+
         IEnumerator Fight()
         {
             var hero = Hero.I;
@@ -518,7 +533,13 @@ namespace Gravemarch.Core
                 }
             // -startmax gives every owned ability 4 damage upgrades and its Mastery for the FPS check.
             if (Environment.GetCommandLineArgs().Any(a => a == "-startmax") && Battle.Build != null)
-                foreach (var sk in Battle.Build.AllAbilities) { sk.up[SkillTracks.Dmg] = 4; sk.mastery = true; sk.Relevel(); }
+                foreach (var sk in Battle.Build.AllAbilities)
+                {
+                    sk.up[SkillTracks.Dmg] = 4;
+                    if (Forks.UsesForks(sk.def.id)) Forks.DebugTake(Battle.Build, sk.def.id, ForkSide.A);
+                    else sk.mastery = true;
+                    sk.Relevel();
+                }
             if (Seed >= 0) UnityEngine.Random.InitState(Seed);
             if (marks.Count == 0) StartMarkers();
             // measure uncapped by default (the UI's options apply the saved vsync setting, on by default).
@@ -569,6 +590,18 @@ namespace Gravemarch.Core
                         sorcererCardShot = true;
                     }
                     if (!tookLevel) { tookLevel = true; Shot("05_levelup"); }
+                    // UI fix 1 (2026-12-09): save the first fully dealt Passive offer before choosing a card.
+                    if (!tookPassiveLevel && string.IsNullOrEmpty(GameState.ChoiceKind) &&
+                        GM.I.CurrentCards?.Any(card => card.kind == CardKind.Passive) == true)
+                    {
+                        yield return new WaitForEndOfFrame();
+                        SaveProofFrame("05b_levelup_passive", Screen.width, Screen.height);
+                        tookPassiveLevel = true;
+                        lastShotAt = Time.realtimeSinceStartup;
+                        shotFramesLeft = 2;
+                        shots++;
+                        Note("shot 05b_levelup_passive");
+                    }
                     Pick();
                     yield return null;
                     continue;
@@ -580,6 +613,7 @@ namespace Gravemarch.Core
                 if (shotFramesLeft > 0) { if (dt > hitchSec) shotStalls.Add($"{(Battle.I ? Battle.I.time : 0):0.0}s {dt * 1000f:0} ms"); shotFramesLeft--; }
                 if (Time.time > 2f && !shotFrame) { frameMs.Add(dt * 1000f); battleMs.Add(dt * 1000f); }
                 int alive = Horde.I ? Horde.I.Alive : 0;
+                if (marchReview && alive >= 80 && !shotFrame && dt > 0f) marchCrowdFrameMs.Add(dt * 1000f);
                 if (SorcererProof && !sorcererBattleShot && spellRenderers.Count >= 3)
                 {
                     yield return new WaitForEndOfFrame();
@@ -613,6 +647,16 @@ namespace Gravemarch.Core
                 if (!tookPeak && alive >= Mathf.Min(100, CrowdCap > 0 ? CrowdCap - 5 : 100)) { tookPeak = true; Shot($"06_crowd_{alive}"); }
                 if (Time.time >= nextShot) { nextShot = Time.time + 40f; Shot($"04_battle_{Mathf.RoundToInt(Battle.I ? Battle.I.time : 0):000}s"); }
                 var bt = Battle.I;
+                // -marchquickwin <s>: a march proof plays each battle for s seconds, then wins it (to cross the map fast)
+                if (MarchQuickWin > 0f && MarchRun.Active) Hero.ClipInvulnerable = true;   // the map proof crosses every line
+                if (bt && MarchRun.Active && MarchQuickWin > 0f && bt.time >= MarchQuickWin && GameState.Flow == FlowState.Battle)
+                {
+                    if (quickWinNoted != bt) Note($"march quick win after {bt.time:0} s of battle (kills {bt.kills})");
+                    quickWinNoted = bt;
+                    bt.DebugFinish(true);
+                    yield return null;
+                    continue;
+                }
                 if (AutoZoom >= 0f && !r36LightStarted && CameraRig.I) CameraRig.I.SetZoom(AutoZoom, true);   // round 24 (-autozoom 0 = close third person)
                 // round 26: the Arena's waves 1, 5, 10, 15 and 20, 4 s after each starts (and the break after wave 1)
                 if (bt && bt.arena && !portalHooked) { portalHooked = true; Battle.ArenaPortal += OnPortal; }
@@ -672,6 +716,7 @@ namespace Gravemarch.Core
                     if (MarchRun.Active) FollowMarchAim(hero);
                     if (!hero.Dead) { minHp01 = Mathf.Min(minHp01, hero.Hp / hero.HpMax); }
                 }
+                if (MarchBattleCapture(bt, hero) is IEnumerator capture) yield return capture;
                 yield return null;
             }
         }
@@ -711,6 +756,13 @@ namespace Gravemarch.Core
 #endif
             int picksBefore = MarchRun.Picks;
             GameRequests.ChooseCard?.Invoke(best);
+            if (cards[best].kind is CardKind.Fork or CardKind.Side && Battle.Build != null)
+            {
+                int opened = Battle.Build.AllAbilities.Count(s => s.fork != ForkSide.None);
+                int finished = Battle.Build.AllAbilities.Count(s => Forks.PickedSide(s) is ForkSideDef side &&
+                    side.cards.All(card => s.side.Contains(card.id)) && (side.last == null || s.side.Contains(side.last.id)));
+                cardLog.Add($"  {cards[best].cardId} | forks opened: {opened} | sides finished: {finished}");
+            }
             if (SorcererProof)
             {
                 sorcererPicks += MarchRun.Picks - picksBefore;
@@ -733,7 +785,8 @@ namespace Gravemarch.Core
                 float s = Seed >= 0 ? (float)new System.Random(Seed * 31 + level * 7 + i).NextDouble() : (float)fallback.NextDouble();
                 if (plan == "strike" && c.kind != CardKind.Keystone && c.form == Form.Strike) s += 2f;
                 if (c.kind == CardKind.Evolution) s += 5;
-                if (c.kind == CardKind.Mastery) s += 3;   // round 17: the Mastery is the power spike
+                if (c.kind is CardKind.Mastery or CardKind.Fork) s += 3;
+                if (c.kind == CardKind.Side) s += c.rarity == 2 ? 5 : 2;   // round 17: the Mastery is the power spike
                 if (c.kind == CardKind.Keystone && c.title == "Bloodprice") s += plan == "blood" ? 3 : -0.5f;
                 if (c.kind == CardKind.Keystone && c.title == "Unmoved") s -= 2f;   // the autopilot relies on dodges
                 if (plan != "random" && c.domain.ToString().ToLowerInvariant() == plan && c.kind != CardKind.Keystone) s += 1.5f;
@@ -934,7 +987,9 @@ namespace Gravemarch.Core
                 if (e.state == Enemy.State.Tell && m < e.kind.range * e.scaleMul + 1.2f && e.timer > e.hitTime - 0.3f) danger = true;
                 if (e.curAttack != null && e.curAttack.StartsWith("e_slam") && e.state == Enemy.State.Tell && (h.transform.position - e.slamAt).sqrMagnitude < 20f) danger = true;
             }
-            if (h.Hp < h.HpMax * 0.4f && h.Flasks > 0) it.flask = true;
+            bool firstLord = marchReview && MarchRun.Current.Line == 3 && Battle.I.Named is Enemy named &&
+                named.kind.behaviour == "lord";
+            if (h.Hp < h.HpMax * (firstLord ? .60f : .40f) && h.Flasks > 0) it.flask = true;
             if (!target) { it.move = (Battle.I ? Battle.I.centre - p : Vector3.zero); it.move.y = 0; it.move = Vector3.ClampMagnitude(it.move * 0.2f, 1f); it.aim = h.transform.forward; return; }
             Vector3 to = target.Pos - p; to.y = 0; float dist = to.magnitude;
             it.aim = dist > 0.01f ? to / dist : h.transform.forward;
@@ -948,7 +1003,18 @@ namespace Gravemarch.Core
                 if (e.curAttack == "l_leap") { Vector3 d = p - e.slamAt; d.y = 0; if (d.magnitude < 4.2f) { lordDanger = true; lAway = d.sqrMagnitude > 0.01f ? d : -it.aim; } }
                 else if (e.curAttack != "l_spikes" && (e.Pos - p).magnitude < 5.2f) { Vector3 d = p - e.Pos; d.y = 0; lordDanger = true; lAway = Vector3.Cross(Vector3.up, d) + d * 0.6f; }
             }
-            if (Horde.I.LaneThreat(p, 0.4f, out var ld)) { lordDanger = true; lAway = Vector3.Cross(Vector3.up, ld); if (rng.NextDouble() < 0.5) lAway = -lAway; }
+            if (Horde.I.LaneThreat(p, firstLord ? .65f : .4f, out var ld))
+            {
+                float side = firstLord ? circleSign : rng.NextDouble() < .5 ? -1f : 1f;
+                lAway = Vector3.Cross(Vector3.up, ld) * side;
+                if (firstLord && !lordDanger && !Horde.I.LaneThreat(p, .25f, out _) && !NoRoll)
+                {
+                    // Step across the lane as soon as it is marked, saving the roll for the rising spikes.
+                    it.move = lAway;
+                    return;
+                }
+                lordDanger = true;
+            }
             if (lordDanger && !NoRoll)
             {
                 it.move = lAway.sqrMagnitude > 0.01f ? lAway.normalized : -it.aim;
@@ -1123,6 +1189,12 @@ namespace Gravemarch.Core
             }
             foreach (var l in battleStats) sb.AppendLine(l);
             sb.AppendLine($"enemies: peak alive {peakAlive} | fps while 100+ alive: average {(fpsAtPeakN > 0 ? fpsAtPeakSum / fpsAtPeakN : 0):0} over {fpsAtPeakN} frames, min {(fpsAtPeakN > 0 ? minFpsHeavy : 0):0}");
+            if (marchCrowdFrameMs.Count > 0)
+            {
+                marchCrowdFrameMs.Sort();
+                float p99 = marchCrowdFrameMs[(int)(marchCrowdFrameMs.Count * .99f)];
+                sb.AppendLine($"fps while 80+ alive: average {1000f / marchCrowdFrameMs.Average():0} | 1% low {1000f / p99:0} | frames {marchCrowdFrameMs.Count}");
+            }
             var b = GM.I?.campaign?.build;
             if (b != null)
             {

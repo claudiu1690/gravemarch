@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Gravemarch.Core
 {
-    public static class Techniques
+    public static partial class Techniques
     {
         // Contact times are source seconds on the clip (before playback speed), from Gate 0 and its review
         // (2026-11-28). Choose an index per weapon in each row (-1 parks that weapon's move).
@@ -115,54 +115,51 @@ namespace Gravemarch.Core
             public (float curseStep, float spreadRadius, float spreadCurse) doom;
             public (float seconds, float step, float speed, float stronger, float steal, float perKill, float maxExtra) cry;
             public Rule(float trigger, float reach, float grow, float angle, int limit, float knock,
-                int track, string small, int cap, string mastery, string line)
+                int track, string small, int cap)
             {
                 this.trigger = trigger; this.reach = reach; this.grow = grow;
                 this.angle = angle; this.limit = limit; this.knock = knock;
-                tracks = new[] { Card(SkillTracks.Dmg, "More damage", 4), Card(SkillTracks.Speed, "Sooner", 3), Card(track, small, cap) };
-                this.mastery = mastery; masteryLine = line;
+                tracks = new[] { Card(SkillTracks.Dmg, "+25% Damage", 4), Card(SkillTracks.Speed, "+10% Cooldown Reduction", 3), Card(track, small, cap) };
             }
             internal static SkillTracks.Track Card(int index, string sub, int cap) => new() { index = index, sub = sub, cap = cap };
         }
         public static readonly Dictionary<string, SkillTracks.Def> Tracks = new()
         {
-            ["rimesweep"] = new Rule(3.5f, 3.4f, .3f, 200, 0, .8f, SkillTracks.Area, "Longer reach", 3, "Rime Wake", "The sweep leaves a strip of frost that hurts and Chills.")
+            ["rimesweep"] = new Rule(3.5f, 3.4f, .3f, 200, 0, .8f, SkillTracks.Area, "Reach", 3)
                 { chillStacks = 2, wake = (2, 3, .5f, .3f, 1) },
-            ["shatterblow"] = new Rule(3, 2.8f, 0, 70, 3, 0, SkillTracks.Area, "Wider shatter", 3, "Cold Snap", "If no frozen foe is hit, the first foe struck freezes.")
+            ["shatterblow"] = new Rule(3, 2.8f, 0, 70, 3, 0, SkillTracks.Area, "Shatter Radius", 3)
                 { shatter = (3, .4f, 1.5f, 1, 2, 1.5f, 2) },
-            ["markingthrust"] = new Rule(5, 4.5f, .6f, 0, 0, .6f, SkillTracks.Area, "Longer", 3, "Deep Mark", "The first foe in the line takes half again as much, and its Curse lasts twice as long.")
+            ["markingthrust"] = new Rule(5, 4.5f, .6f, 0, 0, .6f, SkillTracks.Area, "Reach", 3)
                 { lineWidth = 1, curseSeconds = 6, deepMark = (1.5f, 2) },
-            ["headsmansleap"] = new Rule(9, 3.2f, .35f, 360, 0, 1.2f, SkillTracks.Area, "Wider", 3, "Final Stroke", "Cursed foes take half again as much from the landing.")
+            ["headsmansleap"] = new Rule(9, 3.2f, .35f, 360, 0, 1.2f, SkillTracks.Area, "Radius", 3)
                 { curseSeconds = 6, staggerSeconds = .4f, leap = (3.5f, 60, .35f, 1.5f) },
-            ["rendingflurry"] = new Rule(2.6f, 2.6f, 0, 90, 3, 0, SkillTracks.Count, "One more cut", 2, "Deep Cuts", "Its Bleed lasts twice as long.")
+            ["rendingflurry"] = new Rule(2.6f, 2.6f, 0, 90, 3, 0, SkillTracks.Count, "+1 Cut", 2)
                 { meleePadding = .3f, flurry = (3, .12f, .4f, 3, 6) },
-            ["bonebreaker"] = new Rule(2.4f, 2.4f, 0, 60, 3, 2.6f, SkillTracks.Extra, "Throws further", 2, "Scatter", "A thrown foe makes foes Brittle where it lands.")
+            ["bonebreaker"] = new Rule(2.4f, 2.4f, 0, 60, 3, 2.6f, SkillTracks.Extra, "Knockback", 2)
                 { meleePadding = .3f, brittleSeconds = 5, plant = .3f, kick = (.6f, 1.5f) },
-            ["gravequake"] = new Rule(4f, 3.5f, .35f, 360, 0, 0, SkillTracks.Area, "Wider", 3, "Aftershock", "A second, wider quake follows.")
+            ["gravequake"] = new Rule(4f, 3.5f, .35f, 360, 0, 0, SkillTracks.Area, "Radius", 3)
                 { brittleSeconds = 5, staggerSeconds = .5f, aftershock = (.4f, 1.5f, .6f) },
             // Wave 2 (brief 3.5). Onslaught is left out (no owned clip passed Gate 0; lead's ruling).
-            ["rimestomp"] = new Rule(3, 3, .3f, 360, 0, 0, SkillTracks.Area, "Wider", 3, "Deep Freeze", "It freezes two more foes, and they stay frozen longer.")
+            ["rimestomp"] = new Rule(3, 3, .3f, 360, 0, 0, SkillTracks.Area, "Radius", 3)
                 { chillStacks = 2, staggerSeconds = .3f, plant = .3f, stomp = (3, 1.5f, 5, 2.2f, 3) },
-            ["doomingblow"] = new Rule(2.4f, 2.4f, 0, 360, 1, 0, SkillTracks.Extra, "Longer Curse", 2, "Spreading Doom", "If the foe dies while Cursed, the Curse passes to the foes around it.")
+            ["doomingblow"] = new Rule(2.4f, 2.4f, 0, 360, 1, 0, SkillTracks.Extra, "+2 s Curse Duration", 2)
                 { curseSeconds = 8, staggerSeconds = .6f, doom = (2, 3, 6) },
-            ["warcry"] = new Rule(6, 4, 0, 360, 0, 0, SkillTracks.Extra, "Stronger", 2, "Bloodlust", "While the cry lasts, each kill makes it last a little longer.")
+            ["warcry"] = new Rule(6, 4, 0, 360, 0, 0, SkillTracks.Extra, "+5% Attack Speed", 2)
                 {
                     staggerSeconds = .3f, cry = (5, 1, .25f, .05f, .02f, .3f, 4),
-                    tracks = new[] { Rule.Card(SkillTracks.Area, "Lasts longer", 3), Rule.Card(SkillTracks.Speed, "Sooner", 3), Rule.Card(SkillTracks.Extra, "Stronger", 2) }
+                    tracks = new[] { Rule.Card(SkillTracks.Area, "+1 s Duration", 3), Rule.Card(SkillTracks.Speed, "+10% Cooldown Reduction", 3), Rule.Card(SkillTracks.Extra, "+5% Attack Speed", 2) }
                 }
         };
         internal static Rule For(OwnedSkill s) => (Rule)Tracks[s.def.id];
         static int Up(OwnedSkill s, int track) => s.up != null && track < s.up.Length ? s.up[track] : 0;
         static float Reach(OwnedSkill s) => For(s).reach + For(s).grow * Up(s, SkillTracks.Area);
-        static float ShatterRadius(OwnedSkill s) => For(s).shatter.radius + For(s).shatter.grow * Up(s, SkillTracks.Area);
         static float Knock(OwnedSkill s) => For(s).knock + For(s).kick.knockStep * Up(s, SkillTracks.Extra);
         internal static int Cuts(OwnedSkill s) => For(s).flurry.cuts + Up(s, SkillTracks.Count);
         static float DoomCurse(OwnedSkill s) => For(s).curseSeconds + For(s).doom.curseStep * Up(s, SkillTracks.Extra);
         static float CrySeconds(OwnedSkill s) => For(s).cry.seconds + For(s).cry.step * Up(s, SkillTracks.Area);
         static float CryBoost(OwnedSkill s) => For(s).cry.speed + For(s).cry.stronger * Up(s, SkillTracks.Extra);
-        static int FreezeCount(OwnedSkill s) => s.mastery ? For(s).stomp.masteryFreeze : For(s).stomp.freeze;
-        static float FreezeSeconds(OwnedSkill s) => s.mastery ? For(s).stomp.masterySeconds : For(s).stomp.seconds;
-        public static float? Every(OwnedSkill s) => Tracks.ContainsKey(s.def.id) ? s.def.cooldown *
+        public static float? Every(OwnedSkill s) => s.def.id == "warcry" && Forks.B(s) ? CommandingRoarEvery(s) :
+            Tracks.ContainsKey(s.def.id) ? s.def.cooldown *
             (1f - .1f * Up(s, SkillTracks.Speed)) * (1f - .05f * Stats.Pass("quickhands")) : (float?)null;
         public static float? Radius(OwnedSkill s) => Tracks.ContainsKey(s.def.id) ? Reach(s) : (float?)null;
         public static List<StatRow> Rows(OwnedSkill s, Hero h)
@@ -172,23 +169,76 @@ namespace Gravemarch.Core
             void Add(string label, string value) => rows.Add(new StatRow { label = label, now = value, next = "" });
             if (s.def.id == "warcry")
             {
-                Add("How often", $"Every {Every(s):0.##} s");
-                Add("Lasts", $"{CrySeconds(s):0.##} s");
-                Add("Attack speed", $"+{CryBoost(s) * 100:0}%");
-                Add("Life steal", $"+{For(s).cry.steal * 100:0}%");
+                Add("Cooldown", $"{Every(s):0.##} s");
+                if (Forks.B(s))
+                {
+                    Add("Radius", $"{CommandingRoarReach(s) * Stats.Area:0.##} m");
+                    Add("Stagger", $"{CommandingRoarStagger(s):0.##} s");
+                    return rows;
+                }
+                Add("Duration", $"{CrySeconds(s):0.##} s");
+                Add("Attack Speed", $"+{CryBoost(s) * 100:0}%");
+                Add("Life Steal", $"+{For(s).cry.steal * 100:0}%");
                 return rows;
             }
             Add("Damage", Mathf.RoundToInt(SkillTracks.Power(s, h)).ToString());
-            Add("How often", $"Every {Every(s):0.##} s");
-            Add("Reach", $"{Reach(s) * Stats.Area:0.##} m");
-            if (For(s).angle > 0 && For(s).angle < 360) Add("Arc", $"{For(s).angle:0} degrees");
+            float cooldown = s.def.id == "headsmansleap" ? LeapCooldown(s) : Every(s) ?? 0f;
+            Add("Cooldown", $"{cooldown:0.##} s");
+            if (s.def.id == "rimestomp" && Forks.B(s))
+            {
+                Add("Frost Road Length", $"{FrostRoadLength(s):0.##} m");
+                Add("Frost Road Width", $"{FrostRoadWidth:0.##} m");
+                Add("Freeze", $"{RoadFreeze:0.##} s");
+                return rows;
+            }
+            float reach = s.def.id == "markingthrust" ? ThrustReach(s) : Reach(s);
+            Add(For(s).angle >= 360 ? "Radius" : "Reach", $"{reach * Stats.Area:0.##} m");
+            float arc = For(s).angle;
+            if (s.def.id == "rendingflurry" && Forks.B(s)) arc = ReapingArc;
+            if (s.def.id == "bonebreaker") arc = BonebreakerArc(s);
+            if (arc > 0 && arc < 360) Add("Arc", $"{arc:0}°");
             switch (s.def.id)
             {
-                case "shatterblow": Add("Shatter radius", $"{ShatterRadius(s) * Stats.Area:0.##} m"); break;
-                case "rendingflurry": Add("Cuts", Cuts(s).ToString()); Add("Bleed lasts", $"{(s.mastery ? For(s).flurry.masteryDuration : For(s).flurry.duration):0.##} s"); break;
-                case "bonebreaker": Add("Throws", $"{SkillTracks.ThrowMetres(Knock(s)):0.##} m"); break;
-                case "rimestomp": Add("Freezes", $"{FreezeCount(s)} foes, {FreezeSeconds(s):0.#} s"); break;
-                case "doomingblow": Add("Curse lasts", $"{DoomCurse(s):0.##} s"); break;
+                case "shatterblow": Add("Shatter Radius", $"{ShatterRadius(s) * Stats.Area:0.##} m"); break;
+                case "rendingflurry":
+                    Add("Cuts", Cuts(s).ToString());
+                    Add("Bleed Duration", $"{(Forks.A(s) ? For(s).flurry.masteryDuration : For(s).flurry.duration):0.##} s");
+                    if (Forks.B(s))
+                    {
+                        Add("Targets per Cut", ReapingTargets.ToString());
+                        if (s.side.Contains("rendingflurry.b.killcount")) Add("Bonus Cuts", $"Up to {KillCountLimit}");
+                    }
+                    break;
+                case "bonebreaker":
+                    Add("Targets", BonebreakerTargets(s).ToString());
+                    if (Forks.B(s)) Add("Shard Reach", $"{BoneSprayReach(s):0.##} m");
+                    else Add("Knockback", $"{SkillTracks.ThrowMetres(Knock(s)):0.##} m");
+                    break;
+                case "headsmansleap": Add("Leap Reach", $"{LeapFar(s):0.##} m"); break;
+                case "markingthrust":
+                    if (Forks.B(s)) Add("Soot Duration", $"{BlackLaneSeconds:0.##} s");
+                    break;
+                case "rimesweep":
+                    if (Forks.B(s)) Add("Crescent Reach", $"{WinterReach:0.##} m");
+                    else if (Forks.A(s))
+                    {
+                        float duration = For(s).wake.seconds * (s.side.Contains("rimesweep.a.lastingfrost") ? LastingFrostMultiplier : 1f);
+                        Add("Frost Duration", $"{duration:0.##} s");
+                    }
+                    break;
+                case "gravequake":
+                    if (Forks.B(s))
+                    {
+                        Add("Spikes", GardenSpikes.ToString());
+                        Add("Garden Duration", $"{(s.side.Contains("gravequake.b.deeproots") ? DeepRootsSeconds : GardenSeconds):0.##} s");
+                    }
+                    break;
+                case "rimestomp": Add("Freeze", $"{FreezeCount(s)} foes, {FreezeSeconds(s):0.#} s"); break;
+                case "doomingblow":
+                    bool sentence = Forks.B(s);
+                    Add("Curse Duration", sentence && s.side.Contains("doomingblow.b.noreprieve") ? "Until death" : $"{DoomCurse(s):0.##} s");
+                    if (sentence) Add("Damage Taken", $"+{SentenceStep * 100f:0.##}% every {SentenceBeat:0.##} s, up to +{SentenceMax * 100f:0.##}%");
+                    break;
             }
             return rows;
         }
@@ -199,19 +249,42 @@ namespace Gravemarch.Core
         static readonly Predicate<Enemy> thrustTarget = Targetable;
         static readonly List<Enemy> nearby = new();
         static Enemy aimedFoe;
-        internal static bool Aim(Hero h, OwnedSkill s, out Vector3 aim, out Vector3 landing, bool casting = false)
+        internal static bool Aim(Hero h, OwnedSkill s, out Vector3 aim, out Vector3 landing, bool casting = false, bool storeCast = false)
         {
             var p = h.transform.position;
             aim = h.transform.forward; landing = p;
             Rule rule = For(s);
             string id = s.def.id;
+            Vector3? storeDirection = storeCast ? AutoPilot.StoreAimDirection : null;
+            if (storeDirection is Vector3 direction)
+            {
+                aim = direction;
+                if (id == "headsmansleap") return h.StoreLeapTarget(s, direction, out landing);
+                if (id != "doomingblow") return true;
+                // Dooming Blow still requires a victim for the pommel hit.
+                aimedFoe = null;
+            }
             float hitReach = rule.trigger, trigger = rule.trigger, swingReach = 0f;
             // Leap selects a legal destination in its travel band. Its damage
             // radius belongs to the landing, not to the departure point.
-            if (id == "headsmansleap") Horde.I.Query(p, rule.trigger, nearby);
+            if (id == "headsmansleap")
+            {
+                hitReach = trigger = LeapFar(s);
+                Horde.I.Query(p, trigger, nearby);
+            }
+            else if (id == "rimestomp" && Forks.B(s))
+            {
+                hitReach = trigger = FrostRoadLength(s);
+                Horde.I.Query(p, hitReach, nearby);
+            }
             else
             {
-                hitReach = Reach(s) * Stats.Area;
+                hitReach = (id switch
+                {
+                    "markingthrust" => ThrustReach(s),
+                    "warcry" when Forks.B(s) => CommandingRoarReach(s),
+                    _ => Reach(s)
+                }) * Stats.Area;
                 if (id == "gravequake") trigger = hitReach + (rule.trigger - rule.reach);
                 swingReach = h.SwingReachForTrigger;
                 Horde.I.Query(p, hitReach, nearby, rule.meleePadding ?? 0f, swingReach, trigger);
@@ -228,22 +301,32 @@ namespace Gravemarch.Core
             Enemy best = null;
             foreach (var e in nearby)
             {
-                if (!Targetable(e)) continue;
+                if (!Targetable(e) && !(storeCast && e && e.Alive && !e.warded && e.state != Enemy.State.Rising)) continue;
                 var d = Flat(e.Pos - p);
+                if (storeDirection.HasValue && Vector3.Dot(d, aim) < 0f) continue;
                 int priority = id == "shatterblow" && e.Frozen || (id == "bonebreaker" || id == "doomingblow") && Special(e) ? 1 : 0;
                 float score = id == "doomingblow" ? e.hp : -d.sqrMagnitude;
                 if (priority < bestPriority || priority == bestPriority && score <= bestScore) continue;
                 bestPriority = priority; bestScore = score; best = e;
-                if (d.sqrMagnitude > .0001f) aim = d.normalized;
+                if (!storeDirection.HasValue && d.sqrMagnitude > .0001f) aim = d.normalized;
             }
             if (!best)
             {
+                // A staged swing can play into empty space through the same contact path as a player cast.
+                // Leaps still need a clear destination, and Dooming Blow needs a victim for its pommel hit.
+                if (storeCast && id is not ("headsmansleap" or "doomingblow"))
+                {
+                    Debug.Log($"[StoreShots] {id} uses the hero's facing because no eligible target is in reach.");
+                    return true;
+                }
                 SandboxCastTrace.Skip(id, "No target in reach", casting ? "TryCastTechnique/Aim" : null);
 #if GM_SANDBOX
                 SandboxArena.Current?.TraceNoTarget(h, s, casting, nearby, hitReach, swingReach, trigger);
 #endif
                 return false;
             }
+            if (storeCast && !Targetable(best))
+                Debug.Log($"[StoreShots] {id} is aimed at a foe in its spawn tell.");
             if (id == "warcry")
                 aim = h.intent.move.sqrMagnitude > .04f ? Flat(h.intent.move).normalized : h.transform.forward;
             if (casting && id == "doomingblow") aimedFoe = best;
@@ -331,7 +414,8 @@ namespace Gravemarch.Core
         // War Cry's effect and the wave 2 state, reset at every battle start.
         static float cryUntil, cryBonus, cryBoost;
         static readonly Dictionary<Enemy, float> doomed = new(), stompFrozen = new();
-        public static bool CryActive => cryUntil > 0f && Time.time < cryUntil && Battle.Build?.Owned("warcry") != null;
+        public static bool CryActive => cryUntil > 0f && Time.time < cryUntil &&
+            Battle.Build?.Owned("warcry") is OwnedSkill cry && !Forks.B(cry);
         /// War Cry: attack speed multiplier (Stats.AttackSpeed) and extra life steal (Stats.LifeSteal, so the cap holds).
         public static float CrySpeed => CryActive ? 1f + cryBoost : 1f;
         public static float CrySteal => CryActive ? ((Rule)Tracks["warcry"]).cry.steal : 0f;
@@ -346,17 +430,8 @@ namespace Gravemarch.Core
         public static void OnKill(Enemy e)
         {
             if (HeroKit.Current != HeroKit.Knight || HeroKit.OldKnight || Battle.Build == null || !e) return;
-            var cry = Battle.Build.Owned("warcry");
-            if (cry != null && cry.mastery && CryActive)
-            {
-                var r = For(cry);
-                float add = Mathf.Min(r.cry.perKill, r.cry.maxExtra - cryBonus);
-                if (add > 0) { cryBonus += add; cryUntil += add; }
-            }
-            if (!doomed.Remove(e, out float until)) return;
-            var doom = Battle.Build.Owned("doomingblow");
-            if (doom == null || !doom.mastery || Time.time >= until || !e.Cursed) return;
-            SpreadDoom(e, For(doom));
+            OnKillCry(e);
+            OnKillDoom(e);
         }
         public static float OnHit(Hero hero, float damage) => damage;
 
@@ -393,6 +468,9 @@ namespace Gravemarch.Core
             internal Vector3 quakeAt;
             internal Quaternion quakeYaw;
             internal HashSet<Enemy> flurryVisualFoes;
+#if GM_SANDBOX
+            internal readonly Vector3? previewAt;
+#endif
             internal void Hold(float seconds)
             {
                 if (heldFoes == null || heldFoes.Count == 0) return;
@@ -403,6 +481,10 @@ namespace Gravemarch.Core
                 hero = h; skill = s; aim = a; origin = o;
                 power = SkillTracks.Power(s, h); reach = Reach(s) * Stats.Area;
                 if (AutoPilotStep8Knight.Logging) foes = new HashSet<Enemy>();
+#if GM_SANDBOX
+                if (SandboxArena.Current && SandboxArena.Current.TryForkPlayAim(s, out _, out var point))
+                    previewAt = point;
+#endif
             }
             internal void Count(Enemy e)
             {
@@ -436,11 +518,7 @@ namespace Gravemarch.Core
                 case "headsmansleap": Landing(b); break;
                 case "rendingflurry": Flurry(b); break;
                 case "bonebreaker": Kick(b); break;
-                case "gravequake":
-                    Sound(s.def.id, o, "shards");
-                    Quake(b, false);
-                    if (s.mastery) b.Later(For(s).aftershock.delay, () => Quake(b, true));
-                    break;
+                case "gravequake": QuakeCast(b); break;
                 case "rimestomp": FxPool.WithoutFrostImpact(() => Stomp(b)); break;
                 case "doomingblow": Doom(b); break;
                 case "warcry": Cry(b); break;
@@ -509,327 +587,6 @@ namespace Gravemarch.Core
             int stacks = Time.time <= e.chillUntil ? e.chill : 0;
             e.chill = Mathf.Min(freezeAt - 1, stacks + add);
             e.chillUntil = Time.time + 3f + Stats.ChillLonger;
-        }
-
-        static void Sweep(Blow b)
-        {
-            var rule = For(b.skill);
-            Sound(b.skill.def.id, b.origin, "lance");
-            Skills.Arc(b.origin, b.aim, Reach(b.skill), rule.angle, b.power, b.skill, false, rule.knock, chill: rule.chillStacks);
-            foreach (var e in Skills.Struck) b.Count(e);
-            var visualHits = Skills.Struck.ToArray();
-            b.hero.AtWeaponContact(_ => KnightFx.Hits(KnightFx.Rime, visualHits, b.origin, b.aim, sweep: b.hero.KnightSweepDirection));
-            float mid = b.reach, halfWidth = rule.wake.width * .5f;
-            bool mastery = b.skill.mastery;
-            if (!mastery) return;
-            b.hero.AtWeaponContact(_ => KnightFx.RimeWake(b.origin, b.aim, mid, rule.angle, rule.wake.seconds));
-            for (int i = 1; i * rule.wake.interval <= rule.wake.seconds; i++) b.Later(i * rule.wake.interval, () => FxPool.WithoutFrostImpact(() => {
-                foreach (var e in Contacts(b.origin, mid + halfWidth, b.aim, rule.angle))
-                    if (Mathf.Abs(Flat(e.Pos - b.origin).magnitude - mid) <= halfWidth + e.Radius)
-                        Hit(b, e, b.origin, b.power * rule.wake.power, chill: rule.wake.chill);
-            }));
-        }
-        static void Shatter(Blow b)
-        {
-            var s = b.skill; var rule = For(s);
-            b.hero.AtWeaponContact(pose => KnightFx.ShatterGround(Hero.KnightPlant(pose, b.origin, b.aim), b.aim));
-            var visualHits = new List<Enemy>();
-            Sound(s.def.id, b.origin, "hit.heavy");
-            var list = PreferredCone(b, e => e.Frozen);
-            // Include the direct hits and any foes struck by the frozen burst in the same hold.
-            var shards = new List<(Enemy foe, Vector3 pos)>();
-            Enemy first = null;
-            foreach (var e in list)
-            {
-                bool frozen = e.Frozen;
-                if (frozen && stompFrozen.Remove(e, out float until) && Time.time <= until) AutoPilotStep8Knight.StompShattered();
-                if (!Hit(b, e, b.origin, b.power * (frozen ? rule.shatter.frozenMultiplier : 1f), stagger: true)) continue;
-                if (!first) first = e;
-                visualHits.Add(e);
-                if (frozen) { shards.Add((e, e.Pos)); e.frozenUntil = 0; e.chill = 0; }
-            }
-            KnightFx.Hits(KnightFx.Shatter, visualHits, b.origin, b.aim);
-            foreach (var shard in shards.OrderBy(shard => Flat(shard.pos - b.origin).sqrMagnitude).Take(10))
-                KnightFx.ShatterBurst(shard.pos, b.aim);
-            if (shards.Count == 0 && s.mastery && first && first.Alive)
-            {
-                if (Special(first))
-                {
-                    ChillBelowFreeze(first, rule.shatter.eliteChill);
-                }
-                else { first.ApplyChill(DomainRules.FreezeStacks); first.frozenUntil = Time.time + rule.shatter.freezeSeconds; }
-            }
-            for (int i = 0; i < shards.Count; i++)
-            {
-                var shard = shards[i];
-                Sound("shatterblow.shatter", shard.pos, "lance.hit");
-                foreach (var other in Contacts(shard.pos, ShatterRadius(s) * Stats.Area, b.aim))
-                    if (other != shard.foe) Hit(b, other, shard.pos, b.power * (rule.shatter.power / s.def.power), chill: rule.shatter.chill);
-            }
-        }
-        static void Thrust(Blow b)
-        {
-            Sound(b.skill.def.id, b.origin, "witchmark");
-            var rule = For(b.skill);
-            b.hero.AtWeaponContact(pose =>
-            {
-                if (b.hero.TryKnightBlade(out _, out var tip)) KnightFx.MarkingTip(tip, b.aim);
-                else if (pose.valid) KnightFx.MarkingTip(pose.head, b.aim);
-            });
-            var list = Contacts(b.origin + b.aim * (.5f * b.reach), .5f * b.reach + 1f, b.aim);
-            list.Sort((a,c) => Vector3.Dot(a.Pos - c.Pos, b.aim).CompareTo(0f));
-            var right = Vector3.Cross(Vector3.up, b.aim);
-            int hits = 0;
-            var visualHits = new List<Enemy>();
-            foreach (var e in list)
-            {
-                var d = Flat(e.Pos - b.origin); float along = Vector3.Dot(d, b.aim);
-                if (along < 0 || along > b.reach + e.Radius || Mathf.Abs(Vector3.Dot(right, d)) > rule.lineWidth * .5f + e.Radius) continue;
-                bool deep = hits == 0 && b.skill.mastery;
-                if (!Hit(b, e, b.origin, b.power * (deep ? rule.deepMark.damage : 1f), knock: rule.knock, curse: rule.curseSeconds * (deep ? rule.deepMark.curse : 1f))) continue;
-                visualHits.Add(e);
-                hits++;
-            }
-            KnightFx.Hits(KnightFx.Thrust, visualHits, b.origin, b.aim);
-        }
-        static void Landing(Blow b)
-        {
-            Sound("headsmansleap.land", b.origin, "hit.heavy");
-            b.hero.AtWeaponContact(pose =>
-                KnightFx.LeapLanding(Hero.KnightPlant(pose, b.origin, b.aim), b.aim, b.reach));
-            var rule = For(b.skill);
-            var visualHits = new List<Enemy>();
-            foreach (var e in Contacts(b.origin, b.reach, b.aim))
-            {
-                bool hit = Hit(b, e, b.origin, b.power * (b.skill.mastery && e.Cursed ? rule.leap.cursedMultiplier : 1f),
-                    true, rule.knock, curse: rule.curseSeconds, stop: rule.staggerSeconds);
-                if (hit) visualHits.Add(e);
-            }
-            b.hero.AtWeaponContact(pose => KnightFx.Hits(KnightFx.Leap, visualHits,
-                Hero.KnightPlant(pose, b.origin, b.aim), b.aim));
-        }
-
-        // The first cut lands on the clip's first contact; a take with later contacts (t_flurry_gs) lands the next
-        // cuts on them; any further cut follows the last one by the interval. The hero holds the pose until the last.
-        static void Flurry(Blow b)
-        {
-            var s = b.skill; var rule = For(s);
-            Sound(s.def.id, b.origin, "harvest");
-            b.hero.ShowFlurryTrail(b.reach, index =>
-            {
-                if (!b.Live) return;
-                using var impact = FxPool.SuppressKnightImpact();
-                b.hero.ShowKnightFlurryFx(b.hero.KnightCastStart, index);
-                    b.hero.AutomaticTechnique(() => Cut(b, index, visualContact: true));
-                if (index != b.hero.CurrentTake.more.Length) return;
-                // Keep the existing damage/bleed count. Bonus hits have no authored cut or cast effect.
-                int cuts = Cuts(s);
-                for (int i = index + 1; i < cuts; i++)
-                {
-                    int bonus = i;
-                    b.Later((i - index) * rule.flurry.interval, () => Cut(b, bonus, visualContact: false));
-                }
-                b.hero.HoldTechnique((cuts - index - 1) * rule.flurry.interval);
-            });
-        }
-        static void Cut(Blow b, int index, bool visualContact)
-        {
-            var p = b.hero.transform.position;
-            bool last = index == Cuts(b.skill) - 1;
-            var visualHits = new List<Enemy>();
-            var rule = For(b.skill);
-            foreach (var e in Contacts(p, b.reach, b.aim, rule.angle, rule.limit, rule.meleePadding))
-            {
-                float hp = e.hp;
-                if (!Hit(b, e, p, b.power)) continue;
-                if (visualContact) visualHits.Add(e);
-                if (e.Alive && hp > e.hp)
-                    e.StartCoroutine(CutBleed(b, e, (hp-e.hp) * rule.flurry.bleed / rule.flurry.duration,
-                        b.skill.mastery ? rule.flurry.masteryDuration : rule.flurry.duration));
-            }
-            if (visualContact)
-                KnightFx.Hits(KnightFx.Flurry, visualHits, p, b.aim, index,
-                    alreadyShown: b.flurryVisualFoes ??= new HashSet<Enemy>(), repeat: true);
-        }
-        // Native bleed uses the strongest source. Track each cut for its own duration
-        // and attribute its actual ticks to the flurry while preserving the native status.
-        static IEnumerator CutBleed(Blow b, Enemy e, float dps, float seconds)
-        {
-            while (seconds > 0 && b.Live && e.Alive)
-            {
-                if (!e.Bleeding || e.bleedDps == 0) e.ApplyBleed(0, seconds);
-                yield return null;
-                if (!b.Live || !e.Alive) yield break;
-                float dt = Mathf.Min(Time.deltaTime, seconds);
-                if (dt <= 0) continue;
-                float damage = dt * dps;
-                seconds -= dt; e.hp -= damage;
-                Battle.ReportDamage(b.skill.def.name, damage);
-                if (Battle.Build.Dominion(Domain.Blood, 3))
-                {
-                    b.hero.Heal(damage * DomainRules.BleedHeal);
-                    Battle.Build.LogBonus(Domain.Blood, 3, "healing from Bleed");
-                }
-                if (e.hp <= 0) { Enemy.BleedKills++; e.Die(e.Pos - e.transform.forward); }
-            }
-        }
-
-        static void Kick(Blow b)
-        {
-            Sound(b.skill.def.id, b.origin, "hit.heavy");
-            var rule = For(b.skill);
-            float knock = Knock(b.skill);
-            b.hero.AtWeaponContact(_ => KnightFx.Boot(b.hero.KnightBoot(b.origin, b.aim), b.aim));
-            var visualHits = new List<Enemy>();
-            foreach (var e in PreferredCone(b, Special))
-            {
-                var p = e.Pos;
-                if (!Hit(b, e, b.origin, b.power, true, knock)) continue;
-                e.ApplyBrittle(rule.brittleSeconds);
-                visualHits.Add(e);
-                if (b.skill.mastery && e.Alive && !e.Immovable && e.state == Enemy.State.Flinch)
-                    e.StartCoroutine(ScatterAtRest(b, e));
-            }
-            KnightFx.Hits(KnightFx.Bone, visualHits, b.origin, b.aim);
-        }
-        static IEnumerator ScatterAtRest(Blow b, Enemy e)
-        {
-            var start = e.Pos;
-            var prev = start;
-            do
-            {
-                yield return null;
-                if (!b.Live || !e.Alive) yield break;
-                if (Time.deltaTime <= 0) continue;
-                if ((e.Pos - prev).sqrMagnitude < .00001f && (prev-start).sqrMagnitude > .01f) break;
-                prev = e.Pos;
-            } while (e.state == Enemy.State.Flinch);
-            if ((e.Pos-start).sqrMagnitude < .01f) yield break;
-            var at = e.Pos; var rule = For(b.skill);
-            b.hero.AutomaticTechnique(() => {
-                foreach (var other in Contacts(at, rule.kick.scatterRadius, b.aim)) other.ApplyBrittle(rule.brittleSeconds);
-            });
-        }
-
-        static void Quake(Blow b, bool after)
-        {
-            var rule = For(b.skill);
-            float r = b.reach * (after ? rule.aftershock.radius : 1f);
-            if (after) Sound("gravequake.after", b.origin, "shards.hit");
-            var affected = Contacts(b.origin, r, b.aim);
-            var alreadyFlinching = new HashSet<Enemy>(affected.Where(e => e.state == Enemy.State.Flinch));
-            Skills.Area(b.origin, r / Stats.Area, b.power * (after ? rule.aftershock.power : 1f), b.origin, b.skill, stagger: true);
-            if (after)
-                KnightFx.QuakeSpikes(b.quakeAt, b.hero.transform.position,
-                    b.quakeYaw * Quaternion.Euler(0f, 36f, 0f), affected, true);
-            else
-            {
-                KnightFx.Hits(KnightFx.Quake, affected, b.origin, b.aim);
-                b.hero.AtWeaponContact(pose =>
-                {
-                    b.quakeAt = Hero.KnightPlant(pose, b.origin, b.aim);
-                    b.quakeYaw = Quaternion.Euler(0f, KnightFx.RandomRange(0f, 360f), 0f);
-                    KnightFx.QuakePlant(b.quakeAt, b.quakeYaw);
-                    KnightFx.QuakeSpikes(b.quakeAt, b.hero.transform.position, b.quakeYaw, affected, false);
-                });
-            }
-            foreach (var e in affected)
-            {
-                b.Count(e); e.ApplyBrittle(rule.brittleSeconds);
-                if (e.state != Enemy.State.Flinch || alreadyFlinching.Contains(e)) continue;
-                e.staggerUntil = Time.time + rule.staggerSeconds;
-                e.StartCoroutine(EndStagger(e, e.staggerUntil));
-            }
-        }
-
-        // Rime Stomp: all round the hero; every foe is hit, the nearest few freeze (a captain, elite, Warden or
-        // Lord among them is Chilled 3 stacks, short of freezing), the rest are Chilled 2 stacks.
-        static void Stomp(Blow b)
-        {
-            var s = b.skill; var rule = For(s);
-            Sound(s.def.id, b.origin, "hit.heavy");
-            // The nearest foes that survive the blow freeze (in a dense crowd the nearest often die of it).
-            var foes = Contacts(b.origin, b.reach, b.aim);
-            var survivors = new List<Enemy>();
-            var struck = new List<Enemy>();
-            var frozenNow = new List<Enemy>();
-            foreach (var e in foes)
-            {
-                if (!Hit(b, e, b.origin, b.power, true, stop: rule.staggerSeconds)) continue;
-                struck.Add(e);
-                if (e.Alive) survivors.Add(e);
-            }
-            int freeze = FreezeCount(s), frozen = 0;
-            for (int i = 0; i < survivors.Count; i++)
-            {
-                var e = survivors[i];
-                if (i >= freeze || Special(e))
-                {
-                    if (i >= freeze) e.ApplyChill(rule.chillStacks);
-                    else ChillBelowFreeze(e, rule.stomp.eliteChill);
-                    continue;
-                }
-                e.ApplyChill(DomainRules.FreezeStacks);
-                e.frozenUntil = Mathf.Max(e.frozenUntil, Time.time + FreezeSeconds(s));
-                stompFrozen[e] = e.frozenUntil;
-                frozenNow.Add(e);
-                frozen++;
-            }
-            KnightFxWave2.StompAt(b.hero, b.origin, b.aim, b.reach, struck, frozenNow);
-            AutoPilotStep8Knight.StompFroze(frozen);
-        }
-
-        // Dooming Blow: one foe, the strongest in reach; always a critical hit, Cursed, staggered (not Lords or the
-        // Regent). The crit is forced by peeking HitOne's own roll: no double crit, no new rule in Skills.
-        static void Doom(Blow b)
-        {
-            var s = b.skill; var rule = For(s);
-            var target = aimedFoe && Targetable(aimedFoe) && Flat(aimedFoe.Pos - b.origin).magnitude <= b.reach + 1f ? aimedFoe : null;
-            if (!target)
-                foreach (var e in Contacts(b.origin, b.reach, b.aim))
-                    if (!target || Special(e) && !Special(target) || Special(e) == Special(target) && e.hp > target.hp) target = e;
-            aimedFoe = null;
-            Sound(s.def.id, b.origin, "hit.heavy");
-            if (!target) return;
-            var st = UnityEngine.Random.state;
-            bool rolled = UnityEngine.Random.value < .1f + Stats.Crit;
-            UnityEngine.Random.state = st;
-            float power = rolled ? b.power : b.power * Stats.CritDamage;
-            bool lord = target.kind.boss;
-            if (!Hit(b, target, b.origin, power, !lord, stop: lord ? 0 : rule.staggerSeconds, curse: DoomCurse(s))) return;
-            KnightFxWave2.DoomAt(b.hero, target, DoomCurse(s));
-            AutoPilotStep8Knight.DoomHit(Special(target));
-            if (!s.mastery) return;
-            // The Curse lands before the blow (HitOne), so a foe the blow kills also dies Cursed.
-            if (target.Alive) doomed[target] = Time.time + DoomCurse(s);
-            else { doomed.Remove(target); SpreadDoom(target, rule); }
-        }
-        static void SpreadDoom(Enemy e, Rule rule)
-        {
-            KnightFxWave2.DoomSpreadAt(e.Pos);
-            int n = 0;
-            foreach (var other in Contacts(e.Pos, rule.doom.spreadRadius, Vector3.forward))
-                if (other != e) { other.ApplyCurse(rule.doom.spreadCurse); n++; }
-            AutoPilotStep8Knight.DoomSpread(n);
-        }
-
-        // War Cry: no hit. Foes within reach stagger (not captains, elites, Wardens or Lords); for a few seconds the
-        // hero attacks faster and steals a little more life (Stats.AttackSpeed and Stats.LifeSteal read CrySpeed/CrySteal).
-        static void Cry(Blow b)
-        {
-            var s = b.skill; var rule = For(s);
-            Sound(s.def.id, b.origin, "harvest");
-            var staggered = new List<Enemy>();
-            foreach (var e in Contacts(b.origin, b.reach, b.aim))
-            {
-                if (Special(e)) continue;
-                e.Stagger(rule.staggerSeconds);
-                staggered.Add(e);
-                b.Count(e);
-            }
-            KnightFxWave2.CryAt(b.hero, b.reach, staggered);
-            cryUntil = Time.time + CrySeconds(s); cryBonus = 0; cryBoost = CryBoost(s);
-            AutoPilotStep8Knight.CryFired();
         }
     }
 

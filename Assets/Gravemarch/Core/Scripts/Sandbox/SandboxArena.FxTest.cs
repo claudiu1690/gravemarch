@@ -30,12 +30,16 @@ namespace Gravemarch.Core
 
         internal void RecordFxPrefab(string key, string profile, GameObject prefab, GameObject instance)
         {
+            ForkPlayEffect();
+            reviewCast?.effects.Add((key, Time.timeAsDouble));
             fxTest?.Prefab(key, profile, prefab, instance);
             animTest?.Effect(key, profile);
         }
 
         internal void RecordFxTrace(string key, GameObject source, Material material)
         {
+            ForkPlayEffect();
+            reviewCast?.effects.Add((key, Time.timeAsDouble));
             fxTest?.Trace(key, source, material);
             animTest?.Effect(key, "weapon path");
         }
@@ -101,8 +105,7 @@ namespace Gravemarch.Core
                 internal ParticleSystem particles;
             }
             OwnedSkill configuredSkill;
-            bool originalMastery, originalEvolution;
-            int originalExtra;
+            OwnedSkill originalFork;
 
             internal FxTest(SandboxArena arena, bool validFx)
             {
@@ -264,24 +267,25 @@ namespace Gravemarch.Core
             {
                 RestoreVariant();
                 configuredSkill = arena.byId[skill].skill;
-                originalMastery = configuredSkill.mastery;
-                originalEvolution = configuredSkill.evolved;
-                originalExtra = configuredSkill.up[SkillTracks.Extra];
-                if (skill is KnightFx.Rime or KnightFx.Quake)
-                    configuredSkill.mastery = variant is "wake" or "aftershock";
+                originalFork = configuredSkill.CopyForBattle();
+                configuredSkill.fork = ForkSide.None;
+                configuredSkill.side.Clear();
+                if (skill == KnightFx.Rime && variant == "wake" || skill == KnightFx.Quake && variant == "aftershock")
+                    Forks.DebugTake(Battle.Build, skill, ForkSide.A);
                 if (skill == KnightFx.Cleave)
                 {
-                    configuredSkill.evolved = variant == "verdict";
-                    configuredSkill.up[SkillTracks.Extra] = variant == "shockwave" ? 1 : 0;
+                    if (variant == "verdict") Forks.DebugTake(Battle.Build, skill, ForkSide.B, "last");
+                    else Forks.DebugTake(Battle.Build, skill, variant == "shockwave" ? ForkSide.B : ForkSide.A);
                 }
             }
 
             void RestoreVariant()
             {
                 if (configuredSkill == null) return;
-                configuredSkill.mastery = originalMastery;
-                configuredSkill.evolved = originalEvolution;
-                configuredSkill.up[SkillTracks.Extra] = originalExtra;
+                configuredSkill.fork = originalFork.fork;
+                configuredSkill.side = originalFork.side;
+                configuredSkill.forkFlashPlayed = originalFork.forkFlashPlayed;
+                configuredSkill.forkCuePlayed = originalFork.forkCuePlayed;
                 configuredSkill = null;
             }
 
@@ -643,8 +647,8 @@ namespace Gravemarch.Core
                 }
                 if (skill == KnightFx.Cleave)
                 {
-                    if (variant.Length > 0) RequireLayer("ground", "streaks");
-                    RequireSpawns("ground", variant == "verdict" ? 3 : variant == "shockwave" ? 1 : 0);
+                    RequireSpawns("ground", 0);
+                    if (variant.Length > 0) RequireSpawns("b.wave", variant == "verdict" ? 3 : 1);
                 }
 
                 void RequireSpawns(string role, int expected)

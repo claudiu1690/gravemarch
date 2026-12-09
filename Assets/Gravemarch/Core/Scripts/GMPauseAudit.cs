@@ -99,21 +99,20 @@ namespace Gravemarch.Core
                 var def = BuildData.Skill(id) ?? throw new InvalidOperationException("Unknown fixture skill " + id);
                 build.skills.Add(new OwnedSkill { def = def });
             }
-            var mastered = build.Owned("harvest");
-            if (mastered != null) { mastered.mastery = true; mastered.level = 5; }
+            Forks.DebugTake(build, "harvest", ForkSide.A, "secondturn");
+            Forks.DebugTake(build, "cleave", ForkSide.B, "longreach", "breakingwave", "quickverdict", "last");
             foreach (string id in new[] { "vigour", "whetstone", "keeneye", "fervour", "leech" }) build.passives[id] = 1;
             Stats.PublishPassives();
             build.keystones.Add(BuildData.Keystones[0]);
-            foreach (var rune in RuneBook.Catalog)
+            foreach (var rune in RuneBook.All)
             {
                 campaign.Runes.Grant(rune);
-                if (rune.Grade == RuneGrade.Greater) campaign.Runes.Grant(rune);
             }
-            campaign.Runes.Socket(RuneBook.Find("frost:grand"), 0);
-            campaign.Runes.Socket(RuneBook.Find("hex:greater"), 1);
+            campaign.Runes.Socket(RuneBook.Find("stillwinter"), 0);
+            campaign.Runes.Socket(RuneBook.Find("blackdraught"), 1);
             GM.I.RefreshRunes();
             build.FillViews(GameState.Skills, true);
-            if (GameState.Skills.Count < 6 || Stats.Pt(Domain.Frost) == 0 || RuneBook.Socketed(1) != RuneBook.Find("hex:greater"))
+            if (GameState.Skills.Count < 6 || RuneBook.Socketed(1) != RuneBook.Find("blackdraught"))
                 throw new InvalidOperationException("The pause audit fixture did not publish its skills and runes.");
             pause.Refresh();
 
@@ -121,7 +120,7 @@ namespace Gravemarch.Core
             {
                 yield return Resize(size.Item1, size.Item2);
                 var original = RuneBook.Socketed(1);
-                campaign.Runes.Socket(RuneBook.Find("bone:greater"), 1);
+                campaign.Runes.Socket(RuneBook.Find("marrowcrown"), 1);
                 GM.I.RefreshRunes();
                 pause.SelectTab(3);
                 yield return Capture(pause, "runes_bone");

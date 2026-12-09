@@ -17,9 +17,13 @@ internal sealed partial class GMMenuStyle
         var button = rect.gameObject.AddComponent<GMMenuButton>();
         button.navigation = new Navigation { mode = Navigation.Mode.None };
         button.transition = Selectable.Transition.None;
+        var colors = button.colors;
+        colors.fadeDuration = .08f;
+        button.colors = colors;
         Button stock = null;
-        Image glyph = null;
-        var prefab = Dressing.ButtonPrefab(verticalMenu, primary);
+        Image glyph = null, rim = null, backing = null, glow = null, key = null;
+        RectTransform content = rect;
+        var prefab = verticalMenu ? Dressing.ButtonPrefab(verticalMenu, primary) : null;
         if (prefab)
         {
             stock = UnityEngine.Object.Instantiate(prefab, rect, false).GetComponent<Button>();
@@ -29,27 +33,29 @@ internal sealed partial class GMMenuStyle
                 graphic.raycastTarget = false;
                 if (graphic is TMP_Text) graphic.gameObject.SetActive(false);
             }
-            if (!verticalMenu && stock.transform.Find("Content") is RectTransform content)
-            {
-                foreach (var layout in content.GetComponents<Behaviour>())
-                    if (layout is LayoutGroup or ContentSizeFitter) layout.enabled = false;
-                Stretch(content);
-                content.offsetMin = new Vector2(22, 38);
-                content.offsetMax = new Vector2(-22, -38);
-            }
         }
-        else Bar(rect, PlateTrim);
+        else
+        {
+            // UI redesign (2026-12-09): paint the new button states without moving the hit target.
+            var plate = Node(rect, "Button plate", 0, 0, width, height);
+            Stretch(plate);
+            glow = Dress(plate, Piece.Glow, -50, -30, width + 100, height + 60, Color.clear, stretch: true);
+            rim = ButtonPlate(plate, Color.white, out backing);
+            content = Node(plate, "Caption and icon", 0, 0, width, height);
+            key = Picture(plate, Dressing[Piece.ButtonEnter], 0, 0, 0, 0, Parchment);
+        }
         bool displayTitle = tab && !compact;
         float labelSize = displayTitle ? PanelTitleSize : primary && (!icon.HasValue || height >= 72) ? BodySize : CaptionSize;
-        var label = Label(rect, text, 26, 0, width - 52, height, labelSize,
+        var label = Label(content, text, 26, 0, width - 52, height, labelSize,
             center: true, heading: displayTitle);
         if (icon.HasValue)
         {
             if (verticalMenu) label.fontSize = label.fontSizeMax = BodySize;
             float size = height >= 72 ? 36 : 30;
-            glyph = Dress(rect, icon.Value, 0, 0, size, size, tab ? Muted : Bronze);
+            glyph = Dress(content, icon.Value, 0, 0, size, size, tab ? Muted : Bronze);
         }
         button.Bind(stock, label, tab, glyph, icon == Piece.Next);
+        if (rim) button.BindPlate(rim, backing, glow, key, Dressing[Piece.ButtonGamepad]);
         button.onClick.AddListener(() => action());
         if (showReason != null)
         {
@@ -147,12 +153,17 @@ internal sealed class GMMenuButton : Button
 {
     Image icon;
     TMP_Text label;
+    Image rim, backing, glow, key;
+    Sprite enter, gamepad;
     RectTransform stockRect;
     Animator stockAnimator;
     AnimationTriggers stockTriggers;
     bool tab, picked, iconAfterLabel;
+    bool showingKey, padKey;
+    static GMMenuButton hoveredPlate;
+    bool pointerSelection, manualFocus;
     string lastTrigger;
-    float labelY;
+    float labelY, pressUntil;
     SelectionState state;
 
     internal void Bind(Button stock, TMP_Text text, bool railCell, Image glyph, bool trailingIcon)
@@ -173,16 +184,126 @@ internal sealed class GMMenuButton : Button
         Paint();
     }
 
+    internal void BindPlate(Image frame, Image fill, Image focusGlow, Image keyCap, Sprite padCap)
+    {
+        rim = frame;
+        backing = fill;
+        glow = focusGlow;
+        key = keyCap;
+        enter = key.sprite;
+        gamepad = padCap;
+        Paint();
+    }
+
+    void LateUpdate()
+    {
+        if (showingKey && padKey != (GameInput.UsingGamepad && gamepad)) Paint();
+        if (pressUntil > 0f && Time.unscaledTime >= pressUntil)
+        {
+            pressUntil = 0f;
+            Paint();
+        }
+    }
+
     protected override void OnEnable()
     {
         base.OnEnable();
         lastTrigger = null;
+        pointerSelection = false;
+        pressUntil = 0f;
         Paint();
     }
 
+    // review R3 (2026-12-09): a pointer selection anchors navigation but stops lighting the plate on exit.
+    public override void OnPointerEnter(PointerEventData eventData)
+    {
+        if (rim && IsInteractable())
+        {
+            var previous = hoveredPlate;
+            hoveredPlate = this;
+            if (previous && previous != this) previous.Paint();
+            pointerSelection = true;
+            var system = EventSystem.current;
+            if (system && !system.alreadySelecting)
+                system.SetSelectedGameObject(navigation.mode == Navigation.Mode.None ? null : gameObject, eventData);
+        }
+        base.OnPointerEnter(eventData);
+        if (rim) Paint();
+    }
+
+    public override void OnPointerExit(PointerEventData eventData)
+    {
+        if (hoveredPlate == this) hoveredPlate = null;
+        base.OnPointerExit(eventData);
+        if (rim) Paint();
+    }
+
+    public override void OnPointerDown(PointerEventData eventData)
+    {
+        if (rim && eventData.button == PointerEventData.InputButton.Left) pointerSelection = true;
+        base.OnPointerDown(eventData);
+    }
+
+    public override void OnSelect(BaseEventData eventData)
+    {
+        if (rim)
+        {
+            pointerSelection = eventData is PointerEventData;
+            ClearOtherPlateHover();
+        }
+        base.OnSelect(eventData);
+    }
+
+    public override void OnDeselect(BaseEventData eventData)
+    {
+        if (hoveredPlate == this && eventData is not PointerEventData) hoveredPlate = null;
+        base.OnDeselect(eventData);
+    }
+
+    public override void OnMove(AxisEventData eventData)
+    {
+        if (rim) pointerSelection = false;
+        base.OnMove(eventData);
+        if (rim) Paint();
+    }
+
+    public override void OnSubmit(BaseEventData eventData)
+    {
+        if (rim) pointerSelection = false;
+        base.OnSubmit(eventData);
+    }
+
+    public override void Select()
+    {
+        if (rim) pointerSelection = false;
+        base.Select();
+        if (rim) Paint();
+    }
+
+    protected override void OnDisable()
+    {
+        if (hoveredPlate == this) hoveredPlate = null;
+        base.OnDisable();
+    }
+
     internal TMP_Text Caption => label;
+    internal bool UsesPlate => rim;
 
     internal void SetPicked(bool active) { picked = active; Paint(); }
+    internal void SetFocusHighlight(bool active)
+    {
+        manualFocus = active;
+        if (active) ClearOtherPlateHover();
+        Paint();
+    }
+
+    void ClearOtherPlateHover()
+    {
+        var previous = hoveredPlate;
+        if (!previous || previous == this) return;
+        hoveredPlate = null;
+        previous.Paint();
+    }
     internal void SetCaption(string text)
     {
         label.text = text;
@@ -200,20 +321,34 @@ internal sealed class GMMenuButton : Button
             stockRect.localScale = Vector3.one * .5f;
             stockRect.sizeDelta = rect.rect.size * 2;
         }
+        var content = (RectTransform)label.transform.parent;
+        if (rim)
+        {
+            float w = rect.rect.width, h = rect.rect.height;
+            float cap = h * .58f;
+            float keyWidth = padKey ? cap : cap * 1.34f;
+            float inset = Mathf.Min(h * .45f, w * .14f);
+            GMBuildSheet.TL(glow.rectTransform, -50, -30, w + 100, h + 60);
+            GMBuildSheet.TL(key.rectTransform, inset, (h - cap) / 2, keyWidth, cap);
+            float left = showingKey ? keyWidth + 8 : 0;
+            GMBuildSheet.TL(content, left, 0, w - left, h);
+        }
         if (icon)
-            GMMenuStyle.LayoutIconLabel(rect, label, icon.rectTransform, 12, iconAfterLabel);
+            GMMenuStyle.LayoutIconLabel(content, label, icon.rectTransform, 12, iconAfterLabel);
         else
         {
-            GMBuildSheet.TL(label.rectTransform, 12, 0, rect.rect.width - 24, rect.rect.height);
+            GMBuildSheet.TL(label.rectTransform, 12, 0, content.rect.width - 24, content.rect.height);
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.enableAutoSizing = true;
             label.fontSizeMin = Mathf.Min(18, label.fontSizeMax);
         }
+        if (rim) label.overflowMode = TextOverflowModes.Ellipsis;
     }
     internal void SetLabelTop(float y) { labelY = -y; Paint(); }
     protected override void DoStateTransition(SelectionState next, bool instant)
     {
         state = next;
+        if (rim && next == SelectionState.Pressed) pressUntil = Time.unscaledTime + .08f;
         Paint();
     }
 
@@ -221,8 +356,29 @@ internal sealed class GMMenuButton : Button
     {
         if (!label) return;
         bool disabled = !interactable || state == SelectionState.Disabled;
-        bool pressed = state == SelectionState.Pressed;
+        bool pressed = !disabled && (state == SelectionState.Pressed || Time.unscaledTime < pressUntil);
         bool pointed = state is SelectionState.Highlighted or SelectionState.Selected;
+        if (rim)
+        {
+            pointed = hoveredPlate == this || manualFocus || state == SelectionState.Selected && !pointerSelection;
+            bool hot = !disabled && pointed;
+            rim.color = disabled ? new Color(.55f, .55f, .55f) :
+                hot ? GMMenuStyle.Gold : picked ? GMMenuStyle.Bronze : Color.white;
+            backing.color = disabled ? new Color32(27, 28, 31, 255) :
+                pressed ? new Color32(50, 36, 15, 255) : hot ? new Color32(74, 53, 19, 255) : new Color32(28, 35, 43, 255);
+            glow.color = GMMenuStyle.WithAlpha(GMMenuStyle.Gold, hot ? .42f : 0f);
+            ((RectTransform)rim.transform.parent).anchoredPosition = pressed ? Vector2.down * 2 : Vector2.zero;
+            bool showKey = hot && ((RectTransform)transform).rect.width >= 160;
+            bool usePad = GameInput.UsingGamepad && gamepad;
+            if (showingKey != showKey || padKey != usePad)
+            {
+                showingKey = showKey;
+                padKey = usePad;
+                key.sprite = padKey ? gamepad : enter;
+                LayoutCaption();
+            }
+            key.enabled = showKey && key.sprite;
+        }
         if (stockAnimator && stockAnimator.isActiveAndEnabled && stockTriggers != null)
         {
             var trigger = disabled ? stockTriggers.disabledTrigger : pressed ? stockTriggers.pressedTrigger :
@@ -235,13 +391,14 @@ internal sealed class GMMenuButton : Button
                 lastTrigger = trigger;
             }
         }
-        label.color = disabled ? GMMenuStyle.WithAlpha(GMMenuStyle.Muted, .6f) :
+        label.color = rim ? disabled ? new Color32(107, 106, 105, 255) : GMMenuStyle.Parchment :
+            disabled ? GMMenuStyle.WithAlpha(GMMenuStyle.Muted, .6f) :
             tab && !picked && !pointed && !pressed ? GMMenuStyle.Muted : GMMenuStyle.Parchment;
         if (icon)
             icon.color = GMMenuStyle.SpriteInk(icon.sprite, disabled ? GMMenuStyle.WithAlpha(GMMenuStyle.Muted, .6f) :
                 picked || pointed || pressed ? GMMenuStyle.Gold : tab ? GMMenuStyle.Muted : GMMenuStyle.Bronze);
         var position = label.rectTransform.anchoredPosition;
-        position.y = labelY - (pressed ? 2 : 0);
+        position.y = labelY - (pressed && !rim ? 2 : 0);
         label.rectTransform.anchoredPosition = position;
         if (icon)
         {

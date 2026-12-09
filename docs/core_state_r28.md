@@ -5,7 +5,7 @@ Brief: `docs/briefs/r28_debug_panel.md`. Proof build: `Builds/Player_r28_debug` 
 
 ## What it does
 - **F10** opens the panel on the title screen, character creation and the conquest map. It never opens inside a battle.
-  Esc or F10 closes it. The title screen has a corner hint "F10: Debug". The panel is dark oak IMGUI, scaled to
+  Esc or F10 closes it. The panel is dark oak IMGUI, scaled to
   the screen height, with a scrolling list. Mouse and keyboard both work.
 - **Compiled only with `GM_DEBUG`.** `GMCoreBuild.BuildExe` adds it through `extraScriptingDefines` to every player
   build, Build/ included. Pass `-nodebugpanel` to leave it out, which release builds will do later.

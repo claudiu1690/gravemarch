@@ -116,7 +116,10 @@ public class GMSkillTip : MonoBehaviour
         if (n > 0) y += 6f;
         string m = GMSkillStats.Mastery(s), me = GMSkillStats.MasteryEffect(s);
         bool hm = GMSkillStats.HasMastery(s);
-        y = Put(mastery, y, width, pad, hm, "<color=#F2C25A>Mastery" + (m.Length > 0 ? ": " + m : "") + "</color>" + (me.Length > 0 ? "\n" + me : ""));
+        string side = GMSkillStats.SideName(s);
+        if (!string.IsNullOrEmpty(side))
+            y = Put(mastery, y, width, pad, true, "<color=#F2C25A>" + side + "</color>\n" + GMSkillStats.SideLine(s));
+        else y = Put(mastery, y, width, pad, hm, "<color=#F2C25A>Mastery" + (m.Length > 0 ? ": " + m : "") + "</color>" + (me.Length > 0 ? "\n" + me : ""));
         int rc = s.runes != null ? s.runes.Count : 0;
         y = Put(runes, y, width, pad, rc > 0, rc > 0 ? (rc == 1 ? "Modifier: " : "Modifiers: ") + string.Join(", ", s.runes) : "");
         return y + pad - 10f;

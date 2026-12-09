@@ -6,7 +6,6 @@ namespace Gravemarch.Core
     {
         internal HeroBody RuneMapBody => preview ? preview.body : null;
         internal Camera RuneMapCamera => preview ? preview.cam : null;
-        internal int RuneRewardTier => battle ? battle.tier + 1 : attacking != null ? campaign.Depth(attacking) : 1;
     }
 
     public partial class HeroBody

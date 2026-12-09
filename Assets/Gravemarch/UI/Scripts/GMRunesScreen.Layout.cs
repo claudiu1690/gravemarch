@@ -79,8 +79,8 @@ public sealed partial class GMRunesScreen
         swordHalo = style.BayRender(bay, layers, "Sword halo", 28, 11, 906, 146,
             WithAlpha(Ember, .18f), Finish.Halo);
         bay.Subject = style.BayRender(bay, layers, staff ? "Staff" : "Sword only", 31, 14, 900, 140,
-            Color.white, staff ? Finish.Neutral : Finish.Steel);
-        if (sword == null) sword = new SwordView(style.Dressing);
+            Color.white, Finish.Weapon);
+        if (sword == null) sword = new SwordView();
         sword.Attach(shadow);
         sword.Attach(swordHalo);
         sword.Attach(bay.Subject);
@@ -95,7 +95,7 @@ public sealed partial class GMRunesScreen
             string socket = staff ? (i == Hilt ? "Head" : "Shaft") : (i == Hilt ? "Hilt" : "Tip");
             Label(swordBand, socket.ToUpperInvariant() + " SOCKET", captionX, 319 + centreOffset, captionWidth, 30, 24, Bronze, true);
             tile.name = Label(swordBand, "", captionX, 339 + centreOffset, captionWidth, 36, BodySize, center: true, name: socket + " rune name");
-            tile.points = Label(swordBand, "", captionX, 364 + centreOffset, captionWidth, 33, 24, Muted, true, name: socket + " rune points");
+            tile.replacement = Label(swordBand, "", captionX, 364 + centreOffset, captionWidth, 33, 24, Muted, true, name: socket + " replacement");
         }
 
         var pouchBand = Plate(panel, "Rune pouch panel", LeftColumn, pouchTop, LeftWidth, PouchBottom - pouchTop);
@@ -105,25 +105,18 @@ public sealed partial class GMRunesScreen
         {
             float left = 29 + group * groupWidth;
             Label(pouchBand, Domains[group].ToString().ToUpperInvariant(), left, 75, groupWidth, 30, 24,
-                DomainInk(Domains[group]), true);
+                RuneCatalogue.StoneInk(Domains[group]), true);
             if (group > 0) Line(pouchBand, left - 2, 76, 4, 98);
-            for (int grade = 0; grade < 3; grade++)
+            for (int stone = 0; stone < 2; stone++)
             {
-                int n = group * 3 + grade;
-                float x = left + groupWidth / 2 - size / 2 + (grade - 1) * step;
-                var tile = pouch[n] = MakeJewel(pouchBand, n + FirstStone, x, stoneTop, size, false);
-                var rune = StoneAt(n + FirstStone);
-                tile.points = Label(pouchBand, "+" + rune.Points, x - 8, 148, size + 16, 34, CaptionSize,
-                    DomainInk(rune.Domain), center: true);
-                var count = Node(tile.rect, "Rune count badge", 39, -5, 30, 30);
-                Picture(count, sprites.pip, 0, 0, 30, 30, Bronze);
-                tile.count = Label(count, "", 0, -4, 30, 38, CaptionSize, Parchment, center: true, name: rune.Name + " count");
-                tile.countBadge = count.gameObject;
+                int n = group * 2 + stone;
+                float x = left + groupWidth / 2 - size / 2 + (stone - .5f) * step;
+                pouch[n] = MakeJewel(pouchBand, n + FirstStone, x, stoneTop, size, false);
             }
         }
-        var domains = Plate(panel, "Domain points panel", DomainColumn, bodyTop, RightWidth, FooterTop - bodyTop - 9);
-        if (!standalone) style.PanelCap(domains);
-        BuildDomains(domains);
+        var runePanel = Plate(panel, "Rune details panel", DomainColumn, bodyTop, RightWidth, FooterTop - bodyTop - 9);
+        if (!standalone) style.PanelCap(runePanel);
+        BuildRuneDetail(runePanel);
 
         hint = Label(panel, "", LeftColumn + 22, TipTop + 12, LeftWidth - TipWidth - 58, 88, BodySize, Muted,
             name: "Pouch instructions");
@@ -151,23 +144,15 @@ public sealed partial class GMRunesScreen
             x, y, size, size) };
         tile.recess = Layer(tile.rect, sprites.recess, Recess);
         tile.recess.preserveAspect = true;
-        var rune = socket ? null : StoneAt(id);
-        bool grand = rune?.Grade == RuneGrade.Grand;
-        tile.ring = Layer(tile.rect, rune == null ? sprites.socket : style.Dressing.RuneRing(rune.Grade, sprites.socket), IronTrim);
+        tile.ring = Layer(tile.rect, sprites.socket, IronTrim);
         tile.ring.preserveAspect = true;
-        float stoneSize = socket ? size * .76f : rune.Grade == RuneGrade.Lesser ? 34 : grand ? 50 : 42;
+        float stoneSize = socket ? size * .76f : 42;
         float inset = (size - stoneSize) / 2;
-        if (!socket)
-        {
-            var outline = sprites.Stone(Array.IndexOf(Domains, rune.Domain));
-            tile.imprint = Picture(tile.rect, outline, inset, inset, stoneSize, stoneSize, WithAlpha(JewelInk(rune.Domain), .25f));
-        }
         tile.jewel = Node(tile.rect, "Stone and setting", 0, 0, size, size);
         tile.jewel.anchorMin = tile.jewel.anchorMax = tile.jewel.pivot = Vector2.one * .5f;
         tile.jewel.anchoredPosition = Vector2.zero;
         tile.stone = Picture(tile.jewel, null, inset, inset, stoneSize, stoneSize, Color.white);
         tile.mark = Picture(tile.jewel, null, size * .33f, size * .33f, size * .34f, size * .34f, Color.white);
-        tile.sheen = Picture(tile.jewel, sprites.sheen, inset, inset, stoneSize, stoneSize, Color.white);
         tile.light = style.Dress(tile.rect, Piece.DomainSigilRing, 0, 0, 0, 0, Color.clear, finish: Finish.Additive);
         Stretch(tile.light.rectTransform);
         tile.light.preserveAspect = true;
@@ -240,28 +225,20 @@ public sealed partial class GMRunesScreen
         if (IsStone(id))
         {
             var rune = StoneAt(id);
-            int n = RuneBook.Available(rune);
-            text = TipTitle(rune) + (n == 0 ? "\nNone owned. Lords and treasure chests carry runes." :
-                $"\n+{rune.Points} {rune.Domain} · {GlowWords(rune.Domain)} glow · {n} in pouch");
+            if (RuneBook.Available(rune) > 0) text = TipTitle(rune) + "\nIn the pouch.";
         }
         else if (IsSocket(id))
         {
             var rune = actual[id];
-            text = rune == null ? (lookOnly ? "Empty socket" : "Empty socket. Pick a rune from the pouch to fill it.") :
-                $"{TipTitle(rune)}\n{PointsText(rune)} · {GlowWords(rune.Domain)} glow" +
-                (lookOnly ? "" : " · Right-click to remove");
+            text = rune == null ? "Empty socket. Pick a rune from the pouch to fill it." :
+                TipTitle(rune) + (lookOnly ? "" : "\nRight-click to remove.");
         }
         tipCard.gameObject.SetActive(text.Length > 0);
         tipText.text = text;
     }
 
     static string TipTitle(DomainRune rune) =>
-        $"<color=#{ColorUtility.ToHtmlStringRGB(DomainInk(rune.Domain))}>{rune.Name.ToUpperInvariant()}</color>";
-
-    static string GlowWords(Domain domain) => domain switch
-    {
-        Domain.Frost => "glacier blue", Domain.Hex => "violet", Domain.Blood => "dark wine", _ => "ivory"
-    };
+        $"<color=#{ColorUtility.ToHtmlStringRGB(RuneCatalogue.StoneInk(rune.Domain))}>{rune.Name.ToUpperInvariant()}</color>";
 
     void Line(RectTransform parent, float x, float y, float w, float h) => style.Rule(parent, x, y, w, h);
 

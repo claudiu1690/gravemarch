@@ -74,7 +74,8 @@ internal sealed partial class GMMenuStyle
             name.Contains("FX_Glow") || name.Contains("Gradient_") || name.Contains("Vignette_") ||
             name.Contains("Greeble_Banner_") || name.Contains("Line_Horizontal") || name.Contains("Box_01") ||
             name.Contains("Box_Medium_02_Background") || name.Contains("Box_Large_Parchment_0") ||
-            name.Contains("Bar_Large_05_Background") || name.Contains("Diamond_01_Background") ||
+            name.Contains("Bar_Large_05_Background") || name.Contains("Bar_Large_17") ||
+            name.Contains("Box_Medium_23_Background") || name.Contains("Diamond_01_Background") ||
             name.Contains("Diamond_04_Background") ||
             name.Contains("Ring_Large_01_Background") || name.Contains("Ring_Small_12_Background") ||
             name.Contains("Frame_Ring_07_Background"))
@@ -187,6 +188,35 @@ internal sealed partial class GMMenuStyle
     {
         Layer(rect, Art.plateBack, backing ?? Iron, true, BarTrimScale);
         return Edge(rect, trim);
+    }
+
+    // UI redesign (2026-12-09): button frames use the pointed iron bar. Bar() still dresses headers and chips.
+    internal Image ButtonPlate(RectTransform rect, Color trim) => ButtonPlate(rect, trim, out _);
+
+    internal Image ButtonPlate(RectTransform rect, Color trim, out Image backing)
+    {
+        float height = rect.rect.height;
+        // The imported bars include transparent margins. Fit their painted silhouettes to the button.
+        float frameScale = Mathf.Max(1f, height) / 379f;
+        float fillScaleY = Mathf.Max(1f, height - 8) / 267f;
+        float slice = 1f / frameScale;
+        backing = Layer(rect, Dressing[GMMenuDressingArt.Piece.ButtonBacking], new Color32(28, 35, 43, 255), true, slice);
+        backing.rectTransform.offsetMin = new Vector2(5 - 102 * frameScale, 4 - 118 * fillScaleY);
+        backing.rectTransform.offsetMax = new Vector2(95 * frameScale - 5, 127 * fillScaleY - 4);
+        Grain(rect, height * .21f);
+        var rim = Layer(rect, Dressing[GMMenuDressingArt.Piece.ButtonFrame], trim, true, slice);
+        rim.rectTransform.offsetMin = new Vector2(-64, -57) * frameScale;
+        rim.rectTransform.offsetMax = new Vector2(60, 76) * frameScale;
+        return rim;
+    }
+
+    internal void CardPlate(RectTransform rect, GMMenuDressingArt.Piece frame, Color fill, Color trim, float inset, float slice)
+    {
+        var backing = Layer(rect, Dressing[GMMenuDressingArt.Piece.CardPlateBacking], fill, true, slice);
+        backing.rectTransform.offsetMin = Vector2.one * inset;
+        backing.rectTransform.offsetMax = -backing.rectTransform.offsetMin;
+        Grain(rect, inset + 2);
+        Layer(rect, Dressing[frame], trim, true, slice).color = trim;
     }
 
     internal Image Edge(RectTransform rect, Color tint, float slice = BarTrimScale) =>

@@ -6,10 +6,12 @@ using UnityEngine.Rendering;
 using static R35FieldKit;
 using static WorldKit;
 
+/// The Cinder Seat's forge court. The four casting bridges connect to a throne stair and three ruined foundry roads.
 public static class R35FieldSeat
 {
     const string Env = DR + "Environments/", Tools = DR + "Props/";
     const float Half = 30f, Chamfer = 8f, Mouth = 4f;
+    const float YardY = -1.15f, YardSize = 300f, BridgeLength = 10.25f, RoadEnd = 67f;
     static readonly Vector3[] Out =
     {
         Vector3.forward,
@@ -78,9 +80,11 @@ public static class R35FieldSeat
     {
         var f = new R35FieldKit("CinderSeat", "cinder_seat", "The Cinder Seat", "Arena", 35023);
         Paving(f);
+        Yard(f);
         Channels(f);
         Entries(f);
         Foundry(f);
+        Outskirts(f);
         CourtMarkers(f);
         FurnaceNight(f);
         var errors = CameraRule(f);
@@ -209,17 +213,26 @@ public static class R35FieldSeat
         floor.SetColor("_EmissionColor", new Color(.65f, .65f, .65f));
         Clinker(f);
         f.GroundBox(Vector3.zero, At(60, 60, 2));
-        var yard = f.Grid("OuterYard", 12, 12, (u, v) => At((u - 0.5f) * 250, (v - 0.5f) * 250, -1.15f));
+    }
+
+    static void Yard(R35FieldKit f)
+    {
+        var yard = f.Grid("OuterYard", 12, 12, (u, v) => At((u - 0.5f) * YardSize, (v - 0.5f) * YardSize, YardY));
         var ashWash = f.Paint("FoundryYard", 1024, 1024, (u, v) =>
         {
-            float x = (u - 0.5f) * 250, z = (v - 0.5f) * 250;
+            float x = (u - 0.5f) * YardSize, z = (v - 0.5f) * YardSize;
             float soot = Mathf.PerlinNoise(80 + x * 0.11f, 37 + z * 0.08f);
             float grit = Mathf.PerlinNoise(31 + x * 0.8f, 55 + z * 0.8f);
+            float drift = Mathf.PerlinNoise(43 + x * 0.076f, 51 + z * 0.056f);
+            float fragments = Mathf.PerlinNoise(16 + x * 1.64f, 29 + z * 1.64f);
             var c = Color.Lerp(Ash, Oxide, soot * 0.58f);
-            // Circular wear on the outside of the race and cart tracks through each work yard.
+            c = Color.Lerp(c, Hex("705034"), SS(0.40f, 0.82f, drift) * (0.28f + 0.32f * grit));
+            c = Color.Lerp(c, Hex("271A14"), SS(0.60f, 0.86f, soot + fragments * 0.16f) * 0.48f);
+            // Ground wear stays beside the race and under the paved roads.
             float ring = SS(1.4f, 0.15f, Mathf.Abs(Edge(x, z) - 9.7f + 0.32f * soot));
-            float track = SS(0.42f, 0.10f, Mathf.Abs(Mathf.Min(Mathf.Abs(x), Mathf.Abs(z)) - 1.45f));
-            return c * (0.84f + 0.26f * grit + 0.17f * ring - 0.19f * track);
+            float track = SS(0.42f, 0.10f, Mathf.Abs(Mathf.Min(Mathf.Abs(x), Mathf.Abs(z)) - 1.45f))
+                * SS(RoadEnd, RoadEnd - 6, Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)));
+            return c * (0.79f + 0.27f * grit + 0.12f * fragments + 0.17f * ring - 0.19f * track);
         });
         var bed = Lit(f.key + "_FoundryBed", Color.white, 0.18f, tex: ashWash);
         GroundDetail(bed, new Vector2(40, 40));
@@ -348,7 +361,7 @@ public static class R35FieldSeat
 
     static (Mesh mesh, Material material) BridgePaving(R35FieldKit f)
     {
-        const float length = 10.25f;
+        const float length = BridgeLength;
         var verts = new List<Vector3>();
         var uv = new List<Vector2>();
         var indices = new List<int>();
@@ -430,8 +443,15 @@ public static class R35FieldSeat
             var side = Vector3.Cross(Vector3.up, dir);
             float yaw = i * 90;
             var t = Group(f.architecture, "Casting bridge " + Compass[i]);
-            f.Fit(DFA + "Building/SM_Bld_Bridge_Base_01", t, dir * (Half + 5.125f) - Vector3.up * 0.82f,
-                At(8, 10.25f, 0.64f), yaw);
+            f.Fit(DFA + "Building/SM_Bld_Bridge_Base_01", t, dir * (Half + BridgeLength * 0.5f) - Vector3.up * 0.82f,
+                At(8, BridgeLength, 0.64f), yaw);
+            // A masonry abutment sits in the yard below the last stretch of bridge.
+            const float raceEdge = Half + 5.14f;
+            float bridgeEnd = Half + BridgeLength;
+            f.Fit(Env + "SM_Env_Dwarf_Floor_02", t,
+                dir * ((raceEdge + bridgeEnd) * 0.5f) + Vector3.up * (YardY - 0.08f),
+                At(7.7f, bridgeEnd - raceEdge + 0.10f, 0.45f), yaw);
+            Approach(f, dir, side, yaw, Compass[i], bridgeEnd);
             var paving = f.MeshObject("Riveted basalt treads", t, deck.mesh, deck.material);
             paving.transform.SetPositionAndRotation(dir * Half, Quaternion.LookRotation(dir));
 
@@ -439,7 +459,10 @@ public static class R35FieldSeat
             {
                 for (int k = 0; k < 3; k++)
                     f.Fit(Env + "SM_Env_Dwarf_Forge_Beam_01", t, dir * (Half + 1.7f + k * 3.25f) + side * (hand * 4.08f) - Vector3.up * 0.48f, At(0.43f, 3.25f, 0.77f), yaw);
-                f.Bowl(dir * (Half + 7.6f) + side * (hand * 5.15f) - Vector3.up * 0.7f, 1.95f);
+                var brazier = dir * (Half + 7.6f) + side * (hand * 5.15f);
+                f.Fit(Env + "SM_Env_Dwarf_Floor_02", t, brazier + Vector3.up * (YardY - 0.08f),
+                    At(2.2f, 2.45f, 0.56f), yaw);
+                f.Bowl(brazier - Vector3.up * 0.7f, 1.95f);
                 // Cast-in iron straps lock the bridge head into the paving. They give the
                 // high camera a material transition before a single enemy has arrived.
                 for (int j = 0; j < 3; j++)
@@ -454,6 +477,105 @@ public static class R35FieldSeat
             landing.SetPositionAndRotation(dir * (Half + 8.15f) - Vector3.up * 0.5f, ramp.rotation);
             landing.gameObject.AddComponent<BoxCollider>().size = new Vector3(8, 1, 3.9f);
         }
+    }
+
+    static void Approach(R35FieldKit f, Vector3 dir, Vector3 side, float yaw, string compass, float bridgeEnd)
+    {
+        bool throne = compass == "N";
+        var road = Group(f.architecture, throne ? "Throne approach" : "Foundry road " + compass);
+        int steps = throne ? 3 : 6;
+        float stepLength = throne ? 2.2f : 1.44f;
+        for (int step = 0; step < steps; step++)
+        {
+            float top = throne ? -0.08f - 0.09f * step : -0.13f - 0.17f * step;
+            var centre = dir * (bridgeEnd + (step + 0.5f) * stepLength);
+            // Each tread is a solid course seated in the yard.
+            f.Fit(Env + "SM_Env_Dwarf_Floor_02", road, centre + Vector3.up * (YardY - 0.08f),
+                At(8, stepLength + 0.12f, top - YardY + 0.08f), yaw);
+        }
+        // The north treads meet the first course of the throne dais.
+        if (throne) return;
+
+        float start = bridgeEnd + steps * stepLength;
+        const int Slabs = 8;
+        float slabLength = (RoadEnd - start) / Slabs;
+        for (int i = 0; i < Slabs; i++)
+            for (int hand = -1; hand <= 1; hand += 2)
+            {
+                var p = dir * (start + (i + 0.5f) * slabLength) + side * (hand * 1.98f);
+                f.Fit(Env + "SM_Env_Dwarf_Floor_02", road, p + Vector3.up * (YardY - 0.10f),
+                    At(4, slabLength + 0.10f, 0.25f), yaw + (hand > 0 ? 180 : 0));
+            }
+
+        var gate = Group(road, "Collapsed furnace gate");
+        var end = dir * RoadEnd + Vector3.up * (YardY - 0.12f);
+        f.Fit(DFO + "Buildings/SM_Bld_Wall_L_Gate_01", gate, end + dir * 1.2f, At(3.2f, 14f, 8.5f), yaw + 90);
+        f.Fit(DFA + "Environment/SM_Env_Cliff_Basalt_02", gate, end - dir * 0.8f,
+            At(4.6f, 9.6f, 3.1f), yaw + 90);
+        for (int hand = -1; hand <= 1; hand += 2)
+        {
+            var shoulder = end + side * (hand * 5.2f);
+            f.Prop(Tools + "SM_Prop_Hell_Pillar_01", gate, shoulder, yaw + 180, 6.7f);
+            f.Prop(Env + "SM_Env_Ore_Pile_01", gate, shoulder - dir * 3.4f, yaw + hand * 58f, 0.75f);
+            var fire = shoulder - dir * 5.8f;
+            f.Bowl(fire, 1.25f, yaw);
+            f.Fx(DR + "FX/FX_Lava_Steam_01", end + side * (hand * 2f) + Vector3.up * 2.8f,
+                0.52f, Hex("725843"), 0.17f);
+        }
+    }
+
+    static void Outskirts(R35FieldKit f)
+    {
+        const string Basalt = DFA + "Environment/SM_Env_Cliff_Basalt_";
+        var shelves = Group(f.architecture, "Slag banks and ruined walls");
+        var skyline = Group(f.architecture, "Outer furnace ruins");
+        for (int i = 0; i < Out.Length; i++)
+        {
+            var dir = Out[i];
+            var side = Vector3.Cross(Vector3.up, dir);
+            float yaw = i * 90f;
+            var corner = (dir + side) * (Half + 8.5f) + Vector3.up * (YardY - 0.13f);
+            f.Fit(Basalt + "04", shelves, corner, At(7.5f, 16.5f, 5.2f), yaw + 132f);
+            f.Fit(Basalt + "03", shelves, corner + (dir + side) * 6.7f,
+                At(12f, 18f, 7.7f), yaw + 149f);
+            f.Fit(Env + "SM_Env_Ore_Pile_01", shelves, corner - (dir + side) * 4.1f,
+                At(4.7f, 6.3f, 1.08f), yaw + 58f);
+            for (int hand = -1; hand <= 1; hand += 2)
+            {
+                // Slag has accumulated at the base of each retaining wall.
+                var foot = dir * (Half + 13.8f) + side * (hand * (20.5f + 1.2f * i)) + Vector3.up * (YardY - 0.10f);
+                f.Fit(Basalt + "03", shelves, foot, At(6.6f, 13f, 4.2f), yaw + 90 + hand * 13);
+                var wall = foot + dir * 5.8f + side * (hand * 2.1f);
+                f.Fit(DFO + "Buildings/SM_Bld_Wall_L_Damaged_01", shelves, wall,
+                    At(2.2f, 11.6f, 7.4f), yaw + 90 + hand * 12);
+                var pillar = wall - dir * 1.15f + side * (hand * 3.9f);
+                f.Fit(Tools + "SM_Prop_Hell_Pillar_02", shelves, pillar, At(2.15f, 2.2f, 7.2f), yaw);
+                f.Fit(Env + "SM_Env_Hell_Chains_01", shelves, pillar - dir * 1.04f + Vector3.up * 0.4f,
+                    At(0.7f, 0.7f, 6.35f), yaw, shadow: false);
+                for (int shard = 0; shard < 4; shard++)
+                {
+                    var p = foot - dir * (4.4f + 1.7f * (shard % 2)) + side * (hand * (shard * 2.3f - 4.1f));
+                    f.Fit(Env + "SM_Env_Ore_Pile_02", shelves, p, At(2.1f, 3.3f, 0.56f + 0.19f * shard),
+                        yaw + shard * 41, shadow: false);
+                }
+                f.Fit(DFO + "Environment/SM_Env_Rubble_Brick_01", shelves,
+                    foot - dir * 4.8f + side * (hand * 3.5f), At(2.8f, 5.5f, 0.85f), yaw + hand * 37);
+                f.Fx(DR + "FX/FX_Lava_Steam_01", wall - dir * 2.6f + Vector3.up * 2.1f,
+                    0.62f, Hex("84664E"), 0.14f);
+
+                // Layer irregular cliff shoulders and broken towers behind the yard.
+                var far = dir * (71f + i * 2f) + side * (hand * (23f + i * 3f)) + Vector3.up * (YardY - 0.8f);
+                f.Fit(Basalt + (hand < 0 ? "01" : "04"), skyline, far, At(17f, 29f, 16f + i * 1.7f), yaw + 90 + hand * 14);
+                f.Fit(Basalt + "02", skyline, far + side * (hand * 21f) - dir * 5.4f,
+                    At(15f, 24f, 13f + i * 1.6f), yaw + 90 - hand * 21);
+                var tower = far + dir * 13.5f + side * (hand * 6.1f);
+                f.Fit(DFO + "Buildings/SM_Bld_Corner_Tower_03", skyline, tower,
+                    At(8.5f, 10.2f, 27f + 2.1f * i), yaw + 17 * hand);
+                f.Fit(Env + "SM_Env_Hell_Pillar_03", skyline, tower + side * (hand * 9.6f) + dir * 4,
+                    At(4.2f, 4.5f, 22f), yaw + hand * 28);
+            }
+        }
+        f.notes.Add("Outer yard: four supported bridge approaches, a throne stair, three collapsed furnace gates, slag banks and layered ruins.");
     }
 
     static void Foundry(R35FieldKit f)
@@ -501,7 +623,7 @@ public static class R35FieldSeat
             f.notes.Add("Great wheel: SM_Env_Dwarf_Lava_Wheel_01; centred, animated axle, 32 s per revolution.");
         }
 
-        f.Prop(Env + "SM_Env_Dwarf_Lava_Wheel_Bracket_01", mill, hub.position - hub.forward * 3f - Vector3.up * 8.6f, 150, 12);
+        f.Prop(Env + "SM_Env_Dwarf_Lava_Wheel_Bracket_01", mill, At(hub.position.x, hub.position.z, YardY) - hub.forward * 3f, 150, 12);
         // The wheel feeds a narrow stone flume back into the north race.
         var head = At(-26, 51);
         var outlet = At(-21, 34.6f);
@@ -520,39 +642,41 @@ public static class R35FieldSeat
             float yaw = YawTo(p.x, p.z, 0, 0);
             var rot = Quaternion.Euler(0, yaw, 0);
             var t = Group(f.architecture, "Smelter " + (i + 1));
-            f.Prop(i == 1 ? Env + "SM_Env_Dwarf_Forge_Smelter_01" : Env + "SM_Env_Dwarf_Forge_Smelter_02", t, p - Vector3.up * 1.14f, yaw, i == 1 ? 11 : 9);
+            f.Prop(i == 1 ? Env + "SM_Env_Dwarf_Forge_Smelter_01" : Env + "SM_Env_Dwarf_Forge_Smelter_02", t, p + Vector3.up * YardY, yaw, i == 1 ? 11 : 9);
             for (int k = 0; k < 3; k++)
             {
                 var q = p + rot * At(-8 + k * 4, -8, -1.1f);
                 f.Fit(Env + "SM_Env_Dwarf_Lava_Duct_Pillar_01", t, q, At(2.7f, 3.1f, 10 + 2 * k), yaw);
-                f.Prop(Tools + "SM_Prop_Ore_Insert_Large_01", t, p + rot * At(7 + k * 1.8f, 2, -1), yaw, R(0.55f, 1.2f));
+                f.Prop(Tools + "SM_Prop_Ore_Insert_Large_01", t, p + rot * At(7 + k * 1.8f, 2, YardY), yaw, R(0.55f, 1.2f));
             }
 
             f.Fit(Env + "SM_Env_Dwarf_Lava_Duct_01", t, p + rot * At(0, 5, -0.5f), At(3, 9, 2), yaw);
             f.Fit(Env + "SM_Env_Lava_Plane_01", t, p + rot * At(0, 9, -0.81f), At(5, 6, 0.1f), yaw, shadow: false);
             f.Fit(Env + "SM_Env_Lava_Flow_01", t, p + rot * At(0, 8, -0.83f), At(1.35f, 3.2f, 1.5f), yaw, shadow: false);
-            f.Prop(Tools + "SM_Prop_Dwarf_Cart_01", t, p + rot * At(8, 4, -1), yaw + 28, 1.7f);
-            f.Prop(Tools + "SM_Prop_Anvil_01", t, p + rot * At(-7, 4, -1), yaw + 72, 1.4f);
+            f.Prop(Tools + "SM_Prop_Dwarf_Cart_01", t, p + rot * At(8, 4, YardY), yaw + 28, 1.7f);
+            f.Prop(Tools + "SM_Prop_Anvil_01", t, p + rot * At(-7, 4, YardY), yaw + 72, 1.4f);
             for (int k = 0; k < 3; k++)
             {
-                var bench = p + rot * At(-8 + k * 2f, 6, -1.1f);
+                var bench = p + rot * At(-8 + k * 2f, 6, YardY);
                 f.Fit(Env + "SM_Env_Dwarf_Floor_02", t, bench, At(1.7f, 2f, 0.78f), yaw);
                 f.Prop(k == 1 ? Tools + "SM_Prop_Forge_Hammer_02" : Tools + "SM_Prop_Forge_Tongs_01", t, bench + Vector3.up * 0.78f, yaw + 26 + k * 37, 0.24f, false);
                 f.Prop(DFO + "Props/SM_Prop_Chain_Pile_02", t, bench + rot * At(0, 1.5f), yaw + 14, 0.32f, false);
             }
         }
 
-        f.Prop(DFO + "Vehicles/SM_Veh_Fire_Siphon_01", f.props, At(42, -17, -1.1f), -65, 4.65f);
-        f.Prop(Tools + "SM_Prop_Dwarf_Crane_01", f.architecture, At(-57, -24, -1.1f), 135, 12.4f);
+        f.Prop(DFO + "Vehicles/SM_Veh_Fire_Siphon_01", f.props, At(42, -17, YardY), -65, 4.65f);
+        f.Prop(Tools + "SM_Prop_Dwarf_Crane_01", f.architecture, At(-57, -24, YardY), 135, 12.4f);
         var dais = Group(f.architecture, "The Tyrant's seat");
         for (int i = 0; i < 4; i++)
-            f.Fit(Env + "SM_Env_Dwarf_Floor_04", dais, At(0, 52 + i * 0.5f, -1.13f + i * 0.78f), At(11 - i, 20 - i * 2.2f, 0.82f), 90);
+            f.Fit(Env + "SM_Env_Dwarf_Floor_04", dais, At(0, 52 + i * 0.5f, YardY - 0.04f + i * 0.78f),
+                At(11 - i, 20 - i * 2.2f, 0.88f), 90);
         f.Prop(DFO + "Props/SM_Prop_Throne_01", dais, At(0, 54, 2.02f), 180, 6.2f);
         foreach (int side in new[] { -1, 1 })
         {
-            f.Prop(Tools + "SM_Prop_Hell_Fountain_01", dais, At(side * 9, 53, -1.1f), 180, 4.7f);
-            f.Prop(DFA + "Props/SM_Prop_Flag_Dark_Damaged_02", dais, At(side * 6.4f, 58, -1), side * 15, 8.2f);
-            f.Prop(Env + "SM_Env_Dwarf_Pillar_03", dais, At(side * 8, 61, -1), 180, 13.3f);
+            f.Prop(Tools + "SM_Prop_Hell_Fountain_01", dais, At(side * 9, 53, YardY), 180, 4.7f);
+            f.Prop(DFA + "Props/SM_Prop_Flag_Dark_Damaged_02", dais, At(side * 6.4f, 58, YardY), side * 15, 8.2f);
+            f.Prop(Env + "SM_Env_Dwarf_Pillar_03", dais, At(side * 8, 61, YardY), 180, 13.3f);
+            f.Fit(Env + "SM_Env_Dwarf_Floor_02", dais, At(side * 5.7f, 48, 0.44f), At(2.5f, 2.7f, 0.84f), 90);
             f.Bowl(At(side * 5.7f, 48, 1.24f), 2);
         }
 
@@ -597,13 +721,16 @@ public static class R35FieldSeat
     // All light, weather, ember and steam settings for the normal-tier court.
     internal static void ApplyFurnaceHaze()
     {
-        RenderSettings.fogColor = new Color(.109f, .069f, .037f);
-        RenderSettings.ambientGroundColor = new Color(.15f, .086f, .045f);
+        RenderSettings.fogColor = new Color(0.22f, 0.11f, 0.05f);
+        RenderSettings.ambientSkyColor = new Color(0.12f, 0.10f, 0.08f);
+        RenderSettings.ambientEquatorColor = new Color(0.15f, 0.11f, 0.08f);
+        RenderSettings.ambientGroundColor = new Color(0.15f, 0.086f, 0.045f);
+        RenderSettings.reflectionIntensity = 0.2f;
     }
 
     static void FurnaceNight(R35FieldKit f)
     {
-        f.Night("9695CE", 0.70f, "FF7735", "AD4C38", "112736", 68, 310, 155, 0.12f, 1.52f, -0.16f);
+        f.Night("B3AB9E", 0.70f, "FF9A4F", "C76B2E", "382014", 68, 310, 155, 0.12f, 1.52f, -0.16f);
         ApplyFurnaceHaze();
         foreach (var p in f.flames)
         {

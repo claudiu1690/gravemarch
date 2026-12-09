@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using Gravemarch.FX;
 
 namespace Gravemarch.Core
 {
@@ -12,6 +13,8 @@ namespace Gravemarch.Core
         bool customDress;
         float spin;
         RenderTexture statsTarget;
+        RuneBladeGlow menuBlade;
+        KnightLooks.Set menuStaff;
         public static readonly Vector3 Stage = new(4000f, 0f, 4000f);
 
         public bool rotating = true;
@@ -84,6 +87,39 @@ namespace Gravemarch.Core
             }
             else body.Apply(look);
             body.SetLayer(8);
+        }
+
+        internal void DressForMenu(bool sorcerer, int index, DomainRune first, DomainRune second)
+        {
+            if (sorcerer)
+            {
+                menuStaff = SorcererCatalogue.Current.looks[index];
+                body.DressSorcerer(index, first, second, preview: true);
+                body.anim.SetStance(Library.AnimClip("s_idle_cast"), null);
+                HeroBody.AnimateStaffPreview(body.Held);
+            }
+            else
+            {
+                KnightLooks.Dress(body, index);
+                body.anim.SetStance(Library.AnimClip("l_idle"), null);
+                if (body.Held && RuneBladeGlow.Blade.Measure(body.Held, body.rightHand.position, out var shape))
+                {
+                    menuBlade = body.Held.GetComponent<RuneBladeGlow>();
+                    if (!menuBlade) menuBlade = body.Held.AddComponent<RuneBladeGlow>();
+                    menuBlade.SetPreviewBlade(body.Held, shape);
+                    menuBlade.SetRunes(first, second, RuneBladeGlow.Change.Preview, 0);
+                }
+            }
+            body.anim.EvaluateNow(0);
+            if (menuStaff != null) body.SeatStaff(menuStaff);
+            body.SetLayer(8);
+            cam.allowHDR = false;
+        }
+
+        void LateUpdate()
+        {
+            if (menuStaff != null) body.SeatStaff(menuStaff);
+            if (menuBlade) menuBlade.Draw(cam);
         }
 
         void FitStats()

@@ -69,8 +69,22 @@ public class GMTitleScreen : MonoBehaviour
         version.alignment = TextAlignmentOptions.MidlineRight;
         shownState = -1;
 
-        var header = Node(layout, "Wordmark header", 700, 84, 1140, 300);
+        var logoArt = style.Dressing ? style.Dressing.TitleLogo : null;
         var logo = transform.Find("Label_Logo")?.GetComponent<TMP_Text>();
+        if (logoArt)
+        {
+            // 2026-12-05: the picture logo (sword and gravestone over GRAVEMARCH) replaces the text wordmark.
+            // 1100 wide (57% of 1920), centred where the wordmark was (x 1270), the sword tip 40 below the top edge,
+            // and clear of the menu column (x 110 to 630).
+            if (logo) logo.gameObject.SetActive(false);
+            var picture = Node(layout, "Title logo", 720, 40, 1100, 1100 * logoArt.rect.height / logoArt.rect.width);
+            var image = picture.gameObject.AddComponent<Image>();
+            image.sprite = logoArt;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            logo = null;
+        }
+        var header = Node(layout, "Wordmark header", 700, 84, 1140, 300);
         if (logo)
         {
             logo.transform.SetParent(header, false);
@@ -82,7 +96,9 @@ public class GMTitleScreen : MonoBehaviour
             GMBuildSheet.TL(logo.rectTransform, 0, 0, header.rect.width, 264);
             logo.margin = Vector4.zero;
         }
-        style.BrassRule(header, header.rect.width / 2, 272, 760);
+        // the brass rule sits under the wordmark (under the picture logo when it is shown)
+        float ruleY = logoArt ? 40 + 1100 * logoArt.rect.height / logoArt.rect.width + 18 - 84 : 272;
+        style.BrassRule(header, header.rect.width / 2, ruleY, 760);
 
         keepPlaying = style.DressedQuitDialog(transform, root.canvas, "QUIT GAME", "Close Gravemarch?",
             "KEEP PLAYING", Piece.Resume, CloseQuit, Application.Quit, out quitShade, out _);
@@ -92,10 +108,12 @@ public class GMTitleScreen : MonoBehaviour
         {
             var button = style.Button(ironPanel, caption, ButtonLeft, 0, MainWidth, () => { },
                 height: 72, icon: icon, verticalMenu: true);
-            Hook((RectTransform)button.transform, EventTriggerType.PointerEnter, _ =>
-            {
-                if (!quitShade || !quitShade.gameObject.activeSelf) button.Select();
-            });
+            // review R3 (2026-12-09): only the stock title prefab needs this legacy pointer selection.
+            if (!button.UsesPlate)
+                Hook((RectTransform)button.transform, EventTriggerType.PointerEnter, _ =>
+                {
+                    if (!quitShade || !quitShade.gameObject.activeSelf) button.Select();
+                });
             return button;
         }
     }

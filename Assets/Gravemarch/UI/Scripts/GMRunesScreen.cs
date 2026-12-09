@@ -21,16 +21,16 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         public TMP_FontAsset display, body;
     }
 
-    const int Hilt = 0, Tip = 1, FirstStone = 2, FirstRow = 14, Back = 18;
+    const int Hilt = 0, Tip = 1, FirstStone = 2;
+    static readonly int Back = FirstStone + RuneBook.All.Count;
 
     sealed class Tile
     {
         internal RectTransform rect, jewel;
-        internal Image ring, recess, imprint, stone, mark, sheen, light, flash;
+        internal Image ring, recess, stone, mark, light, flash;
         internal Domain? domain;
-        internal TMP_Text name, points, count;
-        internal GameObject countBadge;
-        internal int countNow = -1, countFrom;
+        internal TMP_Text name, replacement;
+        internal bool present;
         internal float arrival = -99;
     }
 
@@ -46,17 +46,16 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     RuneTabArt sprites;
     GMMenuStyle style;
     RectTransform panel, hitShield, tipCard, detailPlate;
-    TMP_Text hint, previewLabel, lookLabel, swordShare, detailText, tipText;
+    TMP_Text hint, previewLabel, lookLabel, detailText, tipText;
     ScrollRect detailScroll;
     AudioSource audio;
     internal bool ShowsStaff => sword != null && sword.ShowsStaff;
     SwordView sword;
     HeroPreview roadSwordSource;
     RawImage swordHalo;
-    Tile[] sockets = new Tile[2], pouch = new Tile[12];
+    Tile[] sockets = new Tile[2], pouch = new Tile[RuneBook.All.Count];
     readonly Dictionary<int, Hit> hits = new();
     readonly DomainRune[] actual = new DomainRune[2], trial = new DomainRune[2], shown = new DomainRune[2];
-    readonly int[] totals = new int[4], projected = new int[4], earned = new int[4], beforeTotals = new int[4];
     Action close;
     bool roadEdits;
     bool lookOnly, standalone, layoutLookOnly, prevEscape, pointPreview, closing;
@@ -65,12 +64,10 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     bool quickFired, stickRepeating;
     DomainRune held;
     RuneBladeGlow.Change effect;
-    float effectAt = -99, effectTime, seatAt, bonusAt = -99;
-    int effectSlot = -1, newBonusRank, previousBonusRank;
+    float effectAt = -99, effectTime, seatAt;
+    int effectSlot = -1;
     DomainRune feedbackRune;
     string swordLabel;
-    Domain? bonusDomain, detailDomain;
-    bool detailIsPreview;
     string previousDetail;
     int openedOn;
 
@@ -103,10 +100,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     void OnEnable()
     {
         openedOn = Time.frameCount;
-        lookOnly = !roadEdits && (!standalone || GameState.Flow is not (FlowState.ConquestMap or FlowState.MarchRoute));
-#if GM_SANDBOX
-        if (standalone) lookOnly = false; // J/U can edit while the arena is frozen.
-#endif
+        lookOnly = !RuneBook.CanEdit || (!standalone && !roadEdits);
         if (standalone)
         {
             prevEscape = root.handleEscape;
@@ -131,16 +125,13 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         hover = focus = drag = holdA = pressedStone = -1;
         quickFired = stickRepeating = false;
         pointPreview = closing = false;
-        effectAt = bonusAt = -99;
+        effectAt = -99;
         effectSlot = -1;
         seatAt = -99;
         effectTime = 0;
         effect = RuneBladeGlow.Change.Preview;
         feedbackRune = null;
-        bonusDomain = null;
         previousDetail = null;
-        detailDomain = null;
-        foreach (var tile in pouch) if (tile != null) tile.countNow = -1;
         sword?.Set(RuneBook.Socketed(Hilt), RuneBook.Socketed(Tip), RuneBladeGlow.Change.Preview, 0);
         sword?.Visible(false);
         if (roadSwordSource)
@@ -195,7 +186,8 @@ public sealed partial class GMRunesScreen : MonoBehaviour
                 lookLabel.text = Weapons.Staff.name;
                 return;
             }
-            sword.ShowStaff(hero, shown[Hilt], shown[Tip]);
+            // VFX redesign (2026-12-09)
+            if (Time.unscaledTime >= seatAt) sword.ShowStaff(hero, shown[Hilt], shown[Tip], effect, effectTime);
             if (swordHalo) swordHalo.enabled = shown[Hilt] != null || shown[Tip] != null;
             lookLabel.text = hero.RuneSwordName;
             return;
@@ -293,7 +285,12 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     void Move(Vector2 direction)
     {
         hover = -1;
-        if (focus < 0) { SetFocus(held != null ? Hilt : FirstStone); return; }
+        if (focus < 0 || !hits[focus].rect.gameObject.activeInHierarchy)
+        {
+            int first = PauseItems.Where(entry => IsStone(entry.id)).Select(entry => entry.id).DefaultIfEmpty(Hilt).First();
+            SetFocus(held != null ? Hilt : first);
+            return;
+        }
         if (held != null && Mathf.Abs(direction.x) > .5f && IsSocket(focus))
         {
             SetFocus(direction.x < 0 ? Hilt : Tip);
@@ -304,6 +301,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         int best = focus;
         foreach (var entry in hits)
         {
+            if (!entry.Value.rect.gameObject.activeInHierarchy) continue;
             var delta = Center(entry.Value.rect) - from;
             float forward = Vector2.Dot(delta, direction);
             if (forward <= 4) continue;
@@ -322,7 +320,6 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     {
         hover = -1;
         focus = id;
-        Acknowledge(id);
         Refresh();
     }
 
@@ -330,13 +327,7 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     {
         hover = id;
         if (standalone || roadEdits) focus = -1;
-        Acknowledge(id);
         Refresh();
-    }
-
-    void Acknowledge(int id)
-    {
-        if (!lookOnly && IsStone(id) && RuneBook.Available(StoneAt(id)) > 0) RuneBook.See(StoneAt(id));
     }
 
     void Click(int id, PointerEventData pointer)
@@ -404,8 +395,6 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     void PlaceRune(DomainRune rune, int slot)
     {
         if (lookOnly || actual[slot] == rune) return;
-        int oldRank = CurrentEarned(rune.Domain);
-        RecordPoints();
         held = null;
         hover = -1;
         effect = slot == Hilt ? RuneBladeGlow.Change.SeatHilt : RuneBladeGlow.Change.SeatTip;
@@ -419,37 +408,27 @@ public sealed partial class GMRunesScreen : MonoBehaviour
             effectAt = seatAt = -99;
             feedbackRune = null;
         }
-        else
-        {
-            newBonusRank = CurrentEarned(rune.Domain);
-            previousBonusRank = oldRank;
-            bonusDomain = newBonusRank > oldRank ? rune.Domain : null;
-            bonusAt = seatAt + .3f;
-        }
         Refresh();
     }
 
     void Unsocket(int slot)
     {
         if (lookOnly || !IsSocket(slot) || actual[slot] == null) return;
-        RecordPoints();
         CancelHold();
         effect = slot == Hilt ? RuneBladeGlow.Change.RemoveHilt : RuneBladeGlow.Change.RemoveTip;
         effectSlot = slot;
         effectAt = seatAt = Time.unscaledTime;
         effectTime = .3f;
         feedbackRune = null;
-        bonusDomain = null;
         Play(sprites.scrape, .42f);
         RuneBook.Unsocket(slot);
     }
 
-    void RecordPoints() => Array.Copy(totals, beforeTotals, totals.Length);
     void Play(AudioClip clip, float gain) { if (clip) audio.PlayOneShot(clip, gain); }
 
-    static bool IsStone(int id) => id >= FirstStone && id < FirstRow;
+    static bool IsStone(int id) => id >= FirstStone && id < Back;
     static bool IsSocket(int id) => id is Hilt or Tip;
-    static DomainRune StoneAt(int id) => RuneBook.Catalog[id - FirstStone];
+    static DomainRune StoneAt(int id) => RuneBook.All[id - FirstStone];
     int FirstEmpty() => actual[Hilt] == null ? Hilt : actual[Tip] == null ? Tip : -1;
 
     void Refresh()
@@ -458,10 +437,12 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         actual[Hilt] = RuneBook.Socketed(Hilt);
         actual[Tip] = RuneBook.Socketed(Tip);
         if (held != null && RuneBook.Available(held) == 0) held = null;
+        if (IsStone(hover) && RuneBook.Available(StoneAt(hover)) == 0) hover = -1;
+        if (IsStone(focus) && RuneBook.Available(StoneAt(focus)) == 0) focus = -1;
         int id = hover >= 0 ? hover : focus;
         int previewSlot = -1;
         DomainRune rune = null;
-        if (IsStone(id) && RuneBook.Available(StoneAt(id)) > 0)
+        if (!lookOnly && IsStone(id) && RuneBook.Available(StoneAt(id)) > 0)
         {
             rune = StoneAt(id);
             previewSlot = FirstEmpty();
@@ -490,15 +471,10 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         }
         previewLabel.gameObject.SetActive(pointPreview);
 
-        if (held != null) hint.text = FirstEmpty() < 0 ? "Both sockets are full. Pick the one to replace." :
-            held.Name + " held. Pick a socket.";
-        else
-        {
-            bool empty = actual[Hilt] == null && actual[Tip] == null;
-            foreach (var stone in RuneBook.Catalog) if (RuneBook.Available(stone) > 0) { empty = false; break; }
-            hint.text = empty ? "No runes yet. Lords and treasure chests carry them." : lookOnly ?
-                "You can change runes on the road." : "Pick a rune, then pick a socket.";
-        }
+        bool empty = actual[Hilt] == null && actual[Tip] == null &&
+            !RuneBook.All.Any(stone => RuneBook.Available(stone) > 0);
+        hint.text = lookOnly ? "You can change runes on the map." :
+            empty ? "No runes yet. Lords and elite battles carry them." : "Pick a rune, then pick a socket.";
         for (int i = 0; i < pouch.Length; i++) UpdateStone(pouch[i], StoneAt(i + FirstStone));
         for (int i = 0; i < sockets.Length; i++)
         {
@@ -506,35 +482,22 @@ public sealed partial class GMRunesScreen : MonoBehaviour
             var stone = replacement ? trial[i] : actual[i];
             SetJewel(sockets[i], stone, true);
             sockets[i].name.text = stone?.Name ?? "Empty socket";
-            sockets[i].points.text = replacement && actual[i] != null ? "replaces " + actual[i].Name :
-                stone != null ? PointsText(stone) : "";
+            sockets[i].replacement.text = replacement && actual[i] != null ? "replaces " + actual[i].Name : "";
         }
         foreach (var entry in hits) if (entry.Value.edge) entry.Value.edge.enabled = entry.Key == id;
-        var domain = IsStone(id) ? StoneAt(id).Domain : IsSocket(id) ? (trial[id] ?? actual[id])?.Domain :
-            id >= FirstRow && id < FirstRow + Domains.Length ? Domains[id - FirstRow] : null;
-        UpdateDomains(domain ?? rune?.Domain ?? bonusDomain ?? (actual[Hilt] ?? actual[Tip])?.Domain);
+        var selected = IsStone(id) ? StoneAt(id) : IsSocket(id) ? actual[id] : held;
+        UpdateRuneDetail(selected);
         UpdateTip(id);
     }
 
-    static string PointsText(DomainRune rune) => $"{rune.Points} {rune.Domain} {(rune.Points == 1 ? "point" : "points")}";
-
     void UpdateStone(Tile tile, DomainRune rune)
     {
-        int count = RuneBook.Available(rune);
-        SetJewel(tile, count > 0 ? rune : null, false);
-        if (count > tile.countNow && tile.countNow >= 0)
-        {
-            tile.countFrom = tile.countNow;
-            tile.arrival = Time.unscaledTime;
-        }
-        else if (count != tile.countNow) tile.arrival = -99;
-        tile.countNow = count;
-        tile.countBadge.SetActive(count > 0);
-        tile.count.text = count.ToString();
-        tile.imprint.enabled = count == 0;
+        bool present = RuneBook.Available(rune) > 0;
+        if (present && !tile.present) tile.arrival = Time.unscaledTime;
+        tile.present = present;
+        tile.rect.gameObject.SetActive(present);
+        SetJewel(tile, present ? rune : null, false);
         tile.jewel.anchoredPosition = Vector2.up * (held == rune ? 4 : 0);
-        tile.ring.color = WithAlpha(Color.white, count > 0 ? 1 : .45f);
-        tile.points.color = count > 0 ? DomainInk(rune.Domain) : Muted;
         tile.light.color = Color.clear;
     }
 
@@ -544,14 +507,11 @@ public sealed partial class GMRunesScreen : MonoBehaviour
         tile.domain = rune?.Domain;
         tile.ring.color = WithAlpha(Color.white, show || socket ? 1 : .45f);
         tile.stone.enabled = tile.mark.enabled = show;
-        tile.sheen.enabled = show && rune.Grade == RuneGrade.Grand;
-        if (socket) tile.ring.sprite = show ? style.Dressing.RuneRing(rune.Grade, sprites.socket) : sprites.socket;
         if (!show) return;
-        int index = Array.IndexOf(Domains, rune.Domain);
-        tile.stone.sprite = sprites.Stone(index);
-        tile.stone.color = JewelInk(rune.Domain);
-        tile.mark.sprite = GMUIStyle.DomainIcon(rune.Domain);
-        tile.mark.color = new Color(.08f, .07f, .10f, .8f);
+        tile.stone.sprite = sprites.RuneStone(rune.Domain);
+        tile.stone.color = Color.Lerp(Recess, RuneCatalogue.StoneInk(rune.Domain), .25f);
+        tile.mark.sprite = rune.Icon ? rune.Icon : GMUIStyle.DomainIcon(rune.Domain);
+        tile.mark.color = RuneCatalogue.StoneInk(rune.Domain);
     }
 
     void Animate()
@@ -563,15 +523,12 @@ public sealed partial class GMRunesScreen : MonoBehaviour
             float t = Mathf.Clamp01((now - tile.arrival) / .3f);
             tile.flash.enabled = t < 1;
             tile.flash.color = WithAlpha(Gold, 1 - t);
-            if (tile.countNow > 0) tile.count.text = Mathf.RoundToInt(Mathf.Lerp(tile.countFrom, tile.countNow, t)).ToString();
-            if (tile.sheen.enabled) tile.sheen.color = WithAlpha(Gold, .32f);
         }
         foreach (var tile in sockets)
         {
-            Color glow = tile.domain.HasValue ? DomainInk(tile.domain.Value) : GMUIStyle.Gold;
+            Color glow = tile.domain.HasValue ? RuneCatalogue.StoneInk(tile.domain.Value) : GMUIStyle.Gold;
             tile.light.color = WithAlpha(glow, held != null ? .28f + pulse * .26f :
                 tile.domain.HasValue ? .37f : 0);
-            if (tile.sheen.enabled) tile.sheen.color = WithAlpha(glow, .24f);
             if (tile.flash) tile.flash.enabled = false;
         }
         if (feedbackRune != null && effectSlot >= 0)
@@ -594,29 +551,16 @@ public sealed partial class GMRunesScreen : MonoBehaviour
             }
             if (since >= .49f) feedbackRune = null;
         }
-        if (bonusDomain.HasValue && now >= bonusAt)
-        {
-            if (now - bonusAt <= Time.unscaledDeltaTime)
-            {
-                Play(sprites.bell, .5f);
-                Refresh();
-            }
-            if (now - bonusAt >= .65f)
-            {
-                bonusDomain = null;
-                Refresh();
-            }
-        }
         if (now >= seatAt + effectTime && effect != RuneBladeGlow.Change.Preview)
         {
             effect = RuneBladeGlow.Change.Preview;
             effectTime = .15f;
             Refresh();
         }
-        AnimateDomains(pulse);
     }
 
-    internal IEnumerable<(int id, RectTransform rect)> PauseItems => hits.Select(entry => (entry.Key, entry.Value.rect));
+    internal IEnumerable<(int id, RectTransform rect)> PauseItems => hits
+        .Where(entry => entry.Value.rect.gameObject.activeInHierarchy).Select(entry => (entry.Key, entry.Value.rect));
     internal void FocusInPause(int id) => SetFocus(id);
     internal ScrollRect PauseDetail => detailScroll;
     internal bool PausePreview => pointPreview;
@@ -624,9 +568,9 @@ public sealed partial class GMRunesScreen : MonoBehaviour
     internal void DropHeldRune() => CancelHold();
 
 #if GM_SANDBOX
-    internal void TestPoint(DomainRune rune) => SetFocus(FirstStone + Array.IndexOf(RuneBook.Catalog.ToArray(), rune));
+    internal void TestPoint(DomainRune rune) => SetFocus(FirstStone + Array.IndexOf(RuneBook.All.ToArray(), rune));
     internal void TestClearPoint() => Point(-1);
-    internal void TestHold(DomainRune rune) => PickUp(FirstStone + Array.IndexOf(RuneBook.Catalog.ToArray(), rune), true);
+    internal void TestHold(DomainRune rune) => PickUp(FirstStone + Array.IndexOf(RuneBook.All.ToArray(), rune), true);
     internal void TestRelease() { CancelHold(); Point(-1); }
     internal void TestSeat(bool tip) => Activate(tip ? Tip : Hilt, true);
     internal void TestPointSocket(bool tip) => SetFocus(tip ? Tip : Hilt);
@@ -634,11 +578,11 @@ public sealed partial class GMRunesScreen : MonoBehaviour
 
     internal void TestLongNames()
     {
-        const string frost = "Greater Frost Rune of the Frozen Citadel";
-        const string blood = "Grand Blood Rune of the Scarlet Dominion";
+        const string frost = "Rune of the Frozen Citadel";
+        const string blood = "Rune of the Scarlet Dominion";
         sockets[Hilt].name.text = blood;
-        sockets[Hilt].points.text = "replaces " + frost;
-        sockets[Tip].name.text = "Greater Hex Rune of the Silent Watch";
+        sockets[Hilt].replacement.text = "replaces " + frost;
+        sockets[Tip].name.text = "Rune of the Silent Watch";
         tipText.text = tipText.text.Replace(StoneAt(focus).Name.ToUpperInvariant(), blood.ToUpperInvariant());
     }
 #endif

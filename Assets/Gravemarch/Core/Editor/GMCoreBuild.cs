@@ -64,6 +64,7 @@ namespace Gravemarch.CoreEditor
             R36GripSeats(lib);
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssetIfDirty(lib);
+            EnemyWeaponBake.Bake();
             RulesR37SkullIcons.Bind();
             report.AppendLine("PaleRegent: R36Regent knight-king (Colossus kept as PaleRegentColossus)");
             Scenes();
@@ -1193,6 +1194,14 @@ namespace Gravemarch.CoreEditor
                 weaponScaleNext = 1f;
                 if (m != null) lib.models.Add(m);
             }
+            // variants 2026-12-05 (docs/briefs/demon_fields_and_roster.md B): GMVariants builds the source bodies
+            foreach (var v in GMVariants.Dresses())
+            {
+                weaponScaleNext = v.weaponScale;
+                var m = BuildModel(v.key, v.body, v.weapon != null ? Load(v.weapon) : null, walk);
+                weaponScaleNext = 1f;
+                if (m != null) lib.models.Add(m);
+            }
         }
 
         // ================================================================== round 18: dressed specials
@@ -1341,26 +1350,8 @@ namespace Gravemarch.CoreEditor
                 var hand = a.GetBoneTransform(HumanBodyBones.RightHand);
                 var w = (GameObject)PrefabUtility.InstantiatePrefab(weapon);
                 w.transform.SetParent(hand, false);
-                // round 21 (owner: "the champions / elite / warden have the weapons backwards"): SeatSword grips beside the
-                // widest slice, which on an axe, mace or cleaver is the head, so the haft pointed forward out of the fist. Hafted
-                // weapons are seated as the hero's are (GMGearLooksBuild.SeatHafted: grip near the butt, head out).
-                string wn = weapon.name;
-                bool staff = wn.Contains("_Staff");
-                bool hafted = staff || new[] { "Axe", "Mace", "Hammer", "Cleaver", "Club", "PickAxe" }.Any(h => wn.Contains("_" + h));
-                Vector3 gp; Quaternion gr; string sinfo = "sword grip";
-                // round 21: measured on the mesh along its LONG axis (some packs model along Z or X, where the hero's
-                // SeatHafted, which assumes Y, put the fist at the head: the Warden's mace was held by its spiked ball)
-                if (hafted) SeatHaftedLong(a, weapon, staff ? 0.4f : 0.22f, out gp, out gr, out sinfo);
-                else SeatEnemySword(a, weapon, out gp, out gr, out sinfo);
-                report.AppendLine($"  {key} weapon {wn}: {sinfo}");
-                w.transform.localPosition = gp; w.transform.localRotation = gr;
-                if (weaponScaleNext != 1f)
-                {
-                    // scale about the fist centre (Grip's point), not the prefab pivot, so the hand keeps the same spot on the shaft
-                    EnemyGrip(a, out var fist, out _);   // round 33: the same fist the seat used
-                    w.transform.localScale *= weaponScaleNext;
-                    w.transform.localPosition = gp + (1f - weaponScaleNext) * (fist - gp);
-                }
+                string seat = SeatEnemyWeapon(a, weapon, w.transform, weaponScaleNext);
+                report.AppendLine($"  {key} weapon {weapon.name}: {seat}");
                 w.name = "GM_Weapon";
                 foreach (var c in w.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
                 if (key == "PaleRegent") AddRegentBladeGlow(w);
@@ -1405,6 +1396,29 @@ namespace Gravemarch.CoreEditor
             report.AppendLine($"model {key}: pack materials {mm.normals.Count} ({string.Join(",", mm.normals.Select(m => m.name))}), facing fix {yaw:0}° (after fix {after:0}°), height {b.size.y:0.00} m (renderer bounds {boundsY:0.00} m), avatar {avName}");
             mm.prefab = prefab; mm.height = b.size.y; mm.yawFix = -yaw;
             return mm;
+        }
+
+        internal static string SeatEnemyWeapon(Animator animator, GameObject source, Transform weapon, float scale)
+        {
+            string name = source.name;
+            bool staff = name.Contains("_Staff");
+            bool pole = name.Contains("_Halberd") || name.Contains("_Pole") || name.Contains("_Scythe") || name.Contains("_Spear");
+            bool hafted = staff || pole || new[] { "Axe", "Mace", "Hammer", "WarHammer", "Cleaver", "Club", "PickAxe", "Torch", "Sickle", "Saw" }
+                .Any(part => name.Contains("_" + part));
+            Vector3 position;
+            Quaternion rotation;
+            string info;
+            if (hafted) SeatHaftedLong(animator, source, staff ? .4f : pole ? .42f : .22f, out position, out rotation, out info);
+            else SeatEnemySword(animator, source, out position, out rotation, out info);
+            weapon.SetLocalPositionAndRotation(position, rotation);
+            if (scale != 1f)
+            {
+                // Scale about the palm so its point on the haft is unchanged.
+                EnemyGrip(animator, out var fist, out _);
+                weapon.localScale *= scale;
+                weapon.localPosition = position + (1f - scale) * (fist - position);
+            }
+            return info;
         }
 
         /// Where a one-handed sword sits in the right-hand bone: grip at the middle of the fist, blade (+Y of a Synty
@@ -1580,7 +1594,7 @@ namespace Gravemarch.CoreEditor
             F("summon_tell", DF + "FX/FX_SpiritFire_01.prefab");
             F("bolt_tell", PFX + "FX_Sparkle_Orbit_01.prefab");
             F("slam_tell", PFX + "FX_Ritual_Circle_01.prefab");
-            F("slam", PFX + "FX_GroundCrack_Blast_01.prefab");
+            F("slam", "Assets/Synty/PolygonDungeonRealms/Prefabs/FX/FX_Dust_Large_01.prefab");
             F("heal", PFX + "FX_Heal_01.prefab");
             F("levelup", PFX + "FX_LevelUp_01.prefab");
             F("ward_iron", PFX + "FX_Hexagon_01.prefab");
@@ -1645,6 +1659,7 @@ namespace Gravemarch.CoreEditor
                     lib.fx.RemoveAll(n => n.key == key);
                     lib.fx.Add(new Library.Named { key = key, prefab = g }); sig++;
                 }
+            Gravemarch.FXEditor.GMStep8Fx.BindRestoredSkillAlternates(lib);
             lib.frostSkin = AssetDatabase.LoadAssetAtPath<Material>("Assets/Gravemarch/FX/Materials/FrostSkin_Sigil.mat");
             report.AppendLine($"fx: {sig} Sigil effects registered; FrostSkin overlay {(lib.frostSkin ? lib.frostSkin.shader.name : "MISSING")}");
             foreach (var n in lib.fx)

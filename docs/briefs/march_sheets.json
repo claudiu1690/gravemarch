@@ -1,0 +1,732 @@
+{
+ "rune_effects": [
+  {
+   "id": "still_winter.a",
+   "label": "Still Winter A: frost patch creeping out",
+   "assetPath": "Assets/Gravemarch/FX/Sigil/FX_Sigil_zone_frost_t2.prefab",
+   "kind": "prefab",
+   "attachTo": "ground",
+   "notes": "Scaled 2 m to 5 m over 2 s while standing; fades in 0.3 s on the first step. Must not read as a closed ring."
+  },
+  {
+   "id": "still_winter.b",
+   "label": "Still Winter B: five uneven frost fingers",
+   "assetPath": "Assets/Gravemarch/FX/Brushwork/FX_Brushwork_frozen_crust.prefab",
+   "kind": "prefab",
+   "attachTo": "ground",
+   "notes": "Five instances laid outward at uneven angles and lengths, growing one after another."
+  },
+  {
+   "id": "breaking_ice.a",
+   "label": "Breaking Ice A: ice-chip burst on each frozen foe passed",
+   "assetPath": "Assets/Plugins/AllIn1Assets/AllIn1VfxToolkit/Demo & Assets/Demo/Prefabs/Blue Impact.prefab",
+   "kind": "prefab",
+   "attachTo": "body",
+   "notes": "At chest height of the foe. Check it is ice blue-white, not violet."
+  },
+  {
+   "id": "breaking_ice.b",
+   "label": "Breaking Ice B: small frost burst",
+   "assetPath": "Assets/Gravemarch/FX/Sigil/FX_Sigil_burst_frost.prefab",
+   "kind": "prefab",
+   "attachTo": "body",
+   "notes": "Scale 0.5. One per foe, capped at 8 per roll."
+  },
+  {
+   "id": "first_blow.a",
+   "label": "First Blow A: soot-and-brass prick mark",
+   "assetPath": "Assets/Hovl Studio/Sword slash VFX/Prefabs/Prick 1.prefab",
+   "kind": "prefab",
+   "attachTo": "body",
+   "notes": "Tinted soot with a brass core. One per foe, on its first hit only. Scale 0.6."
+  },
+  {
+   "id": "first_blow.b",
+   "label": "First Blow B: short stab flash",
+   "assetPath": "Assets/Synty/PolygonParticleFX/Prefabs/FX_SwordStab_01.prefab",
+   "kind": "prefab",
+   "attachTo": "body",
+   "notes": "Brass tint. Fallback if Prick 1 reads like Marking Thrust."
+  },
+  {
+   "id": "black_draught.a",
+   "label": "Black Draught A: low soot wave rolling out",
+   "assetPath": "Assets/Gravemarch/FX/Sigil/FX_Sigil_gs_dust_wave.prefab",
+   "kind": "prefab",
+   "attachTo": "ground",
+   "notes": "Soot-black tint with a brass lip, radius 6 m, knee high. Own textured wave, recoloured."
+  },
+  {
+   "id": "black_draught.b",
+   "label": "Black Draught B: dark burst",
+   "assetPath": "Assets/Synty/PolygonParticleFX/Prefabs/FX_Explosion_Large_Dark_01.prefab",
+   "kind": "prefab",
+   "attachTo": "ground",
+   "notes": "Flattened to knee height. Drop it if it is untextured Synty smoke."
+  },
+  {
+   "id": "red_pact.a",
+   "label": "Red Pact A: wine thread from chest to the Sigil burst",
+   "assetPath": "Assets/Gravemarch/FX/Step8/FX_Step8_ray_blood_primary.prefab",
+   "kind": "prefab",
+   "attachTo": "body",
+   "notes": "The parked Blood Ray, thinned to 8 cm, 0.35 s. Dark wine, never red."
+  },
+  {
+   "id": "red_pact.b",
+   "label": "Red Pact B: wine flash at the chest",
+   "assetPath": "Assets/Gravemarch/FX/Step8/FX_Sigil_Step8_blood_cast_wine.prefab",
+   "kind": "prefab",
+   "attachTo": "body",
+   "notes": "Plays at the chest on each paid cast."
+  },
+  {
+   "id": "open_wound.a",
+   "label": "Open Wound A: wine drip from the blade or staff head",
+   "assetPath": "Assets/Gravemarch/FX/Sigil/FX_Sigil_bleed_drip.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "On the weapon's last third, only while below half life."
+  },
+  {
+   "id": "open_wound.b",
+   "label": "Open Wound B: Synty blood drip",
+   "assetPath": "Assets/Synty/PolygonDarkFortress/Prefabs/FX/FX_Blood_Drip_01.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Shipped colours only: drop it if it is bright red."
+  },
+  {
+   "id": "marrow_crown.a",
+   "label": "Marrow Crown A: six bone spikes in a rough crown",
+   "assetPath": "Assets/Gravemarch/FX/Sigil/FX_Sigil_bone_burst_t2.prefab",
+   "kind": "prefab",
+   "attachTo": "ground",
+   "notes": "Six instances at 1.6 m, uneven heights, sink after 0.5 s. Not a ring: gaps between spikes."
+  },
+  {
+   "id": "marrow_crown.b",
+   "label": "Marrow Crown B: spike burst, ivory",
+   "assetPath": "Assets/Hovl Studio/Sword slash VFX/Prefabs/Spikes attack.prefab",
+   "kind": "prefab",
+   "attachTo": "ground",
+   "notes": "Ivory tint, half height, 0.4 s. Check it does not read as Headsman's Leap."
+  },
+  {
+   "id": "ossuary.a",
+   "label": "Ossuary A: thin bone needle",
+   "assetPath": "Assets/Gravemarch/FX/Sigil/FX_Sigil_missile_bone.prefab",
+   "kind": "prefab",
+   "attachTo": "body",
+   "notes": "Leaves the hero's chest toward the nearest foe. Thinner and faster than Bone Spray."
+  },
+  {
+   "id": "ossuary.b",
+   "label": "Ossuary B: ivory prick flown as a needle",
+   "assetPath": "Assets/Hovl Studio/Sword slash VFX/Prefabs/Prick 4.prefab",
+   "kind": "prefab",
+   "attachTo": "body",
+   "notes": "Ivory tint, flown 10 m in 0.25 s."
+  }
+ ],
+ "rune_icons": [
+  {
+   "id": "still_winter.icon.a",
+   "label": "Still Winter: ice crystal",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Elements/ICON_DarkFantasy_Element_Ice_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: crystal."
+  },
+  {
+   "id": "still_winter.icon.b",
+   "label": "Still Winter: hourglass",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Status/ICON_DarkFantasy_Status_Time_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: hourglass (standing still). Already used once in the UI; check where."
+  },
+  {
+   "id": "breaking_ice.icon.a",
+   "label": "Breaking Ice: broken shield",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Status/ICON_DarkFantasy_Status_DefenseBroken_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: cracked plate."
+  },
+  {
+   "id": "breaking_ice.icon.b",
+   "label": "Breaking Ice: speed mark",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Status/ICON_DarkFantasy_Status_SpeedUp_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: motion (the roll)."
+  },
+  {
+   "id": "first_blow.icon.a",
+   "label": "First Blow: target mark",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Status/ICON_DarkFantasy_Status_Targeted_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: reticle."
+  },
+  {
+   "id": "first_blow.icon.b",
+   "label": "First Blow: critical mark",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Status/ICON_DarkFantasy_Status_Critical_02_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: strike."
+  },
+  {
+   "id": "black_draught.icon.a",
+   "label": "Black Draught: potion",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Inventory/ICON_DarkFantasy_Inventory_Potions_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: bottle. Used once in the UI today; check it is not the flask icon."
+  },
+  {
+   "id": "black_draught.icon.b",
+   "label": "Black Draught: map potion",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Map/ICON_DarkFantasy_Map_Potions_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: bottle, heavier outline."
+  },
+  {
+   "id": "red_pact.icon.a",
+   "label": "Red Pact: heart",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyMenus/Sprites/Icons_DarkFantasyMenus_Flat/ICON_DarkFantasyMenus_Heart_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: heart (life spent)."
+  },
+  {
+   "id": "red_pact.icon.b",
+   "label": "Red Pact: vampiric",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Status/ICON_DarkFantasy_Status_Vampiric_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: fangs or drop."
+  },
+  {
+   "id": "open_wound.icon.a",
+   "label": "Open Wound: wound",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Status/ICON_DarkFantasy_Status_Wounded_02_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: cut."
+  },
+  {
+   "id": "open_wound.icon.b",
+   "label": "Open Wound: wound, other shape",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Status/ICON_DarkFantasy_Status_Wounded_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: cut."
+  },
+  {
+   "id": "marrow_crown.icon.a",
+   "label": "Marrow Crown: skull",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyMenus/Sprites/Icons_DarkFantasyMenus_Flat/ICON_DarkFantasyMenus_Skull_03_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: skull. Pick the one that reads as crowned."
+  },
+  {
+   "id": "marrow_crown.icon.b",
+   "label": "Marrow Crown: fortified",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Status/ICON_DarkFantasy_Status_Fortified_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: bulwark."
+  },
+  {
+   "id": "ossuary.icon.a",
+   "label": "Ossuary: XP mark",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Status/ICON_DarkFantasy_Status_XP_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: star or shard."
+  },
+  {
+   "id": "ossuary.icon.b",
+   "label": "Ossuary: death's head",
+   "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Status/ICON_DarkFantasy_Status_Dead_01_Clean.png",
+   "kind": "sprite",
+   "attachTo": "body",
+   "notes": "Shape: skull and bones. Only if Marrow Crown does not take a skull."
+  }
+ ],
+ "enemy_weapons": [
+  {
+   "id": "risen.1h.a",
+   "label": "Risen Soldier, one hand: mace",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Added to the bodies that hold a small sword or axe today."
+  },
+  {
+   "id": "risen.1h.b",
+   "label": "Risen Soldier, one hand: short sword",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "risen.1h.c",
+   "label": "Risen Soldier, one hand: hatchet",
+   "assetPath": "Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Axe_01.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Check length: must be a one-hand axe."
+  },
+  {
+   "id": "runner.1h.a",
+   "label": "Grave Runner, one hand: small knife",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Small_01.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "runner.1h.b",
+   "label": "Grave Runner, one hand: long knife",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Large_02.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "runner.1h.c",
+   "label": "Grave Runner, one hand: sickle",
+   "assetPath": "Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Sickle_01.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Already on Risen body V_P1; fine on a different type."
+  },
+  {
+   "id": "guard.1h.a",
+   "label": "Grave Guard, sword hand with shield: sword",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Medium_05.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "guard.1h.b",
+   "label": "Grave Guard, sword hand with shield: mace",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_02.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "guard.shield.a",
+   "label": "Grave Guard, shield arm",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Shield_03.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Shield face outward (round 9 fault: inverted shield)."
+  },
+  {
+   "id": "guard.pole.a",
+   "label": "Grave Guard, polearm: polearm",
+   "assetPath": "Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Polearm_01.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Two-hand polearm row (halberd clips)."
+  },
+  {
+   "id": "guard.pole.b",
+   "label": "Grave Guard, polearm: spear",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Spear_03.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Point forward (round 9 fault: reversed spear)."
+  },
+  {
+   "id": "guard.pole.c",
+   "label": "Grave Guard, polearm: spear, other head",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Spear_05.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "behemoth.2h.a",
+   "label": "Grave Behemoth, club hand: hammer",
+   "assetPath": "Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Hammer_01.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Scale 1.25 like today's club."
+  },
+  {
+   "id": "behemoth.2h.b",
+   "label": "Grave Behemoth, club hand: mace",
+   "assetPath": "Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Mace_02.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "behemoth.2h.c",
+   "label": "Grave Behemoth, club hand: war hammer",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_WarHammer_Large_01.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "necro.staff.a",
+   "label": "Necromancer, staff",
+   "assetPath": "Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Staff_01.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Scale 0.5 like today's staffs."
+  },
+  {
+   "id": "necro.staff.b",
+   "label": "Necromancer, staff, other head",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_04.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Check for a red or violet gem: drop it if so."
+  },
+  {
+   "id": "captain.pale.a",
+   "label": "Bone Captain, heavy: large axe",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Axe_Large_02.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Heavier than the troops' small axes. Carries fire."
+  },
+  {
+   "id": "captain.pale.b",
+   "label": "Bone Captain, heavy: large mace",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Large_02.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Carries fire."
+  },
+  {
+   "id": "captain.pale.c",
+   "label": "Bone Captain, polearm: halberd",
+   "assetPath": "Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Halberd_02.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "For the halberd body V_P16. Carries fire."
+  },
+  {
+   "id": "thrall.1h.a",
+   "label": "Cinder Thrall, one hand: small knife",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Small_02.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "thrall.1h.b",
+   "label": "Cinder Thrall, one hand: cleaver",
+   "assetPath": "Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Cleaver_01.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "thrall.1h.c",
+   "label": "Cinder Thrall, one hand: small axe",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Axe_Small_06.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "legionary.1h.a",
+   "label": "Cinder Legionary, sword hand with shield: sword",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Medium_07.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "legionary.shield.a",
+   "label": "Cinder Legionary, shield arm",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Shield_07.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Shield face outward."
+  },
+  {
+   "id": "legionary.pole.a",
+   "label": "Cinder Legionary, polearm: spear",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Spear_06.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Point forward."
+  },
+  {
+   "id": "legionary.pole.b",
+   "label": "Cinder Legionary, polearm: halberd",
+   "assetPath": "Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Halberd_01.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "fiend.1h.a",
+   "label": "Cinder Fiend, one hand: saw",
+   "assetPath": "Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Saw_01.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Scale 1.2 like today's cleaver."
+  },
+  {
+   "id": "fiend.1h.b",
+   "label": "Cinder Fiend, one hand: axe",
+   "assetPath": "Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Axe_01.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": ""
+  },
+  {
+   "id": "fiend.1h.c",
+   "label": "Cinder Fiend, one hand: large axe",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Axe_Large_05.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Only if it fits one hand at scale."
+  },
+  {
+   "id": "witch.staff.a",
+   "label": "Ash Witch, staff",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_05.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Check for a red or violet gem."
+  },
+  {
+   "id": "witch.staff.b",
+   "label": "Ash Witch, staff, other head",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_06.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Check for a red or violet gem."
+  },
+  {
+   "id": "captain.host.a",
+   "label": "Ember Captain, heavy: large sword",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Large_08.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Carries fire."
+  },
+  {
+   "id": "captain.host.b",
+   "label": "Ember Captain, heavy: war hammer",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_WarHammer_Large_02.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Carries fire."
+  },
+  {
+   "id": "captain.host.c",
+   "label": "Ember Captain, heavy: large axe",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Axe_Large_06.prefab",
+   "kind": "mesh",
+   "attachTo": "hand",
+   "notes": "Carries fire."
+  },
+  {
+   "id": "domain.frost.a",
+   "label": "Frost fields, Grave Guard weapon: cold flame",
+   "assetPath": "Assets/Synty/PolygonDarkFortress/Prefabs/FX/FX_Fire_Blue_Small_01.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Scale 0.3 on the blade's last third. Must be blue-white, not violet."
+  },
+  {
+   "id": "domain.frost.b",
+   "label": "Frost fields, Grave Guard weapon: falling snow motes",
+   "assetPath": "Assets/Synty/PolygonParticleFX/Prefabs/FX_Snow_01.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Scaled to 0.4 m, local space, a few flakes off the head."
+  },
+  {
+   "id": "domain.hex.a",
+   "label": "Hex fields, Cinder Legionary weapon: soot smoulder with brass sparks",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/FX/FX_Dust_Embers_Small_01.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Brass-amber embers only; drop it if they are red."
+  },
+  {
+   "id": "domain.hex.b",
+   "label": "Hex fields, Cinder Legionary weapon: thin black thread",
+   "assetPath": "Assets/Synty/PolygonDarkFantasy/Prefabs/FX/FX_Incense_01.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Black thread off the head. Dooming Blow uses it over a foe; on a weapon it is 0.3 m."
+  },
+  {
+   "id": "domain.blood.a",
+   "label": "Blood fields, Cinder Legionary weapon: wine drip",
+   "assetPath": "Assets/Synty/PolygonDarkFortress/Prefabs/FX/FX_Blood_Drip_01.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Shipped colours: only if it is dark wine."
+  },
+  {
+   "id": "domain.blood.b",
+   "label": "Blood fields, Cinder Legionary weapon: own wine drip",
+   "assetPath": "Assets/Gravemarch/FX/Sigil/FX_Sigil_bleed_drip.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "If Open Wound takes this prefab, the enemy weapon takes the other."
+  },
+  {
+   "id": "domain.bone.a",
+   "label": "Bone fields, Grave Guard weapon: falling bone dust",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/FX/FX_FallingDust_Small_01.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Pale ivory dust off the head."
+  },
+  {
+   "id": "domain.bone.b",
+   "label": "Bone fields, Grave Guard weapon: bone chips",
+   "assetPath": "Assets/Gravemarch/FX/Sigil/FX_Sigil_bone_chips.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Scale 0.3, loops every 2 s."
+  },
+  {
+   "id": "storm.edge.a",
+   "label": "Storm: cold blue-white edge on every enemy weapon",
+   "assetPath": "Assets/Gravemarch/FX/Sigil/FX_Sigil_trim_weapon_captain.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "The existing rank trim, as a new blue-white Storm variant (a copy; the rank trims keep their colours)."
+  },
+  {
+   "id": "storm.edge.b",
+   "label": "Storm: cold edge, other trim shape",
+   "assetPath": "Assets/Gravemarch/FX/Sigil/FX_Sigil_trim_weapon_elite.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Same idea from the elite trim."
+  }
+ ],
+ "captain_fire": [
+  {
+   "id": "fire.a",
+   "label": "Captain fire A: small Synty fire",
+   "assetPath": "Assets/Synty/PolygonParticleFX/Prefabs/FX_Fire_Small_03.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "On the blade or head, local space, scale 0.35."
+  },
+  {
+   "id": "fire.b",
+   "label": "Captain fire B: wild fire",
+   "assetPath": "Assets/Synty/PolygonDungeonRealms/Prefabs/FX/FX_Fire_Wild_01.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Scale 0.3."
+  },
+  {
+   "id": "fire.c",
+   "label": "Captain fire C: Toolkit real fire",
+   "assetPath": "Assets/Plugins/AllIn1Assets/AllIn1VfxToolkit/Demo & Assets/Demo/Prefabs/Real Fire.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Scale 0.3; textured flame."
+  },
+  {
+   "id": "fire.d",
+   "label": "Captain fire D: Toolkit fire trail",
+   "assetPath": "Assets/Plugins/AllIn1Assets/AllIn1VfxToolkit/Demo & Assets/Demo/Prefabs/Fire Trail.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Trails behind the swing; may be combined with A, B or C."
+  },
+  {
+   "id": "fire.e",
+   "label": "Captain fire E: Dark Fortress small fire",
+   "assetPath": "Assets/Synty/PolygonDarkFortress/Prefabs/FX/FX_Fire_Small_01.prefab",
+   "kind": "prefab",
+   "attachTo": "hand",
+   "notes": "Scale 0.35."
+  }
+ ],
+ "storm_sky": [
+  {
+   "id": "rain.a",
+   "label": "Rain A: Dark Fantasy rain",
+   "assetPath": "Assets/Synty/PolygonDarkFantasy/Prefabs/FX/FX_Rain_01.prefab",
+   "kind": "prefab",
+   "attachTo": "sky",
+   "notes": "Follows the camera."
+  },
+  {
+   "id": "rain.b",
+   "label": "Rain B: Nature Biomes rain",
+   "assetPath": "Assets/Synty/PNB_Core/Prefabs/FX_Rain_01.prefab",
+   "kind": "prefab",
+   "attachTo": "sky",
+   "notes": "Follows the camera."
+  },
+  {
+   "id": "rain.c",
+   "label": "Rain C: Particle FX rain",
+   "assetPath": "Assets/Synty/PolygonParticleFX/Prefabs/FX_Rain_01.prefab",
+   "kind": "prefab",
+   "attachTo": "sky",
+   "notes": "Follows the camera."
+  },
+  {
+   "id": "rain.splash.a",
+   "label": "Rain splashes on the ground",
+   "assetPath": "Assets/Synty/PNB_Core/Prefabs/FX_Rain_Splash_01.prefab",
+   "kind": "prefab",
+   "attachTo": "ground",
+   "notes": "Within 15 m of the hero only."
+  },
+  {
+   "id": "rain.splash.b",
+   "label": "Rain with ground collision",
+   "assetPath": "Assets/Synty/PolygonParticleFX/Prefabs/FX_Rain_Collision_01.prefab",
+   "kind": "prefab",
+   "attachTo": "ground",
+   "notes": "Alternative to the splash prefab."
+  },
+  {
+   "id": "lightning.a",
+   "label": "Far lightning",
+   "assetPath": "Assets/Synty/PolygonDarkFantasy/Prefabs/FX/FX_Lightning_Background_01.prefab",
+   "kind": "prefab",
+   "attachTo": "sky",
+   "notes": "Beyond the arena edge, one flash every 8 to 20 s, never over the fight floor."
+  },
+  {
+   "id": "sky.coldharrow",
+   "label": "Storm sky on Cold Harrow (undead field)",
+   "assetPath": "Assets/Gravemarch/World/Generated/BattleSky_ColdHarrow.mat",
+   "kind": "material",
+   "attachTo": "sky",
+   "notes": "Rendered Night next to Storm: the same sky darkened and more saturated."
+  },
+  {
+   "id": "sky.chainedring",
+   "label": "Storm sky on The Chained Ring (demon field)",
+   "assetPath": "Assets/Gravemarch/World/Generated/A53_ChainedRing_Sky.mat",
+   "kind": "material",
+   "attachTo": "sky",
+   "notes": "Rendered Night next to Storm."
+  }
+ ]
+}

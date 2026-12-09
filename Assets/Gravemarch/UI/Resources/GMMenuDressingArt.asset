@@ -433,6 +433,14 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 1b75560b74ed64b4b9c5d16db9d45e82, type: 3}
   - {fileID: 21300000, guid: 26aeedd3dea45844aaec069de51d8d00, type: 3}
   - {fileID: 21300000, guid: 7a8e3913afb11dc46871ad1d3c6dbd22, type: 3}
+  - {fileID: 21300000, guid: 5cdd83db9e6ed0f49904e644394faf9e, type: 3}
+  - {fileID: 21300000, guid: 5b6145b201667ca4d9b79fe2812b988a, type: 3}
+  - {fileID: 21300000, guid: 8eff536e73ba2ae449dbb2baa3463bf1, type: 3}
+  - {fileID: 21300000, guid: 15a4f1d900c35fd4091f6970c5250a44, type: 3}
+  - {fileID: 21300000, guid: 78dd9f0f6d599c44ea3e4684829cfb96, type: 3}
+  - {fileID: 21300000, guid: 4471c51c6bef5c8439125993714a55b5, type: 3}
+  - {fileID: 21300000, guid: c96169df2350bec43bf75a68f4b036b4, type: 3}
+  - {fileID: 21300000, guid: 8a07ea3d260c3514792f8f643f845816, type: 3}
   shader: {fileID: 4800000, guid: 3dc149b788f507b4e949479fa8941ee9, type: 3}
   menusAdditive: {fileID: 2100000, guid: 0c8acf06957a7ea4898e0ae3538dc8eb, type: 2}
   hudAdditive: {fileID: 2100000, guid: eae1ea68786960f41900d648fd49e954, type: 2}
@@ -449,6 +457,7 @@ MonoBehaviour:
   hudFlask: {fileID: 4907361450329687390, guid: 77359a30662eff74d8e4692ab75b8ae7, type: 3}
   bossBar: {fileID: 1833205063244138202, guid: 9cfc1c352e386884cbb0ed3d56311bb7, type: 3}
   tooltip: {fileID: 8771958076689288674, guid: cd6b245f692ad3742b139316714e0b24, type: 3}
+  titleLogo: {fileID: 21300000, guid: 47684d1f48cadcb4bbbacc0d22f73074, type: 3}
   logoPreset: {fileID: 2100000, guid: f95a5b2adb4c3c94a9510dce9714bb09, type: 2}
   displayPreset: {fileID: 2100000, guid: a37391e4f8d759d44acf972dfeb09de2, type: 2}
   bodyPreset: {fileID: 2100000, guid: 4f01caa639f86d94581148757fe6b07d, type: 2}

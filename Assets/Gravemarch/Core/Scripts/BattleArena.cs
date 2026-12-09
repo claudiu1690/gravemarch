@@ -104,10 +104,17 @@ namespace Gravemarch.Core
             GameState.ArenaBreak = !MarchRun.Active; GameState.ArenaBreakLeft = breakLeft; GameState.ArenaQueuedPicks = 0;
             GameState.ArenaWagers = new List<string>();
             GameState.ObjectiveText = MarchRun.Active ? "BREAK THE GUARD" : "THE GAUNTLET";
-            GameEvents.Banner?.Invoke(provinceName.ToUpperInvariant(), MarchRun.Active
-                ? (lordDuel ? "Break two waves of guards, then defeat the Lord." : "Clear four waves. Choose cards between waves.")
-                : "Twenty waves. Cards are dealt between them.");
-            if (MarchRun.Active) return;
+            if (MarchRun.Active)
+            {
+                GameEvents.Banner?.Invoke(provinceName.ToUpperInvariant(), lordDuel
+                    ? $"Clear {WaveCount} waves of guards, then defeat the Lord."
+                    : MarchRun.Current.Elite ? "Four waves. The Captain leads the last."
+                    : MarchRun.Current.Lord != null ? "Three waves. The Lord joins the last."
+                    : $"Clear {WaveCount} waves. Choose cards between waves.");
+                return;
+            }
+            // Legacy conquest audit.
+            GameEvents.Banner?.Invoke("THE GAUNTLET", "Clear the waves and defeat the Champion.");
             if (stairs.Length == 0) StandInStairs();
             Debug.Log($"[Arena] {stairs.Length} stairs, {archerSpots.Length} archer spots, {graves.Length} graves; faction {faction}");
         }
@@ -475,9 +482,17 @@ namespace Gravemarch.Core
             GameState.ObjectiveText = regent ? "THE COURT FALLS BACK" : MarchRun.Active && wave == WaveCount ? "WAVE CLEARED" : "NEXT WAVE";
             if (MarchRun.Active)
             {
-                if (regent) { StartCards(); return; } // Pay the court's earned levels before the Regent duel.
-                MarchRun.BreakCard = true;
-                GM.I.OfferCards(null, () => { MarchRun.BreakCard = false; StartCards(); });
+                // 2026-12-05 (owner review: "I get to choose cards twice per level; we need just one per level"): the march
+                // dealt a free "WAVE PICK" at every wave break on top of the level-up picks, under the same level header.
+                // The break now only pays the levels the hero has earned: one card choice per level (the Regent's too).
+                if (ReviewFlags.WavePick)
+                {
+                    MarchRun.BreakCard = true;
+                    GM.I.OfferCards(null, () => { MarchRun.BreakCard = false; StartCards(); });
+                    return;
+                }
+                MarchRun.BreakCard = false;
+                StartCards();
                 return;
             }
             if (WagerDue()) { OfferWager(StartCards); return; }

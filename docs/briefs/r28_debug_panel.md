@@ -5,7 +5,7 @@ This is a tool for the owner, not a player feature: no Fable brief, plain and re
 
 ## What it does
 1. **Opens with F10** from the main menu, the conquest map and the land screen (not inside a battle). Esc or F10
-   closes it. A small corner hint on the title screen: "F10: Debug". Compiled in only when the scripting define
+   closes it. The panel is compiled in only when the scripting define
    `GM_DEBUG` is on; turn that define on for `Build/` now (release builds will drop it later).
 2. **Play any battle now** (quick play):
    - A list of every province in every land that is built today (Harrowmark's 20, the Pale Keep boss included),

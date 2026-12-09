@@ -27,37 +27,40 @@ namespace Gravemarch.Core
             {
                 tracks = new[]
                 {
-                    T(Dmg, "More damage", 4, line: "Your swings hit harder."),
-                    T(Speed, "Faster swings", 3, line: "You swing faster."),
-                    T(Area, "Longer reach", 3, line: "Your swings reach further."),
-                    T(Count, "One more foe", 2, line: "Each swing hits one more foe."),
-                    T(Extra, "Shockwave", 1, afterMastery: true, line: "Each cleave sends a shockwave ahead.", big: true)
-                },
-                mastery = "Marshal's Cleave", masteryLine = "Every third swing becomes a wide cleave that staggers and throws foes back.",
-                capstone = "Relentless", capstoneLine = "Every second swing cleaves."
+                    T(Dmg, "+12% Damage", 4, line: "Every swing deals more damage."),
+                    T(Speed, "+8% Attack Speed", 3, line: "You swing faster."),
+                    T(Area, "+0.2 m Reach", 3, line: "Your swings reach further."),
+                    T(Count, "+1 Target", 2, line: "Each swing hits one more foe.")
+                }
             },
-            ["bulwark"] = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Area, "Wider", 3), T(Speed, "Faster", 3) },
-                mastery = "Second Ward", masteryLine = "The ward holds two charges." },
-            ["lance"] = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Speed, "Faster", 3), T(Count, "Pierces one more", 3) },
+            ["bulwark"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3), T(Speed, "+12% Cooldown Reduction", 3) } },
+            ["lance"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+1 Pierce", 3) },
                 mastery = "Twin Lance", masteryLine = "Two lances fly at once." },
-            ["hoarfrost"] = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Area, "Wider", 3), T(Speed, "Faster", 3), T(Count, "Lasts longer", 3) },
+            ["hoarfrost"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+0.5 s Duration", 3) },
                 mastery = "Deep Frost", masteryLine = "The field Chills twice as hard: foes in it freeze within a second." },
-            ["witchmark"] = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Speed, "Faster", 3), T(Count, "Jumps one more", 2) },
+            ["witchmark"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+1 Curse Jump", 2) },
                 mastery = "Second Mark", masteryLine = "Each cast also fires a bolt at a second foe." },
-            ["gravecircle"] = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Area, "Wider", 3), T(Speed, "Faster pulse", 2, afterMastery: true) },
-                mastery = "Grave Pulse", masteryLine = "Every 5 s the circle bursts outward and staggers everything it reaches." },
-            ["harvest"] = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Area, "Wider", 3), T(Speed, "Fewer kills", 3), T(Count, "More healing", 2) },
-                mastery = "Blood Tide", masteryLine = "Foes within 7 m are dragged to you before the spin lands." },
-            ["aegis"] = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Area, "Wider", 3), T(Count, "Bigger shield", 3) },
-                mastery = "Seeping Shield", masteryLine = "While the shield holds any blood, foes within 3 m Bleed each second." },
-            ["spikes"] = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Area, "Wider", 3), T(Speed, "Faster", 3), T(Count, "One more", 3) },
+            ["gravecircle"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3) } },
+            ["harvest"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3), T(Speed, "-2 Kills to Cast", 3), T(Count, "+0.3% Heal per Hit", 2) } },
+            ["aegis"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3), T(Count, "+5% Shield", 3) } },
+            ["spikes"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+1 Spike", 3) },
                 mastery = "Forked Grave", masteryLine = "The spikes erupt in two lines, a V." },
-            ["shards"] = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Speed, "Faster", 3), T(Count, "One more", 4) },
+            ["shards"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+1 Projectile", 4) },
                 mastery = "Bone Storm", masteryLine = "Every 3rd cast is a full ring of 8 shards." },
         };
 
+        static readonly Dictionary<string, Def> sorcererShared = new()
+        {
+            ["bulwark"] = new Def { tracks = Defs["bulwark"].tracks,
+                mastery = "Second Ward", masteryLine = "The ward holds two charges." },
+            ["gravecircle"] = new Def { tracks = Defs["gravecircle"].tracks.Append(T(Speed, "Faster pulse", 2, afterMastery: true)).ToArray(),
+                mastery = "Grave Pulse", masteryLine = "Every 5 s the circle bursts outward and staggers everything it reaches." },
+            ["aegis"] = new Def { tracks = Defs["aegis"].tracks,
+                mastery = "Seeping Shield", masteryLine = "While the shield holds any blood, foes within 3 m Bleed each second." }
+        };
+
         static readonly Def weaponAttack = Defs["cleave"];
-        static readonly Def oldCleave = new Def { tracks = new[] { T(Dmg, "More damage", 4), T(Area, "Longer reach", 3), T(Extra, "Throws further", 2) },
+        static readonly Def oldCleave = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Reach", 3), T(Extra, "Knockback", 2) },
                 mastery = "Shockwave", masteryLine = "Each cleave sends a shockwave 3.2 m ahead for 60% of its damage.",
                 capstone = "Relentless", capstoneLine = "Every 2nd swing cleaves." };
 
@@ -68,10 +71,16 @@ namespace Gravemarch.Core
         }
 
         internal static void SelectKnightTracks(bool legacy) => Defs["cleave"] = legacy ? oldCleave : weaponAttack;
-        public static Def Get(OwnedSkill s) => s != null && Defs.TryGetValue(s.def.id, out var def) ? def : null;
+        public static Def Get(OwnedSkill s)
+        {
+            if (s == null) return null;
+            string id = s.def.id;
+            if (HeroKit.Current == HeroKit.Sorcerer && sorcererShared.TryGetValue(id, out var mastery)) return mastery;
+            return Defs.TryGetValue(id, out var def) ? def : null;
+        }
 
-        public static bool HasCleave(OwnedSkill s) => s?.def.id == "cleave" && (HeroKit.OldKnight || s.mastery);
-        public static bool HasShockwave(OwnedSkill s) => HeroKit.OldKnight ? s.mastery : s.mastery && U(s, Extra) > 0;
+        public static bool HasCleave(OwnedSkill s) => s?.def.id == "cleave" && (HeroKit.OldKnight || Forks.A(s));
+        public static bool HasShockwave(OwnedSkill s) => HeroKit.OldKnight ? s?.mastery == true : Forks.B(s);
         static int U(OwnedSkill s, int t) => s.up != null && t < s.up.Length ? s.up[t] : 0;
         static float QH => (1f - 0.05f * Stats.Pass("quickhands"));
 
@@ -86,7 +95,7 @@ namespace Gravemarch.Core
             "spikes" => 5f * (1f - 0.1f * U(s, Speed)) * QH,
             "shards" => 1f * (1f - 0.1f * U(s, Speed)) * QH,
             "bulwark" => 8f * (1f - 0.12f * U(s, Speed)) * QH,
-            "gravecircle" => Mathf.Max(3f, 5f - U(s, Speed)) * QH,
+            "gravecircle" => Abilities.CirclePulseEvery(s),
             _ => Techniques.Every(s) ?? SorcererSkills.Every(s) ?? 0f,
         };
         public static float Radius(OwnedSkill s) => s.def.id switch
@@ -117,7 +126,8 @@ namespace Gravemarch.Core
         /// Round 21 (card audit): how far a knock-back really throws a horde foe, in metres. Enemy.Flinch starts it at
         /// knock / 0.18 m/s and Horde slows it by 40 m/s2, so it travels v^2 / 80 (measured: knock 2.2 -> 1.84 m).
         public static float ThrowMetres(float knock) { float v = knock / 0.18f; return v * v / 80f; }
-        public static int CleaveEvery(OwnedSkill s) => s.capstone ? 2 : 3;
+        public static int CleaveEvery(OwnedSkill s) => (HeroKit.OldKnight ? s?.capstone == true :
+            s?.side.Contains(Forks.B(s) ? "cleave.b.quickverdict" : "cleave.a.relentless") == true) ? 2 : 3;
         public static int LanceCount(OwnedSkill s) => (s.mastery ? 2 : 1) + Stats.ExtraProjectiles;
         public static int LancePierce(OwnedSkill s) => 3 + U(s, Count);
         public static float FrostLasts(OwnedSkill s) => 4f + 0.5f * U(s, Count);
@@ -128,7 +138,7 @@ namespace Gravemarch.Core
         public static float AegisShare(OwnedSkill s) => (0.2f + 0.05f * U(s, Count));
         public static int Spikes(OwnedSkill s) => 4 + U(s, Count);
         public static int ShardCount(OwnedSkill s) => 1 + U(s, Count) + Stats.ExtraProjectiles;
-        public static int BulwarkCharges(OwnedSkill s) => s.mastery ? 2 : 1;
+        public static int BulwarkCharges(OwnedSkill s) => Abilities.WardChargeLimit(s);
 
         // ------------------------------------------------------------------ stat rows (cards, the pause list, socket hover)
 
@@ -150,54 +160,60 @@ namespace Gravemarch.Core
                 {
                     if (!HeroKit.OldKnight)
                     {
-                        Add("Swing damage", Pct(1f + Stats.WeaponDamagePerCard * U(s, Dmg)));
-                        Add("Swing speed", Pct(1f + Stats.SwingSpeedPerCard * U(s, Speed)));
-                        Add("Extra reach", M(Stats.SwingReachPerCard * U(s, Area)));
-                        Add("Extra foes", (Stats.SwingFoesPerCard * U(s, Count)).ToString());
+                        Add("Damage", Pct(1f + Stats.WeaponDamagePerCard * U(s, Dmg)));
+                        Add("Attack Speed", Pct(1f + Stats.SwingSpeedPerCard * U(s, Speed)));
+                        Add("Reach", "+" + M(Stats.SwingReachPerCard * U(s, Area)));
+                        Add("Targets", "+" + (Stats.SwingFoesPerCard * U(s, Count)).ToString());
+                        if (Forks.B(s))
+                        {
+                            Add("Shockwave", $"Every {CleaveEvery(s)} swings");
+                            Add("Shockwave Damage", D(p * .6f * (s.side.Contains("cleave.b.last") ? .8f : 1f)));
+                            Add("Shockwave Reach", M(s.side.Contains("cleave.b.longreach") ? 12f : 6f));
+                        }
                         if (!HasCleave(s)) break;
                     }
                     CleaveForm(s, out float cr, out float ca, out float ck, out var ct);
-                    Add("Damage", D(p)); Add("How often", $"Every {(CleaveEvery(s) == 2 ? "2nd" : "3rd")} swing");
-                    if (ct == WeaponType.Mace) Add("Quake ring", M(cr * area));
-                    else { Add("Reach", M(cr * area)); Add("Arc", N(ca) + "°"); }
-                    Add("Throws", M(Mathf.Round(ThrowMetres(ck) * 10f) / 10f));   // round 21: real metres (was the knock number)
-                    if (ct == WeaponType.Axe) Add("Bleed", "30% of the hit over 3 s");
-                    if (HasShockwave(s)) Add("Shockwave", D(p * 0.6f));
+                    Add("Cleave Damage", D(p)); Add("Cleave", $"Every {(CleaveEvery(s) == 2 ? "2nd" : "3rd")} swing");
+                    if (ct == WeaponType.Mace) Add("Quake Radius", M(cr * area));
+                    else { Add("Cleave Reach", M(cr * area)); Add("Arc", N(ca) + "°"); }
+                    Add("Knockback", M(Mathf.Round(ThrowMetres(ck) * 10f) / 10f));   // round 21: real metres (was the knock number)
+                    if (ct == WeaponType.Axe) Add("Bleed", "30% over 3 s");
+                    if (HasShockwave(s)) Add("Shockwave Damage", D(p * 0.6f));
                     break;
                 }
                 case "bulwark":
-                    Add("Damage", D(p * 1.2f)); Add("How often", $"Recharges in {Sec(Every(s))}"); Add("Charges", BulwarkCharges(s).ToString());
-                    Add("Radius", M(Radius(s) * area));
+                    Add("Damage", D(p * 1.2f)); Add("Cooldown", Sec(Every(s))); Add("Charges", BulwarkCharges(s).ToString());
+                    Add("Radius", M(Abilities.WardBurstRadius(s) * area));
                     break;
                 case "lance":
-                    Add("Damage", D(p * Stats.ProjectileDamage)); Add("How often", $"Every {Sec(Every(s))}"); Add("Lances", LanceCount(s).ToString());
-                    Add("Pierces", LancePierce(s).ToString());
+                    Add("Damage", D(p * Stats.ProjectileDamage)); Add("Cooldown", Sec(Every(s))); Add("Projectiles", LanceCount(s).ToString());
+                    Add("Pierce", LancePierce(s).ToString());
                     break;
                 case "hoarfrost":
-                    Add("Damage", $"{D(p * 2f)} each second"); Add("How often", $"Every {Sec(Every(s))}"); Add("Radius", M(Radius(s) * area));
-                    Add("Lasts", Sec(FrostLasts(s)));
+                    Add("Damage", $"{D(p * 2f)} per second"); Add("Cooldown", Sec(Every(s))); Add("Radius", M(Radius(s) * area));
+                    Add("Duration", Sec(FrostLasts(s)));
                     break;
                 case "witchmark":
-                    Add("Damage", D(p * Stats.ProjectileDamage)); Add("How often", $"Every {Sec(Every(s))}"); Add("Curse jumps to", CurseJumps(s).ToString());
-                    if (s.mastery) Add("Bolts", "2");
+                    Add("Damage", D(p * Stats.ProjectileDamage)); Add("Cooldown", Sec(Every(s))); Add("Curse Jumps", CurseJumps(s).ToString());
+                    if (s.mastery) Add("Projectiles", "2");
                     break;
                 case "gravecircle":
-                    Add("Damage", $"{D(p * 2f)} each second"); Add("Radius", M(Radius(s) * area));
-                    if (s.mastery) { Add("Pulse damage", D(p * 2f)); Add("Pulse", $"Every {Sec(Every(s))}"); }
+                    Add("Damage", $"{D(p * (Forks.B(s) ? 4f : 2f))} per second"); Add("Radius", M(Radius(s) * area));
+                    if (Abilities.CirclePulses(s)) { Add("Pulse Damage", D(p * 2f)); Add("Pulse Cooldown", Sec(Every(s))); }
                     break;
                 case "harvest":
-                    Add("Damage", D(p)); Add("How often", $"Every {HarvestNeed(s)} kills"); Add("Radius", M(Radius(s) * area));
-                    Add("Heal", $"{Pct(HarvestHeal(s))} per foe hit");
+                    Add("Damage", D(p)); Add("Kills to Cast", HarvestNeed(s).ToString()); Add("Radius", M(Radius(s) * area));
+                    Add("Heal per Hit", Pct(HarvestHeal(s)));
                     break;
                 case "aegis":
-                    Add("Damage", D(p)); Add("Shield", $"{Pct(AegisShare(s))} of your life"); Add("Radius", M(Radius(s) * area));
+                    Add("Damage", D(p)); Add("Shield", $"{Pct(Abilities.ShieldShare(s))} of Maximum Life"); Add("Radius", M(Radius(s) * area));
                     break;
                 case "spikes":
-                    Add("Damage", D(p * 0.7f)); Add("Spikes", Spikes(s).ToString()); Add("How often", $"Every {Sec(Every(s))}");
-                    Add("Spike radius", M(Radius(s) * area)); if (s.mastery) Add("Lines", "2");
+                    Add("Damage", D(p * 0.7f)); Add("Spikes", Spikes(s).ToString()); Add("Cooldown", Sec(Every(s)));
+                    Add("Spike Radius", M(Radius(s) * area)); if (s.mastery) Add("Lines", "2");
                     break;
                 case "shards":
-                    Add("Damage", D(p * Stats.ProjectileDamage)); Add("Shards", ShardCount(s).ToString()); Add("How often", $"Every {Sec(Every(s))}");
+                    Add("Damage", D(p * Stats.ProjectileDamage)); Add("Projectiles", ShardCount(s).ToString()); Add("Cooldown", Sec(Every(s)));
                     break;
                 default: return Techniques.Rows(s, h) ?? Spells.Rows(s, h) ?? r;
             }
@@ -218,12 +234,7 @@ namespace Gravemarch.Core
             return r;
         }
 
-        public static OwnedSkill Clone(OwnedSkill s)
-        {
-            var c = new OwnedSkill { def = s.def, level = s.level, evolved = s.evolved, mastery = s.mastery, capstone = s.capstone };
-            for (int i = 0; i < c.up.Length && s.up != null && i < s.up.Length; i++) c.up[i] = s.up[i];
-            return c;
-        }
+        public static OwnedSkill Clone(OwnedSkill s) => s.CopyForBattle();
 
         // ------------------------------------------------------------------ passives
 
@@ -231,43 +242,43 @@ namespace Gravemarch.Core
         public static readonly List<Passive> Passives = new()
         {
             // r37 domains: both are general stat cards.
-            new Passive { id = "whetstone", name = "Whetstone", sub = "More damage", domain = null, times = 5 },
-            new Passive { id = "plate", name = "Tempered Plate", sub = "Tougher", domain = null, times = 5 },
-            new Passive { id = "reach", name = "Long Winter's Reach", sub = "Wider", domain = Domain.Frost, times = 5 },
-            new Passive { id = "bitingcold", name = "Biting Cold", sub = "Colder", domain = Domain.Frost, times = 3 },
-            new Passive { id = "keeneye", name = "Keen Eye", sub = "More critical hits", domain = Domain.Hex, times = 5 },
-            new Passive { id = "cruelmark", name = "Cruel Mark", sub = "Harder critical hits", domain = Domain.Hex, times = 4 },
-            new Passive { id = "leech", name = "Leech", sub = "More life steal", domain = Domain.Blood, times = 5 },
-            new Passive { id = "fervour", name = "Fervour", sub = "Faster attacks", domain = Domain.Blood, times = 5 },
-            new Passive { id = "splinters", name = "Splinters", sub = "One more", domain = Domain.Bone, times = 2, rarity = 1 },
-            new Passive { id = "marrow", name = "Marrow", sub = "Harder projectiles", domain = Domain.Bone, times = 5 },
-            new Passive { id = "fragile", name = "Fragile Dead", sub = "Brittle bites deeper", domain = Domain.Bone, times = 3 },
-            new Passive { id = "vigour", name = "Vigour", sub = "More life", domain = null, times = 5 },
-            new Passive { id = "fleet", name = "Fleet", sub = "Faster", domain = null, times = 4 },
-            new Passive { id = "quickhands", name = "Quick Hands", sub = "Skills come sooner", domain = null, times = 4 },
-            new Passive { id = "secondwind", name = "Second Wind", sub = "One more flask", domain = null, times = 2, rarity = 1 },
-            new Passive { id = "quickstep", name = "Quickstep", sub = "Roll again sooner", domain = null, times = 3 },
+            new Passive { id = "whetstone", name = "Whetstone", sub = "+10% Damage", domain = null, times = 5 },
+            new Passive { id = "plate", name = "Tempered Plate", sub = "+6% Damage Reduction", domain = null, times = 5 },
+            new Passive { id = "reach", name = "Long Winter's Reach", sub = "+8% Area", domain = Domain.Frost, times = 5 },
+            new Passive { id = "bitingcold", name = "Biting Cold", sub = "Stronger Chill", domain = Domain.Frost, times = 3 },
+            new Passive { id = "keeneye", name = "Keen Eye", sub = "+5% Critical Chance", domain = Domain.Hex, times = 5 },
+            new Passive { id = "cruelmark", name = "Cruel Mark", sub = "+25% Critical Damage", domain = Domain.Hex, times = 4 },
+            new Passive { id = "leech", name = "Leech", sub = "+1% Life Steal", domain = Domain.Blood, times = 5 },
+            new Passive { id = "fervour", name = "Fervour", sub = "+6% Attack Speed", domain = Domain.Blood, times = 5 },
+            new Passive { id = "splinters", name = "Splinters", sub = "+1 Projectile", domain = Domain.Bone, times = 2, rarity = 1 },
+            new Passive { id = "marrow", name = "Marrow", sub = "+10% Projectile Damage", domain = Domain.Bone, times = 5 },
+            new Passive { id = "fragile", name = "Fragile Dead", sub = "+5% Damage to Brittle", domain = Domain.Bone, times = 3 },
+            new Passive { id = "vigour", name = "Vigour", sub = "+12% Maximum Life", domain = null, times = 5 },
+            new Passive { id = "fleet", name = "Fleet", sub = "+6% Movement Speed", domain = null, times = 4 },
+            new Passive { id = "quickhands", name = "Quick Hands", sub = "+5% Cooldown Reduction", domain = null, times = 4 },
+            new Passive { id = "secondwind", name = "Second Wind", sub = "+1 Flask Charge", domain = null, times = 2, rarity = 1 },
+            new Passive { id = "quickstep", name = "Quickstep", sub = "-15% Roll Cooldown", domain = null, times = 3 },
         };
 
         /// The passive's one row: what n picks give (label, value).
         public static (string label, string value) PassiveRow(string id, int n) => id switch
         {
-            "whetstone" => ("All damage", $"+{n * 10}%"),
-            "plate" => ("Damage taken", $"-{n * 6}%"),
-            "reach" => ("Area of all skills", $"+{n * 8}%"),
-            "bitingcold" => ("Chill", $"slows {n * 10}% more, lasts {n} s longer"),
-            "keeneye" => ("Critical hit chance", $"+{n * 5}%"),
-            "cruelmark" => ("Critical hit damage", $"+{n * 25}%"),
-            "leech" => ("Life steal", $"+{n}%"),
-            "fervour" => ("Attack speed", $"+{n * 6}%"),
-            "splinters" => ("Projectiles", $"+{n} on every projectile skill"),
-            "marrow" => ("Projectile damage", $"+{n * 10}%"),
-            "fragile" => ("Brittle foes take", $"+{n * 5}% more"),
-            "vigour" => ("Maximum life", $"+{Mathf.RoundToInt(100f * (Mathf.Pow(1.12f, n) - 1f))}%"),
-            "fleet" => ("Move speed", $"+{n * 6}%"),
-            "quickhands" => ("Skill cooldown", $"-{n * 5}%"),
-            "secondwind" => ("Flask charges", $"+{n}"),
-            "quickstep" => ("Roll recharge time", $"-{n * 15}%"),
+            "whetstone" => ("Damage", $"+{n * 10}%"),
+            "plate" => ("Damage Reduction", $"+{n * 6}%"),
+            "reach" => ("Area", $"+{n * 8}%"),
+            "bitingcold" => ("Chill", $"+{n * 10}% Slow, +{n} s Duration"),
+            "keeneye" => ("Critical Chance", $"+{n * 5}%"),
+            "cruelmark" => ("Critical Damage", $"+{n * 25}%"),
+            "leech" => ("Life Steal", $"+{n}%"),
+            "fervour" => ("Attack Speed", $"+{n * 6}%"),
+            "splinters" => ("Projectiles", $"+{n}"),
+            "marrow" => ("Projectile Damage", $"+{n * 10}%"),
+            "fragile" => ("Damage to Brittle", $"+{n * 5}%"),
+            "vigour" => ("Maximum Life", $"+{Mathf.RoundToInt(100f * (Mathf.Pow(1.12f, n) - 1f))}%"),
+            "fleet" => ("Movement Speed", $"+{n * 6}%"),
+            "quickhands" => ("Cooldown Reduction", $"+{n * 5}%"),
+            "secondwind" => ("Flask Charges", $"+{n}"),
+            "quickstep" => ("Roll Cooldown", $"-{n * 15}%"),
             _ => ("", ""),
         };
 

@@ -48,6 +48,7 @@ namespace Gravemarch.Core
         {
             if (!e || e.kind == null) return;
             spawnedByKind.TryGetValue(e.kind.name, out var n); spawnedByKind[e.kind.name] = n + 1;
+            if (MarchRun.Active && lordDuel && e.kind.behaviour == "lord") BeginLordProbe(e);
 
             if (!MarchRun.Active && arena && !broughtGuard && e.kind == kCaptain && BattlePlan.Current.Event == BattlePlan.CaptainsGuard)
             {
@@ -65,7 +66,9 @@ namespace Gravemarch.Core
             int off = 0; foreach (var e in Enemy.All) if (e && e.Alive && !e.inTell && !nav.IsWalk(e.Pos)) off++;
             offGridMax = Mathf.Max(offGridMax, off); offGridSamples += off;
         }
-        public static bool IsHostBody(Enemy e) => e && e.model != null && e.model.key.StartsWith("CH_") || e && e.model != null && (e.model.key == "CinderHurler" || e.model.key == "CinderLegionary" || e.model.key == "EmberCaptain" || e.model.key == "AshWitch" || e.model.key == "CinderTyrant" || e.model.key == "CinderWarden");
+        public static bool IsHostBody(Enemy e) => e && e.model != null &&
+            (e.model.key.StartsWith("CH_") || e.model.key.StartsWith("V_H") ||
+                e.model.key is "CinderHurler" or "CinderLegionary" or "EmberCaptain" or "AshWitch" or "CinderTyrant" or "CinderWarden" or "V_Warden");
         public int tier;                         // provinces already taken: enemies get tougher
         public int crowdCap = 110;
         public Vector3[] edge = new Vector3[0], graves = new Vector3[0];
@@ -87,13 +90,16 @@ namespace Gravemarch.Core
 
         public static Action<RunResult> Finished;
 
-        // A Lord province adds a duel after its arena waves.
+        // The legacy conquest and the march's comparison switch use the duel.
         public bool lordDuel;
         public string endKind = "Lord"; public Domain lordDomain = Domain.Bone; public string lordName = "";
         public static System.Action<string> SigilGranted;   // GM: add the Sigil (by Domain id) to the campaign
         public int duelPhase;                  // 0 waves, 1 the horde recedes, 2 the duel, 3 the Lord has fallen
         public float duelStart = -1, lordSpawnAt = -1, lordDiedAt = -1;
         public Enemy lord;
+        public Enemy Named => MarchNamedKind != null
+            ? namedMarchFoe && namedMarchFoe.Alive && namedMarchFoe.serial == namedMarchSerial ? namedMarchFoe : null
+            : lord && lord.Alive ? lord : null;
         Vector3 duelCentre; GameObject ringFx, orbFx; Vector3 orbPos; bool orbFlying, sweeping;
 
         void Awake() { I = this; }
@@ -115,6 +121,11 @@ namespace Gravemarch.Core
             if (nav.Walkable < 60) { nav = NavGrid.I = null; Debug.LogWarning("[Battle] no walk grid: the horde keeps the field disc"); }
             horde.nav = nav; horde.clampToDisc = nav == null;
             if (MarchRun.Active) PrepareMarchNavigation();
+            if (MarchRun.Active)
+            {
+                PrepareColdMarch();
+                PrepareNamedMarchBattle();
+            }
             BattlePlan.Current = BattlePlan.For(taken + 1, province);
             SetEntryXpBudget();
             forcedLossAt = ProgressionDebug.LoseAt;
@@ -164,6 +175,7 @@ namespace Gravemarch.Core
                 return; // Let the death timer finish before opening a picker.
             }
             time += dt;
+            if (AutoPilot.StoreFormationActive) { Publish(); return; }
             if (forcedLossAt >= 0 && time >= forcedLossAt) { End(false); return; }
             if (!MarchRun.Active && regent) SkullReinforcements();
             if (Quiet) { Publish(); return; }
@@ -462,6 +474,7 @@ namespace Gravemarch.Core
         public static void OnEnemyKilled(Enemy e)
         {
             var b = I;
+            if (MarchRun.Active && b && !b.over && !b.sweeping) b.RecordMarchFoeDeath(e);
             if (MarchRun.Active && b && !b.over && !b.sweeping) b.CreditMarchWaveKill(e);
 #if GM_SANDBOX
             if (b && !b.over && !b.sweeping) b.SandboxEnemyDied(e);
@@ -519,8 +532,12 @@ namespace Gravemarch.Core
 
         /// The cards wait until every enemy that died in the last moment has hit the ground: 1.2 s at least,
         /// 1.6 s at most. The battle keeps running meanwhile.
+        /// 2026-12-05 review (one card per level): levels gained this run, logged against GM.PicksOffered.
+        internal static int LevelsGained;
         void ArmLevelUp()
         {
+            LevelsGained++;
+            Debug.Log($"[Picks] level up to {Build?.level} (levels gained {LevelsGained}, owed {pendingLevels})");
             float now = Time.time;
             float land = now + 1.2f;
             lastLevelAt = now; lastKillLand = now;
@@ -596,6 +613,7 @@ namespace Gravemarch.Core
                 duelPhase = 2;
                 foreach (var e in Enemy.All.ToArray()) if (e.Alive && !e.kind.boss && horde) horde.Despawn(e);   // nothing may join the duel
                 var h = Hero.I;
+                if (h && !h.Dead) h.RefillLife();
                 Vector3 hp = h ? h.transform.position : centre;
                 // the lord rises on the far side of the ring's centre from the hero, 5 m past it
                 Vector3 away = duelCentre - hp; away.y = 0; away = away.sqrMagnitude > 0.25f ? away.normalized : Vector3.forward;
@@ -625,7 +643,13 @@ namespace Gravemarch.Core
             if (duelPhase == 2 && lord)
             {
                 GameState.Boss01 = lord.Alive ? Mathf.Clamp01(lord.hp / lord.maxHp) : 0f;
-                if (!lord.Alive) { duelPhase = 3; lordDiedAt = time; LordFalls(); }
+                if (!lord.Alive)
+                {
+                    duelPhase = 3;
+                    lordDiedAt = time;
+                    if (MarchRun.Active) RuneBook.FlySpoils(MarchRun.Current.RuneId, lord.Pos, LordFalls);
+                    else LordFalls();
+                }
             }
         }
 
@@ -699,9 +723,10 @@ namespace Gravemarch.Core
 
         void LordFalls()
         {
+            if (over || !Hero.I || Hero.I.Dead) return;
             Hero.RingActive = false;
             FxPool.Stop(ringFx, 0f); ringFx = null;
-            FxPool.Play("duel_ring_end", duelCentre, Quaternion.identity, 1f, 3f);
+            if (!NamedMarchWon) FxPool.Play("duel_ring_end", duelCentre, Quaternion.identity, 1f, 3f);
             Vector3 lp = lord ? lord.Pos : duelCentre;
             GMAudio.Play("sigil.orb", lp);
             FxPool.Play("lord_sigil_drop", lp, Quaternion.identity, 1f, 1.6f);
@@ -723,6 +748,7 @@ namespace Gravemarch.Core
             FxPool.Stop(orbFx, 0f); orbFx = null;
             FxPool.Play("lord_sigil_take", chest, Quaternion.identity, 1f, 2f);
             string sid = SigilId(lordDomain);
+            if (MarchRun.Active) { Win(); return; }
             // round 31 (owner note 17): carrying none, the Sigil is simply taken; carrying the same one, nothing to choose;
             // carrying another, "Choose your Sigil" (UI's panel) opens with the battle paused until Take or Keep is pressed
             if (Hero.LordSigilOwned && Hero.CarriedSigil != sid) { OpenSigilChoice(sid, Hero.CarriedSigil); return; }
@@ -732,7 +758,7 @@ namespace Gravemarch.Core
             if (h) h.sigilCd = 0f;
             GameEvents.Banner?.Invoke(had ? "YOU ALREADY CARRY " + SigilName(sid).ToUpperInvariant() : SigilName(sid).ToUpperInvariant() + " IS YOURS", "R or right mouse casts it.");
             SigilLog.Add($"Lord's Sigil {sid}: {(had ? "already carried" : "taken (none carried)")}");
-            if (MarchRun.Active) Win(); else After2(2.2f, Win);
+            After2(2.2f, Win);
         }
 
         // ------------------------------------------------------------------ round 31: "Choose your Sigil" (owner note 17)
@@ -787,7 +813,11 @@ namespace Gravemarch.Core
                 return;
             }
 #endif
-            if (battle && !battle.over) battle.After2(2.2f, () => { if (!battle.over) battle.End(false); });
+            if (battle && !battle.over)
+            {
+                battle.RecordMarchHeroDeath();
+                battle.After2(2.2f, () => { if (!battle.over) battle.End(false); });
+            }
         }
         void After2(float s, Action a) { timers.Add((Time.time + s, a)); }
 
@@ -795,10 +825,13 @@ namespace Gravemarch.Core
         {
             if (over || (Hero.I && Hero.I.Dead)) return;
             over = true;
-            if (!MarchRun.Active)
-                GameEvents.Banner?.Invoke("THE FIELD IS YOURS", provinceName);
+            // review R2 (2026-12-09): Close the draught window as soon as combat stops.
+            RuneHooks.EndBlackDraught();
+            // UI redesign (2026-12-09): give march victories their field beat before returning to the road.
+            GameEvents.Banner?.Invoke("THE FIELD IS YOURS", provinceName);
             horde.KillAll(false);
-            if (MarchRun.Active) End(true); else After2(2.5f, () => End(true));
+            if (MarchRun.Active) Missile.Clear();
+            After2(MarchRun.Active ? 2f : 2.5f, () => End(true));
         }
 
         bool resultSent;
@@ -806,6 +839,7 @@ namespace Gravemarch.Core
         {
             if (resultSent) return;
             over = true;
+            RuneHooks.EndBlackDraught();
             if (won && pendingLevels > 0 && GM.I)
             {
                 pendingLevels--;
@@ -813,10 +847,15 @@ namespace Gravemarch.Core
                 return;
             }
             resultSent = true;
+            LogMarchBattleProbe(won);
             if (MarchRun.Active)
+            {
+                CancelMarchMarks();
                 Debug.Log($"[March] marks placed={MarchWaveResults.Sum(w => w.marksPlaced)} " +
                     $"revealed={MarchWaveResults.Sum(w => w.marksRevealed)} dropped={MarchWaveResults.Sum(w => w.marksDropped)} " +
+                    $"cancelled={MarchWaveResults.Sum(w => w.marksCancelled)} " +
                     $"pending={marchWarnings.Count}");
+            }
             CameraRig.BossArena = false; CameraRig.Duel = false; Hero.RingActive = false;
             if (ringFx) { FxPool.Stop(ringFx, 0f); ringFx = null; }
             if (orbFx) { FxPool.Stop(orbFx, 0f); orbFx = null; }
@@ -827,7 +866,7 @@ namespace Gravemarch.Core
                 damageTaken = Hero.I ? Hero.I.damageTaken : 0, flasksUsed = Hero.I ? Hero.I.flasksUsed : 0,
                 ranks = Build != null ? Build.RankTable() : new Dictionary<Domain, int>(),
             };
-            float total = share.Values.Sum();
+            float total = r.damageDealt = share.Values.Sum(); // UI redesign (2026-12-09): store the untrimmed total.
             foreach (var kv in share.OrderByDescending(k => k.Value).Take(6)) r.damageShare.Add((kv.Key, total > 0 ? kv.Value / total : 0));
             Debug.Log($"[Rules] {r.battle} at {provinceName}, held {taken}, level {entryLevel}->{r.level}, table {Progression.Picks(taken)}, time {time:F1}, won {won}" +
                 (lordSpawnAt > 0f ? $", duel {(lordDiedAt > 0f ? lordDiedAt : time) - lordSpawnAt:F1} s" : ""));
@@ -851,6 +890,8 @@ namespace Gravemarch.Core
                 GameState.ArenaQueuedPicks = breakOn ? Mathf.Max(0, pendingLevels) : 0;
             }
             GameState.Kills = kills;
+            if (NamedMarchWon) GameState.Boss01 = 0f;
+            else if (namedMarchFoe && Named) GameState.Boss01 = Mathf.Clamp01(Named.hp / Named.maxHp);
             if (Build != null)
             {
                 GameState.Level = Build.level;

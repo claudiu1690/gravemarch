@@ -34,29 +34,49 @@ namespace Gravemarch.Core
 
         public HeroLook look = new();
         public int KnightLookIndex { get; private set; }
-        int lordWins;
+        public int LordWins { get; private set; }
+        public int Tier { get; set; } = 1;
+        public bool StormOpen { get; private set; }
+
+        public void OpenStorm() => StormOpen = true;
+
+        public void WearLook(int index)
+        {
+            if (index >= 0 && index <= KnightLooks.UnlockedIndex(LordWins))
+                KnightLookIndex = index;
+        }
+
+        internal void SetTestLordWins(int wins) => LordWins = wins;
 
         internal void SetAutotestKnightLook(int index)
         {
-            lordWins = KnightLooks.WinsForIndex(index);
+            LordWins = KnightLooks.WinsForIndex(index);
             KnightLookIndex = index;
         }
 
         internal void InheritLooks(Campaign previous)
         {
             if (previous == null) return;
-            lordWins = previous.lordWins;
+            LordWins = previous.LordWins;
             KnightLookIndex = previous.KnightLookIndex;
         }
 
-        internal bool RecordLordWin()
+        internal void InheritKept(Campaign previous)
         {
-            lordWins++;
-            int unlocked = KnightLooks.UnlockedIndex(lordWins);
-            if (unlocked <= KnightLookIndex) return false;
-            KnightLookIndex = unlocked;
-            return true;
+            if (previous?.HeroId != HeroId) return;
+            InheritLooks(previous);
+            Runes.Restore(previous.Runes.SaveOwned(), previous.Runes.SaveSockets());
+            StormOpen = previous.StormOpen;
         }
+
+        public int RecordLordWin()
+        {
+            int before = KnightLooks.UnlockedIndex(LordWins);
+            if (LordWins < int.MaxValue) LordWins++;
+            int after = KnightLooks.UnlockedIndex(LordWins);
+            return after > before ? after : -1;
+        }
+
         public Build build = Build.KnightMarshal();
         public readonly List<Province> provinces = new();
         public int taken;                                       // provinces taken this march
@@ -95,7 +115,7 @@ namespace Gravemarch.Core
 
         // ---------------------------------------------------------------- save (JSON in persistentDataPath)
 
-        public const int SaveVersion = 5;
+        public const int SaveVersion = 8;   // The march: elite battles, eight runes, Storm.
         const string PreMarchSuffix = ".old_before_march";
         internal const string OldSaveSuffix = ".old_before_fixed_gear";
 
@@ -105,12 +125,14 @@ namespace Gravemarch.Core
         {
             public int version; public string hero; public Carry carry; public HeroLook look; public int taken; public bool regionTaken; public string lastProvince;
             public int lordWins, knightLookIndex;
+            public int tier = 1;
+            public bool stormOpen;
             public bool isMarch;
             public MarchRun.Checkpoint march;
             public List<string> held = new(), claimedChests = new(), claimedReliquaries = new();
             public List<string> sigils = new(), rolls = new(); public string carried = ""; public int mapSeed = 12345;
             public List<string> battleDomains = new();   // round 27: the last "Domains for this battle" choice
-            public int[] earnedDomains; // r37 domains: thresholds earned this conquest, including socketed runes.
+            public int[] earnedDomains; // r37 domains: thresholds earned this conquest,.
             public bool unlockAll;                        // round 28 (debug panel): every province can be attacked
             public List<string> skulls = new(), encounterOverrides = new();
             public List<string> provincePlans;
@@ -162,11 +184,24 @@ namespace Gravemarch.Core
                     ArchiveOldFile(path, PreMarchSuffix);
                     archivedCampaign = true;
                 }
+                foreach (string hero in new[] { "knight", "sorcerer" })
+                {
+                    string slot = SlotPath(hero);
+                    try { ArchiveOldCheckpoint(slot); }
+                    catch (System.Exception e) { Debug.LogWarning("[Campaign] old " + hero + " slot archive failed: " + e.Message); }
+                }
             }
             catch (System.Exception e) { Debug.LogWarning("[Campaign] old save archive failed: " + e.Message); }
             try { ArchiveOldFile(Gear.SavePath); }
             catch (System.Exception e) { Debug.LogWarning("[Campaign] old gear archive failed: " + e.Message); }
             return archivedCampaign;
+        }
+
+        static void ArchiveOldCheckpoint(string path)
+        {
+            if (!File.Exists(path) || CheckpointVersion(path) >= SaveVersion) return;
+            ArchiveOldFile(path + ".tmp", PreMarchSuffix);
+            ArchiveOldFile(path, PreMarchSuffix);
         }
 
         static void ArchiveOldFile(string path, string suffix = OldSaveSuffix)
@@ -219,8 +254,26 @@ namespace Gravemarch.Core
             catch (System.Exception e) { Debug.LogWarning("[Campaign] save failed: " + e.Message); }
         }
 
-        // A rune socket change can earn a Domain bonus while paused. Update the saved thresholds
-        // without checkpointing this battle's unfinished card picks or province.
+        internal void SaveWornLook()
+        {
+            try
+            {
+                string path = SavePath;
+                var checkpoint = IsCurrentCheckpoint(path) ? ReadCheckpoint(File.ReadAllText(path)) : null;
+                if (checkpoint?.hero != HeroId)
+                {
+                    path = SlotPath(HeroId);
+                    if (!IsCurrentCheckpoint(path)) return;
+                    checkpoint = ReadCheckpoint(File.ReadAllText(path));
+                    if (checkpoint.hero != HeroId) return;
+                }
+                checkpoint.knightLookIndex = KnightLookIndex;
+                WriteCheckpoint(path, JsonUtility.ToJson(checkpoint, true));
+            }
+            catch (System.Exception e) { Debug.LogWarning("[Campaign] could not save worn look: " + e.Message); }
+        }
+
+        // Update the saved Domain thresholds without checkpointing unfinished card picks or a province.
         internal void SaveEarnedDomains()
         {
             if (!build.bonusesChanged || !HasSave) return;
@@ -239,14 +292,14 @@ namespace Gravemarch.Core
         public string ToJson()
         {
             {
-                var d = new SaveData { version = SaveVersion, isMarch = march != null, march = march, lordWins = lordWins, knightLookIndex = KnightLookIndex, hero = HeroId, carry = battleEntry ?? Carry.Capture(build), look = look, taken = taken, regionTaken = regionTaken, lastProvince = lastProvince };
+                var d = new SaveData { version = SaveVersion, isMarch = march != null, march = march, lordWins = LordWins, knightLookIndex = KnightLookIndex, tier = Tier, stormOpen = StormOpen, hero = HeroId, carry = battleEntry ?? Carry.Capture(build), look = look, taken = taken, regionTaken = regionTaken, lastProvince = lastProvince };
                 d.held = provinces.Count > 0 ? provinces.Where(p => p.held).Select(p => p.id).ToList() : (pendingHeld?.ToList() ?? new List<string>());
                 d.sigils = sigils.ToList(); d.carried = carried; d.mapSeed = mapSeed; d.battleDomains = battleDomains.ToList();
                 d.rolls = provinces.Count > 0 ? provinces.Select(p => $"{p.id}|{p.kind}|{p.pointsA}|{p.pointsB}|{p.amountA}|{p.amountB}").ToList() : (pendingRolls ?? new List<string>());
                 d.claimedChests = provinces.Count > 0 ? provinces.Where(p => p.chestClaimed).Select(p => p.id).ToList() : pendingChests;
                 d.claimedReliquaries = provinces.Count > 0 ? provinces.Where(p => p.reliquaryClaimed).Select(p => p.id).ToList() : pendingReliquaries;
                 WriteRunes(d);
-                d.earnedDomains = build.earned; // r37 domains: preserve bonuses across rune changes and reloads.
+                d.earnedDomains = build.earned; // r37 domains: preserve bonuses across reloads.
                 d.skulls = provinces.Count == 0 ? pendingSkulls ?? new List<string>() : provinces.Where(p => p.skulls > 0).Select(p => $"{p.id}|{p.skulls}").ToList();
                 d.provincePlans = provinces.Count == 0 ? pendingPlans : provinces.Select(p =>
                     string.Join("|", p.id, "", p.eventName, "")).ToList();
@@ -281,9 +334,10 @@ namespace Gravemarch.Core
             if (saved == null || string.IsNullOrWhiteSpace(saved.look?.name)) return "";
             if (saved.march == null) return $"{saved.look.name} · {saved.pendingHeld.Count} held";
             var state = saved.march;
+            // UI redesign (2026-12-09): save slots use the same battle wording as the march map.
             return state.InBattle
-                ? $"{saved.look.name} · Retry step {state.path.Count} of {MarchRun.Route.Length}"
-                : $"{saved.look.name} · Step {state.cleared + 1} of {MarchRun.Route.Length}";
+                ? $"{saved.look.name} · Retry Battle {state.path.Count} of {MarchRun.Steps}"
+                : $"{saved.look.name} · Battle {state.cleared + 1} of {MarchRun.Steps}";
         }
         public static Campaign FromJson(string json) => ReadCampaign(json, null);
 
@@ -295,7 +349,9 @@ namespace Gravemarch.Core
                 var d = ReadCheckpoint(path != null ? File.ReadAllText(path) : json);
                 HeroKit.Set(d.hero);
                 var c = new Campaign { look = d.look ?? new HeroLook(), taken = d.taken, regionTaken = d.regionTaken, lastProvince = d.lastProvince, unlockAll = d.unlockAll };
-                c.lordWins = Mathf.Max(0, d.lordWins);
+                c.LordWins = Mathf.Max(0, d.lordWins);
+                c.Tier = Mathf.Clamp(d.tier, 1, 2);
+                c.StormOpen = d.stormOpen;
                 c.KnightLookIndex = Mathf.Clamp(d.knightLookIndex, 0, KnightLooks.LastIndex);
                 d.carry.Restore(c.build);
                 c.ReadRunes(d);
@@ -451,7 +507,7 @@ namespace Gravemarch.Core
             eventName = n >= 3 ? p.eventName : "", eventLine = n >= 3 ? BattlePlan.Description(p.eventName, p.faction.Contains("Cinder")) : "",
             isStronghold = p.stronghold, mapPosition = p.mapPos, battle = p.battle,
             kind = p.kind, pointsA = p.pointsA, pointsB = p.pointsB, lordName = p.lordName, depth = Depth(p),
-            loot = RewardLines(p), lootChest = p.chestSlot >= 0 && !p.chestClaimed && !p.held, lootEnd = p.held ? "" : p.endKind, danger = Mathf.RoundToInt(Mathf.Max(Depth(p) - 1, 0.75f * provinces.Count(q => q.held && !q.start))) + 1,   // round 13; round 17: threat follows provinces taken
+                    loot = new List<string>(), lootChest = p.chestSlot >= 0 && !p.chestClaimed && !p.held, lootEnd = p.held ? "" : p.endKind, danger = Mathf.RoundToInt(Mathf.Max(Depth(p) - 1, 0.75f * provinces.Count(q => q.held && !q.start))) + 1,   // round 13; round 17: threat follows provinces taken
             }).ToList();
         }
 
@@ -592,7 +648,7 @@ namespace Gravemarch.Core
         }
         readonly HashSet<string> anchorKind = new();
 
-        // ---------------------------------------------------------------- rune rewards by province
+        // ---------------------------------------------------------------- legacy province loot
 
         void LoadLoot()
         {
@@ -612,8 +668,6 @@ namespace Gravemarch.Core
             {
                 p.endKind = p.kind switch { "Treasure" => "vault", "Elite" => "champion", "Lord" => "lord", "Boss" => "boss", _ => "" };
                 if (p.lootRolled || p.kind == "Home" || p.start) continue;
-                var rng = new System.Random(mapSeed ^ Hash(p.id) ^ 0x5eed);
-                if (rng.NextDouble() < .5) p.chestSlot = 0; // Presence only. The chest holds a rune.
                 p.lootRolled = true;
             }
         }
@@ -643,23 +697,6 @@ namespace Gravemarch.Core
             return id.Length > 0 && !Gear.RelicTaken(id) ? id : "";
         }
 
-        static List<string> RewardLines(Province p)
-        {
-            var rewards = new List<string>();
-            if (p.held || p.start) return rewards;
-            if (p.chestSlot >= 0 && !p.chestClaimed) rewards.Add("Warden's chest: Rune");
-            string ending = p.endKind switch
-            {
-                "vault" => "Vault chest: Rune",
-                "champion" => "Champion's chest: Rune",
-                "lord" => "Lord's reward: Rune",
-                "boss" => "Regent's chest: Rune",
-                _ => ""
-            };
-            if (ending.Length > 0) rewards.Add(ending);
-            return rewards;
-        }
-
         /// Round 12: a name for each province's lord, by its Domain (two per Domain; no two lords on a map share one).
         string LordName(Province p, System.Random rng)
         {
@@ -683,9 +720,7 @@ namespace Gravemarch.Core
             var d = new Dictionary<Domain, int>();
             foreach (var domain in BuildData.Domains)
             {
-                int points = Runes.Points(domain);
-                if (marchPoints.TryGetValue(domain, out int paid)) points += paid;
-                if (points > 0) d[domain] = points;
+                if (marchPoints.TryGetValue(domain, out int points) && points > 0) d[domain] = points;
             }
             if (observe) build.ObservePoints(d);
             return d;

@@ -25,7 +25,6 @@ internal static class GMMapWords
         return GMMapUi.Option == MapUiOption.B && icons != null && (uint)d < icons.Length
             ? icons[(int)d] : GMUIStyle.DomainIcon(d);
     }
-    internal static int RunePoints(Domain d) => RuneBook.DomainPoints(d);
     internal static int Taken => GM.I?.campaign?.taken ?? Math.Max(0, GameState.MapProvincesHeld - 1);
     internal static int Gain(ProvinceView p, Domain d) => p == null ? 0 :
         (p.pointsA == d ? p.amountA : 0) + (p.pointsB == d ? p.amountB : 0);
@@ -33,19 +32,40 @@ internal static class GMMapWords
     internal static IEnumerable<ProvinceView> Sources(Domain d) => Provinces.Where(p => !p.held && Gain(p, d) > 0)
         .OrderByDescending(p => p.attackable).ThenBy(p => p.name, StringComparer.Ordinal);
     internal static IEnumerable<DominionDef> Bonuses(Domain d) => BuildData.Dominions.Where(b => b.domain == d);
+    internal static Color MarchInk(Domain domain) => domain switch
+    {
+        Domain.Hex => new Color32(222, 174, 99, 255),
+        Domain.Blood => new Color32(220, 159, 106, 255),
+        _ => GMMenuStyle.DomainInk(domain)
+    };
+    internal static string BonusLine(DominionDef bonus) => (bonus.domain, bonus.rank) switch
+    {
+        (Domain.Frost, 3) => "Foes freeze sooner: after three Chills, not four.",
+        (Domain.Frost, 6) => "Frozen foes shatter when they die and Chill the foes around them.",
+        (Domain.Frost, 9) => "Every 8 seconds a freezing blast bursts from you.",
+        (Domain.Hex, 3) => $"Cursed foes take {Mathf.RoundToInt(DomainRules.MarkedDamage * 100)}% more damage.",
+        (Domain.Hex, 6) => "When a Cursed foe dies, its Curse jumps to another foe.",
+        (Domain.Hex, 9) => "Cursed foes burst when they die and hurt the foes around them.",
+        (Domain.Blood, 3) => "Bleeding foes heal you.",
+        (Domain.Blood, 6) => "Killing a Bleeding foe makes all your skills ready sooner.",
+        (Domain.Blood, 9) => "Bleeding foes burst when they die. The foes around them Bleed three times as hard.",
+        (Domain.Bone, 3) => "Brittle lasts twice as long, and Brittle foes take 30% more damage instead of 20%.",
+        (Domain.Bone, 6) => "A Brittle foe that dies throws a bone shard at the nearest foe.",
+        (Domain.Bone, 9) => "Every 15th kill, grave spikes burst around you.",
+        _ => bonus.line
+    };
     internal static IEnumerable<DominionDef> Unlocks(Domain d, int gain) => Bonuses(d)
         .Where(b => !GMDomainLedger.On(d, b.rank) && Points(d) + gain >= b.rank);
     internal static string Change(Domain d, int gain) => $"{d} {Points(d)} -> {Points(d) + gain}";
     internal static DominionDef Next(Domain d, int after) => Bonuses(d).FirstOrDefault(b => !GMDomainLedger.On(d, b.rank) && b.rank > after);
     internal static string Now(Domain d) => Points(d) == 0 ?
-        $"Socket a {d} rune to gain points." :
+        $"Win a {d} battle that lists points as spoils." :
         $"You have now: {Stats.Describe(d, Points(d))}.\nNew {d} skills and cards can be offered in battle.";
-    internal static string RuneSource(Domain d) => $"Socketed runes: {RunePoints(d)}";
     internal static MapTip DomainTip(Domain d)
     {
         int pts = Points(d);
         return DomainText(d, $"{d} \u00b7 {pts} point{(pts == 1 ? "" : "s")}",
-            $"{RuneSource(d)}.\nEach point adds {Stats.Each(d)}.\n{Now(d)}\nBonuses unlock at 3, 6, and 9 points.");
+            $"Each point adds {Stats.Each(d)}.\n{Now(d)}\nBonuses unlock at 3, 6, and 9 points.");
     }
     internal static MapTip DomainText(Domain d, string title, string body) => new(title, body, GMMenuStyle.DomainInk(d), DomainIcon(d));
     internal static string BonusState(DominionDef b) => GMDomainLedger.On(b.domain, b.rank) ? "On" : $"{b.rank - Points(b.domain)} more points";
@@ -54,12 +74,12 @@ internal static class GMMapWords
         var b = BuildData.Dominion(d, rank);
         string state = GMDomainLedger.On(d, rank) ? "On." : $"Not on yet. You have {Points(d)} {d}. {rank - Points(d)} more points.";
         string status = d switch { Domain.Frost => "Cold", Domain.Hex => "Cursed", Domain.Blood => "Bleeding", _ => "BrokenBones" };
-        return new MapTip($"{b.name} · {d} {rank}", state + "\n" + b.line, GMMenuStyle.DomainInk(d),
+        return new MapTip($"{b.name} · {d} {rank}", state + "\n" + BonusLine(b), GMMenuStyle.DomainInk(d),
             GMMapArt.Current.Sprite("ICON_DarkFantasy_Status_" + status + "_01_Clean"));
     }
     internal static MapTip Pip(Domain d, int n)
     {
-        string source = n <= Points(d) ? "From socketed runes." : "Not earned yet.";
+        string source = n <= Points(d) ? "Earned in battle." : "Not earned yet.";
         return DomainText(d, $"Point {n} of {d}", $"{source} It adds {Stats.Describe(d, 1)}." +
             (d == Domain.Bone && n % Stats.ProjectileInterval == 0 ? " It also adds one projectile." : ""));
     }
@@ -82,25 +102,8 @@ internal static class GMMapWords
 
     internal static IEnumerable<(string label, MapTip tip)> RuneRewards(ProvinceView view)
     {
-        if (view.held) yield break;
-        var chest = GMUIStyle.KindIcon("Treasure");
-        if (view.lootChest)
-            yield return ("Rune from the Warden’s chest", new("Warden’s chest", "Claim a rune from the Warden’s chest.", icon: chest));
-        switch (view.lootEnd)
-        {
-            case "vault":
-                yield return ("Rune from the vault", new("The vault", "Win and claim the rune in the vault.", icon: chest));
-                break;
-            case "champion":
-                yield return ("Rune from the Champion’s chest", new("Champion’s chest", "Defeat the Champion and claim the rune in the chest.", icon: chest));
-                break;
-            case "lord":
-                yield return ("Rune from the Lord", new("Lord’s reward", "Win the duel to earn a rune.", icon: GMMapArt.Current?.Sprite(GMMapArt.Helm)));
-                break;
-            case "boss":
-                yield return ("Rune from the Regent’s chest", new("The Regent’s chest", "Defeat the Regent and claim the rune in his chest.", icon: chest));
-                break;
-        }
+        if (!view.held && view.lootEnd == "lord" && RuneBook.ForLord(view.lordName) is DomainRune rune)
+            yield return (rune.Name, new(rune.Name, rune.Line, icon: rune.Icon));
     }
     internal static MapTip RuneRewardTip(ProvinceView p) => new("Rune rewards", string.Join("\n", RuneRewards(p).Select(r => r.label)));
 
@@ -194,7 +197,7 @@ internal static class GMMapWords
         "Locked" => "Take a bordering province first.",
         "Home" => "Where your conquest began.",
         "Lord" => "Clear the field, then duel the Lord.",
-        "Treasure" => "Open the vault and claim its rune.",
+            "Treasure" => "Take the vault.",
         "Champion" => "A champion leads the horde here.",
         "Regent" => "Defeat the Pale Regent to take the kingdom.",
         "Loss skull" => "A loss can leave a skull on each bordering province of the same Domain.\n" +

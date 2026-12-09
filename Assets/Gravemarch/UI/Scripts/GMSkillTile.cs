@@ -81,7 +81,12 @@ public class GMSkillTile : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
             if (pipSockets[i]) pipSockets[i].color = i < s.level ? C(0x050305) : A(accent, 0.4f);
         }
         if (nameLabel) { nameLabel.text = s.name; nameLabel.color = legendary ? C(0xFFE6A8) : C(0xFFF6E4); }
-        if (masteryLabel) { masteryLabel.gameObject.SetActive(legendary); masteryLabel.text = hasMastery ? (mastery.Length > 0 ? "Mastery: " + mastery : "Mastery") : "Evolved"; }
+        if (masteryLabel)
+        {
+            string side = GMSkillStats.SideName(s);
+            masteryLabel.gameObject.SetActive(legendary || !string.IsNullOrEmpty(side));
+            masteryLabel.text = side ?? (hasMastery ? (mastery.Length > 0 ? "Mastery: " + mastery : "Mastery") : "Evolved");
+        }
         if (divider) divider.color = A(accent, 0.75f);
         if (sentence) sentence.text = GMUIStyle.NoRanks(GMUIStyle.Plain(s.effect));
         var rows = GMSkillStats.For(s);

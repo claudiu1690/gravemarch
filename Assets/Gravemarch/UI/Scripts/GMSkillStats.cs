@@ -69,6 +69,12 @@ public static class GMSkillStats
     }
 
     /// The card's tag: NEW SKILL, UPGRADE, MASTERY, MODIFIER, PASSIVE, EVOLUTION, KEYSTONE or BOON.
+    public static string SideName(SkillView skill) => skill.forkSide == 1 ? skill.sideAName :
+        skill.forkSide == 2 ? skill.sideBName : null;
+
+    public static string SideLine(SkillView skill) => skill.forkSide == 1 ? skill.sideALine :
+        skill.forkSide == 2 ? skill.sideBLine : null;
+
     public static string Tag(CardView c)
     {
         if (c == null) return "";
@@ -80,6 +86,8 @@ public static class GMSkillStats
         {
             case "NewSkill": return "NEW SKILL";
             case "SkillLevel": case "Upgrade": return "UPGRADE";
+            case "Fork": return "PATH";
+            case "Side": return c.rarity == 2 ? "LAST CARD" : "SIDE CARD";
             case "Mastery": case "Capstone": return "MASTERY";
             case "Rune": return "MODIFIER";
             case "Passive": return "PASSIVE";

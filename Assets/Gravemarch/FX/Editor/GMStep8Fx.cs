@@ -412,6 +412,25 @@ namespace Gravemarch.FXEditor
             if (SigilSources.Any(key => !File.Exists(PathFor(key, "original")))) Generate();
         }
 
+        // The original Step 8 prefabs remain sources for the Knight catalogue.
+        internal static void BindRestoredSkillAlternates(Library lib)
+        {
+            Bind("gate_open", Synty + "FX_Sparkles_Large_01.prefab");
+            Bind("bone_chips", All + "Explosion Bomb.prefab", "Stones");
+            Bind("bone_burst_t3", "Assets/Gravemarch/FX/Hewn/FX_Hewn_zone_hex_end.prefab");
+
+            void Bind(string key, string path, string layer = null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (!prefab) throw new FileNotFoundException(path);
+                if (layer != null)
+                    prefab = prefab.GetComponentsInChildren<ParticleSystemRenderer>(true)
+                        .Single(renderer => renderer.name == layer).gameObject;
+                lib.fx.RemoveAll(entry => entry.key == key);
+                lib.fx.Add(new Library.Named { key = key, prefab = prefab });
+            }
+        }
+
         public static void Bind()
         {
             EnsureSigilSources();
@@ -445,6 +464,7 @@ namespace Gravemarch.FXEditor
             Register("t_mark_prick", "prick2", "t_mark_prick_prick2");
             Register("t_quake_ring", "fallback", "t_quake_ring_fallback");
             Register("t_quake_ring", "primary", "t_quake_ring_primary");
+            BindRestoredSkillAlternates(lib);
             // Generate can run twice within one editor session.
             typeof(Library).GetField("fxMap",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)
                 ?.SetValue(lib,null);

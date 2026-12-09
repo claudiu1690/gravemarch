@@ -35,7 +35,7 @@ namespace Gravemarch.Core
             // round 17 (brief C): cooldowns match the game (Bulwark 8, Hoarfrost 6, Shards 1, Grave Circle's pulse 5; kill- and
             // fill-driven skills 0); the sentences carry no numbers (the stat rows do)
             new SkillDef { id = "cleave", hero = "knight", name = "Weapon Attack", noDomain = true, domain = Domain.Iron, form = Form.Strike, cooldown = 4f, power = 2.6f, icon = "attack",
-                line = "You swing your weapon at nearby foes.", evolution = "verdict" },
+                line = "You swing your weapon at nearby foes." },
             new SkillDef { id = "bulwark", hero = "", name = "Bulwark", noDomain = true, domain = Domain.Iron, form = Form.Ward, cooldown = 8f, power = 1.4f, icon = "fortify",
                 line = "A ward soaks one blow whole, then breaks in an iron burst." },
             new SkillDef { id = "lance", hero = "sorcerer", name = "Rime Lance", domain = Domain.Frost, form = Form.Projectile, cooldown = 2.5f, power = 1.6f, icon = "ice",
@@ -88,7 +88,11 @@ namespace Gravemarch.Core
         };
 
         /// Twelve runes, three per Form. They change how a skill behaves, not its numbers; one rune fits every skill of its Form.
-        static BuildData() => Skills.AddRange(SorcererSkills.AdditionalSkills);
+        static BuildData()
+        {
+            Skills.AddRange(SorcererSkills.AdditionalSkills);
+            oldCleave.evolution = "verdict";
+        }
 
         public static readonly List<RuneDef> Runes = new()
         {
@@ -108,7 +112,6 @@ namespace Gravemarch.Core
 
         public static readonly List<EvolutionDef> Evolutions = new()
         {
-            new EvolutionDef { id = "verdict", name = "Sundering Verdict", skill = "cleave", line = "The cleave becomes three shockwaves rolling ahead." },
             new EvolutionDef { id = "boltstorm", name = "Bolt Storm", skill = "bolt", line = "Every bolt is a fan of three." },
             new EvolutionDef { id = "winterspear", name = "Winter's Spear", skill = "lance", line = "The lance ends in a freezing nova that locks every foe nearby in ice." },
         };

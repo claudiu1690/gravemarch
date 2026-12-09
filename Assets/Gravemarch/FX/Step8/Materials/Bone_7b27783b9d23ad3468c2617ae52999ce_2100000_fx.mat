@@ -36,17 +36,21 @@ Material:
     - _Alpha: 0.85
     - _BandSoft: 0.25
     - _BodyClip: 0
+    - _BodyStencilComp: 6
     - _CoreAt: 0.6
     - _Cut: 0.02
+    - _DstBlend: 10
     - _KnightMaxRise: 0
     - _KnightRingWidth: 0
     - _MidAt: 0.25
+    - _Multiply: 0
     - _NoiseAmt: 0.45
     - _NoiseScale: 2.4
     - _Offset: 0
     - _Opaque: 1
     - _ReceiverTest: 4
     - _Soft: 0.35
+    - _SrcBlend: 1
     - _Wipe: 0
     m_Colors:
     - _ColorCore: {r: 0.62091595, g: 0.63828325, b: 0.4338796, a: 1}

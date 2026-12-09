@@ -110,7 +110,8 @@ public partial class GMCard : MonoBehaviour
             footerLabel.text = hasDomain ? GMUIStyle.DomainName(c.domain) : "";
             footerLabel.color = Color.Lerp(accent, Color.white, 0.5f);
         }
-        if (keyLabel) keyLabel.text = (i + 1).ToString();
+        // UI fix 2 (2026-12-09)
+        if (keyLabel) keyLabel.transform.parent.gameObject.SetActive(false);
         if (icon)
         {
             bool own = c.icon != null;

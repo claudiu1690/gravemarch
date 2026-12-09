@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Gravemarch.Core;
 using UnityEditor;
 using UnityEditor.Build;
@@ -11,7 +12,7 @@ namespace Gravemarch.CoreEditor
 {
     // Register the approved FX art in the build copy of Boot. The asset references
     // survive scene changes with GM and are reachable for stripping in release builds.
-    public sealed class KnightFxBuild : IProcessSceneWithReport
+    public sealed partial class KnightFxBuild : IProcessSceneWithReport
     {
         const string Fx = "Assets/Gravemarch/FX/";
         const string Brush = Fx + "Brushwork/FX_Brushwork_";
@@ -29,35 +30,20 @@ namespace Gravemarch.CoreEditor
             return path.Substring(0, path.Length - ".prefab".Length);
         }
 
-        internal static readonly (string key, string path)[] Kits = {
+        static readonly (string key, string path)[] BaseKits = {
             ("rimesweep.primary", Hovl + "Sword Slash 13"),
             ("rimesweep.foe", Fx + "Hewn/FX_Hewn_frost_hit"),
-            ("rimesweep.ground", Fx + "Knight/RimeWake"),
-            ("shatterblow.primary", Particles + "ShardIce_Shooting_01"),
-            ("shatterblow.blade", Hovl + "Sword Slash 8"),
             ("shatterblow.foe", Brush + "frost_hit"),
-            ("shatterblow.frozen", Particles + "ShardIce_Explosion_01"),
-            ("markingthrust.primary", Step8("swing_sword_thrust")),
-            ("markingthrust.tip", Hovl + "Prick 5"),
-            ("markingthrust.foe", Fx + "Hewn/FX_Hewn_curse_hit"),
-            ("headsmansleap.primary", Hovl + "Spikes attack"),
-            ("headsmansleap.foe", Toolkit + "Purple Impact"),
             ("rendingflurry.primary", Hovl + "Sword Slash 11"),
-            ("rendingflurry.foe", Step8("hit_sword_crit")),
-            ("bonebreaker.primary", Step8("gate_open")),
+            ("rendingflurry.foe", Particles + "SwordSlash_01"),
+            ("bonebreaker.primary", Particles + "Grenade_Flash_01"),
             ("bonebreaker.boot", Rivals + "FX_Sparks_01"),
             ("bonebreaker.foe", Step8("bone_chips")),
-            ("gravequake.ground", Particles + "GroundCrack_Blast_01"),
-            ("gravequake.primary", Particles + "ShardRock_Explosion_01"),
-            ("gravequake.spikes", Step8("bone_burst_t3")),
-            ("gravequake.foe", Particles + "Impact_Stone_01"),
             ("harvest.primary", Hovl + "Sword Slash 7"),
-            ("harvest.foe", Particles + "Explosion_Body_Bloody_01"),
+            ("cleave.base.slash", Hovl + "Sword Slash 4"),
             ("cleave.primary", Toolkit + "Slash Blue"),
             ("cleave.foe", Fx + "Knight/CleaveContact"),
             ("cleave.ground", Fx + "Knight/CleaveWave"),
-            ("weapon.slash", Hovl + "Sword Slash 1"),
-            ("weapon.hit", Toolkit + "Blue Impact"),
             // Wave 2 (docs/briefs/knight_skill_vfx_design_wave2.md, owner answers 2026-12-04): no rings, no violet,
             // no embers, no wine. The optional cold-hanging steam is left out (Dungeon Realms FX_Steam_01 draws
             // default-material spheres, the reason the Sorcerer lane dropped it too).
@@ -65,17 +51,25 @@ namespace Gravemarch.CoreEditor
             ("rimestomp.spray", Particles + "Impact_Water_01"),
             ("rimestomp.tongue", Generic + "FX_Waterfall_Foam_01"),
             ("rimestomp.foe", Brush + "lance_cast"),
-            ("doomingblow.blade", Hovl + "Sword Slash 5"),
-            ("doomingblow.star", Toolkit + "Gun Muzzle Flash"),
-            ("doomingblow.feet", Particles + "Gunshot_Heavy_Repeating_Tracers_Impact_01"),
-            ("doomingblow.strand", DarkFantasy + "FX_Incense_01"),
-            ("doomingblow.spread", Particles + "Smoke_Black_01"),
-            ("warcry.mouth", Particles + "CannonShot_01"),
-            ("warcry.air", Rivals + "FX_EnergyPush_01"),
-            ("warcry.foe", Dungeon + "FX_FallingDust_Small_01"),
             ("aegis.shell", Step8("ward_blood")),
             ("aegis.break", Step8("burst_blood"))
         };
+
+        internal static readonly (string key, string path)[] Kits;
+
+        static readonly string[] SunderingAuditionPrefabs =
+        {
+            Hovl + "Spatial section",
+            Particles + "ShardVine_Explosion_01",
+            Particles + "Grenade_Explosive_01",
+            Particles + "Wind_Hard_01"
+        };
+
+        static KnightFxBuild()
+        {
+            Kits = BaseKits.Concat(ForkKits2).Concat(ForkKits3).Concat(ForkKits4)
+                .Concat(PathLooks.Select(look => (look.Key, look.Source))).ToArray();
+        }
 
         public int callbackOrder => 1;
 
@@ -92,20 +86,53 @@ namespace Gravemarch.CoreEditor
             var go = new GameObject("Knight effect sources");
             SceneManager.MoveGameObjectToScene(go, scene);
             var catalogue = go.AddComponent<KnightFxSources>();
-            catalogue.sources = new KnightFxSources.Source[Kits.Length];
-            for (int i = 0; i < Kits.Length; i++)
+            var kit = Kits;
+            bool includeAudition = PlayerSettings.productName.EndsWith(GMSandboxBuild.ProductSuffix, StringComparison.Ordinal);
+#if GM_SANDBOX
+            includeAudition |= Application.isPlaying && Environment.GetCommandLineArgs().Contains("-sunderaudition");
+#endif
+            if (includeAudition)
+                kit = kit.Concat(SunderingAuditionPrefabs.Select((path, i) => ($"sunder_audition_{i + 1}", path))).ToArray();
+            int textureChecks = 0;
+            catalogue.sources = new KnightFxSources.Source[kit.Length];
+            for (int i = 0; i < kit.Length; i++)
             {
-                var (key, path) = Kits[i];
+                var (key, path) = kit[i];
                 path += ".prefab";
-                var prefab = Require<GameObject>(path);
+                var prefab = SelectBoundPrefab(key, Require<GameObject>(path));
+                if (PathLooksByKey.TryGetValue(key, out var look))
+                {
+                    prefab = PreparePathLook(look, prefab, out int checkedRenderers);
+                    path = AssetDatabase.GetAssetPath(prefab);
+                    textureChecks += checkedRenderers;
+                }
+                else if (key is "gravecircle.b.stakes" or "gravecircle.b.rise" or "bulwark.a.plate")
+                {
+                    if (!prefab.TryGetComponent<Renderer>(out var renderer) || !HasPathTexture(renderer.sharedMaterial))
+                        throw new BuildFailedException($"Knight FX texture check failed for {key} at {path}.");
+                    textureChecks++;
+                }
                 catalogue.sources[i] = new KnightFxSources.Source {
                     key = key, path = path, guid = AssetDatabase.AssetPathToGUID(path),
                     prefab = prefab
                 };
             }
+            Debug.Log($"[Knight FX texture check] PASS: {textureChecks} rendered Path layers.");
             catalogue.wardBand = Require<Texture>(Fx + "Textures/T_BrushBand.asset");
             catalogue.wardRing = Require<Texture>(Fx + "Textures/T_Ring.asset");
             return go;
+        }
+
+        internal static GameObject SelectBoundPrefab(string key, GameObject prefab)
+        {
+            var layer = key switch
+            {
+                "rendingflurry.foe" => "FX_SwordSlash_Sparks_Sideways_01",
+                "aegis.b.break" => "FX_Explosion_Body_Blood_01",
+                _ => null
+            };
+            return layer == null ? prefab : prefab.GetComponentsInChildren<ParticleSystemRenderer>(true)
+                .Single(renderer => renderer.name == layer).gameObject;
         }
 
         static T Require<T>(string path) where T : Object

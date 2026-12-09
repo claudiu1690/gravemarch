@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Gravemarch.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -16,7 +17,7 @@ public sealed partial class GMPauseScreen
         EventSystem.current.currentSelectedGameObject == keepPlaying.gameObject;
     internal void AuditClickResume() => Click(footer[0].gameObject);
     internal void AuditClickQuit() => Click(confirmQuit.gameObject);
-    internal void AuditClickRune() => Click(entries.First(item => item.rect.name == "Greater Blood Rune").rect.gameObject);
+    internal void AuditClickRune() => Click(entries.First(item => item.rect.name == RuneBook.Find("redpact").Name).rect.gameObject);
 
     static void Click(GameObject target) =>
         ExecuteEvents.Execute(target, new PointerEventData(EventSystem.current)
@@ -28,7 +29,7 @@ public sealed partial class GMPauseScreen
         {
             1 => (entries.FirstOrDefault(item => item.list) ?? entries[1]).rect,
             2 => entries[(focused + 1) % entries.Count].rect,
-            3 => entries.First(item => item.rect.name == "Greater Blood Rune").rect,
+            3 => entries.First(item => item.rect.name == RuneBook.Find("redpact").Name).rect,
             _ => entries[Mathf.Min(tab == 0 ? 2 : 1, entries.Count - 1)].rect
         };
         ExecuteEvents.Execute(target.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerEnterHandler);

@@ -41,7 +41,8 @@ namespace Gravemarch.Core
                 runRate:1.2f, noRun:true, staggerOnly:true, heavy:"e_slam"),
             new("ranger", "b_idle", FW, FR, "b_draw", "bow_damage01 bow_damage02", "bow_death",
                 preparation:"kneel_down", kneelDraw:"kneel_draw", release:"kneel_shoot", stand:"kneel_up"),
-            new("wraith", CastIdle, CastIdle, CastIdle, "direct", "casting_dodge", "e_death_b e_death_f", noRun:true, glide:true),
+            // Wraith gait (2026-12-09): both hooded bodies travel on the same calibrated walk.
+            new("wraith", CastIdle, MW, MW, "direct", "casting_dodge", "e_death_b e_death_f", noRun:true),
             new("bone_captain", "menacing", W, R, "e_heavy heavy_b", "e_stagger", "combat_death03", staggerOnly:true, shout:"angry01"),
             new("banner_bearer", "dramatic", W, W, "e_heavy heavy_b", "e_stagger", "combat_death05", .85f, .85f, noRun:true, staggerOnly:true),
             new("necromancer", CastIdle, MW, MW, "raise ground", "casting_damage02", "casting_death02", .8f, 1.2f),
@@ -60,11 +61,19 @@ namespace Gravemarch.Core
             new("ember_captain", "menacing", W, R, "shield heavy_b", "stagger_back", "combat_death02", .9f, .9f, shout:"angry02"),
             new("ash_witch", CastIdle, FW, FW, "omni call", "casting_damage01", "casting_death01", .8f, 1.2f),
             new("cinder_warden", "k_idle", W, R, "backhand chop_1h", "parry_1h", "combat_death06", .85f, .85f, parry:true),
-            new("tyrant", "l_idle", W, R, "e_heavy", Stun, Knock, .75f, .8f, staggerOnly:true, heavy:"e_slam", enrage:"angry01")
+            new("tyrant", "l_idle", W, R, "e_heavy", Stun, Knock, .75f, .8f, staggerOnly:true, heavy:"e_slam", enrage:"angry01"),
+            // variants 2026-12-05 (owned Kevin Iglesias clips: polearm idle and attacks; Kevin has no polearm walk, so the walk
+            // is the Kevin walk and TwoHandGrip keeps the left hand on the shaft)
+            new("halberd", "polearm_idle", W, R, "polearm01 polearm03", "combat_damage01", "combat_death01 combat_death02", .9f, .9f),
+            new("banner_pole", "polearm_idle", W, W, "polearm02 polearm03", "e_stagger", "combat_death05", .85f, .85f, noRun:true, staggerOnly:true),
+            new("hexer", CastIdle, FW, FR, "direct", "casting_damage01", "casting_death01"),
+            new("thrall_armed", "aggressive", "prowl|k_walk", R, "sweep chop_1h", "damage01 damage02", "death01 death03")
         };
 
-        public static R36AnimRow Find(EnemyKind kind)
+        public static R36AnimRow Find(EnemyKind kind, string body = null)
         {
+            var own = VariantRoster.Row(body ?? (kind.models != null && kind.models.Length > 0 ? kind.models[0] : null));   // variants 2026-12-05
+            if (own != null) foreach (var r in rows) if (r.id == own) return r;
             string id = kind.id == "oathbearer" ? "banner_bearer" : kind.id == "regent" ? "regent" : kind.models[0] switch {
                 "GraveGuard" => "guard", "PaleRunner" => "grave_runner", "Behemoth" => "behemoth", "TombBearer" => "tomb_bearer",
                 "SkeletonArcherRanger" or "SkeletonArcher" => "ranger", "Wraith" => "wraith", "BoneCaptain" => "bone_captain",
@@ -136,13 +145,17 @@ namespace Gravemarch.Core
         public readonly bool legacy, noRun, glide, staggerOnly, parry, sides;
         public readonly float walkRate, runRate, idleRate;
         public readonly float walkNatural, runNatural;
+        // gait fix 2 (2026-12-09): these source-clip speeds keep roster selection and legacy cadence.
+        // The grounded path measures the selected in-place clips on each actual body.
+        internal readonly float gaitReferenceScale;
+        internal bool HasRun => !noRun && run != walk;
         readonly Func<string, Library.ClipEntry> lookup;
         readonly bool useFallback;
 
         public R36AnimSet(EnemyKind k, string model, bool before, Func<string, Library.ClipEntry> lookup, bool? fallbackOverride = null)
         {
             this.lookup = lookup;
-            var row = R36AnimRow.Find(k);
+            var row = R36AnimRow.Find(k, model);
             id = row?.id ?? k.id;
             useFallback = fallbackOverride ?? Selected(fallbacks, k, id);
             legacy = before || row == null;
@@ -150,21 +163,22 @@ namespace Gravemarch.Core
             bool lord = (model.StartsWith("Lord") || model == "PaleRegent") && Has("l_idle");
             bool bow = model.StartsWith("SkeletonArcher") && Has("b_idle");
             string oldIdle = lord ? "l_idle" : bow ? "b_idle" : "e_idle";
-            glide = row?.glide == true; noRun = row?.noRun == true; parry = row?.parry == true;
+            glide = row?.id == "wraith" && ReviewFlags.OldGait || row?.glide == true;
+            noRun = row?.noRun == true; parry = row?.parry == true;
             staggerOnly = row?.staggerOnly == true; sides = row?.sides == true;
             idle = Pick("idle", row?.idle, oldIdle);
             string oldWalk = lord ? "k_walk" : "e_walk", oldRun = lord ? "k_run_F" : "e_run";
             // Test a prowl at its walking pace. The Tomb-bearer has one gait for its entire
             // approach, so the same clip must also cover its full ground speed.
             float walkingPace = noRun ? k.speed : Mathf.Min(k.speed, Natural(oldWalk, 1.5f) * k.scale);
-            walk = Pick("walk", row?.walk, oldWalk, groundPace:walkingPace, bodyScale:k.scale);
-            run = Pick("run", row?.run, oldRun, groundPace:k.speed, bodyScale:k.scale);
+            walk = Pick("walk", glide ? row.idle : row?.walk, oldWalk, groundPace:walkingPace, bodyScale:k.scale);
+            run = Pick("run", glide ? row.idle : row?.run, oldRun, groundPace:k.speed, bodyScale:k.scale);
             bool lightBurden = row?.id == "tomb_bearer" && walk == "e_walk";
             walkRate = lightBurden ? .65f : row?.walkRate ?? 1;
             runRate = lightBurden ? .95f : row?.runRate ?? 1;
             idleRate = row?.idleRate ?? 1;
-            float scale = legacy ? 1 : k.scale;
-            walkNatural = Natural(walk, 1.5f) * scale; runNatural = Natural(run, 3.8f) * scale;
+            gaitReferenceScale = legacy ? 1f : k.scale;
+            walkNatural = Natural(walk, 1.5f) * gaitReferenceScale; runNatural = Natural(run, 3.8f) * gaitReferenceScale;
 
             bool necro = k.behaviour == "necro", archer = k.behaviour == "archer", isLord = k.behaviour == "lord", regent = k.behaviour == "regent";
             string oldAttack = archer ? (bow ? "b_draw" : "e_cast") : necro ? "e_cast" : k.attackClip;

@@ -1,5 +1,6 @@
 #if GM_SANDBOX
 using System;
+using System.Linq;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -24,21 +25,23 @@ namespace Gravemarch.Core
                 if (keyboard != null && keyboard.uKey.wasPressedThisFrame)
                     sandboxRuneRoot.CloseOverlays();
                 if (!sandboxRuneRoot.RunesOpen) CloseSandboxRunes();
-                else if (keyboard != null && keyboard.jKey.wasPressedThisFrame) GrantSandboxRune();
+                else if (keyboard != null && keyboard.jKey.wasPressedThisFrame) GrantRandomRune();
                 return true;
             }
 
             if (keyboard == null || GameState.Flow != FlowState.Battle ||
                 RunningFxTest || animTest != null || lookTest || moveTest || hordeTest != null || selfTest != null)
                 return false;
-            if (keyboard.jKey.wasPressedThisFrame) GrantSandboxRune();
+            if (keyboard.jKey.wasPressedThisFrame) GrantRandomRune();
             return keyboard.uKey.wasPressedThisFrame && OpenSandboxRunes();
         }
 
-        void GrantSandboxRune()
+        void GrantRandomRune()
         {
-            var rune = RuneBook.GrantSandboxRune();
-            status = $"{rune.Name} added to the rune pouch";
+            var available = RuneBook.All.Where(rune => !RuneBook.Owns(rune.Id)).ToArray();
+            if (available.Length == 0) return;
+            var rune = available[UnityEngine.Random.Range(0, available.Length)];
+            if (RuneBook.Grant(rune.Id)) status = $"{rune.Name} added to the rune pouch";
         }
 
         bool OpenSandboxRunes()
@@ -135,25 +138,22 @@ namespace Gravemarch.Core
             foreach (var (width, height) in new[] { (shotWidth, shotHeight), (1280, 720) })
             {
                 foreach (var frame in Resize(width, height)) yield return frame;
-                GM.I.campaign.Runes.Restore(null, null, null);
+                GM.I.campaign.Runes.Restore(null, null);
                 if (!OpenSandboxRunes()) throw new InvalidOperationException("Could not open the Runes tab.");
                 var tab = sandboxRuneRoot.GetComponentInChildren<GMRunesScreen>();
                 if (!tab) throw new InvalidOperationException("The arena did not open the editable Runes tab.");
                 foreach (var frame in Settle()) yield return frame;
                 CaptureTab(width, height, "empty");
-                tab.TestPoint(RuneBook.Catalog[0]);
-                yield return end;
-                CaptureTab(width, height, "empty_pouch_slot_tooltip");
                 tab.TestPointSocket(false);
                 yield return end;
                 CaptureTab(width, height, "empty_socket_tooltip");
                 tab.TestClearPoint();
 
-                var frost = RuneBook.GrantSandboxRune(Domain.Frost, RuneGrade.Greater);
-                var hex = RuneBook.GrantSandboxRune(Domain.Hex, RuneGrade.Lesser);
-                var blood = RuneBook.GrantSandboxRune(Domain.Blood, RuneGrade.Grand);
-                RuneBook.GrantSandboxRune(Domain.Bone, RuneGrade.Greater);
-                RuneBook.GrantSandboxRune(Domain.Bone, RuneGrade.Greater);
+                var frost = RuneBook.Find("stillwinter");
+                var hex = RuneBook.Find("firstblow");
+                var blood = RuneBook.Find("redpact");
+                foreach (var rune in new[] { frost, hex, blood, RuneBook.Find("marrowcrown") })
+                    RuneBook.Grant(rune.Id);
                 yield return end;
                 CaptureTab(width, height, "pouch");
                 if (!RuneBook.Socket(frost, 0)) throw new InvalidOperationException("Could not set the hilt rune.");
@@ -178,7 +178,7 @@ namespace Gravemarch.Core
                 tab.TestHold(blood);
                 foreach (var frame in Settle()) yield return frame;
                 if (!tab.TestShowingPreview || RuneBook.Available(blood) != 1)
-                    throw new InvalidOperationException("Holding a rune changed its pouch stack.");
+                    throw new InvalidOperationException("Holding a rune removed it from the pouch.");
                 CaptureTab(width, height, "held");
                 tab.TestRelease();
 
@@ -188,8 +188,8 @@ namespace Gravemarch.Core
                 if (RuneBook.Socketed(0) != frost || RuneBook.Socketed(1) != blood || RuneBook.Available(hex) != 1)
                     throw new InvalidOperationException("Replacing the tip must return its rune and preserve the hilt.");
                 CaptureTab(width, height, "replaced_tip");
-                foreach (var rune in RuneBook.Catalog)
-                    if (RuneBook.Available(rune) == 0) RuneBook.GrantSandboxRune(rune.Domain, rune.Grade);
+                foreach (var rune in RuneBook.All)
+                    RuneBook.Grant(rune.Id);
                 tab.TestClearPoint();
                 yield return end;
                 CaptureTab(width, height, "full_pouch");
@@ -214,13 +214,13 @@ namespace Gravemarch.Core
             }
 
             foreach (var frame in Resize(shotWidth, shotHeight)) yield return frame;
-            GM.I.campaign.Runes.Restore(null, null, null);
+            GM.I.campaign.Runes.Restore(null, null);
             var domains = new[] { Domain.Frost, Domain.Hex, Domain.Blood, Domain.Bone };
             var stones = new DomainRune[domains.Length];
             for (int i = 0; i < domains.Length; i++)
             {
-                stones[i] = RuneBook.GrantSandboxRune(domains[i], RuneGrade.Greater);
-                RuneBook.GrantSandboxRune(domains[i], RuneGrade.Greater);
+                stones[i] = RuneBook.OfDomain(domains[i]).First();
+                foreach (var rune in RuneBook.OfDomain(domains[i])) RuneBook.Grant(rune.Id);
             }
             var pairs = new List<(int hilt, int tip)>();
             for (int i = 0; i < stones.Length; i++)
@@ -234,7 +234,8 @@ namespace Gravemarch.Core
                 GameRequests.Pause?.Invoke();
                 RuneBook.Unsocket(0);
                 RuneBook.Unsocket(1);
-                if (!RuneBook.Socket(stones[i], 0) || !RuneBook.Socket(stones[j], 1))
+                var tip = i == j ? RuneBook.OfDomain(domains[j]).Last() : stones[j];
+                if (!RuneBook.Socket(stones[i], 0) || !RuneBook.Socket(tip, 1))
                     throw new InvalidOperationException("Could not equip " + look);
                 GameRequests.Resume?.Invoke();
 

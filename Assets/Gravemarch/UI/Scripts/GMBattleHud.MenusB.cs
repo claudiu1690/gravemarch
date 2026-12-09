@@ -6,6 +6,8 @@ using System.Linq;
 public partial class GMBattleHud
 {
     bool ironHud;
+    /// Health red (review fixes 2026-12-05): a warm blood red, no blue in it, so it never reads as magenta.
+    internal static readonly Color HealthRed = new Color(0.74f, 0.09f, 0.06f, 1f);
 
     void Awake()
     {
@@ -112,10 +114,14 @@ public partial class GMBattleHud
         style.Dressing.RestoreHudFlask(flaskFill, flaskPips);
         KeyPlate(flaskKey, 98);
         KeyPlate(dodgeKey, 184);
+        // review fixes (owner 2026-12-05): no dark plate behind the X and SPACE keys; the label keeps a stronger shadow
+        BareKey(flaskKey);
+        BareKey(dodgeKey);
         if (sigilKeyPlate) KeyPlate(sigilKeyPlate.GetComponentInChildren<TMP_Text>(true), 254);
         if (healthLabel && healthLabel.transform.parent is RectTransform health)
         {
-            if (healthFill && xpFill) healthFill.color = xpFill.color;
+            // review fixes (owner 2026-12-05): the health bar is red (it used to take the experience gold)
+            if (healthFill) healthFill.color = HealthRed;
             var oldArt = health.Cast<Transform>().Where(child => child != healthLabel.transform).ToArray();
             var art = GMMenuStyle.Node(health, "Health art", 0, 0, health.rect.width, health.rect.height);
             art.anchorMin = art.anchorMax = art.pivot = Vector2.one * .5f;
@@ -156,6 +162,21 @@ public partial class GMBattleHud
             plate.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
             style.Restyle(label, 48, GMMenuStyle.Parchment);
             label.margin = new Vector4(8, 0, 8, 0);
+        }
+
+        void BareKey(TMP_Text label)
+        {
+            if (!label || !(label.transform.parent is RectTransform plate)) return;
+            var back = plate.GetComponent<Image>();
+            if (back) back.enabled = false;
+            foreach (var child in plate.GetComponentsInChildren<Image>(true)) child.enabled = false;
+            var m = label.fontMaterial;           // an instance of the underlay preset, so the shared one is untouched
+            if (m && m.HasProperty(ShaderUtilities.ID_UnderlayColor))
+            {
+                m.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0, 0, 0, .95f));
+                if (m.HasProperty(ShaderUtilities.ID_UnderlayDilate)) m.SetFloat(ShaderUtilities.ID_UnderlayDilate, .6f);
+                if (m.HasProperty(ShaderUtilities.ID_UnderlaySoftness)) m.SetFloat(ShaderUtilities.ID_UnderlaySoftness, .35f);
+            }
         }
 
         void Notice(Transform panel)

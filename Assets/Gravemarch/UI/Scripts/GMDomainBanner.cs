@@ -18,6 +18,8 @@ internal sealed class GMDomainBanner : MonoBehaviour
 
     readonly Gem[] gems = new Gem[3];
     readonly Image[] motes = new Image[4];
+    Image[] rewardPips;
+    int startingPoints;
     RectTransform hanging, selection, thread;
     CanvasGroup entrance;
     Image sigil, halo;
@@ -43,6 +45,39 @@ internal sealed class GMDomainBanner : MonoBehaviour
         var banner = rect.gameObject.AddComponent<GMDomainBanner>();
         banner.Build(style, rect, index, points, bonuses, earnedRank);
         return banner;
+    }
+
+    internal static void Create(GMMenuStyle style, RectTransform pane, Domain domain, int before, int after, float x = 83)
+    {
+        // UI redesign (2026-12-09): let spoils position the existing standard in its narrower column.
+        var rect = Node(pane, domain + " banner", x, 140, Width, 560);
+        var banner = rect.gameObject.AddComponent<GMDomainBanner>();
+        banner.Points = after;
+        banner.startingPoints = before;
+        banner.ink = GMMapWords.MarchInk(domain);
+        banner.openedAt = Time.unscaledTime;
+        banner.Cloth = Node(rect, "Banner cloth", 0, ClothTop, Width, 541);
+        Color dye = domain switch
+        {
+            Domain.Frost => new Color32(31, 83, 141, 255),
+            Domain.Hex => new Color32(92, 63, 26, 255),
+            Domain.Blood => new Color32(87, 50, 29, 255),
+            _ => new Color32(123, 92, 57, 255)
+        };
+        var cloth = style.Dress(banner.Cloth, Piece.DomainCloth, SpriteInset, 0, Width - 2 * SpriteInset, 541,
+            dye, stretch: true);
+        cloth.type = Image.Type.Sliced;
+        cloth.pixelsPerUnitMultiplier = 4.5f;
+        style.Dress(rect, Piece.DomainChain, 7, 0, Width - 14, 42, Bronze, stretch: true);
+        banner.BuildHead(style, domain);
+        banner.halo.color = WithAlpha(banner.ink, .32f);
+        banner.sigil.color = WithAlpha(banner.ink, .46f);
+        style.Label(banner.Cloth, $"{after} {(after == 1 ? "point" : "points")}", 17, 222, Width - 34, 48, 30,
+            Parchment, center: true);
+        banner.rewardPips = new Image[9];
+        for (int i = 0; i < banner.rewardPips.Length; i++)
+            banner.rewardPips[i] = style.Dress(banner.Cloth, Piece.Pip, 53 + i % 3 * 48, 286 + i / 3 * 46,
+                40, 40, WithAlpha(banner.ink, i < before ? 1f : .22f));
     }
 
     void Build(GMMenuStyle style, RectTransform rect, int index, int points, DominionDef[] bonuses, int earnedRank)
@@ -196,6 +231,13 @@ internal sealed class GMDomainBanner : MonoBehaviour
 
     void Update()
     {
+        if (rewardPips != null)
+        {
+            int lit = Mathf.Min(Points, startingPoints + Mathf.FloorToInt((Time.unscaledTime - openedAt) / .25f));
+            for (int i = startingPoints; i < lit && i < rewardPips.Length; i++)
+                rewardPips[i].color = SpriteInk(rewardPips[i].sprite, ink);
+            return;
+        }
         float elapsed = Time.unscaledTime - openedAt - delay;
         float drop = Mathf.Clamp01(elapsed / DropSeconds);
         float remaining = 1 - drop;

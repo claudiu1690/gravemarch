@@ -1,0 +1,92 @@
+{
+  "rune_effects": [
+    {
+      "id": "ice_shards",
+      "label": "Ice shard burst",
+      "assetPath": "Assets/Synty/PolygonParticleFX/Prefabs/FX_ShardIce_Explosion_01.prefab",
+      "kind": "prefab",
+      "attachTo": "ground",
+      "notes": "Frost impact at the figure's feet."
+    },
+    {
+      "id": "sparkle_orbit",
+      "label": "Sparkle orbit",
+      "assetPath": "Assets/Synty/PolygonParticleFX/Prefabs/FX_Sparkle_Orbit_01.prefab",
+      "kind": "prefab",
+      "attachTo": "body",
+      "notes": "Aura at chest height."
+    }
+  ],
+  "rune_icons": [
+    {
+      "id": "magic_01",
+      "label": "Magic icon 01",
+      "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Inventory/ICON_DarkFantasy_Inventory_Magic_01_Clean.png",
+      "kind": "sprite",
+      "attachTo": "none",
+      "notes": ""
+    },
+    {
+      "id": "magic_02",
+      "label": "Magic icon 02",
+      "assetPath": "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/Icons_Inventory/ICON_DarkFantasy_Inventory_Magic_02_Clean.png",
+      "kind": "sprite",
+      "attachTo": "none",
+      "notes": ""
+    }
+  ],
+  "enemy_weapons": [
+    {
+      "id": "dark_sword_01",
+      "label": "Dark Fantasy sword 01",
+      "assetPath": "Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Sword_01.prefab",
+      "kind": "prefab",
+      "attachTo": "hand",
+      "notes": "Prefab with the pack material."
+    },
+    {
+      "id": "dark_sword_02",
+      "label": "Dark Fantasy sword 02",
+      "assetPath": "Assets/Synty/PolygonDarkFantasy/Models/SM_Wep_Sword_02.fbx",
+      "kind": "mesh",
+      "attachTo": "hand",
+      "notes": "Imported weapon model."
+    }
+  ],
+  "captain_fire": [
+    {
+      "id": "small_fire_01",
+      "label": "Small fire 01",
+      "assetPath": "Assets/Synty/PolygonParticleFX/Prefabs/FX_Fire_Small_01.prefab",
+      "kind": "prefab",
+      "attachTo": "hand",
+      "notes": "Centred on the Ember Captain's weapon."
+    },
+    {
+      "id": "small_fire_02",
+      "label": "Small fire 02",
+      "assetPath": "Assets/Synty/PolygonParticleFX/Prefabs/FX_Fire_Small_02.prefab",
+      "kind": "prefab",
+      "attachTo": "hand",
+      "notes": "Centred on the Ember Captain's weapon."
+    }
+  ],
+  "storm_sky": [
+    {
+      "id": "cold_harrow_panorama",
+      "label": "Cold Harrow panorama",
+      "assetPath": "Assets/Gravemarch/World/Generated/ColdHarrow_Sky.mat",
+      "kind": "material",
+      "attachTo": "sky",
+      "notes": "Arena: Cold Harrow"
+    },
+    {
+      "id": "chained_ring_panorama",
+      "label": "Chained Ring panorama",
+      "assetPath": "Assets/Gravemarch/World/Generated/A53_ChainedRing_Sky.mat",
+      "kind": "material",
+      "attachTo": "sky",
+      "notes": "Arena: Cold Harrow"
+    }
+  ]
+}

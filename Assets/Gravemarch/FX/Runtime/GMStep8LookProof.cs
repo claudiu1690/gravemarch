@@ -81,7 +81,10 @@ namespace Gravemarch.FX
             foreach (var id in ids.Take(Build.MaxSlots)) {
                 var def=BuildData.Skill(id) ?? throw new InvalidOperationException(id);
                 if (!HeroKit.CanDeal(def)) throw new InvalidOperationException("Wrong hero for "+id);
-                var skill=new OwnedSkill{def=def,mastery=mastery}; skill.Relevel();b.skills.Add(skill);
+                var skill=new OwnedSkill{def=def,mastery=mastery && !Forks.UsesForks(id)};
+                b.skills.Add(skill);
+                if (mastery && Forks.UsesForks(id)) Forks.DebugTake(b, id, ForkSide.A);
+                skill.Relevel();
             }
         }
         // The Build Sheet's round 39 labels (section titles, Domain rows, the tiles' stat rows) report TMP overflow
@@ -126,10 +129,15 @@ namespace Gravemarch.FX
                 var attack=b.attack;
                 // The attack's tracks belong to the hero lanes (the Staff Bolt's to the Sorcerer lane). Before that
                 // merge the attack hands are skipped and logged; the rest of the UI proof still runs.
+                if (!mage)
+                {
+                    ForkStateProof();
+                    yield return ForkHands(rng);
+                }
                 bool tracks=SkillTracks.Get(attack)!=null;
                 var small=new List<CardView>(); var major=new List<CardView>();
                 if (!tracks) Debug.Log("[LookProof] attack hands skipped: no tracks for "+attack.def.id+" until its lane is merged");
-                else {
+                else if (mage) {
                     var seen=new HashSet<string>();
                     for(int i=0;i<50;i++) {
                         var big=b.RollOffers(rng,40,CardKind.Mastery).FirstOrDefault(o=>o.skill==attack.def) ??
@@ -190,6 +198,147 @@ namespace Gravemarch.FX
             } finally { Build.AllowedDomains=domains;Stats.Points=points; }
         }
 
+        static void ForkStateProof()
+        {
+            const string proof = "lookproof.fork";
+            float move = Stats.MoveSpeed, attackSpeed = Stats.AttackSpeed;
+            float guard = Forks.DamageTaken, healing = Forks.Healing, rate = Forks.CooldownRate;
+            var marked = new GameObject("Fork mark proof");
+            marked.SetActive(false);
+            var foe = marked.AddComponent<Enemy>();
+            try
+            {
+                Forks.Guard(proof, .8f, 1f);
+                Forks.Haste(proof, 1.15f, 1f);
+                Forks.Fury(proof, 1.2f, 1f);
+                Forks.Quicken(proof, 1.3f, 1f);
+                Forks.Mend(proof, 1.25f, 1f);
+                Forks.Untouchable(proof, 1f);
+                Forks.Expose(foe, proof, 2f, 1f, true, "shatterblow");
+                Forks.CritMark(foe, proof, 1f, "cleave");
+
+                Check(Mathf.Approximately(Forks.DamageTaken, guard * .8f), "Guard");
+                Check(Mathf.Approximately(Stats.MoveSpeed, move * 1.15f), "Haste");
+                Check(Mathf.Approximately(Stats.AttackSpeed, attackSpeed * 1.2f), "Fury");
+                Check(Mathf.Approximately(Forks.CooldownRate, rate * 1.3f), "Quicken");
+                Check(Mathf.Approximately(Forks.Healing, healing * 1.25f), "Mend");
+                Check(Forks.IsUntouchable && Hero.I.Invulnerable, "Untouchable");
+                Check(Forks.HitMultiplier(foe, "cleave") == 1f && Forks.HitMultiplier(foe, "shatterblow") == 2f &&
+                    Forks.HitMultiplier(foe, "shatterblow") == 1f, "Expose routing and consumption");
+                Check(Forks.ForcesCrit(foe, "cleave") && !Forks.ForcesCrit(foe, "shatterblow"), "CritMark routing");
+
+                var build = new Build();
+                Forks.DebugTake(build, "cleave", ForkSide.A, "relentless");
+                Forks.DebugTake(build, "gravecircle", ForkSide.B, "hungryground");
+                Check(Forks.FirstCast(build.attack) && !Forks.FirstCast(build.attack), "FirstCast");
+                var json = JsonUtility.ToJson(Carry.Capture(build));
+                var restored = new Build();
+                JsonUtility.FromJson<Carry>(json).Restore(restored);
+                Check(restored.attack.fork == ForkSide.A && restored.attack.side.SetEquals(new[] { "cleave.a.relentless" }) &&
+                    !Forks.FirstCast(restored.attack), "carry attack");
+                var circle = restored.Owned("gravecircle");
+                Check(circle?.fork == ForkSide.B && circle.side.SetEquals(new[] { "gravecircle.b.hungryground" }) &&
+                    Forks.FirstCast(circle), "carry skill");
+            }
+            finally
+            {
+                Forks.Guard(proof, 1f, 0f);
+                Forks.Haste(proof, 1f, 0f);
+                Forks.Fury(proof, 1f, 0f);
+                Forks.Quicken(proof, 1f, 0f);
+                Forks.Mend(proof, 1f, 0f);
+                Forks.Untouchable(proof, 0f);
+                Destroy(marked);
+            }
+            Debug.Log("[LookProof] Fork modifiers and v7 carry round trip checked.");
+
+            static void Check(bool passed, string name)
+            {
+                if (!passed) throw new InvalidOperationException("Fork proof failed: " + name);
+            }
+        }
+
+        IEnumerator ForkHands(System.Random rng)
+        {
+            int forks = 0, sideCards = 0;
+            foreach (var definition in Forks.Defs)
+            {
+                var demo = new Build();
+                if (definition.skill != demo.attack.def.id)
+                    demo.skills.Add(new OwnedSkill { def = BuildData.Skill(definition.skill) });
+                var skill = demo.Owned(definition.skill);
+                int remaining = Forks.Gate - 1;
+                foreach (var track in SkillTracks.Get(skill).tracks)
+                {
+                    int take = Math.Min(remaining, track.cap);
+                    skill.up[track.index] = take;
+                    remaining -= take;
+                }
+                if (demo.RollOffers(rng, only: CardKind.Fork).Any(o => o.kind == CardKind.Fork))
+                    throw new InvalidOperationException("Fork available before its gate: " + definition.skill);
+                var open = SkillTracks.Get(skill).tracks.First(track => skill.up[track.index] < track.cap);
+                skill.up[open.index]++;
+                skill.Relevel();
+
+                var filtered = demo.RollOffers(rng, only: CardKind.Fork);
+                if (filtered.Count != 3 || filtered[0].fork != ForkSide.A || filtered[1].fork != ForkSide.B || !filtered[2].filler)
+                    throw new InvalidOperationException("Missing fork pair with its Field Dressing fallback for " + definition.skill);
+                var hand = Enumerable.Range(0, 256).Select(_ => demo.RollOffers(rng))
+                    .FirstOrDefault(offers => offers.Count == 3 && offers[0].kind == CardKind.Fork &&
+                        offers[2].kind == CardKind.NewSkill && offers[2].skill != skill.def);
+                if (hand == null) throw new InvalidOperationException("Unable to stage a fork with a normal card for " + definition.skill);
+                demo.Apply(hand[2]);
+                if (skill.fork != ForkSide.None || demo.RollOffers(rng, only: CardKind.Fork)[0].kind != CardKind.Fork)
+                    throw new InvalidOperationException("Passing a pair closed a side: " + definition.skill);
+                var views = hand.Select(o => o.view).ToList();
+                if (definition.skill is "cleave" or "rimestomp" or "bonebreaker")
+                    yield return Hand(views, "fork_" + definition.skill);
+                else yield return ForkFit(views);
+                forks += 2;
+
+                foreach (var fork in hand.Take(2))
+                {
+                    skill.fork = ForkSide.None;
+                    skill.side.Clear();
+                    demo.Apply(fork);
+                    demo.Apply(hand[fork.fork == ForkSide.A ? 1 : 0]);
+                    if (skill.fork != fork.fork || demo.RollOffers(rng, only: CardKind.Fork)[0].kind == CardKind.Fork)
+                        throw new InvalidOperationException("Closed side reopened for " + definition.skill);
+                    var current = Forks.PickedSide(skill);
+                    var offered = new List<CardView>();
+                    for (int i = 0; i < current.cards.Length + (current.last != null ? 1 : 0); i++)
+                    {
+                        var side = demo.RollOffers(rng, only: CardKind.Side).FirstOrDefault(o => o.skill == skill.def);
+                        if (side == null || i < current.cards.Length && side.sideCard == current.last ||
+                            i == current.cards.Length && side.sideCard != current.last)
+                            throw new InvalidOperationException("Wrong side card order for " + definition.skill);
+                        offered.Add(side.view);
+                        demo.Apply(side);
+                    }
+                    if (demo.RollOffers(rng, only: CardKind.Side).Any(o => o.skill == skill.def))
+                        throw new InvalidOperationException("A taken side card returned: " + definition.skill);
+                    while (offered.Count > 0)
+                    {
+                        int shown = Math.Min(3, offered.Count);
+                        yield return ForkFit(offered.GetRange(0, shown));
+                        offered.RemoveRange(0, shown);
+                        sideCards += shown;
+                    }
+                }
+            }
+            if (forks != 30 || sideCards != 92)
+                throw new InvalidOperationException($"Expected 30 fork cards and 92 side cards, got {forks} and {sideCards}.");
+            Debug.Log($"[LookFit] checked {forks} fork cards and {sideCards} side cards.");
+        }
+
+        IEnumerator ForkFit(List<CardView> cards)
+        {
+            GM.I.OfferChoice(cards, _ => { });
+            yield return null;
+            foreach (var card in GMUIRoot.Instance.levelUp.cards.Take(cards.Count)) Fits(card);
+            GameRequests.ChooseCard.Invoke(0);
+        }
+
         static Enemy Body(EnemyKind kind,Vector3 p)
         {
             var hp=Hero.I.transform.position;
@@ -235,7 +384,15 @@ namespace Gravemarch.FX
         IEnumerator Sound()
         {
             var ids=HeroKit.Current.ranged ? Sorcerer : Knight;
-            var attack=Battle.Build.attack;attack.mastery=attack.capstone=attack.evolved=true; attack.up[SkillTracks.Extra]=1; attack.Relevel();
+            var attack=Battle.Build.attack;
+            if (Forks.UsesForks(attack.def.id))
+                Forks.DebugTake(Battle.Build, attack.def.id, ForkSide.B, "longreach", "breakingwave", "quickverdict", "last");
+            else
+            {
+                attack.mastery=attack.capstone=attack.evolved=true;
+                attack.up[SkillTracks.Extra]=1;
+            }
+            attack.Relevel();
             Belt(ids,true);
             float start=Battle.I.time;
             while (Battle.I && !Battle.I.over && Battle.I.time-start<35) yield return null;

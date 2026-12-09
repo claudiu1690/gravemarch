@@ -68,6 +68,15 @@ public sealed class GMMenuDressingArt : ScriptableObject
         DomainSigilRing,
         DomainGem,
         DomainGlint,
+        // UI redesign (2026-12-09): add the mockup art to the existing player art bake.
+        ButtonFrame,
+        ButtonBacking,
+        ButtonEnter,
+        ButtonGamepad,
+        CardKindFrame,
+        CardStatFrame,
+        CardPlateBacking,
+        CardRule,
     }
 
     [SerializeField] Sprite[] sprites;
@@ -87,6 +96,8 @@ public sealed class GMMenuDressingArt : ScriptableObject
     [SerializeField] GameObject bossBar;
     [SerializeField] GameObject tooltip;
     internal GameObject TooltipPrefab => tooltip;
+    [SerializeField] Sprite titleLogo;   // 2026-12-05: the picture logo on the title screen (replaces the text wordmark)
+    internal Sprite TitleLogo => titleLogo;
     [SerializeField] Material logoPreset;
     [SerializeField] Material displayPreset;
     [SerializeField] Material bodyPreset;
@@ -98,10 +109,6 @@ public sealed class GMMenuDressingArt : ScriptableObject
     internal GameObject SliderPrefab => slider;
     internal GameObject ToggleRowPrefab => toggleRow;
     internal GameObject ArrowPrefab(bool next) => next ? arrowRight : arrowLeft;
-
-    internal Sprite RuneRing(Gravemarch.Core.RuneGrade grade, Sprite normal) =>
-        grade == Gravemarch.Core.RuneGrade.Grand ? grandRing :
-        grade == Gravemarch.Core.RuneGrade.Greater ? greaterRing : normal;
 
     internal Material TextPreset(TMP_FontAsset font)
     {
@@ -130,6 +137,23 @@ public sealed class GMMenuDressingArt : ScriptableObject
             image.type = Image.Type.Sliced;
             image.pixelsPerUnitMultiplier = Mathf.Max(5, image.pixelsPerUnitMultiplier);
             changed = true;
+        }
+        // UI redesign (2026-12-09): some authored controls still carry the old button sprite.
+        // Apply the sprite swap at runtime through the existing root binding, without rewriting the prefab.
+        if (Application.isPlaying)
+        {
+            foreach (var image in root.GetComponentsInChildren<Image>(true))
+            {
+                if (!image.sprite) continue;
+                var part = image.sprite.name switch
+                {
+                    "SPR_DarkFantasyMenus_Frame_Bar_Large_05" => Piece.ButtonFrame,
+                    "SPR_DarkFantasyMenus_Frame_Bar_Large_05_Background" => Piece.ButtonBacking,
+                    _ => (Piece?)null
+                };
+                if (part.HasValue && this[part.Value] && image.GetComponentInParent<Button>(true))
+                    image.sprite = this[part.Value];
+            }
         }
         return changed;
     }
@@ -185,6 +209,11 @@ public sealed class GMMenuDressingArt : ScriptableObject
             CopyStockImage(source, target);
     }
 
+    /// Synty's red flask glass (HUD_DarkFantasy_Flask_01/02_Ortho, SPR_Flask_Glass colour).
+    internal static readonly Color FlaskRed = new Color(0.5849056f, 0.00872973f, 0.0027589954f, 0.8f);
+    /// The same red, lifted so the small charge pips read on the dark belt.
+    internal static readonly Color FlaskPipRed = new Color(0.86f, 0.12f, 0.08f, 1f);
+
     internal void RestoreHudFlask(Image fill, Image[] pips)
     {
         if (!hudFlask || !fill) return;
@@ -197,13 +226,16 @@ public sealed class GMMenuDressingArt : ScriptableObject
             if (source.name != "SPR_Flask_Glass") continue;
             CopyStockImage(source, fill);
             fill.type = Image.Type.Filled;
+            // review fixes (owner 2026-12-05): the flask is red. Flask_03's shape stays; its teal glass takes the red
+            // that Synty's own Flask_01/02 glass uses (a tint of the same sprite, no new art).
+            fill.color = FlaskRed;
             if (empty)
             {
                 CopyStockImage(source, empty);
-                empty.color = GMMenuStyle.WithAlpha(source.color, source.color.a * .25f);
+                empty.color = GMMenuStyle.WithAlpha(FlaskRed, FlaskRed.a * .25f);
             }
             foreach (var pip in pips)
-                if (pip) pip.color = GMMenuStyle.WithAlpha(source.color, pip.color.a);
+                if (pip) pip.color = GMMenuStyle.WithAlpha(FlaskPipRed, pip.color.a);
         }
     }
 
@@ -240,7 +272,7 @@ public sealed class GMMenuDressingArt : ScriptableObject
     }
     readonly Material[] materials = new Material[9];
 
-    internal enum Finish { Neutral, Additive, Silhouette, Halo, Steel, Portrait, Foil = 8 }
+    internal enum Finish { Neutral, Additive, Silhouette, Halo, Weapon, Portrait, Foil = 8 }
 
     internal Sprite this[Piece piece] =>
         sprites != null && (uint)piece < (uint)sprites.Length ? sprites[(int)piece] : null;
@@ -344,6 +376,14 @@ public sealed class GMMenuDressingArt : ScriptableObject
         Hud + "HUD/SPR_FX_DarkFantasy_Sigil_Ring_Large_05.png",
         Hud + "DarkFantasy/SPR_DarkFantasy_Greeble_Gem_01_Red.png",
         Menus + "FX/SPR_DarkFantasyMenus_FX_Glow_Dot_01.png",
+        Menus + "DarkFantasyMenus/SPR_DarkFantasyMenus_Frame_Bar_Large_17.png",
+        Menus + "DarkFantasyMenus/SPR_DarkFantasyMenus_Frame_Bar_Large_17_Background.png",
+        "Assets/Synty/InterfaceCore/Sprites/Icons_Input/MouseKeyboard/ICON_Input_PC_Enter_Clean.png",
+        "Assets/Synty/InterfaceCore/Sprites/Icons_Input/Xbox/ICON_Input_Xbox_Button_A_Clean.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Frame_Box_Medium_23_Variant_01.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Frame_Box_Medium_05_Variant_01.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Frame_Box_Medium_23_Background.png",
+        Menus + "General/SPR_DarkFantasyMenus_Line_Horizontal_02.png",
     };
 
     void Import()
@@ -400,6 +440,8 @@ public sealed class GMMenuDressingArt : ScriptableObject
             "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Variant_02.png");
         grandRing = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(
             "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Ring_Small_12_Variant_03.png");
+        titleLogo = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Gravemarch/UI/Art/Logo/GM_Logo_Gravemarch.png");
+        if (!titleLogo) throw new System.InvalidOperationException("Missing title logo sprite.");
         shader = UnityEditor.AssetDatabase.LoadAssetAtPath<Shader>("Assets/Gravemarch/UI/Art/GMMenuDressing.shader");
         if (!shader) throw new System.InvalidOperationException("Missing menu dressing shader.");
         marchMist = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(

@@ -170,6 +170,11 @@ namespace Gravemarch.CoreEditor
             Add("dodge", KI + "Combat/HumanM@Dodge01.fbx", Take.Single);
             Add("angry01", KI + "Social/Emotions/HumanM@Angry01.fbx", Take.Single);
             Add("angry02", KI + "Social/Emotions/HumanM@Angry02.fbx", Take.Single);
+            // variants 2026-12-05: halberd guards / legionaries and the banner-bearer's pole (Kevin polearm set)
+            Add("polearm_idle", KI + "Combat/Polearm/HumanM@CombatIdlePolearm01.fbx", Take.Loop);
+            Add("polearm01", KI + "Combat/Polearm/HumanM@AttackPolearm01.fbx", Take.Attack);
+            Add("polearm02", KI + "Combat/Polearm/HumanM@AttackPolearm02.fbx", Take.Attack);
+            Add("polearm03", KI + "Combat/Polearm/HumanM@AttackPolearm03.fbx", Take.Attack);
             var clips = lib.clips.ToDictionary(c => c.key);
             Library.ClipEntry Lookup(string key) => key != null && clips.TryGetValue(key, out var c) ? c : null;
             string PathOf(string key)

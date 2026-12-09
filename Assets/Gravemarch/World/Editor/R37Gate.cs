@@ -27,6 +27,8 @@ namespace Gravemarch.WorldEditor
 
         internal static void BuildForReport(string reportDir)
         {
+            throw new InvalidOperationException("Battle_RedwaterGate is an arena since 2026-12-05; rebuild it with ArenaGate.Build, not the round-37 siege field.");
+#pragma warning disable CS0162
             CheckEditor();
             Directory.CreateDirectory(reportDir);
             string report = Path.Combine(reportDir, "gate_report.txt");
@@ -72,6 +74,7 @@ namespace Gravemarch.WorldEditor
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 throw;
             }
+#pragma warning restore CS0162
         }
 
         [MenuItem("Gravemarch/Round 37/Gate/Player")]

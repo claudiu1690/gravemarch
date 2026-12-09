@@ -98,7 +98,7 @@ namespace Gravemarch.Core
                     Add(skill.def.id, "F" + (i + 1), skill.def.name, skill);
                 }
                 Add("weapon", "Mouse", Battle.Build.attack.def.name, Battle.Build.attack);
-                if (Battle.Build.attack.mastery) Add("cleave", "", "Cleave", Battle.Build.attack);
+                Add("cleave", "", Battle.Build.attack.def.name, Battle.Build.attack);
             }
             Current = this;
             try
@@ -196,6 +196,11 @@ namespace Gravemarch.Core
 
         internal void Record(string id, string reason)
         {
+            if (reviewCast != null)
+            {
+                if (reason == null) reviewCast.Contact(id);
+                else if (id == reviewCast.skill) reviewCast.skip = reason;
+            }
             if (id == null || !byId.TryGetValue(id, out var row)) return;
             selfTest?.Record(id, reason);
             hordeTest?.Record(id, reason);
@@ -285,6 +290,8 @@ namespace Gravemarch.Core
         {
             base.OnDestroy();
             GameEvents.SkillFired -= OnAbilityFired;
+            GameEvents.SkillFired -= ForkPlayAbility;
+            GameEvents.DamageNumber -= ForkPlayHit;
             if (Current == this) Current = null;
             if (knightLookMode) Weapons.Override = previousWeaponOverride;
             fxTest?.RestoreCaptureRate();
@@ -298,6 +305,7 @@ namespace Gravemarch.Core
 
         void Update()
         {
+            if (forkArena) { TickForkArena(); return; }
             if (!battle) return;
             if (log != null && Time.unscaledTime >= flushAt)
             {
@@ -385,6 +393,7 @@ namespace Gravemarch.Core
 
         void OnGUI()
         {
+            if (forkArena) return;
             if (IsSorcerer && overlayShown && !picker && !sorcTest && !runeTest && !sandboxRuneRoot && battle && GameState.Flow == FlowState.Battle)
                 DrawModeControls();
             if (picker || sorcTest || !overlayShown || runeTest || sandboxRuneRoot || RunningFxTest || animTest != null || lookTest || !battle || !Hero.I ||

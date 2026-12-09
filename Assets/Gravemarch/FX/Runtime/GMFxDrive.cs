@@ -27,6 +27,14 @@ namespace Gravemarch.FX
         // ------------------------------------------------------------------ emissive trims on specials (brief D)
 
         const string TrimShader = "Gravemarch/FX/Trim";
+        static Material stormTrim;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStormTrim()
+        {
+            if (stormTrim) Object.Destroy(stormTrim);
+            stormTrim = null;
+        }
 
         /// The weapon-edge overlay for a rank ("captain", "elite", "warden", "champion"): the material of the library prefab
         /// trim_weapon_<rank> (kept in the FX library so GMFxWarmup warms its shader). Null if the library lacks it.
@@ -41,7 +49,26 @@ namespace Gravemarch.FX
         /// replaces the rank). The weapon's own materials stay first, so the tell glow's property block still works.
         public static void AddWeaponTrim(Renderer[] weapon, string rank)
         {
-            var trim = TrimMaterial(rank); if (!trim || weapon == null) return;
+            AddWeaponTrim(weapon, TrimMaterial(rank));
+        }
+
+        internal static bool AddStormTrim(Renderer[] weapon)
+        {
+            if (!stormTrim)
+            {
+                var source = TrimMaterial("captain");
+                if (!source) return false;
+                stormTrim = new Material(source) { name = "Storm weapon edge", hideFlags = HideFlags.HideAndDontSave };
+                stormTrim.SetColor("_Color", new Color32(191, 230, 255, 255));
+                stormTrim.SetFloat("_Intensity", .85f);
+                stormTrim.SetFloat("_Pulse", .08f);
+            }
+            return AddWeaponTrim(weapon, stormTrim);
+        }
+
+        static bool AddWeaponTrim(Renderer[] weapon, Material trim)
+        {
+            if (!trim || weapon == null || weapon.Length == 0) return false;
             RemoveWeaponTrim(weapon);
             foreach (var r in weapon)
             {
@@ -50,6 +77,7 @@ namespace Gravemarch.FX
                 var arr = new Material[mats.Length + 1]; mats.CopyTo(arr, 0); arr[mats.Length] = trim;
                 r.sharedMaterials = arr;
             }
+            return true;
         }
 
         /// Takes any trim overlay off again (a pooled enemy reused as a non-special, or on despawn).

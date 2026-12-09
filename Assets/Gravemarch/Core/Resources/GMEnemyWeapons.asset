@@ -1,0 +1,1023 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a86cf99dfc3b46b1992676b33a15d760, type: 3}
+  m_Name: GMEnemyWeapons
+  m_EditorClassIdentifier: Assembly-CSharp::Gravemarch.Core.EnemyWeaponLibrary
+  fire: {fileID: 1074828802862616, guid: 90bdb8398e186b34282d968564dfec29, type: 3}
+  bone: {fileID: 1039639538821036, guid: 43bb90679d10ba248bcdc6a06967cdd5, type: 3}
+  frost: {fileID: 9079994683933846321, guid: 8fe93550c3cc428ba038f94b55e19efa, type: 3}
+  rain: {fileID: 6437452426687030229, guid: 0abe201761002ad4dab2c2bbd4f64fb9, type: 3}
+  splash: {fileID: 922825218364140599, guid: ad73027ba8a07e943b25a2fac49dfd77, type: 3}
+  lightning: {fileID: 8878899700936760066, guid: 933ee65fa62ab0a44b76a54036eb30cf, type: 3}
+  bodies:
+  - key: SkeletonSpecies_01
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07745944, y: 0.019992843, z: 0.031621214}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07854423, y: 0.016856726, z: 0.0054118065}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: SkeletonSpecies_02
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07745944, y: 0.019992843, z: 0.031621214}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07854423, y: 0.016856726, z: 0.0054118065}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: SkeletonSpecies_03
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07745944, y: 0.019992843, z: 0.031621214}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07854423, y: 0.016856726, z: 0.0054118065}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: SkeletonSpecies_04
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07745944, y: 0.019992843, z: 0.031621214}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07854423, y: 0.016856726, z: 0.0054118065}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: SkeletonSpecies_05
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07745944, y: 0.019992843, z: 0.031621214}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07854423, y: 0.016856726, z: 0.0054118065}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: FantasySkeletons_03
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07745943, y: 0.01999287, z: 0.031621244}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.078544214, y: 0.016856788, z: 0.005411784}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: FantasySkeletons_04
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07745943, y: 0.01999287, z: 0.031621244}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.078544214, y: 0.016856788, z: 0.005411784}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: FantasySkeletons_05
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07745943, y: 0.01999287, z: 0.031621244}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.078544214, y: 0.016856788, z: 0.005411784}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: V_P1
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.077731535, y: 0.019229315, z: 0.0250948}
+      scale: {x: 1.0000005, y: 1.0000014, z: 1.0000008}
+      rotation: {x: -0.745767, y: 0.022679841, z: -0.056439947, w: 0.6634243}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07881631, y: 0.016093263, z: -0.0011146575}
+      scale: {x: 1.0000005, y: 1.0000014, z: 1.0000008}
+      rotation: {x: -0.745767, y: 0.022679841, z: -0.056439947, w: 0.6634243}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: V_P2
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07745962, y: 0.019992897, z: 0.03162114}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.4874279, y: -0.4851495, z: 0.56724554, w: -0.4530746}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07854435, y: 0.016856803, z: 0.005411674}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.4874279, y: -0.4851495, z: 0.56724554, w: -0.4530746}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: V_P4
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07745944, y: 0.01999284, z: 0.031621244}
+      scale: {x: 1.0000008, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514938, z: 0.56724566, w: -0.45307457}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07854423, y: 0.016856726, z: 0.0054118065}
+      scale: {x: 1.0000008, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514938, z: 0.56724566, w: -0.45307457}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: V_P5
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07745958, y: 0.019992834, z: 0.03162107}
+      scale: {x: 1.000001, y: 1.0000014, z: 1.0000005}
+      rotation: {x: 0.4874278, y: -0.48514938, z: 0.56724566, w: -0.4530747}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07854442, y: 0.01685676, z: 0.0054116724}
+      scale: {x: 1.000001, y: 1.0000014, z: 1.0000005}
+      rotation: {x: 0.4874278, y: -0.48514938, z: 0.56724566, w: -0.4530747}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: V_FS04
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07745944, y: 0.019992843, z: 0.031621214}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07854423, y: 0.016856726, z: 0.0054118065}
+      scale: {x: 1.000001, y: 1.0000013, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.48514947, z: 0.56724554, w: -0.45307466}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: V_FS05
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Medium_01.prefab
+      mesh: {fileID: 4300000, guid: 6bc971a3ae7c80248b264da967e41722, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.0774594, y: 0.019992782, z: 0.03162114}
+      scale: {x: 1.0000008, y: 1.0000014, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.4851494, z: 0.5672456, w: -0.45307466}
+      grip: {x: 0.00000038533472, y: 0.034267187, z: 0.0000003017485}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07854431, y: 0.016856663, z: 0.0054117427}
+      scale: {x: 1.0000008, y: 1.0000014, z: 1.0000005}
+      rotation: {x: 0.48742786, y: -0.4851494, z: 0.5672456, w: -0.45307466}
+      grip: {x: 0.00000037628342, y: 0.007848506, z: 0.00000029988587}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: V_P3
+    weapons:
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Axe_01.prefab
+      mesh: {fileID: -510742731072955280, guid: 00d545a232aed1144a8c6cc6bf19444b, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.08625162, y: 0.0011218238, z: -0.12103374}
+      scale: {x: 0.9000008, y: 0.9000014, z: 0.9000006}
+      rotation: {x: 0.5747622, y: 0.44547004, z: -0.47854158, w: -0.49214107}
+      grip: {x: 0.00026230133, y: -0.13308857, z: 0.002810798}
+      headDirection: {x: 0.0000002495939, y: 1, z: -0.0000005960452}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.078576535, y: 0.016763516, z: 0.004633118}
+      scale: {x: 0.9000005, y: 0.90000147, z: 0.90000105}
+      rotation: {x: -0.74479854, y: 0.03300114, z: -0.068038695, w: 0.66299087}
+      grip: {x: 0.00000041776934, y: 0.007848482, z: 0.00000033579354}
+      headDirection: {x: 0.000000674276, y: 1, z: 0.00000023841804}
+    shields: []
+  - key: V_P6
+    weapons:
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Axe_01.prefab
+      mesh: {fileID: -510742731072955280, guid: 00d545a232aed1144a8c6cc6bf19444b, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.15601473, y: 0.03656791, z: -0.08914614}
+      scale: {x: 0.9000002, y: 0.90000105, z: 0.9000008}
+      rotation: {x: -0.7012416, y: -0.037762918, z: -0.10691484, w: 0.70384896}
+      grip: {x: 0.0002620804, y: -0.13308835, z: 0.0028110049}
+      headDirection: {x: 0.00000035762721, y: 1, z: -0.0000006556499}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Sword_Small_03.prefab
+      mesh: {fileID: 4300000, guid: c8572375d8024c542a217be3096d36d3, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.13068102, y: 0.039867308, z: 0.035123944}
+      scale: {x: 0.90000075, y: 0.900001, z: 0.90000015}
+      rotation: {x: -0.4202524, y: 0.47099394, z: -0.571453, w: 0.5243989}
+      grip: {x: 0.00000021203758, y: 0.007848726, z: 0.00000012779816}
+      headDirection: {x: 0.00000073015553, y: 1, z: 0.00000035762721}
+    shields: []
+  - key: PaleRunner
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Small_01.prefab
+      mesh: {fileID: 4300000, guid: 670599c642dd91243bd76e3376dd6987, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.11816824, y: -0.0018231994, z: -0.04430451}
+      scale: {x: 1.0000001, y: 1.0000005, z: 1}
+      rotation: {x: 0.58703357, y: -0.4364606, z: 0.54716676, w: -0.40681964}
+      grip: {x: 0.00000011501834, y: -0.037927117, z: 0.000000044703484}
+      headDirection: {x: 0.0000003129241, y: 1, z: 0.000000119209176}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Large_02.prefab
+      mesh: {fileID: 4300000, guid: be52acbd59e940d44b9097a003bcebbd, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.12638438, y: 0.033369187, z: 0.07242482}
+      scale: {x: 1.0000001, y: 1.0000005, z: 1}
+      rotation: {x: 0.58703357, y: -0.4364606, z: 0.54716676, w: -0.40681964}
+      grip: {x: 0.00000015506521, y: 0.08426836, z: 0.000000052154064}
+      headDirection: {x: 0.0000003129241, y: 1, z: 0.000000119209176}
+    shields: []
+  - key: V_P7
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Small_01.prefab
+      mesh: {fileID: 4300000, guid: 670599c642dd91243bd76e3376dd6987, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.11698858, y: 0.013017093, z: -0.066335194}
+      scale: {x: 1.0000006, y: 1.0000006, z: 1.0000007}
+      rotation: {x: 0.36289278, y: -0.5195989, z: 0.6094906, w: -0.47628474}
+      grip: {x: 0.00000058906153, y: -0.037927236, z: 0.00000040605664}
+      headDirection: {x: 0.0000002384183, y: 1, z: 0.00000059604577}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Large_02.prefab
+      mesh: {fileID: 4300000, guid: be52acbd59e940d44b9097a003bcebbd, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.09212607, y: 0.013791842, z: 0.05330175}
+      scale: {x: 1.0000006, y: 1.0000006, z: 1.0000007}
+      rotation: {x: 0.36289278, y: -0.5195989, z: 0.6094906, w: -0.47628474}
+      grip: {x: 0.00000066589564, y: 0.08426827, z: 0.00000043213367}
+      headDirection: {x: 0.0000002384183, y: 1, z: 0.00000059604577}
+    shields: []
+  - key: V_P8
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Small_01.prefab
+      mesh: {fileID: 4300000, guid: 670599c642dd91243bd76e3376dd6987, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.11816824, y: -0.0018231994, z: -0.04430451}
+      scale: {x: 1.0000001, y: 1.0000005, z: 1}
+      rotation: {x: 0.58703357, y: -0.4364606, z: 0.54716676, w: -0.40681964}
+      grip: {x: 0.00000011501834, y: -0.037927117, z: 0.000000044703484}
+      headDirection: {x: 0.0000003129241, y: 1, z: 0.000000119209176}
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Sickle_01.prefab
+      mesh: {fileID: -607390739089190142, guid: 6bf9fc823c3af4f469bd31b47572a1f4, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.1185118, y: -0.00033332108, z: -0.039423432}
+      scale: {x: 0.9999999, y: 1.0000005, z: 1.0000002}
+      rotation: {x: -0.802001, y: 0.020959482, z: 0.02819005, w: 0.5962889}
+      grip: {x: 0.000000040745363, y: -0.032812204, z: -0.00001757592}
+      headDirection: {x: 0.000000074505756, y: 1, z: -0.00000041723223}
+    shields: []
+  - key: V_P11a
+    weapons:
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Halberd_02.prefab
+      mesh: {fileID: 1420614994601844207, guid: 70ee749241750934fa5571b74c45332b, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.0072243256, y: 0.095205724, z: -0.0066975215}
+      scale: {x: 1.0000007, y: 1.000001, z: 1.0000007}
+      rotation: {x: 0.92528695, y: 0.043632515, z: -0.18606059, w: -0.3276001}
+      grip: {x: 0.00096397963, y: -0.076414704, z: 0.00000045076013}
+      headDirection: {x: -0.00000016391255, y: 1, z: 0.0000002980228}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Spear_03.prefab
+      mesh: {fileID: 4300000, guid: 9974163a7aaeb5543817169b8ec6d10c, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.010124891, y: 0.13372907, z: 0.024418205}
+      scale: {x: 1.0000007, y: 1.0000005, z: 1.0000007}
+      rotation: {x: 0.7858413, y: -0.20079553, z: 0.52271205, w: -0.26250127}
+      grip: {x: -0.0006353516, y: -0.026818398, z: 0.0002927836}
+      headDirection: {x: -0.00000016577518, y: 1, z: -0.00000017881368}
+    shields: []
+  - key: V_P11b
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Spear_05.prefab
+      mesh: {fileID: 4300000, guid: 71b4eac72a09c0e44bc072a533f38621, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.100305, y: 0.11864328, z: -0.035926323}
+      scale: {x: 1.0000007, y: 1.0000006, z: 1.0000004}
+      rotation: {x: 0.7859689, y: -0.20073144, z: 0.52252007, w: -0.26255032}
+      grip: {x: 0.000000346452, y: -0.072460264, z: -0.09929558}
+      headDirection: {x: -0.00000011548389, y: 1, z: -0.00000029802294}
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Halberd_01.prefab
+      mesh: {fileID: -5712333578472350537, guid: db49cfbd82e9cb446b49dd3813b65ef5, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.013746243, y: 0.29829645, z: 0.16373977}
+      scale: {x: 1.0000007, y: 1.000001, z: 1.0000007}
+      rotation: {x: 0.92528695, y: 0.043632515, z: -0.18606059, w: -0.3276001}
+      grip: {x: 0.007574211, y: 0.18867354, z: 0.0046599656}
+      headDirection: {x: -0.00000016391255, y: 1, z: 0.0000002980228}
+    shields: []
+  - key: Behemoth
+    weapons:
+    - name: Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Hammer_01.prefab
+      mesh: {fileID: 3040301806880052113, guid: 992abeeda7296354fb979668569dd3bb, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 3c5daeadc1128f649923562e4f21fa05, type: 2}
+      position: {x: -0.025461152, y: 0.17265151, z: 0.13118334}
+      scale: {x: 1.0999997, y: 1.1, z: 1.0999998}
+      rotation: {x: -0.13938685, y: 0.687136, z: 0.69932526, w: 0.1391387}
+      grip: {x: 0.00009857457, y: -0.11787556, z: 0.00000014223836}
+      headDirection: {x: -0.00000005960461, y: 1, z: -0.00000041723226}
+    - name: Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Mace_02.prefab
+      mesh: {fileID: -4446858119987093176, guid: ed8c1b30287591b42814196290fcc106, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 3c5daeadc1128f649923562e4f21fa05, type: 2}
+      position: {x: -0.016310755, y: 0.1742179, z: 0.10472483}
+      scale: {x: 1.0999997, y: 1.1, z: 1.0999998}
+      rotation: {x: -0.13938685, y: 0.687136, z: 0.69932526, w: 0.1391387}
+      grip: {x: -0.0015211377, y: -0.09245545, z: -0.000987622}
+      headDirection: {x: -0.00000005960461, y: 1, z: -0.00000041723226}
+    shields: []
+  - key: V_Behemoth
+    weapons:
+    - name: Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Hammer_01.prefab
+      mesh: {fileID: 3040301806880052113, guid: 992abeeda7296354fb979668569dd3bb, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 3c5daeadc1128f649923562e4f21fa05, type: 2}
+      position: {x: -0.025461152, y: 0.17265151, z: 0.13118334}
+      scale: {x: 1.0999997, y: 1.1, z: 1.0999998}
+      rotation: {x: -0.13938685, y: 0.687136, z: 0.69932526, w: 0.1391387}
+      grip: {x: 0.00009857457, y: -0.11787556, z: 0.00000014223836}
+      headDirection: {x: -0.00000005960461, y: 1, z: -0.00000041723226}
+    - name: Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Mace_02.prefab
+      mesh: {fileID: -4446858119987093176, guid: ed8c1b30287591b42814196290fcc106, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 3c5daeadc1128f649923562e4f21fa05, type: 2}
+      position: {x: -0.016310755, y: 0.1742179, z: 0.10472483}
+      scale: {x: 1.0999997, y: 1.1, z: 1.0999998}
+      rotation: {x: -0.13938685, y: 0.687136, z: 0.69932526, w: 0.1391387}
+      grip: {x: -0.0015211377, y: -0.09245545, z: -0.000987622}
+      headDirection: {x: -0.00000005960461, y: 1, z: -0.00000041723226}
+    shields: []
+  - key: V_P13
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_WarHammer_Large_01.prefab
+      mesh: {fileID: 4300000, guid: 073fcd266e95c8a4887503032cd5e13b, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.0064818896, y: 0.17406034, z: 0.054611906}
+      scale: {x: 1.1000003, y: 1.1000003, z: 1.1}
+      rotation: {x: -0.070956364, y: 0.6704171, z: 0.7095419, w: 0.20507666}
+      grip: {x: 0.000000010159883, y: -0.04244013, z: 0.00000012191859}
+      headDirection: {x: -0.00000005960461, y: 1, z: -0.00000041723226}
+    - name: Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Hammer_01.prefab
+      mesh: {fileID: 3040301806880052113, guid: 992abeeda7296354fb979668569dd3bb, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 3c5daeadc1128f649923562e4f21fa05, type: 2}
+      position: {x: -0.02546314, y: 0.17263089, z: 0.1311821}
+      scale: {x: 1.1000003, y: 1.1000003, z: 1.1}
+      rotation: {x: -0.070956364, y: 0.6704171, z: 0.7095419, w: 0.20507666}
+      grip: {x: 0.00009857457, y: -0.11787556, z: 0.00000014223836}
+      headDirection: {x: -0.00000005960461, y: 1, z: -0.00000041723226}
+    shields: []
+  - key: NecromancerStaff
+    weapons:
+    - name: Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Staff_02.prefab
+      mesh: {fileID: 8481793690581028126, guid: 1cdb35a568c601e438f3ff49e40960e1, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 4cc86c68e2184f14598a611cc83d96e5, type: 2}
+      position: {x: 0.13235521, y: 0.04447402, z: 0.09671595}
+      scale: {x: 0.5500002, y: 0.5500002, z: 0.55000025}
+      rotation: {x: -0.72662026, y: -0.2146959, z: 0.34062165, w: 0.5566917}
+      grip: {x: -0.03363062, y: 0.20957884, z: 0.02107734}
+      headDirection: {x: 0.00000010430805, y: 1, z: 0.0000001788138}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_03.prefab
+      mesh: {fileID: 4300000, guid: 693dc9a883513a549b13b2b02f689070, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.10536766, y: -0.042983938, z: -0.19073826}
+      scale: {x: 0.55000025, y: 0.5500002, z: 0.55000025}
+      rotation: {x: -0.64870113, y: -0.31651893, z: 0.4724267, w: 0.50578225}
+      grip: {x: -0.017721862, y: -0.3387811, z: 0.021154556}
+      headDirection: {x: 0.00000009685748, y: 1, z: 0}
+    shields: []
+  - key: Necromancer
+    weapons:
+    - name: Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Staff_02.prefab
+      mesh: {fileID: 8481793690581028126, guid: 1cdb35a568c601e438f3ff49e40960e1, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 4cc86c68e2184f14598a611cc83d96e5, type: 2}
+      position: {x: 0.12451053, y: 0.022464525, z: 0.10390393}
+      scale: {x: 0.55000013, y: 0.55000013, z: 0.5500001}
+      rotation: {x: -0.79275703, y: 0.1338295, z: -0.12464484, w: 0.5814548}
+      grip: {x: -0.03363062, y: 0.20957884, z: 0.02107734}
+      headDirection: {x: 0.00000010430805, y: 1, z: 0.0000001788138}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_03.prefab
+      mesh: {fileID: 4300000, guid: 693dc9a883513a549b13b2b02f689070, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.1010257, y: -0.058631234, z: -0.18571486}
+      scale: {x: 0.5500002, y: 0.5500002, z: 0.5500005}
+      rotation: {x: -0.8020008, y: 0.020959511, z: 0.028190024, w: 0.5962891}
+      grip: {x: -0.017721862, y: -0.3387811, z: 0.021154556}
+      headDirection: {x: 0.00000009685748, y: 1, z: 0}
+    shields: []
+  - key: V_Necro
+    weapons:
+    - name: Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Staff_02.prefab
+      mesh: {fileID: 8481793690581028126, guid: 1cdb35a568c601e438f3ff49e40960e1, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 4cc86c68e2184f14598a611cc83d96e5, type: 2}
+      position: {x: 0.13235521, y: 0.04447402, z: 0.09671595}
+      scale: {x: 0.5500002, y: 0.5500002, z: 0.55000025}
+      rotation: {x: -0.72662026, y: -0.2146959, z: 0.34062165, w: 0.5566917}
+      grip: {x: -0.03363062, y: 0.20957884, z: 0.02107734}
+      headDirection: {x: 0.00000010430805, y: 1, z: 0.0000001788138}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_03.prefab
+      mesh: {fileID: 4300000, guid: 693dc9a883513a549b13b2b02f689070, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.10536766, y: -0.042983938, z: -0.19073826}
+      scale: {x: 0.55000025, y: 0.5500002, z: 0.55000025}
+      rotation: {x: -0.64870113, y: -0.31651893, z: 0.4724267, w: 0.50578225}
+      grip: {x: -0.017721862, y: -0.3387811, z: 0.021154556}
+      headDirection: {x: 0.00000009685748, y: 1, z: 0}
+    shields: []
+  - key: V_P17
+    weapons:
+    - name: Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Staff_02.prefab
+      mesh: {fileID: 8481793690581028126, guid: 1cdb35a568c601e438f3ff49e40960e1, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 4cc86c68e2184f14598a611cc83d96e5, type: 2}
+      position: {x: 0.12869787, y: 0.051665917, z: 0.09480525}
+      scale: {x: 0.5500002, y: 0.55000025, z: 0.5500002}
+      rotation: {x: -0.648701, y: -0.316519, z: 0.4724266, w: 0.5057824}
+      grip: {x: -0.03363062, y: 0.20957884, z: 0.02107734}
+      headDirection: {x: 0.00000010430805, y: 1, z: 0.0000001788138}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_03.prefab
+      mesh: {fileID: 4300000, guid: 693dc9a883513a549b13b2b02f689070, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.10247719, y: -0.038155366, z: -0.19199046}
+      scale: {x: 0.55000025, y: 0.55000013, z: 0.5500002}
+      rotation: {x: -0.54716676, y: -0.4068196, z: 0.5870337, w: 0.43646058}
+      grip: {x: -0.017721862, y: -0.3387811, z: 0.021154556}
+      headDirection: {x: 0.00000009685748, y: 1, z: 0}
+    shields: []
+  - key: BoneCaptain
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Axe_Large_02.prefab
+      mesh: {fileID: 4300000, guid: da7ad9614eb9c3f40bcaa27c8c81e0a2, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.0805158, y: 0.011158934, z: -0.042218603}
+      scale: {x: 0.86000144, y: 0.8600011, z: 0.8600004}
+      rotation: {x: 0.48742795, y: -0.48514888, z: 0.56724584, w: -0.4530748}
+      grip: {x: -0.00000038538886, y: -0.046699964, z: 0.0000006107743}
+      headDirection: {x: 0.0000011399358, y: 1, z: 0.0000003576269}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Large_02.prefab
+      mesh: {fileID: 4300000, guid: 744d21ad2d5e28a47ada8788bb7f4dbc, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.087023914, y: -0.0015796766, z: -0.13109069}
+      scale: {x: 0.86000144, y: 0.8600011, z: 0.8600004}
+      rotation: {x: 0.48742795, y: -0.48514888, z: 0.56724584, w: -0.4530748}
+      grip: {x: -0.0020396872, y: -0.15129012, z: -0.0035317917}
+      headDirection: {x: 0.0000011399358, y: 1, z: 0.0000003576269}
+    shields: []
+  - key: V_BoneCaptain
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Axe_Large_02.prefab
+      mesh: {fileID: 4300000, guid: da7ad9614eb9c3f40bcaa27c8c81e0a2, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.0805158, y: 0.011158934, z: -0.042218603}
+      scale: {x: 0.86000144, y: 0.8600011, z: 0.8600004}
+      rotation: {x: 0.48742795, y: -0.48514888, z: 0.56724584, w: -0.4530748}
+      grip: {x: -0.00000038538886, y: -0.046699964, z: 0.0000006107743}
+      headDirection: {x: 0.0000011399358, y: 1, z: 0.0000003576269}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Mace_Large_02.prefab
+      mesh: {fileID: 4300000, guid: 744d21ad2d5e28a47ada8788bb7f4dbc, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.087023914, y: -0.0015796766, z: -0.13109069}
+      scale: {x: 0.86000144, y: 0.8600011, z: 0.8600004}
+      rotation: {x: 0.48742795, y: -0.48514888, z: 0.56724584, w: -0.4530748}
+      grip: {x: -0.0020396872, y: -0.15129012, z: -0.0035317917}
+      headDirection: {x: 0.0000011399358, y: 1, z: 0.0000003576269}
+    shields: []
+  - key: V_P16
+    weapons:
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Halberd_02.prefab
+      mesh: {fileID: 1420614994601844207, guid: 70ee749241750934fa5571b74c45332b, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.08104729, y: 0.0069586807, z: -0.078236565}
+      scale: {x: 1.0000006, y: 1.0000008, z: 1.0000006}
+      rotation: {x: -0.745768, y: 0.022680148, z: -0.056440484, w: 0.6634232}
+      grip: {x: 0.0009639696, y: -0.07641469, z: 0.00000075250864}
+      headDirection: {x: 0.00000011175855, y: 1, z: -0.00000005960456}
+    shields: []
+  - key: CH_Thrall_A
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Small_02.prefab
+      mesh: {fileID: 4300000, guid: 2b73c53ec998a9a47b4344f8effd9ca7, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.100416936, y: 0.027235566, z: -0.07840684}
+      scale: {x: 1.0000015, y: 1.0000017, z: 1.000001}
+      rotation: {x: -0.35595036, y: 0.7146801, z: -0.43960065, w: 0.41144028}
+      grip: {x: 0.00000047590584, y: -0.061838698, z: 0.00000048428774}
+      headDirection: {x: 0.0000010728813, y: 1, z: 0.00000047683614}
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Cleaver_01.prefab
+      mesh: {fileID: 2649505540810849371, guid: 1232e549739cea2449abfa07218f6a3d, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.11421676, y: 0.017144483, z: -0.057641324}
+      scale: {x: 1.0000008, y: 1.0000015, z: 1.0000013}
+      rotation: {x: -0.561551, y: 0.22678868, z: -0.06789666, w: 0.792854}
+      grip: {x: -0.010024924, y: -0.037045524, z: -0.0028737374}
+      headDirection: {x: 0.0000005960451, y: 1, z: -0.0000008940676}
+    shields: []
+  - key: CH_Thrall_B
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Small_02.prefab
+      mesh: {fileID: 4300000, guid: 2b73c53ec998a9a47b4344f8effd9ca7, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.112826794, y: 0.022722593, z: -0.07514014}
+      scale: {x: 1.0000015, y: 1.0000013, z: 1.0000008}
+      rotation: {x: -0.35595033, y: 0.7146801, z: -0.43960068, w: 0.41144028}
+      grip: {x: 0.00000039394945, y: -0.06183866, z: 0.0000004172325}
+      headDirection: {x: 0.00000087916686, y: 1, z: 0.0000005960453}
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Cleaver_01.prefab
+      mesh: {fileID: 2649505540810849371, guid: 1232e549739cea2449abfa07218f6a3d, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.12662657, y: 0.012631504, z: -0.054374557}
+      scale: {x: 1.0000007, y: 1.0000012, z: 1.0000013}
+      rotation: {x: -0.5615509, y: 0.22678858, z: -0.06789666, w: 0.79285413}
+      grip: {x: -0.010024987, y: -0.037045483, z: -0.0028736517}
+      headDirection: {x: 0.00000047683625, y: 1, z: -0.00000083446344}
+    shields: []
+  - key: V_H2a
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Small_02.prefab
+      mesh: {fileID: 4300000, guid: 2b73c53ec998a9a47b4344f8effd9ca7, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.081385225, y: 0.00529972, z: -0.06996123}
+      scale: {x: 1.0000002, y: 1.0000012, z: 1.000001}
+      rotation: {x: -0.7457668, y: 0.02267983, z: -0.056440055, w: 0.6634245}
+      grip: {x: 0.00000025960617, y: -0.061838306, z: 0.000000033527613}
+      headDirection: {x: 0.0000007525071, y: 1, z: 0.000000059604524}
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Cleaver_01.prefab
+      mesh: {fileID: 2649505540810849371, guid: 1232e549739cea2449abfa07218f6a3d, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.07898153, y: 0.01849929, z: -0.04664901}
+      scale: {x: 1.0000011, y: 1.0000013, z: 1.0000002}
+      rotation: {x: 0.5747624, y: 0.4454703, z: -0.47854134, w: -0.49214095}
+      grip: {x: -0.010025393, y: -0.03704513, z: -0.0028735325}
+      headDirection: {x: 0.000000078230926, y: 1, z: -0.00000065564967}
+    shields: []
+  - key: V_H2c
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Small_02.prefab
+      mesh: {fileID: 4300000, guid: 2b73c53ec998a9a47b4344f8effd9ca7, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.08133862, y: 0.004897083, z: -0.069915175}
+      scale: {x: 1.0000002, y: 1.0000013, z: 1.0000011}
+      rotation: {x: -0.74576706, y: 0.02267978, z: -0.05644029, w: 0.6634242}
+      grip: {x: 0.0000002279412, y: -0.061838247, z: 0.00000008940697}
+      headDirection: {x: 0.0000006146716, y: 1, z: 0.00000023841807}
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Cleaver_01.prefab
+      mesh: {fileID: 2649505540810849371, guid: 1232e549739cea2449abfa07218f6a3d, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.07893507, y: 0.018096706, z: -0.0466029}
+      scale: {x: 1.0000011, y: 1.0000012, z: 1.0000004}
+      rotation: {x: 0.5747626, y: 0.44547018, z: -0.47854134, w: -0.49214065}
+      grip: {x: -0.01002533, y: -0.037045073, z: -0.002873499}
+      headDirection: {x: 0.0000001899894, y: 1, z: -0.00000047683614}
+    shields: []
+  - key: V_H3a
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Knife_Small_02.prefab
+      mesh: {fileID: 4300000, guid: 2b73c53ec998a9a47b4344f8effd9ca7, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.19958271, y: 0.12027109, z: -0.10379772}
+      scale: {x: 1.0000012, y: 1.0000011, z: 1.0000006}
+      rotation: {x: -0.35595036, y: 0.7146801, z: -0.43960065, w: 0.41144028}
+      grip: {x: 0.00000029522926, y: -0.061838605, z: 0.0000004172325}
+      headDirection: {x: 0.0000005960453, y: 1, z: 0.00000011920906}
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Cleaver_01.prefab
+      mesh: {fileID: 2649505540810849371, guid: 1232e549739cea2449abfa07218f6a3d, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.21338272, y: 0.11018012, z: -0.08303226}
+      scale: {x: 1.0000007, y: 1.0000011, z: 1.0000013}
+      rotation: {x: -0.5615509, y: 0.22678863, z: -0.067896605, w: 0.79285413}
+      grip: {x: -0.010025018, y: -0.037045427, z: -0.002873551}
+      headDirection: {x: 0.0000001788136, y: 1, z: -0.0000005364408}
+    shields: []
+  - key: V_H2b
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Axe_Small_06.prefab
+      mesh: {fileID: 4300000, guid: e3af52b087383654185b0c265898d861, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.08166772, y: 0.006335177, z: -0.056909516}
+      scale: {x: 1.0000012, y: 1.0000014, z: 1.0000004}
+      rotation: {x: 0.48742762, y: -0.48514897, z: 0.56724614, w: -0.45307466}
+      grip: {x: 0.00000021141022, y: -0.05535497, z: -0.00087367}
+      headDirection: {x: 0.0000006146716, y: 1, z: 0.00000023841807}
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Cleaver_01.prefab
+      mesh: {fileID: 2649505540810849371, guid: 1232e549739cea2449abfa07218f6a3d, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.090376325, y: 0.010031195, z: -0.038535208}
+      scale: {x: 1.0000004, y: 1.0000014, z: 1.0000013}
+      rotation: {x: -0.7447984, y: 0.03300125, z: -0.06803899, w: 0.662991}
+      grip: {x: -0.01002533, y: -0.037045073, z: -0.002873499}
+      headDirection: {x: 0.0000001899894, y: 1, z: -0.00000047683614}
+    shields: []
+  - key: V_H3b
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Axe_Small_06.prefab
+      mesh: {fileID: 4300000, guid: e3af52b087383654185b0c265898d861, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.19293873, y: 0.106789894, z: -0.09479819}
+      scale: {x: 1.0000013, y: 1.0000008, z: 1.0000006}
+      rotation: {x: -0.35595042, y: 0.7146801, z: -0.43960062, w: 0.4114403}
+      grip: {x: 0.0000001611188, y: -0.0553553, z: -0.0008732043}
+      headDirection: {x: 0.0000007897604, y: 1, z: 0.00000023841824}
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Cleaver_01.prefab
+      mesh: {fileID: 2649505540810849371, guid: 1232e549739cea2449abfa07218f6a3d, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.20499778, y: 0.09932668, z: -0.07976518}
+      scale: {x: 1.0000006, y: 1.0000011, z: 1.0000012}
+      rotation: {x: -0.5615509, y: 0.22678858, z: -0.06789658, w: 0.79285413}
+      grip: {x: -0.010024868, y: -0.03704541, z: -0.0028734468}
+      headDirection: {x: 0.00000029802274, y: 1, z: -0.0000005960455}
+    shields: []
+  - key: V_H3c
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Axe_Small_06.prefab
+      mesh: {fileID: 4300000, guid: e3af52b087383654185b0c265898d861, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.19293873, y: 0.106789894, z: -0.09479819}
+      scale: {x: 1.0000013, y: 1.0000008, z: 1.0000006}
+      rotation: {x: -0.35595042, y: 0.7146801, z: -0.43960062, w: 0.4114403}
+      grip: {x: 0.0000001611188, y: -0.0553553, z: -0.0008732043}
+      headDirection: {x: 0.0000007897604, y: 1, z: 0.00000023841824}
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Cleaver_01.prefab
+      mesh: {fileID: 2649505540810849371, guid: 1232e549739cea2449abfa07218f6a3d, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.20499778, y: 0.09932668, z: -0.07976518}
+      scale: {x: 1.0000006, y: 1.0000011, z: 1.0000012}
+      rotation: {x: -0.5615509, y: 0.22678858, z: -0.06789658, w: 0.79285413}
+      grip: {x: -0.010024868, y: -0.03704541, z: -0.0028734468}
+      headDirection: {x: 0.00000029802274, y: 1, z: -0.0000005960455}
+    shields: []
+  - key: CH_Fiend
+    weapons:
+    - name: Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Axe_01.prefab
+      mesh: {fileID: -510742731072955280, guid: ea017036a52097746bbc45db0822a4a9, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 4cc86c68e2184f14598a611cc83d96e5, type: 2}
+      position: {x: 0.45188397, y: 0.11154507, z: 0.2728308}
+      scale: {x: 1.1000001, y: 1.0999999, z: 1.0999999}
+      rotation: {x: 0.50139403, y: 0.6348266, z: 0.52542114, w: 0.2636889}
+      grip: {x: 0.00052976003, y: -0.28473425, z: 0.011731251}
+      headDirection: {x: -0.00000017881385, y: 1, z: -0.00000011920923}
+    shields: []
+  - key: V_H14
+    weapons:
+    - name: Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Axe_01.prefab
+      mesh: {fileID: -510742731072955280, guid: ea017036a52097746bbc45db0822a4a9, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 4cc86c68e2184f14598a611cc83d96e5, type: 2}
+      position: {x: 0.45188397, y: 0.11154507, z: 0.2728308}
+      scale: {x: 1.1000001, y: 1.0999999, z: 1.0999999}
+      rotation: {x: 0.50139403, y: 0.6348266, z: 0.52542114, w: 0.2636889}
+      grip: {x: 0.00052976003, y: -0.28473425, z: 0.011731251}
+      headDirection: {x: -0.00000017881385, y: 1, z: -0.00000011920923}
+    shields: []
+  - key: V_H15
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Axe_Large_05.prefab
+      mesh: {fileID: 4300000, guid: 2860c8b66bc0f074b8dab2622c3638d9, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.31902808, y: 0.15132914, z: 0.15927833}
+      scale: {x: 1.1000018, y: 1.1000013, z: 1.1000013}
+      rotation: {x: -0.043132704, y: 0.4838307, z: -0.6060849, w: 0.6298481}
+      grip: {x: -0.000082071536, y: -0.07096438, z: 0.00000041147527}
+      headDirection: {x: 0.000001043079, y: 1, z: 0.00000055134177}
+    - name: Assets/Synty/PolygonDarkFortress/Prefabs/Weapons/SM_Wep_Axe_01.prefab
+      mesh: {fileID: -510742731072955280, guid: ea017036a52097746bbc45db0822a4a9, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 4cc86c68e2184f14598a611cc83d96e5, type: 2}
+      position: {x: 0.48575976, y: 0.20283583, z: 0.0011436929}
+      scale: {x: 1.1000011, y: 1.1000013, z: 1.1000018}
+      rotation: {x: -0.4590662, y: -0.10324995, z: -0.3980672, w: 0.78748983}
+      grip: {x: 0.0005299124, y: -0.28473455, z: 0.011731237}
+      headDirection: {x: 0.00000065564967, y: 1, z: -0.000001043079}
+    shields: []
+  - key: AshWitch
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_01.prefab
+      mesh: {fileID: 4300000, guid: a5f9633f373ba8f4b89f02e63ed3efd4, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.13642, y: 0.017508922, z: -0.145643}
+      scale: {x: 0.6200003, y: 0.6200006, z: 0.6200001}
+      rotation: {x: -0.68757915, y: 0.030627456, z: -0.17437167, w: 0.7041956}
+      grip: {x: 0.00000022532, y: -0.224278, z: -0.0000004326144}
+      headDirection: {x: -0.0000004619357, y: 1, z: 0.00000023841844}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_02.prefab
+      mesh: {fileID: 4300000, guid: 3fbb30d701c4f344ab5056e949106517, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.13616136, y: 0.025853887, z: -0.14101298}
+      scale: {x: 0.6200001, y: 0.62000066, z: 0.6200003}
+      rotation: {x: 0.36289248, y: -0.51959854, z: 0.60949135, w: -0.4762844}
+      grip: {x: 0.013165424, y: -0.2167965, z: 0.0027950434}
+      headDirection: {x: -0.00000022351729, y: 1, z: -0.0000005066392}
+    shields: []
+  - key: CH_Witch
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_01.prefab
+      mesh: {fileID: 4300000, guid: a5f9633f373ba8f4b89f02e63ed3efd4, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.07913802, y: 0.13831341, z: 0.04995651}
+      scale: {x: 0.6200003, y: 0.6200003, z: 0.62000066}
+      rotation: {x: 0.20768881, y: 0.118169084, z: 0.13422808, w: 0.961709}
+      grip: {x: 0.00000022532, y: -0.224278, z: -0.0000004326144}
+      headDirection: {x: -0.0000004619357, y: 1, z: 0.00000023841844}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_02.prefab
+      mesh: {fileID: 4300000, guid: 3fbb30d701c4f344ab5056e949106517, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.08079622, y: 0.13070808, z: 0.055483717}
+      scale: {x: 0.62000066, y: 0.6200003, z: 0.62000024}
+      rotation: {x: 0.051944718, y: 0.7635892, z: 0.24177179, w: 0.5964728}
+      grip: {x: 0.013165424, y: -0.2167965, z: 0.0027950434}
+      headDirection: {x: -0.00000022351729, y: 1, z: -0.0000005066392}
+    shields: []
+  - key: V_H21
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_01.prefab
+      mesh: {fileID: 4300000, guid: a5f9633f373ba8f4b89f02e63ed3efd4, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.13596442, y: 0.028226672, z: 0.113659285}
+      scale: {x: 0.62000024, y: 0.62000024, z: 0.62000066}
+      rotation: {x: 0.20768884, y: 0.11816903, z: 0.13422824, w: 0.961709}
+      grip: {x: 0.00000044162718, y: -0.22427797, z: -0.00000015622186}
+      headDirection: {x: -0.00000037252886, y: 1, z: 0.0000003576277}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_02.prefab
+      mesh: {fileID: 4300000, guid: 3fbb30d701c4f344ab5056e949106517, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.13762265, y: 0.020621354, z: 0.11918662}
+      scale: {x: 0.62000066, y: 0.62000024, z: 0.62000024}
+      rotation: {x: 0.051944606, y: 0.7635891, z: 0.24177188, w: 0.5964728}
+      grip: {x: 0.013165153, y: -0.21679649, z: 0.0027952478}
+      headDirection: {x: -0.0000003278254, y: 1, z: -0.00000038743}
+    shields: []
+  - key: V_H22
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_01.prefab
+      mesh: {fileID: 4300000, guid: a5f9633f373ba8f4b89f02e63ed3efd4, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.09841901, y: 0.070868, z: 0.09433248}
+      scale: {x: 0.6200002, y: 0.62000024, z: 0.62000066}
+      rotation: {x: 0.2076888, y: 0.118169054, z: 0.13422816, w: 0.961709}
+      grip: {x: 0.00000034849492, y: -0.22427802, z: -0.00000024034134}
+      headDirection: {x: -0.00000034272657, y: 1, z: 0.00000023841848}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Staff_02.prefab
+      mesh: {fileID: 4300000, guid: 3fbb30d701c4f344ab5056e949106517, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.10007721, y: 0.06326275, z: 0.0998598}
+      scale: {x: 0.62000054, y: 0.62000024, z: 0.62000024}
+      rotation: {x: 0.051944632, y: 0.7635892, z: 0.24177173, w: 0.5964728}
+      grip: {x: 0.013165219, y: -0.2167965, z: 0.0027951756}
+      headDirection: {x: -0.000000193715, y: 1, z: -0.00000037252886}
+    shields: []
+  - key: EmberCaptain
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_WarHammer_Large_02.prefab
+      mesh: {fileID: 4300000, guid: 47a56c06c00aa8a4986d4bc1d4f7e884, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.12335827, y: -0.016219871, z: 0.09692108}
+      scale: {x: 0.930001, y: 0.930001, z: 0.92999995}
+      rotation: {x: -0.020970304, y: 0.27089363, z: -0.77433485, w: 0.571474}
+      grip: {x: 0.00000026737973, y: -0.032743853, z: -0.00000009513511}
+      headDirection: {x: 0.00000023841808, y: 1, z: -0.00000020861582}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Axe_Large_06.prefab
+      mesh: {fileID: 4300000, guid: 0baaf2d997506fb48bc3da8cda07f766, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.12923147, y: -0.017565046, z: 0.09393959}
+      scale: {x: 0.930001, y: 0.930001, z: 0.92999995}
+      rotation: {x: -0.020970304, y: 0.27089363, z: -0.77433485, w: 0.571474}
+      grip: {x: 0.00000010665146, y: -0.0399723, z: -0.00000009914079}
+      headDirection: {x: 0.00000023841808, y: 1, z: -0.00000020861582}
+    shields: []
+  - key: CH_Captain
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_WarHammer_Large_02.prefab
+      mesh: {fileID: 4300000, guid: 47a56c06c00aa8a4986d4bc1d4f7e884, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.082490385, y: -0.015642771, z: 0.06972458}
+      scale: {x: 0.93000036, y: 0.93000114, z: 0.9300009}
+      rotation: {x: 0.5785186, y: -0.12565194, z: 0.79125607, w: -0.15310653}
+      grip: {x: 0.00000026737973, y: -0.032743853, z: -0.00000009513511}
+      headDirection: {x: 0.00000023841808, y: 1, z: -0.00000020861582}
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Axe_Large_06.prefab
+      mesh: {fileID: 4300000, guid: 0baaf2d997506fb48bc3da8cda07f766, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.083141886, y: -0.021837965, z: 0.067197196}
+      scale: {x: 0.93000036, y: 0.93000114, z: 0.9300009}
+      rotation: {x: 0.5785186, y: -0.12565194, z: 0.79125607, w: -0.15310653}
+      grip: {x: 0.00000010665146, y: -0.0399723, z: -0.00000009914079}
+      headDirection: {x: 0.00000023841808, y: 1, z: -0.00000020861582}
+    shields: []
+  - key: V_H19
+    weapons:
+    - name: Assets/Synty/PolygonDungeonRealms/Prefabs/Weapons/SM_Wep_Spear_06.prefab
+      mesh: {fileID: 4300000, guid: bf30edb99a3783f49b717419bf63a5c1, type: 3}
+      materials:
+      - {fileID: 2100000, guid: 2a12d3fc0532ba64e972160db18dfd99, type: 2}
+      position: {x: 0.08322156, y: -0.0006121677, z: -0.11553625}
+      scale: {x: 1.0000005, y: 1.0000007, z: 1.0000008}
+      rotation: {x: 0.4874285, y: -0.48514798, z: 0.5672468, w: -0.45307383}
+      grip: {x: -0.000000095460564, y: -0.114406936, z: 0.00000020116568}
+      headDirection: {x: 0.00000014528614, y: 1, z: 0.00000023841827}
+    - name: Assets/Synty/PolygonDarkFantasy/Prefabs/Weapons/SM_Wep_Halberd_02.prefab
+      mesh: {fileID: 1420614994601844207, guid: 70ee749241750934fa5571b74c45332b, type: 3}
+      materials:
+      - {fileID: 2100000, guid: e9e43f7f18e02bb40a6993e7f1cf4a53, type: 2}
+      position: {x: 0.080705024, y: 0.0040019266, z: -0.077896915}
+      scale: {x: 1.0000006, y: 1.0000007, z: 1.0000005}
+      rotation: {x: -0.74576813, y: 0.022679836, z: -0.056440175, w: 0.663423}
+      grip: {x: 0.00096388557, y: -0.07641467, z: 0.00000078976154}
+      headDirection: {x: 0.00000014156085, y: 1, z: 0}
+    shields: []

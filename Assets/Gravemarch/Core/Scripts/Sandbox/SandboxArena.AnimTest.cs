@@ -21,6 +21,7 @@ namespace Gravemarch.Core
 
         internal bool DriveAnimTest(Hero hero)
         {
+            if (DriveForkHero(hero)) return true;
             if (animTest == null) return false;
             animTest.Drive(hero);
             return true;

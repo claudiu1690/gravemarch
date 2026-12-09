@@ -11,20 +11,17 @@ namespace Gravemarch.Core
 
         partial class SaveData
         {
-            public List<RunePouch.Stack> runePouch;
+            public List<string> runesOwned = new();
             public string[] runeSockets;
-            public List<string> runeLordClaims, runeUnseen;
         }
 
         void WriteRunes(SaveData data)
         {
-            data.runePouch = Runes.SavePouch();
+            data.runesOwned = Runes.SaveOwned();
             data.runeSockets = Runes.SaveSockets();
-            data.runeLordClaims = Runes.SaveLordClaims();
-            data.runeUnseen = Runes.SaveUnseen();
         }
 
-        void ReadRunes(SaveData data) => Runes.Restore(data.runePouch, data.runeSockets, data.runeLordClaims, data.runeUnseen);
+        void ReadRunes(SaveData data) => Runes.Restore(data.runesOwned, data.runeSockets);
 
         // Persist the pouch and sockets without checkpointing a battle's temporary card picks.
         internal void SaveRuneSockets()
@@ -33,6 +30,7 @@ namespace Gravemarch.Core
             try
             {
                 var checkpoint = ReadCheckpoint(File.ReadAllText(SavePath));
+                if (checkpoint.hero != HeroId) return;
                 WriteRunes(checkpoint);
                 checkpoint.earnedDomains = build.earned;
                 WriteCheckpoint(SavePath, JsonUtility.ToJson(checkpoint, true));

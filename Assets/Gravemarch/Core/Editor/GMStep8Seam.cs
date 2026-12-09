@@ -17,7 +17,7 @@ namespace Gravemarch.CoreEditor
             GMCoreBuild.BuildExe(false, "Builds/Player_step8_8a_fix1/Gravemarch.exe");
 
         static readonly string[] OldSpells = { "lance", "hoarfrost", "witchmark", "spikes", "shards" };
-        static readonly string[] NewSpells = { "glyph", "bloodray", "redtide" };
+        static readonly string[] NewSpells = { "glyph", "bloodray", "redtide", "bloodstones", "glacierheart", "witchfall", "charnelskull" };
         static readonly string[] Shared = { "bulwark", "gravecircle", "aegis" };
         static readonly string[] KnightSkills = { "harvest", "rimesweep", "shatterblow", "markingthrust", "headsmansleap",
             "rendingflurry", "bonebreaker", "gravequake", "rimestomp", "doomingblow", "warcry" };
@@ -110,6 +110,7 @@ namespace Gravemarch.CoreEditor
                         if (o.skill == null) continue;
                         string id = o.skill.id;
                         Check(id == attack && o.kind != CardKind.NewSkill || expected.Contains(id), $"Illegal {id} for {hero}");
+                        Check(!sorcerer || o.kind is not (CardKind.Fork or CardKind.Side), "Fork dealt to the Sorcerer");
                         if (o.kind == CardKind.NewSkill)
                             Check(o.skill.noDomain || Build.AllowedDomains.Contains(o.skill.domain), "Off-domain " + id);
                         seen.Add(id);
@@ -126,6 +127,7 @@ namespace Gravemarch.CoreEditor
             Check(passives.Count == (sorcerer ? 16 : 14), $"Passive coverage for {hero}: {string.Join(",", passives)}");
             Debug.Log($"[Seam] hero={hero} oldknight={legacy} skillIds={string.Join(",", seen)} passives={passives.Count}");
             if (!sorcerer && !legacy) CheckCleave();
+            if (sorcerer) CheckSharedMasteries();
         }
 
         static void CheckCleave()
@@ -133,34 +135,77 @@ namespace Gravemarch.CoreEditor
             var b = Battle.Build = new Build();
             var rng = new Random(8081);
             var attack = b.attack;
-            Check(!SkillTracks.HasCleave(attack), "Fresh conquest already cleaves");
-            List<Offer> Big() => b.RollOffers(rng, only: CardKind.Mastery);
+            Check(!SkillTracks.HasCleave(attack) && !SkillTracks.HasShockwave(attack), "Fresh conquest has a weapon fork");
+            List<Offer> ForkPair() => b.RollOffers(rng, only: CardKind.Fork).Where(o => o.skill == attack.def).ToList();
             Offer Small() => b.RollOffers(rng, only: CardKind.SkillLevel).Single(o => o.skill == attack.def);
-            for (int n = 0; n < 3; n++)
+            Offer SideCard() => b.RollOffers(rng, only: CardKind.Side).Single(o => o.skill == attack.def);
+            void FinishSide(string prefix, string finalName)
             {
-                Check(!Big().Any(o => o.skill == attack.def), "Early cleave Mastery");
+                var taken = new HashSet<string>();
+                string finalId = prefix + "last";
+                for (int n = 0; n < 3; n++)
+                {
+                    var card = SideCard();
+                    Check(card.view.cardId.StartsWith(prefix, StringComparison.Ordinal) &&
+                        card.view.cardId != finalId && taken.Add(card.view.cardId), "Wrong weapon side card: " + prefix);
+                    b.Apply(card);
+                }
+                Check(SkillTracks.CleaveEvery(attack) == 2, "Weapon fork cadence: " + prefix);
+                var last = SideCard();
+                Check(last.view.cardId == finalId && last.sideCard.name == finalName, "Missing final side card: " + finalName);
+                b.Apply(last);
+            }
+
+            for (int n = 0; n < Forks.Gate; n++)
+            {
+                Check(ForkPair().Count == 0, "Early weapon fork");
                 b.Apply(Small());
             }
-            var mastery = Big().Single(o => o.skill == attack.def);
-            Check(mastery.view.subtitle == "Marshal's Cleave" && mastery.track < 0, "Wrong first Mastery");
-            Debug.Log($"[Seam] cleaveMasteryAfter={attack.Upgrades} small attack cards");
-            b.Apply(mastery);
-            Check(SkillTracks.HasCleave(attack) && !SkillTracks.HasShockwave(attack), "Cleave and Shockwave gates");
-            var wave = Big().Single(o => o.skill == attack.def);
-            Check(wave.track == SkillTracks.Extra && wave.view.rarity == 2 && wave.view.subtitle == "Shockwave", "Wrong Shockwave card");
-            b.Apply(wave);
-            Check(SkillTracks.HasShockwave(attack), "Shockwave failed to unlock");
-            for (int n = 3; n < 6; n++)
+            var pair = ForkPair();
+            Check(pair.Count == 2 && pair[0].fork == ForkSide.A && pair[0].view.title == "Marshal's Cleave" &&
+                pair[1].fork == ForkSide.B && pair[1].view.title == "Sundering Blow", "Wrong weapon fork pair");
+            Debug.Log($"[Seam] weaponForkAfter={attack.Upgrades} small attack cards");
+            b.Apply(pair[0]);
+            Check(ForkPair().Count == 0 && SkillTracks.HasCleave(attack) && !SkillTracks.HasShockwave(attack), "Cleave fork gates");
+            FinishSide("cleave.a.", "Earthshaker");
+            while (attack.Upgrades < 6) b.Apply(Small());
+            Check(!b.RollOffers(rng, only: CardKind.Mastery).Any(o => o.skill == attack.def) &&
+                !b.RollOffers(rng, only: CardKind.Evolution).Any(o => o.skill == attack.def), "Retired weapon card dealt");
+
+            b = Battle.Build = new Build();
+            attack = b.attack;
+            for (int n = 0; n < Forks.Gate; n++) b.Apply(Small());
+            b.Apply(ForkPair().Single(o => o.fork == ForkSide.B));
+            Check(ForkPair().Count == 0 && !SkillTracks.HasCleave(attack) && SkillTracks.HasShockwave(attack), "Sundering fork gates");
+            FinishSide("cleave.b.", "Sundering Verdict");
+        }
+
+        static void CheckSharedMasteries()
+        {
+            var rng = new Random(8082);
+            foreach (var (id, name) in new[] { ("bulwark", "Second Ward"), ("gravecircle", "Grave Pulse"), ("aegis", "Seeping Shield") })
             {
-                Check(!Big().Any(o => o.capstone) && !b.RollOffers(rng, only: CardKind.Evolution).Any(o => o.evo != null), "Early final card");
-                b.Apply(Small());
+                var b = Battle.Build = new Build();
+                var skill = new OwnedSkill { def = BuildData.Skill(id) };
+                b.skills.Add(skill);
+                skill.up[SkillTracks.Dmg] = Forks.Gate;
+                var mastery = b.RollOffers(rng, only: CardKind.Mastery).Single(o => o.skill == skill.def);
+                Check(mastery.view.subtitle == name && !string.IsNullOrEmpty(mastery.view.effect), "Missing Sorcerer Mastery: " + name);
+                Check(!b.RollOffers(rng, only: CardKind.Fork).Any(o => o.skill == skill.def), "Sorcerer shared skill has a fork: " + id);
+                b.Apply(mastery);
+                Check(skill.mastery, "Shared Mastery was not applied: " + name);
+                if (id == "bulwark") Check(SkillTracks.BulwarkCharges(skill) == 2, "Sorcerer Second Ward charges");
+                if (id == "gravecircle")
+                {
+                    float before = SkillTracks.Every(skill);
+                    // Leave Faster Pulse as the only open shared upgrade.
+                    skill.up[SkillTracks.Area] = SkillTracks.Get(skill).tracks.Single(t => t.index == SkillTracks.Area).cap;
+                    var faster = b.RollOffers(rng, only: CardKind.SkillLevel).Single(o => o.skill == skill.def);
+                    Check(faster.track == SkillTracks.Speed, "Sorcerer Faster Pulse card");
+                    b.Apply(faster);
+                    Check(SkillTracks.Every(skill) < before, "Faster Pulse did not shorten the cooldown");
+                }
             }
-            var cap = Big().Single(o => o.capstone);
-            var evolution = b.RollOffers(rng, only: CardKind.Evolution).Single(o => o.evo != null);
-            Check(cap.view.subtitle == "Relentless" && evolution.view.title == "Weapon Attack" &&
-                evolution.view.subtitle == "Sundering Verdict" && evolution.evo.id == "verdict", "Missing final cards");
-            b.Apply(cap);
-            Check(SkillTracks.CleaveEvery(attack) == 2, "Relentless cadence");
         }
     }
 }

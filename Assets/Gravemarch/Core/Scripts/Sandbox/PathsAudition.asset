@@ -1,0 +1,1156 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca9f9e1d81b74425a40344b41fc2768c, type: 3}
+  m_Name: PathsAudition
+  m_EditorClassIdentifier: Assembly-CSharp::Gravemarch.Core.PathsAudition
+  rows:
+  - id: 1a
+    key: cleave.b.release
+    moment: release at the blade
+    prefab: {fileID: 1044528419629608, guid: 3be98662c9e7ef5468cb9c4e11010dc7, type: 3}
+    layersKept: Sword Slash 3, Flare, SparksCore (no Leaves)
+    scale: 1.1
+    tint: steel, gold edge
+  - id: 1b
+    key: cleave.b.release
+    moment: release at the blade
+    prefab: {fileID: 1011191742018456, guid: 5ddce4a94a63ce14b9f717142ff9ba41, type: 3}
+    layersKept: Sword Slash 16, Cut, FlashCore
+    scale: 1.0
+    tint: steel, gold edge
+  - id: 1c
+    key: cleave.b.release
+    moment: release at the blade
+    prefab: {fileID: 1602379607235420, guid: 028b1ae485e846c4688aabad7557e474, type: 3}
+    layersKept: Sword Slash 17, Cut, Flare
+    scale: 1.0
+    tint: steel, gold edge
+  - id: 1d
+    key: cleave.b.wave
+    moment: travel 6 m
+    prefab: {fileID: 6505721572967687103, guid: caec623dd0dc32042b8a7be0b3e5d1af, type: 3}
+    layersKept: Slash wave, SlashPath, SlashWind, SlashSparks
+    scale: 1.5 (2.2 m tall)
+    tint: steel white, gold edge
+  - id: 1e
+    key: cleave.b.wave
+    moment: travel 6 m
+    prefab: {fileID: 1602379607235420, guid: 028b1ae485e846c4688aabad7557e474, type: 3}
+    layersKept: Slashes, Cut2, CutBlack2, Wind
+    scale: 1.4 upright
+    tint: steel white, gold edge
+  - id: 1f
+    key: cleave.b.wave
+    moment: travel 6 m
+    prefab: {fileID: 1011191742018456, guid: 5ddce4a94a63ce14b9f717142ff9ba41, type: 3}
+    layersKept: Slashes, Cut2, CutBlack2, Wind
+    scale: 1.4 upright
+    tint: steel white, gold edge
+  - id: 1g
+    key: cleave.b.wake
+    moment: ground under the wave
+    prefab: {fileID: 1130945418854432, guid: 07277f9efe2374047bf57bdba847e02b, type: 3}
+    layersKept: FX_Gunshot_Sniper_Impact_Dust_01, FX_Gunshot_Sniper_Impact_02
+    scale: 0.7, one per metre
+    tint: dust
+  - id: 1i
+    key: cleave.b.wake
+    moment: ground under the wave
+    prefab: {fileID: 6505721572967687103, guid: caec623dd0dc32042b8a7be0b3e5d1af, type: 3}
+    layersKept: Derbis, Sparks
+    scale: 1.0
+    tint: dust, steel
+  - id: 1j
+    key: cleave.b.hit
+    moment: hit at 2.5 m and 5.5 m
+    prefab: {fileID: 1609650926854440, guid: d6a63cdd5eb9881498c30a6146931303, type: 3}
+    layersKept: all
+    scale: 1.2
+    tint: steel, gold
+  - id: 1l
+    key: cleave.b.hit
+    moment: hit at 2.5 m and 5.5 m
+    prefab: {fileID: 1193102009556366, guid: fa93599052ce9a8479ff363d4f15cc92, type: 3}
+    layersKept: all
+    scale: 1.0
+    tint: steel, gold
+  - id: 2a
+    key: harvest.a.drag
+    moment: gather, 0.25 s before the spin
+    prefab: {fileID: 7282744016949600942, guid: acc28f1bb222c5946b6b8a4925e435fb, type: 3}
+    layersKept: Magic Explosive Spell (streaks), AbosrbMagicChargeUpLines, AbosrbMagicPieces
+    scale: to 7 m radius, flat
+    tint: dark wine, pale edge
+  - id: 2b
+    key: harvest.a.drag
+    moment: gather, 0.25 s before the spin
+    prefab: {fileID: 8434842591292709995, guid: 12c1bc4b21c3ca24bb5ed6e2758da356, type: 3}
+    layersKept: Spiral, Base (no Leafs, no Magic)
+    scale: to 7 m, flat, played inward
+    tint: dark wine
+  - id: 2c
+    key: harvest.a.drag
+    moment: gather, 0.25 s before the spin
+    prefab: {fileID: 1396618616648682, guid: e57dd934961ce0e4d9f17115bb382f19, type: 3}
+    layersKept: all
+    scale: to 7 m, flat
+    tint: dark wine
+  - id: 2d
+    key: harvest.a.drag
+    moment: gather, 0.25 s before the spin
+    prefab: {fileID: 2486735990780404459, guid: 3460b1c923701c446bc35e5033bda952, type: 3}
+    layersKept: TornadoExterior, Base
+    scale: 7 m wide, 0.35 m tall
+    tint: dark wine
+  - id: 2e
+    key: harvest.a.skid
+    moment: under each dragged foe
+    prefab: {fileID: 7231670628455323504, guid: a13b7aabcd169f44d85493f899231fba, type: 3}
+    layersKept: FX_Bloodsplash
+    scale: 0.8
+    tint: dark wine
+  - id: 2f
+    key: harvest.a.skid
+    moment: under each dragged foe
+    prefab: {fileID: 1972005300028338, guid: cff4a9e403d4b9c4884a361d209cbd47, type: 3}
+    layersKept: FX_Rain_Collision_Splash_01
+    scale: 1.0
+    tint: dark wine
+  - id: 2g
+    key: harvest.a.skid
+    moment: under each dragged foe
+    prefab: {fileID: 2427759219784215958, guid: bdd9d74c124e7174087c2735639f54b6, type: 3}
+    layersKept: all
+    scale: 0.6, tipped along the drag
+    tint: dark wine
+  - id: 2h
+    key: harvest.a.pool
+    moment: tide under the spin
+    prefab: {fileID: 1858714725665292, guid: 3ccd54180d4b3e54eaf3027dcaf14742, type: 3}
+    layersKept: all
+    scale: 3.5 m, flat
+    tint: dark wine
+  - id: 2j
+    key: harvest.a.pool
+    moment: tide under the spin
+    prefab: {fileID: 2486735990780404459, guid: 3460b1c923701c446bc35e5033bda952, type: 3}
+    layersKept: Base
+    scale: 3.5 m
+    tint: dark wine
+  - id: 3a
+    key: harvest.b.blade
+    moment: blade body, travel
+    prefab: {fileID: 1032183391035802, guid: 28228c9dc6a08fb4c8b0a118fd620ea0, type: 3}
+    layersKept: mesh
+    scale: 0.9, spun flat
+    tint: none (shipped steel)
+  - id: 3b
+    key: harvest.b.blade
+    moment: blade body, travel
+    prefab: {fileID: 1700126346466608, guid: a8d3b26d39a3a3344b9dcbdb87852cd4, type: 3}
+    layersKept: mesh
+    scale: 0.9, spun flat
+    tint: none
+  - id: 3c
+    key: harvest.b.blade
+    moment: blade body, travel
+    prefab: {fileID: 1522846774598638, guid: 8047b5c11d9c78c4f8fcdca28241840a, type: 3}
+    layersKept: mesh
+    scale: 0.9, spun flat
+    tint: none
+  - id: 3d
+    key: harvest.b.blade
+    moment: blade body, travel
+    prefab: {fileID: 1644265848740976, guid: b7ea74e239ce1f24789d47792db67b8e, type: 3}
+    layersKept: mesh
+    scale: 1.3, spun flat
+    tint: none
+  - id: 3e
+    key: harvest.b.trail
+    moment: trail on each blade
+    prefab: {fileID: 1560195616043144, guid: 9efac3ef75f3a054f93c32ffa91c05e7, type: 3}
+    layersKept: FX_Swirl_02 (no sparkles)
+    scale: 0.9 m, flat, on the blade
+    tint: dark wine, pale edge
+  - id: 3f
+    key: harvest.b.trail
+    moment: trail on each blade
+    prefab: {fileID: 6589810480430926173, guid: 868dd89d73b93984aac4105e62d708d5, type: 3}
+    layersKept: Energy (no Leafs)
+    scale: 0.8
+    tint: dark wine, pale edge
+  - id: 3g
+    key: harvest.b.trail
+    moment: trail on each blade
+    prefab: {fileID: 1214577414585500, guid: 9a4f46efafb833e4185db15f62d96634, type: 3}
+    layersKept: Slash (Slash4 mesh) only
+    scale: 0.45, flat, one per half turn
+    tint: dark wine, pale edge
+  - id: 3h
+    key: harvest.b.launch
+    moment: launch glint; Homecoming catch
+    prefab: {fileID: 1784119767575136, guid: 3d103d65aaa62f34e8e9ad872c5735fb, type: 3}
+    layersKept: all
+    scale: 0.5
+    tint: pale steel
+  - id: 3i
+    key: harvest.b.launch
+    moment: launch glint; Homecoming catch
+    prefab: {fileID: 1676552689947574, guid: 8e4cbc8e0818db845af7dbcd20fe4ad0, type: 3}
+    layersKept: all
+    scale: 0.5
+    tint: pale steel
+  - id: 3j
+    key: harvest.b.launch
+    moment: launch glint; Homecoming catch
+    prefab: {fileID: 1822826418782532, guid: 7bfa717c06cd39a4caa982d7615971fe, type: 3}
+    layersKept: all
+    scale: 0.4
+    tint: pale steel
+  - id: 3k
+    key: harvest.b.cut
+    moment: cut on each foe
+    prefab: {fileID: 1496948656852538, guid: 68fa1af28487ba844b3aeb5cf1381b90, type: 3}
+    layersKept: FX_WaterDrip_Splash_01
+    scale: 0.9
+    tint: dark wine
+  - id: 3m
+    key: harvest.b.end
+    moment: blade lands at 8 m
+    prefab: {fileID: 1963974882115008307, guid: 9cb0af795e4b4574caa233d8b5c23272, type: 3}
+    layersKept: all
+    scale: 0.6
+    tint: dust
+  - id: 4a
+    key: rimesweep.a.frost
+    moment: frost patches on the arc
+    prefab: {fileID: 3536986080484332858, guid: 8946e62d89e36e9449c8b9e92eba8fc9, type: 3}
+    layersKept: Base, Base2 (no ShereDistortion, no Sparks)
+    scale: 1.1 m each, 5 on the arc
+    tint: frost white over ice blue
+  - id: 4b
+    key: rimesweep.a.frost
+    moment: frost patches on the arc
+    prefab: {fileID: 4426621991517509651, guid: adcb95a05ba2b3040b161e3571a7ed69, type: 3}
+    layersKept: Base, Base2
+    scale: 1.1 m each
+    tint: frost white over ice blue
+  - id: 4c
+    key: rimesweep.a.frost
+    moment: frost patches on the arc
+    prefab: {fileID: 5950102653247709576, guid: 862784398b0561347ac1540ebfa9cf4c, type: 3}
+    layersKept: WaterBase
+    scale: 1.1 m each
+    tint: frost white
+  - id: 4d
+    key: rimesweep.a.frost
+    moment: frost patches on the arc
+    prefab: {fileID: 8430737855443032435, guid: 24b86388d47215d4b98788fb02b3c8da, type: 3}
+    layersKept: Base
+    scale: 1.1 m each
+    tint: frost white over ice blue
+  - id: 4e
+    key: rimesweep.a.mist
+    moment: cold rising for 3 s
+    prefab: {fileID: 3536986080484332858, guid: 8946e62d89e36e9449c8b9e92eba8fc9, type: 3}
+    layersKept: VerticalBorders
+    scale: 0.5 m tall
+    tint: frost white, low alpha
+  - id: 4f
+    key: rimesweep.a.mist
+    moment: cold rising for 3 s
+    prefab: {fileID: 4426621991517509651, guid: adcb95a05ba2b3040b161e3571a7ed69, type: 3}
+    layersKept: Vertical
+    scale: 0.5 m tall
+    tint: frost white, low alpha
+  - id: 4g
+    key: rimesweep.a.mist
+    moment: cold rising for 3 s
+    prefab: {fileID: 7086344847518080374, guid: 5d328b39f08c30e42859c55b29f1a1a1, type: 3}
+    layersKept: all
+    scale: 0.4, box on the strip
+    tint: frost white, low alpha
+  - id: 4h
+    key: rimesweep.a.motes
+    moment: snow motes for 3 s
+    prefab: {fileID: 6437452426687030229, guid: b2957586a3b25b546bb449702c7f97d8, type: 3}
+    layersKept: all
+    scale: box 2 m x arc, 1 m tall
+    tint: white
+  - id: 4i
+    key: rimesweep.a.motes
+    moment: snow motes for 3 s
+    prefab: {fileID: 2817993819076210315, guid: 6301baffa72b44d98036ef53bb31ef6a, type: 3}
+    layersKept: all
+    scale: same
+    tint: white
+  - id: 4j
+    key: rimesweep.a.motes
+    moment: snow motes for 3 s
+    prefab: {fileID: 7873152707179589171, guid: fbcce7d4639bddd409ea164d75751d0b, type: 3}
+    layersKept: all
+    scale: 0.6
+    tint: ice white
+  - id: 4k
+    key: rimesweep.a.bite
+    moment: tick on a foe in the frost
+    prefab: {fileID: 1876479836436568, guid: fe8a785dacf0f634da597527ea1b09a6, type: 3}
+    layersKept: all
+    scale: 0.5, at the shins
+    tint: ice white
+  - id: 4l
+    key: rimesweep.a.bite
+    moment: tick on a foe in the frost
+    prefab: {fileID: 1242912157399330, guid: 6066b7833d493734a9af353bbd046758, type: 3}
+    layersKept: all
+    scale: 0.5, at the shins
+    tint: ice white
+  - id: 5a
+    key: shatterblow.b.powder
+    moment: powder front, travel 5 m
+    prefab: {fileID: 1879769179923522, guid: 65932b7368590234d8163da03c2055d8, type: 3}
+    layersKept: FX_Explosion_01 (no Fire, no Sparks)
+    scale: 1.3, slid 5 m, 0.5 m tall
+    tint: white, ice blue shadow
+  - id: 5b
+    key: shatterblow.b.powder
+    moment: powder front, travel 5 m
+    prefab: {fileID: 1323867012170744, guid: 2d782bfc9ed42c24596439612f009665, type: 3}
+    layersKept: all
+    scale: 0.6, tipped along the fan
+    tint: white
+  - id: 5d
+    key: shatterblow.b.blocks
+    moment: tumbling ice blocks
+    prefab: {fileID: 1750389981212300, guid: 4afa16d6f4e37954a9b9ee82c74100b4, type: 3}
+    layersKept: mesh, 6 per fan
+    scale: 0.25 to 0.45 m
+    tint: ice blue copy of the crystal material
+  - id: 5e
+    key: shatterblow.b.blocks
+    moment: tumbling ice blocks
+    prefab: {fileID: 1395345469812158, guid: 3547ccdebfb33f04095620758a890316, type: 3}
+    layersKept: mesh, 6 per fan
+    scale: 0.25 to 0.45 m
+    tint: ice blue copy
+  - id: 5f
+    key: shatterblow.b.blocks
+    moment: tumbling ice blocks
+    prefab: {fileID: 1240360788179080, guid: b2f83ac58e9a78c419d2418cd7162312, type: 3}
+    layersKept: mesh, 4 per fan
+    scale: 0.2 to 0.3
+    tint: ice blue copy
+  - id: 5g
+    key: shatterblow.b.blocks
+    moment: tumbling ice blocks
+    prefab: {fileID: 1524797262478202, guid: ea77356ace7959e4c818269f144240e6, type: 3}
+    layersKept: mesh, 6 per fan
+    scale: 0.25 to 0.45 m
+    tint: frosted (white-blue) copy
+  - id: 6a
+    key: rimestomp.b.road
+    moment: racing frost fissure
+    prefab: {fileID: 7415007194350290878, guid: 66b22539fa4a1514cb2f1020bf5f780a, type: 3}
+    layersKept: GroundCrack only
+    scale: 1.6 m per tile, 5 tiles
+    tint: frost white, ice blue core
+  - id: 6b
+    key: rimestomp.b.road
+    moment: racing frost fissure
+    prefab: {fileID: 1644958980890870, guid: 5e841c48be9318145af9204a7658cc2e, type: 3}
+    layersKept: GroundCrack, SmallStones, SwordSparks (no Sword, no Fire)
+    scale: 1.6 m per tile
+    tint: frost white, ice blue core
+  - id: 6d
+    key: rimestomp.b.glint
+    moment: glints along the road
+    prefab: {fileID: 1132541800570952, guid: 9f21036c7c5308c4797dc95d8aba17d2, type: 3}
+    layersKept: all
+    scale: 0.5, one per tile
+    tint: ice white
+  - id: 6e
+    key: rimestomp.b.glint
+    moment: glints along the road
+    prefab: {fileID: 1597810799027298, guid: 0058d5de97db72045a6e7a53526e4937, type: 3}
+    layersKept: FX_RainbowSparkle_Sparkles_01 only
+    scale: 0.5
+    tint: ice white
+  - id: 6f
+    key: rimestomp.b.cap
+    moment: end cap at 8 m
+    prefab: {fileID: 1153863997325968, guid: c20f45e06be0ebe43aa33b74913eba10, type: 3}
+    layersKept: mesh, rises 0.15 s, sinks after 1 s
+    scale: 0.35 (knee high)
+    tint: frosted white-blue copy
+  - id: 6g
+    key: rimestomp.b.cap
+    moment: end cap at 8 m
+    prefab: {fileID: 1533672942137372, guid: df5d4ad4b7209fb40ba251fabe3ed0f4, type: 3}
+    layersKept: mesh
+    scale: 0.35
+    tint: frosted white-blue copy
+  - id: 6h
+    key: rimestomp.b.cap
+    moment: end cap at 8 m
+    prefab: {fileID: 1972838563935372, guid: 44a11bb804ad09f42b7f18c3a4f3c561, type: 3}
+    layersKept: mesh
+    scale: 0.5
+    tint: frosted white-blue copy
+  - id: 6i
+    key: rimestomp.b.trail
+    moment: Cold Trail card, 3 s
+    prefab: {fileID: 605366958336811197, guid: 513c9de105694c7babcfca33ccf48340, type: 3}
+    layersKept: all
+    scale: 0.4, box on the line
+    tint: frost white, low alpha
+  - id: 7a
+    key: markingthrust.foe
+    moment: hit on each foe (BASE)
+    prefab: {fileID: 7718329720661930051, guid: bcd49570011fedb409a6e65d9b5f4fb6, type: 3}
+    layersKept: streak, tip
+    scale: 0.8
+    tint: bone core, brass edge, soot tail
+  - id: 7b
+    key: markingthrust.foe
+    moment: hit on each foe (BASE)
+    prefab: {fileID: 8593231691691630176, guid: 435e8de9b4af6424d9a74aa62fe03e6e, type: 3}
+    layersKept: Prick 4, Glow, Sparks, Trail (no RoseTrail, no Petals)
+    scale: 0.5
+    tint: bone, brass
+  - id: 7c
+    key: markingthrust.foe
+    moment: hit on each foe (BASE)
+    prefab: {fileID: 5544209359301135168, guid: faa820adab50f2b4caa8239b404d4da6, type: 3}
+    layersKept: Prick 1, Flash, Sparks, LongSparks (no ShockWave, no Smoke)
+    scale: 0.5
+    tint: bone, brass
+  - id: 8a
+    key: markingthrust.b.scorch
+    moment: scorch track, 4 s
+    prefab: {fileID: 1046451019080088590, guid: 61ab448a77d8dd0479b8e6f492d48783, type: 3}
+    layersKept: SlashDark, SlashSmokeDark, SlashAsh, SlashCore (thin)
+    scale: laid straight, reach x 1.2 m
+    tint: soot, brass core
+  - id: 8b
+    key: markingthrust.b.scorch
+    moment: scorch track, 4 s
+    prefab: {fileID: 1344482632029174, guid: ba91425caf3aa564ba28090632715dd3, type: 3}
+    layersKept: Cut only
+    scale: 1.5 m per tile, on the ground
+    tint: soot, brass core
+  - id: 8c
+    key: markingthrust.b.scorch
+    moment: scorch track, 4 s
+    prefab: {fileID: 6549543012873742316, guid: 85df402618e06014dbc12715d31c1f54, type: 3}
+    layersKept: Burnmark only
+    scale: 1.2 m per tile
+    tint: soot
+  - id: 8d
+    key: markingthrust.b.flame
+    moment: low black flames, 4 s
+    prefab: {fileID: 9079994683933846321, guid: 8fe93550c3cc428ba038f94b55e19efa, type: 3}
+    layersKept: FX_Fire_Blue_Small_01 (flipbook), embers
+    scale: 0.35 m tall, 6 to 8 with gaps
+    tint: soot body, brass tips, alpha blend
+  - id: 8e
+    key: markingthrust.b.flame
+    moment: low black flames, 4 s
+    prefab: {fileID: 9079994683933846321, guid: fd9f360f790d4d35a700a406759f4784, type: 3}
+    layersKept: flipbook, embers
+    scale: 0.35 m tall
+    tint: soot body, brass tips, alpha blend
+  - id: 8f
+    key: markingthrust.b.flame
+    moment: low black flames, 4 s
+    prefab: {fileID: 179617693071064624, guid: 76557be7663b50b4b9e3239617c76343, type: 3}
+    layersKept: Parent (Fire), BackgroundFire, StylizedSparks (no Smoke, no Glow)
+    scale: 0.35 m tall
+    tint: soot body, brass tips
+  - id: 8g
+    key: markingthrust.b.cinders
+    moment: rising cinders, 4 s
+    prefab: {fileID: 3897208855634592290, guid: 435515377e1b8704a9ac38786ad24046, type: 3}
+    layersKept: all
+    scale: box on the lane, 1 m tall
+    tint: bone ash, brass embers
+  - id: 8h
+    key: markingthrust.b.cinders
+    moment: rising cinders, 4 s
+    prefab: {fileID: 1028970867693538119, guid: ad0ae052968bc3b45a7809f7f3b2fcda, type: 3}
+    layersKept: all
+    scale: box on the lane
+    tint: brass
+  - id: 8i
+    key: markingthrust.b.cinders
+    moment: rising cinders, 4 s
+    prefab: {fileID: 1671391015367470, guid: 5214529d18de3114d82010f5c389cd1d, type: 3}
+    layersKept: all
+    scale: 0.5
+    tint: brass
+  - id: 9a
+    key: headsmansleap.a.cut
+    moment: the stroke, in front
+    prefab: {fileID: 4593886209443584786, guid: 45f77980eeee72348a9397f28927f2aa, type: 3}
+    layersKept: VenomSlash, OutwardsWorldSpace, ParticlesWorldSpace (no SphereToCalibrateAnim)
+    scale: 1.3, upright, 2.4 m tall
+    tint: soot body, brass edge
+  - id: 9b
+    key: headsmansleap.a.cut
+    moment: the stroke, in front
+    prefab: {fileID: 1105761162065845526, guid: 85fb7f94b930528439a19b0da7c8b36c, type: 3}
+    layersKept: Sword Slash mirror, Hit, Flare, Sparks (no TriPoints layers)
+    scale: 1.2, upright
+    tint: soot body, brass edge
+  - id: 9c
+    key: headsmansleap.a.cut
+    moment: the stroke, in front
+    prefab: {fileID: 367516304028484638, guid: 4214c4291f8ff5146820136ad679170f, type: 3}
+    layersKept: Sword Slash 21 (Slash1 mesh), Dissolve, Cut, Flare (no Flowers, no GroundCrack)
+    scale: 1.2, upright
+    tint: soot body, brass edge
+  - id: 9d
+    key: headsmansleap.a.mark
+    moment: on each Cursed foe hit
+    prefab: {fileID: 575817167197634242, guid: 2f57d072a09ff194cb90ed07222f0605, type: 3}
+    layersKept: all
+    scale: 0.5, 1.8 m tall, 0.15 s
+    tint: brass white
+  - id: 9e
+    key: headsmansleap.a.mark
+    moment: on each Cursed foe hit
+    prefab: {fileID: 1062685050423962, guid: 7f38f60a173ec7e4cacc9b7af686d87b, type: 3}
+    layersKept: FX_PowerBeam_01, FX_PowerBeam_Glow_01
+    scale: 6 cm wide, 2 m tall, 0.2 s
+    tint: brass
+  - id: 9f
+    key: headsmansleap.a.mark
+    moment: on each Cursed foe hit
+    prefab: {fileID: 8878899700936760066, guid: 933ee65fa62ab0a44b76a54036eb30cf, type: 3}
+    layersKept: all
+    scale: 0.3, 1.8 m tall, 0.15 s
+    tint: brass white
+  - id: 10a
+    key: headsmansleap.b.streak
+    moment: flight
+    prefab: {fileID: 3664148209819926659, guid: f571da8dcc95c394cbb7d759393a34a9, type: 3}
+    layersKept: Sparks
+    scale: 0.8, on the blade, world space
+    tint: soot, brass
+  - id: 10b
+    key: headsmansleap.b.streak
+    moment: flight
+    prefab: {fileID: 1640603931202854, guid: 2bed68aa33523d44bb5b6c338443b98b, type: 3}
+    layersKept: Trail (QuadCV) only
+    scale: one per 1.5 m of flight
+    tint: soot, brass edge
+  - id: 10c
+    key: headsmansleap.b.streak
+    moment: flight
+    prefab: {fileID: 1559779302510298, guid: 5d27eaf58f7dd214db0ed07333875450, type: 3}
+    layersKept: all
+    scale: 0.6, on the blade
+    tint: brass
+  - id: 10d
+    key: headsmansleap.b.crater
+    moment: landing
+    prefab: {fileID: 1640603931202854, guid: 2bed68aa33523d44bb5b6c338443b98b, type: 3}
+    layersKept: GroundCrack, Derbis, Derbis2, SparksCore
+    scale: 3.2 m crack
+    tint: soot crack, dust debris
+  - id: 10e
+    key: headsmansleap.b.crater
+    moment: landing
+    prefab: {fileID: 1608660628484316, guid: 99024be2f78226941bc3bb115e1bf2b6, type: 3}
+    layersKept: rock meshes as a 0.5 s burst
+    scale: 0.3 rocks, thrown 1.5 m up
+    tint: none (shipped rock)
+  - id: 10f
+    key: headsmansleap.b.crater
+    moment: landing
+    prefab: {fileID: 6706313033136495122, guid: c5d84bb5cd4148b78a9c805f51d3f6ea, type: 3}
+    layersKept: all
+    scale: 1.2, three fans at -40, 0, +40 degrees
+    tint: dust
+  - id: 11a
+    key: doomingblow.star
+    moment: impact on the foe (BASE)
+    prefab: {fileID: 1667321016059023604, guid: f12bafd3c1428b44b96adfd932da91a6, type: 3}
+    layersKept: stamp, core, eye
+    scale: 0.9 m, at the chest, facing the camera
+    tint: brass on soot
+  - id: 11b
+    key: doomingblow.star
+    moment: impact on the foe (BASE)
+    prefab: {fileID: 6777932572600773440, guid: 47f46edf5b4392c48ad75011d064daed, type: 3}
+    layersKept: Debris, CenterSparks, Sparks, Glow (no Pentagram layers, no Spiral)
+    scale: 0.8, at the chest
+    tint: brass, bone, soot debris
+  - id: 11c
+    key: doomingblow.star
+    moment: impact on the foe (BASE)
+    prefab: {fileID: 6974084246394710616, guid: b202acbc71e0a8242a574cbd85ce4cc6, type: 3}
+    layersKept: Strike, Sparks, Sparks2 (no Orb)
+    scale: 0.7, 2 m tall, 0.15 s
+    tint: brass white
+  - id: 11d
+    key: doomingblow.feet
+    moment: ground under the foe (BASE)
+    prefab: {fileID: 6974084246394710616, guid: b202acbc71e0a8242a574cbd85ce4cc6, type: 3}
+    layersKept: CrackLighting, CrackLighting2, CrackLighting3 (no Strike, no Orb)
+    scale: 1.2 m
+    tint: soot crack, brass glow
+  - id: 11e
+    key: doomingblow.feet
+    moment: ground under the foe (BASE)
+    prefab: {fileID: 6777932572600773440, guid: 47f46edf5b4392c48ad75011d064daed, type: 3}
+    layersKept: Debris only, low
+    scale: 0.6
+    tint: soot, dust
+  - id: 11f
+    key: doomingblow.strand
+    moment: doom mark over the foe (BASE)
+    prefab: {fileID: 1516371583817312, guid: dde2cd27d00bf574da21adcc64afa07e, type: 3}
+    layersKept: Runes_Inner
+    scale: 0.5 m, flat over the head, slow turn
+    tint: brass
+  - id: 11h
+    key: doomingblow.strand
+    moment: doom mark over the foe (BASE)
+    prefab: {fileID: 1714552243977966, guid: f36719335e2592340b7bbb6a8ea33882, type: 3}
+    layersKept: all
+    scale: 0.35, over the head
+    tint: brass on soot
+  - id: 11i
+    key: doomingblow.strand
+    moment: doom mark over the foe (BASE)
+    prefab: {fileID: 1586826114847994, guid: 2b0d7f8f779c4ed4b96621647861c04c, type: 3}
+    layersKept: FX_Portal_Round_01, FX_Portal_Dots_01 (no Electricity)
+    scale: 0.4, flat over the head
+    tint: brass, soot centre
+  - id: 12a
+    key: doomingblow.a.burst
+    moment: at the corpse
+    prefab: {fileID: 6810844234100877735, guid: 88dd9c4a8854b804186fda4318305ba0, type: 3}
+    layersKept: DarkSmoke, DarkSparks, ShockWave, Flare (no Light, no Borders)
+    scale: 0.6
+    tint: soot, brass
+  - id: 12b
+    key: doomingblow.a.burst
+    moment: at the corpse
+    prefab: {fileID: 8102155473089344357, guid: d56b87557a2d32340bf36655f72d7ef8, type: 3}
+    layersKept: Ray, SparksThin (no Sphere, no Sparks)
+    scale: 0.7
+    tint: brass, bone
+  - id: 12c
+    key: doomingblow.a.burst
+    moment: at the corpse
+    prefab: {fileID: 6678588679366763109, guid: 09c387cf0bd54034daad364798d579b4, type: 3}
+    layersKept: Lightning, ElectricSparks, CenterGlow
+    scale: 0.7
+    tint: brass, bone
+  - id: 12d
+    key: doomingblow.a.arc
+    moment: corpse to each neighbour
+    prefab: {fileID: 1740513464688192, guid: 2db3be94a895fa54c8274114cabef5fe, type: 3}
+    layersKept: FX_PowerBeam_01, FX_PowerBeam_Swirl_01
+    scale: 5 cm wide, stretched corpse to foe
+    tint: soot core, brass edge
+  - id: 12e
+    key: doomingblow.a.arc
+    moment: corpse to each neighbour
+    prefab: {fileID: 1293375810718194, guid: 69cd5bfdab535e54f87fbb6abae1a60b, type: 3}
+    layersKept: FX_LazerBeam_01, FX_PowerBeam_Swirl_01
+    scale: 5 cm wide
+    tint: soot core, brass edge
+  - id: 12f
+    key: doomingblow.a.arc
+    moment: corpse to each neighbour
+    prefab: {fileID: 1769621416249240, guid: ab32929843ea40d48ae16ecaa85f794a, type: 3}
+    layersKept: FX_Gunshot_Tracer_Single_01
+    scale: 0.6, flown along the arc
+    tint: brass
+  - id: 13a
+    key: doomingblow.b.count
+    moment: tally over the doomed foe
+    prefab: {fileID: 1174986438418010, guid: 1e0927232d77ef943945152643744150, type: 3}
+    layersKept: mesh, point down, one more per 2 s (up to 5)
+    scale: 0.7, ring of 0.5 m over the head
+    tint: none (shipped steel)
+  - id: 13b
+    key: doomingblow.b.count
+    moment: tally over the doomed foe
+    prefab: {fileID: 1387319908318374, guid: f59f4c929f2711e48a9ee85da3e25ad3, type: 3}
+    layersKept: mesh
+    scale: 0.7
+    tint: none
+  - id: 13c
+    key: doomingblow.b.count
+    moment: tally over the doomed foe
+    prefab: {fileID: 1488845110304526, guid: 5764ff78f190b9945baf5370ed4f6b32, type: 3}
+    layersKept: mesh
+    scale: 0.7
+    tint: none
+  - id: 13d
+    key: doomingblow.b.count
+    moment: tally over the doomed foe
+    prefab: {fileID: 1232883183643124, guid: cbbb3e1aa2223464fb4cd7eff81416ca, type: 3}
+    layersKept: mesh
+    scale: 1.0
+    tint: none
+  - id: 13e
+    key: doomingblow.b.shaft
+    moment: judgement light
+    prefab: {fileID: 1569655087865570, guid: b3a28f566bc928b4a8d3b9b5e84a3b79, type: 3}
+    layersKept: all
+    scale: 0.5 m wide, 2.5 m tall
+    tint: brass, dim; brighter per step
+  - id: 13f
+    key: doomingblow.b.shaft
+    moment: judgement light
+    prefab: {fileID: 1059589180422490, guid: 1bf8340f6ae2fd444b5a6f5c0a40be08, type: 3}
+    layersKept: all
+    scale: 0.35
+    tint: brass, dim
+  - id: 13g
+    key: doomingblow.b.shaft
+    moment: judgement light
+    prefab: {fileID: 3764681983976816224, guid: c0e1ce0ff59aaaa4e9de59a6196f4fc5, type: 3}
+    layersKept: all
+    scale: 0.35
+    tint: brass, dim
+  - id: 13h
+    key: doomingblow.b.end
+    moment: execution on death
+    prefab: {fileID: 1755006667592914, guid: e7877474073bc424a90c7533bd72cf76, type: 3}
+    layersKept: mesh, falls 3 m in 0.12 s, stays 0.4 s
+    scale: 1.3
+    tint: none (shipped steel)
+  - id: 13i
+    key: doomingblow.b.end
+    moment: execution on death
+    prefab: {fileID: 1597027068878224, guid: 4b9da6523ac0df74aa7ee1002c6defba, type: 3}
+    layersKept: mesh
+    scale: 1.3
+    tint: none
+  - id: 13j
+    key: doomingblow.b.end
+    moment: execution on death
+    prefab: {fileID: 1335285506301150, guid: c5bf6d5f525ff8e44bfe8c506ea0c519, type: 3}
+    layersKept: mesh
+    scale: 1.3
+    tint: none
+  - id: 13k
+    key: doomingblow.b.endhit
+    moment: execution impact
+    prefab: {fileID: 416251089823111746, guid: 240c830bfe588ad4f9925288b65d7a18, type: 3}
+    layersKept: ImpactMark, ImpactSparks, ImpactBigSparks, ImpactFlare (no glow spheres)
+    scale: 1.0
+    tint: brass, bone
+  - id: 14a
+    key: gravecircle.b.rim
+    moment: ground circle
+    prefab: {fileID: 8065965397436905210, guid: 1526c01d302f6c34aa2dc635d87f609e, type: 3}
+    layersKept: all
+    scale: circle radius
+    tint: none (approved Hex look)
+  - id: 14b
+    key: gravecircle.b.rim
+    moment: ground circle
+    prefab: {fileID: 6239873720073945471, guid: da38033e3fde62940a77b480e2702e15, type: 3}
+    layersKept: all
+    scale: circle radius
+    tint: none
+  - id: 14c
+    key: gravecircle.b.stakes
+    moment: planted markers on the rim
+    prefab: {fileID: 1003123383195106, guid: e2d66b6f7dcb3fc4b80593cb1e21e723, type: 3}
+    layersKept: mesh, 4 on the rim
+    scale: to 0.9 m tall
+    tint: none (shipped stone)
+  - id: 14d
+    key: gravecircle.b.stakes
+    moment: planted markers on the rim
+    prefab: {fileID: 1947805920653782, guid: ceb2c057f8737b445b261bcc878304a3, type: 3}
+    layersKept: mesh, point down, 4 on the rim
+    scale: 1.0, sunk a third
+    tint: none
+  - id: 14f
+    key: gravecircle.b.rise
+    moment: light rising at each marker
+    prefab: {fileID: 1843317233059916, guid: acc0fdf52f17a6140bd3484d66046ae9, type: 3}
+    layersKept: FX_Pickup_Beams_01 only
+    scale: 0.4, 0.8 m tall
+    tint: brass, low alpha
+  - id: 14g
+    key: gravecircle.b.rise
+    moment: light rising at each marker
+    prefab: {fileID: 1881552412633134, guid: da7875cab77480d49972b42ca872af40, type: 3}
+    layersKept: FX_Heal_02 (cylinder) only
+    scale: 0.4, 0.8 m tall
+    tint: brass, low alpha
+  - id: 14h
+    key: gravecircle.b.rise
+    moment: light rising at each marker
+    prefab: {fileID: 1546948171852362, guid: 8678c14fe1597e04f94db4335ee21f1f, type: 3}
+    layersKept: FX_Pickup_Beams_01, FX_Pickup_Sparkles_01 (no skull)
+    scale: 0.4, 0.8 m tall
+    tint: brass, soot
+  - id: 15a
+    key: warcry.mouth
+    moment: the breath (all sides)
+    prefab: {fileID: 2590524686154786745, guid: 44240b632ed6d3b49a31f2ef45dfc9cd, type: 3}
+    layersKept: FireMuzzleCone, FireSparks (no GlowSpheres)
+    scale: 1.0 (0.5 on a kill, 1.4 for the Roar)
+    tint: pale breath, wine edge
+  - id: 15b
+    key: warcry.mouth
+    moment: the breath (all sides)
+    prefab: {fileID: 1325620532855614, guid: eab0ff9626d52cf45b04b5d03faecc2b, type: 3}
+    layersKept: FX_Flame_Booster_01 (mesh), embers
+    scale: 0.8
+    tint: pale breath, wine edge
+  - id: 15c
+    key: warcry.mouth
+    moment: the breath (all sides)
+    prefab: {fileID: 2149182546648063064, guid: 5fd51f8a759b0ee47a7514f35dceda52, type: 3}
+    layersKept: ShootAura only
+    scale: 0.8
+    tint: pale breath, wine edge
+  - id: 15d
+    key: warcry.a.feed
+    moment: corpse to the hero on each kill
+    prefab: {fileID: 7493796544200936264, guid: 625a5893477f7b94da52aa0c2e1eb1d8, type: 3}
+    layersKept: BulletBody, FireSparkTrail (no glow layers)
+    scale: 0.5, flown corpse to chest in 0.2 s
+    tint: dark wine, pale core
+  - id: 15f
+    key: warcry.a.feed
+    moment: corpse to the hero on each kill
+    prefab: {fileID: 1239156983776194, guid: 9bdee3723a4e52c4ca2af5bc5b56474a, type: 3}
+    layersKept: FX_Fireball_Shooting_Straight_01, FX_Fireball_Shooting_Straight_Embers_Trail_01 (no sphere layers)
+    scale: 0.35, flown corpse to chest in 0.2 s
+    tint: dark wine, pale core
+  - id: 15g
+    key: warcry.a.feed
+    moment: corpse to the hero on each kill
+    prefab: {fileID: 1722081097931586, guid: 4b21d5ab091be5a46ad6e87699fab62c, type: 3}
+    layersKept: FX_Fireball_01, FX_Fireball_Embers_Trail_01 (no sphere trail)
+    scale: 0.35, flown
+    tint: dark wine, pale core
+  - id: 15h
+    key: warcry.a.surge
+    moment: on the sword hand on each kill
+    prefab: {fileID: 1002530091286178, guid: 2cfd9cf3b1dc4ad489f9d2a7574d2463, type: 3}
+    layersKept: all
+    scale: 0.4 m, 0.25 s
+    tint: dark wine, pale sparkles
+  - id: 16a
+    key: warcry.b.front
+    moment: shock front to 4 m
+    prefab: {fileID: 389972561583142955, guid: a6a02baceacd0a34892152a14a057b79, type: 3}
+    layersKept: ExpansionWave, Streaks, SmokeSideToon (no Burnmark, no embers, no FaintOrange)
+    scale: to 4 m in 0.25 s, 0.6 m tall
+    tint: dust, ivory edge
+  - id: 16b
+    key: warcry.b.front
+    moment: shock front to 4 m
+    prefab: {fileID: 8490756215475655487, guid: 72b730f5c37013544825594f97fa45c3, type: 3}
+    layersKept: SandWaves
+    scale: to 4 m in 0.25 s
+    tint: dust
+  - id: 16c
+    key: warcry.b.front
+    moment: shock front to 4 m
+    prefab: {fileID: 2294555824928324180, guid: 3e33a52d79be8d64d936e68cfa38b605, type: 3}
+    layersKept: TornadoExterior, Base
+    scale: 8 m wide, 0.4 m tall, 0.3 s
+    tint: dust
+  - id: 16d
+    key: warcry.b.streaks
+    moment: ground streaks, six uneven directions
+    prefab: {fileID: 1503176906869836, guid: ba03473dcbf31a44cb8a407076228f8e, type: 3}
+    layersKept: all
+    scale: stretched x3 along each direction
+    tint: dust, ivory
+  - id: 16e
+    key: warcry.b.streaks
+    moment: ground streaks, six uneven directions
+    prefab: {fileID: 389972561583142955, guid: a6a02baceacd0a34892152a14a057b79, type: 3}
+    layersKept: Trails
+    scale: 1.0
+    tint: dust
+  - id: 18a
+    key: gravequake.b.spikes
+    moment: standing spikes, 4 s
+    prefab: {fileID: 6074066568938900115, guid: b8900a61fe39983488c99ecae3a4655e, type: 3}
+    layersKept: main, sides held; crack; dust on the rise
+    scale: 0.85 (base is 0.70)
+    tint: none (approved bone)
+  - id: 18b
+    key: gravequake.b.spikes
+    moment: standing spikes, 4 s
+    prefab: {fileID: 1512397109813864, guid: e2601cfae5922224da511097d24528bf, type: 3}
+    layersKept: mesh, with R_01, clawing up
+    scale: to 1.0 to 1.4 m tall
+    tint: ivory copy if it ships red-brown
+  - id: 18c
+    key: gravequake.b.spikes
+    moment: standing spikes, 4 s
+    prefab: {fileID: 1047920938341974, guid: e28c21f05c6bd6540b5423d8a14ea570, type: 3}
+    layersKept: mesh
+    scale: to 1.0 to 1.4 m tall
+    tint: ivory copy
+  - id: 18d
+    key: gravequake.b.spikes
+    moment: standing spikes, 4 s
+    prefab: {fileID: 1713584075659614, guid: 14088c7a0311d25458365b6fd06c9e79, type: 3}
+    layersKept: mesh, planted upright, 3 per spot
+    scale: to 1.0 m tall
+    tint: none
+  - id: 18e
+    key: gravequake.b.motes
+    moment: bone dust off the spikes, 4 s
+    prefab: {fileID: 1001481161504696, guid: 3d038c573e8a269499c7c275a1df51bd, type: 3}
+    layersKept: all
+    scale: box round each spike, slow
+    tint: ivory
+  - id: 18g
+    key: gravequake.b.fall
+    moment: spikes fall
+    prefab: {fileID: 6074066568938900115, guid: b8900a61fe39983488c99ecae3a4655e, type: 3}
+    layersKept: crumbs, dust
+    scale: 0.85
+    tint: none
+  - id: 19a
+    key: bulwark.a.plate
+    moment: the plates, held
+    prefab: {fileID: 5518584262172914357, guid: 10aa691a48c36464a9c64721f480489d, type: 3}
+    layersKept: all
+    scale: 1.0
+    tint: none (approved Iron look)
+  - id: 19b
+    key: bulwark.a.plate
+    moment: the plates, held
+    prefab: {fileID: 1285822384409202, guid: eb06ea45f13476440965b57706a5973f, type: 3}
+    layersKept: mesh, one per charge, orbiting
+    scale: 0.9, 0.95 m from the hero, chest height
+    tint: none (shipped iron)
+  - id: 19c
+    key: bulwark.a.plate
+    moment: the plates, held
+    prefab: {fileID: 1841371301873752, guid: ab97081c0b142484a94e57b3737c8659, type: 3}
+    layersKept: mesh
+    scale: 0.9
+    tint: none
+  - id: 19d
+    key: bulwark.a.plate
+    moment: the plates, held
+    prefab: {fileID: 1089564417938434, guid: fbda88a2864306d41b17689d3a6e3103, type: 3}
+    layersKept: mesh
+    scale: 0.9
+    tint: none
+  - id: 1cur
+    key: cleave.b.wave
+    moment: travel 6 m
+    prefab: {fileID: 6505721572967687103, guid: caec623dd0dc32042b8a7be0b3e5d1af, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 2cur
+    key: harvest.a.drag
+    moment: gather, 0.25 s before the spin
+    prefab: {fileID: 1485466043327710, guid: 3e914ef784028124db1daf7002a87cc8, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 3cur
+    key: harvest.b.blade
+    moment: blade body, travel
+    prefab: {fileID: 1893723492503102, guid: bf9f848a24682054e9fddc30f1184e46, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 4cur
+    key: rimesweep.ground
+    moment: rimesweep.ground
+    prefab: {fileID: 1485466043327710, guid: 3e914ef784028124db1daf7002a87cc8, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 4cur2
+    key: rimesweep.a.crystals
+    moment: rimesweep.a.crystals
+    prefab: {fileID: 1644958980890870, guid: 5e841c48be9318145af9204a7658cc2e, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 5cur
+    key: shatterblow.b.spray
+    moment: shatterblow.b.spray
+    prefab: {fileID: 1828717585066262, guid: 15020532ea6e8b449a74e895e1097087, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 6cur
+    key: rimestomp.b.road
+    moment: racing frost fissure
+    prefab: {fileID: 3422850747854943397, guid: ef804aab2fe8f104e862f76f5d80c37f, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 6cur2
+    key: rimestomp.b.trail
+    moment: Cold Trail card, 3 s
+    prefab: {fileID: 3413458963635909214, guid: 67f819bc2e9cede4294213311d3cc0e1, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 7cur
+    key: markingthrust.foe
+    moment: hit on each foe (BASE)
+    prefab: {fileID: 7291711600386808527, guid: ebdef7de65e15f449b21b19228c66148, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 8cur
+    key: markingthrust.b.soot
+    moment: ground
+    prefab: {fileID: 3400441764317984647, guid: 505ddef3156f692439ad2826066f2db8, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 9cur
+    key: headsmansleap.a.cut
+    moment: the stroke, in front
+    prefab: {fileID: 1011157772751556, guid: ca63c6ac7458764498741e0306f78528, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 10cur
+    key: headsmansleap.b.streak
+    moment: flight
+    prefab: {fileID: 7291711600386808527, guid: ebdef7de65e15f449b21b19228c66148, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 10cur2
+    key: headsmansleap.b.dust
+    moment: ground
+    prefab: {fileID: 43462308634959659, guid: 12d5446931595f14c9058890947ed07e, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 11cur
+    key: doomingblow.star
+    moment: impact on the foe (BASE)
+    prefab: {fileID: 416251089823111746, guid: 240c830bfe588ad4f9925288b65d7a18, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 11cur2
+    key: doomingblow.feet
+    moment: ground under the foe (BASE)
+    prefab: {fileID: 0}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 11cur3
+    key: doomingblow.strand
+    moment: doom mark over the foe (BASE)
+    prefab: {fileID: 6043185503284260371, guid: 1c05ede443f32e54aae7057f62777bbe, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 12cur
+    key: doomingblow.a.mark
+    moment: mark on foe
+    prefab: {fileID: 5141817586116779817, guid: 9286d36382ba778469c43c96975cf682, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 12cur2
+    key: doomingblow.spread
+    moment: mark on foe
+    prefab: {fileID: 7291711600386808527, guid: ebdef7de65e15f449b21b19228c66148, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 13cur
+    key: doomingblow.b.mark
+    moment: mark on foe
+    prefab: {fileID: 7256814602354514439, guid: 6ee099f66a2368e46b8d8d33775be8b7, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 13cur2
+    key: doomingblow.b.end
+    moment: execution on death
+    prefab: {fileID: 416251089823111746, guid: 240c830bfe588ad4f9925288b65d7a18, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 14cur
+    key: gravecircle.b.rim
+    moment: ground circle
+    prefab: {fileID: 8065965397436905210, guid: 1526c01d302f6c34aa2dc635d87f609e, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 14cur2
+    key: gravecircle.b.columns
+    moment: ground
+    prefab: {fileID: 0}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 15cur
+    key: warcry.mouth
+    moment: the breath (all sides)
+    prefab: {fileID: 1200950891393156, guid: 52a726355873f9443b626e837ef94008, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 16cur
+    key: warcry.b.mouth
+    moment: warcry.b.mouth
+    prefab: {fileID: 6505721572967687103, guid: caec623dd0dc32042b8a7be0b3e5d1af, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 16cur2
+    key: warcry.b.streaks
+    moment: ground streaks, six uneven directions
+    prefab: {fileID: 6505721572967687103, guid: caec623dd0dc32042b8a7be0b3e5d1af, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 17cur
+    key: gravequake.primary
+    moment: ground
+    prefab: {fileID: 0}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 18cur
+    key: gravequake.b.spikes
+    moment: standing spikes, 4 s
+    prefab: {fileID: 6074066568938900115, guid: b8900a61fe39983488c99ecae3a4655e, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none
+  - id: 19cur
+    key: bulwark.a.plate
+    moment: the plates, held
+    prefab: {fileID: 1841371301873752, guid: ab97081c0b142484a94e57b3737c8659, type: 3}
+    layersKept: all
+    scale: 1
+    tint: none

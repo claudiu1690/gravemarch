@@ -22,7 +22,7 @@ public static class WorldRounds31
     public static void Patch()
     {
         report.Clear();
-        Heath(); ColdHarrow(); Vesper();
+        Heath(); ColdHarrow();   // Vesper() left 2026-12-05: Vesper Abbey is an arena now (ArenaVesper); its road fences would wreck it
         Directory.CreateDirectory("docs/import");
         File.WriteAllLines("docs/import/rounds_r31.txt", report);
         Debug.Log("[WorldRounds31]\n" + string.Join("\n", report));

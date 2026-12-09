@@ -102,27 +102,35 @@ public sealed partial class GMPauseScreen
         var kind = HeroKit.Current.ranged ? Weapons.Staff : Weapons.Kind;
         var weapon = style.Panel(body, "Weapon", LeftColumn, BodyTop, LeftWidth, 112);
         var attack = (GM.I ? GM.I.campaign?.build : null)?.attack ?? Battle.Build?.attack;
-        style.Socket(weapon, 32, 16, 80, Library.Icon(attack?.def.icon ?? "attack"), IronTrim);
+        var attackView = new SkillView();
+        if (attack != null) Build.FillForkView(attack, attackView);
+        style.Socket(weapon, 32, 16, 80, attack == null ? Library.Icon("attack") : Build.SkillIcon(attack.def), IronTrim);
+        ForkTag(weapon, GMSkillStats.SideName(attackView), LeftWidth - 296, 36, 264, 42);
         style.Label(weapon, kind.name.ToUpperInvariant(), 126, 23, 860, 35);
         var speed = heroStats.Find(stat => stat.label == "Attack speed");
         var foes = heroStats.Find(stat => stat.label == "Foes per swing");
         string targets = foes == null || foes.now == "no limit" ? "Hits every foe in reach" :
             $"Hits up to {StatValue(foes)} foes";
         string attackLine = HeroKit.Current.ranged ? "Casts a bolt at a nearby foe" :
-            $"Swing speed {speed?.now ?? "100%"} · {targets}";
+            $"Attack Speed {speed?.now ?? "100%"} · {targets}";
         style.Label(weapon, attackLine, 126, 55, 856, 35, color: Muted);
         AddEntry(weapon, () =>
         {
             DetailTitle(kind.name);
             DetailText(kind.line);
-            DetailCaption("Numbers");
+            DetailCaption("Stats");
             foreach (string name in HeroKit.Current.ranged ?
                 new[] { "Damage", "Attack speed", "Projectile damage", "Extra projectiles" } :
                 new[] { "Damage", "Attack speed", "Foes per swing", "Reach" })
             {
                 var stat = heroStats.Find(value => value.label == name);
                 if (stat == null) continue;
-                DetailRow(name == "Attack speed" && !HeroKit.Current.ranged ? "Swing speed" : name, StatValue(stat));
+                DetailRow(name == "Attack speed" ? "Attack Speed" : name == "Foes per swing" ? "Targets per Swing" : name, StatValue(stat));
+            }
+            if (!string.IsNullOrEmpty(attackView.sideAName))
+            {
+                DetailCaption(attack.def.name);
+                ForkDetail(attackView);
             }
             EndDetail();
         }, tile: true);
@@ -157,7 +165,9 @@ public sealed partial class GMPauseScreen
             string fire = FireLine(skill);
             for (int j = 0; j < skill.maxLevel; j++)
                 Picture(tile, style.Art.pip, 140 + 27 * j, 83, 20, 20, j < skill.level ? Gold : Empty);
-            if (skill.mastery) RightLabel(tile, "Mastered", 288, 70, 185, 46, Gold, CaptionSize);
+            string side = GMSkillStats.SideName(skill);
+            if (!string.IsNullOrEmpty(side)) ForkTag(tile, side, 284, 77, TileWidth - 304, 38);
+            else if (skill.mastery) RightLabel(tile, "Mastered", 288, 70, 185, 46, Gold, CaptionSize);
             style.Label(tile, fire, 140, 116, 333, 50, color: Muted);
             AddEntry(tile, () => SkillDetail(skill, title, neutral, fire), tile: true);
         }
@@ -165,12 +175,17 @@ public sealed partial class GMPauseScreen
 
     static string FireLine(SkillView skill)
     {
-        string timing = skill.stats?.FirstOrDefault(r => r.label == "How often")?.now;
-        if (!string.IsNullOrEmpty(timing))
-            return timing.StartsWith("Every ", StringComparison.Ordinal) ?
-                (timing.EndsWith(" kills", StringComparison.Ordinal) ? "Fires after " : "Ready every ") + timing.Substring(6) : timing;
+        // review fixes 2026-12-05 (wording brief 4.2): the rows say Cooldown / Kills to Cast / Cleave
+        var timing = skill.stats?.FirstOrDefault(r => r.label is "Cooldown" or "Kills to Cast" or "Cleave");
+        if (timing != null && !string.IsNullOrEmpty(timing.now))
+            return timing.label switch
+            {
+                "Cooldown" => "Cooldown " + timing.now,
+                "Kills to Cast" => $"Fires after {timing.now} kills",
+                _ => timing.now
+            };
         var def = BuildData.Skill(skill.id);
-        return def != null && def.cooldown > 0 ? $"Fires every {def.cooldown:0.##} s" : "Fires on its own";
+        return def != null && def.cooldown > 0 ? $"Cooldown {def.cooldown:0.##} s" : "Always active";
     }
 
     void SkillDetail(SkillView skill, string title, bool neutral, string fire)
@@ -181,11 +196,16 @@ public sealed partial class GMPauseScreen
         else
         {
             DetailText(skill.effect);
-            DetailCaption("When it fires");
-            DetailText(Techniques.Owns(skill.id) ? "When a foe is in reach. " + fire + "." : fire + ".");
-            DetailCaption("Numbers");
-            foreach (var row in skill.stats.Where(r => r.label != "How often")) DetailRow(row.label, row.now);
-            DetailRow("Level", $"{skill.level} of {skill.maxLevel}");
+            DetailCaption("Trigger");
+            DetailText(Techniques.Owns(skill.id) ? "Fires when a foe is in reach. " + fire + "." : fire + ".");
+            DetailCaption("Stats");
+            foreach (var row in skill.stats.Where(r => r.label is not ("Cooldown" or "Kills to Cast"))) DetailRow(row.label, row.now);
+            if (!string.IsNullOrEmpty(skill.sideAName))
+            {
+                ForkDetail(skill);
+                EndDetail();
+                return;
+            }
             var live = (GM.I ? GM.I.campaign?.build : null)?.Owned(skill.id) ?? Battle.Build?.Owned(skill.id);
             var track = live != null ? SkillTracks.Get(live) : null;
             string effect = skill.mastery ? skill.masteryEffect : track?.masteryLine;
@@ -197,6 +217,60 @@ public sealed partial class GMPauseScreen
             }
         }
         EndDetail();
+    }
+
+    void ForkTag(RectTransform parent, string side, float x, float y, float width, float height)
+    {
+        if (string.IsNullOrEmpty(side)) return;
+        var plate = Node(parent, side + " side tag", x, y, width, height);
+        style.Bar(plate, Brass);
+        var label = style.Label(plate, side, 10, 0, width - 20, height, CaptionSize, Gold, center: true);
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 16f;
+        label.fontSizeMax = CaptionSize;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.overflowMode = TextOverflowModes.Truncate;
+    }
+
+    void ForkDetail(SkillView skill)
+    {
+        const float gap = 14f, pad = 14f;
+        float width = (DetailWidth - gap) * .5f;
+        DetailCaption("Path");
+        float a = SidePanel(1, skill.sideAName, skill.sideALine);
+        float b = SidePanel(2, skill.sideBName, skill.sideBLine);
+        detailY += Mathf.Max(a, b) + Step;
+
+        float SidePanel(int side, string name, string line)
+        {
+            bool taken = skill.forkSide == side;
+            bool closed = skill.forkSide != 0 && !taken;
+            Color nameInk = taken ? Gold : closed ? Muted : Parchment;
+            Color copyInk = closed ? Muted : Parchment;
+            var panel = style.Panel(details.content, name, (side - 1) * (width + gap), detailY, width, 170);
+            float y = pad;
+            y = Copy(name, y, nameInk, CaptionSize);
+            if (closed) y = Copy("Closed", y, Muted, CaptionSize);
+            y = Copy(line, y + 6, copyInk, CaptionSize);
+            if (taken)
+                foreach (var card in skill.sideCards)
+                {
+                    Color ink = card.last ? Gold : card.taken ? Brass : Parchment;
+                    y = Copy(card.name, y + 12, ink, CaptionSize);
+                    y = Copy(card.taken ? "Taken" : "Not yet taken", y, card.taken ? Gold : Muted, CaptionSize);
+                    y = Copy(card.line, y, card.last ? Gold : copyInk, CaptionSize);
+                }
+            panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, y + pad);
+            return y + pad;
+
+            float Copy(string text, float top, Color ink, float size)
+            {
+                var label = style.Label(panel, text, pad, top, width - 2 * pad, 42, size, ink);
+                float height = TextHeight(label, width - 2 * pad, size + 8);
+                GMBuildSheet.TL(label.rectTransform, pad, top, width - 2 * pad, height);
+                return top + height;
+            }
+        }
     }
 
     static readonly string[] AttackStats =
@@ -267,8 +341,7 @@ public sealed partial class GMPauseScreen
                     style.Label(row, key, 16, 9, 250, 32, CaptionSize, Muted);
                     if (life)
                     {
-                        if (RoadOpen && MarchRun.Stage >= 0 && GM.I.campaign.march.hp > 0)
-                            current = Mathf.Clamp(Mathf.RoundToInt(GM.I.campaign.march.hp), 0, maximum);
+                        if (RoadOpen) current = maximum;
                         value = $"{current} / {maximum}";
                         LifeBar(row, maximum > 0 ? (float)current / maximum : 0);
                         style.Label(row, value, 6, 47, 276, 38, CaptionSize, ink, center: true);
@@ -317,7 +390,7 @@ public sealed partial class GMPauseScreen
             if (image.name == hudFill.name)
             {
                 image.fillAmount = fraction;
-                image.color = Bronze;
+                image.color = GMBattleHud.HealthRed;   // review fixes 2026-12-05: life reads red, as on the HUD
             }
             if (image.type == Image.Type.Sliced) image.pixelsPerUnitMultiplier = 3;
         }
@@ -332,7 +405,7 @@ public sealed partial class GMPauseScreen
         for (int i = 0; i < maximum; i++)
         {
             float x = 16 + i * step;
-            Picture(row, glass.sprite, x, 34, size, size, i < current ? Gold : InsetIron);
+            Picture(row, glass.sprite, x, 34, size, size, i < current ? GMMenuDressingArt.FlaskPipRed : InsetIron);
             Picture(row, shell.sprite, x, 34, size, size, i < current ? Parchment : IronTrim);
         }
     }
@@ -347,19 +420,14 @@ public sealed partial class GMPauseScreen
                 var (label, value) = SkillTracks.PassiveRow(bonus.id, bonus.count);
                 label = label switch
                 {
-                    "All damage" => "Damage",
-                    "Area of all skills" => "Area",
-                    "Critical hit chance" => "Critical chance",
-                    "Critical hit damage" => "Critical damage",
-                    "Maximum life" => "Max life",
-                    "Roll recharge time" => "Roll recharge",
+                    "Maximum Life" => "Max Life",
                     _ => label
                 };
-                string effect = label.Length == 0 ? "" : value.Split(' ')[0] + " " + label.ToLowerInvariant();
-                if (bonus.id == "bitingcold") effect = $"Slows {bonus.count * 10}% more";
-                if (bonus.id == "fragile") effect = $"+{bonus.count * 5}% damage\nvs Brittle";
+                string effect = label.Length == 0 ? "" : value.Split(' ')[0] + " " + label;
+                if (bonus.id == "bitingcold") effect = $"+{bonus.count * 10}% Chill Slow";
+                if (bonus.id == "fragile") effect = $"+{bonus.count * 5}% Damage\nto Brittle";
                 if (bonus.id == "bloodprice") effect = "No cooldowns";
-                if (bonus.id == "unmoved") effect = "25% less damage";
+                if (bonus.id == "unmoved") effect = "25% Damage Reduction";
                 return (bonus.name, bonus.line, icon: Library.Icon(bonus.icon), bonus.count,
                     ring: bonus.noDomain ? Bronze : DomainInk(bonus.domain), effect);
             }).ToList();
@@ -503,9 +571,8 @@ public sealed partial class GMPauseScreen
             }
         }
         DetailCaption("Points come from");
-        int sword = GMMapWords.RunePoints(domain);
-        if (sword > 0) DetailRow(SorcererCombat.IsSorcerer ? "Your staff" : "Your sword", sword.ToString());
-        if (sword == 0) DetailText($"Nothing gives {domain} points yet.", Muted);
+        if (points > 0) DetailRow("Battles won", points.ToString());
+        else DetailText($"Nothing gives {domain} points yet.", Muted);
         EndDetail();
 
         void Describe(DominionDef bonus, bool lit)

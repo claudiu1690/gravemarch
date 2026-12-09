@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 283d2bef542c9cd45ad77e611f136aef, type: 3}
+  m_Name: EnemyVariantAssets
+  m_EditorClassIdentifier: Assembly-CSharp::Gravemarch.Core.VariantAssets
+  shieldBlockSound: {fileID: 8300000, guid: caee2f88b6d610d43935ce22e71e8551, type: 3}
+  shieldBlockFx: {fileID: 1067536016464596, guid: 57e18706e2792ff4bb5561ed74b796e2, type: 3}
+  shieldBlockClip: {fileID: 3094330708855449807, guid: 772f29ee37bacbb41a04c5148d93100c, type: 3}
+  halberdSound: {fileID: 8300000, guid: 2d58d88d109f7c0448475d1f7e3882a0, type: 3}
+  halberdTipFx: {fileID: 1643851402782444, guid: 4f703a1da613efc43b08b1d2bdcfd49f, type: 3}
+  polearmAttackClip: {fileID: 3094330708855449807, guid: 04d7996e4b80c684a97630c930541aff, type: 3}
+  sentinelWakeSound: {fileID: 8300000, guid: e0eacb26556ad4249aa81e1a69dbfa19, type: 3}
+  sentinelShardsFx: {fileID: 1909449193183714, guid: d7638c40186e9cb42bf26b341bd488fd, type: 3}
+  sentinelDustFx: {fileID: 1284606148940260, guid: a6bf65367cec1cb459c1a67614658e0f, type: 3}
+  coffinOpenSound: {fileID: 8300000, guid: 62a5a9f0461beb9479c384419427b030, type: 3}
+  coffinSplintersFx: {fileID: 1260334799937022, guid: 2b28f2fdc5a65964f96ea4d2b9d6ca63, type: 3}
+  bellTollSound: {fileID: 8300000, guid: c93bc3d1e4264a4188af866de738955d, type: 3}
+  bellDustFx: {fileID: 1762423841713276, guid: b8f929e2e3a24894db6cbd97a2a83429, type: 3}
+  hasteTrailFx: {fileID: 1049843463841446, guid: 2966910701d40974c87f0338bb5694e3, type: 3}
+  pyreIgniteSound: {fileID: 8300000, guid: dfe0f830d1956354fa0ebe181cabd4a6, type: 3}
+  pyreFireFx: {fileID: 1079409791486800, guid: b39ba55e20c520442890d059b89cb26a, type: 3}
+  pyreEmbersFx: {fileID: 1884710297602306, guid: 0408eb392f6850340809db1a980a2d30, type: 3}

@@ -571,8 +571,8 @@ namespace Gravemarch.Core
 
             IEnumerator BoltRunes(int n)
             {
-                SetSocket(0, n == 0 ? null : RuneBook.Find("frost:grand"), false);
-                SetSocket(1, n == 2 ? RuneBook.Find("hex:greater") : null);
+                SetSocket(0, n == 0 ? null : RuneBook.Find("stillwinter"), false);
+                SetSocket(1, n == 2 ? RuneBook.Find("blackdraught") : null);
                 yield return Populate("bolt");
                 yield return CastAndFrame(0, $"bolt_{n}_runes", false);
                 yield return new WaitForSeconds(.75f);
@@ -647,7 +647,7 @@ namespace Gravemarch.Core
                 yield return end;
                 Frame(camera, $"look_{look + 1}_battle.png");
                 Frame(close, $"look_{look + 1}.png");
-                for (int h = -1; h < RuneBook.Catalog.Count; h++)
+                for (int h = -1; h < RuneBook.All.Count; h++)
                 {
                     string name = $"look_{look + 1}_head_{h + 1:00}.png";
                     yield return Step(name, HeadSheet(h, name));
@@ -656,11 +656,11 @@ namespace Gravemarch.Core
 
             IEnumerator HeadSheet(int head, string name)
             {
-                SetSocket(0, head < 0 ? null : RuneBook.Catalog[head], false);
+                SetSocket(0, head < 0 ? null : RuneBook.All[head], false);
                 using var sheet = new StaffSheet();
-                for (int shaft = -1; shaft < RuneBook.Catalog.Count; shaft++)
+                for (int shaft = -1; shaft < RuneBook.All.Count; shaft++)
                 {
-                    SetSocket(1, shaft < 0 ? null : RuneBook.Catalog[shaft], false);
+                    SetSocket(1, shaft < 0 ? null : RuneBook.All[shaft], false);
                     RefreshStaff();
                     yield return end;
                     sheet.Add(close, shaft + 1);
@@ -815,7 +815,7 @@ namespace Gravemarch.Core
             var bearing = Horizontal(camera.transform.right + camera.transform.forward * .45f).normalized;
             battle.RespawnSorcererWitnesses(bearing);
             var (elite, enraged) = battle.SpawnColourWitnesses(bearing);
-            var rune = RuneBook.Find(domain.ToString().ToLowerInvariant() + ":grand");
+            var rune = RuneBook.OfDomain(domain).FirstOrDefault();
             SetSocket(0, rune, false); SetSocket(1, null);
             yield return new WaitForSeconds(.8f);
             var p = Head;

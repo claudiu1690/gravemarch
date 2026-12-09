@@ -158,11 +158,15 @@ namespace Gravemarch.Core
         {
             "Battle_ColdHarrow" or "Battle_Blackfen" => new Color32(0xCF, 0xE8, 0xE4, 0xFF),
             "Battle_Rimewatch" or "Battle_PaleKeep" or "Battle_KeepTerrace" => new Color32(0xD6, 0xE2, 0xFF, 0xFF),
-            "Battle_RedwaterGate" => new Color32(0xE1, 0xD5, 0xFA, 0xFF),
-            "Battle_VesperAbbey" => new Color32(0xE6, 0xDC, 0xF2, 0xFF),
+            "Battle_RedwaterGate" => new Color32(0xDA, 0xE2, 0xEA, 0xFF),   // steel dusk since the 2026-12-05 arena (was lilac E1D5FA)
+            "Battle_RedwaterFord" => new Color32(0xE8, 0xE6, 0xDA, 0xFF),   // pale winter dawn since the 2026-12-05 arena (was the lilac default)
+            "Battle_VesperAbbey" => new Color32(0xF6, 0xE2, 0xC8, 0xFF),   // warm candle-bone since the 2026-12-05 arena (was lilac E6DCF2)
             "Battle_GallowsHeath" => new Color32(0xFF, 0xE6, 0xBE, 0xFF),
             "Battle_Scorchmoor" => new Color32(0xF5, 0xE9, 0xD6, 0xFF),
             "Battle_Cinderwick" or "Battle_CinderSeat" => new Color32(0xFF, 0xDC, 0xC0, 0xFF),
+            "Battle_Ironmaw" => new Color32(0xFF, 0xE4, 0xC0, 0xFF),        // brass lantern (2026-12-05)
+            "Battle_Thornwald" => new Color32(0xFF, 0xE0, 0xB8, 0xFF),      // amber lantern (2026-12-05)
+            "Battle_ChainedRing" => new Color32(0xEE, 0xEA, 0xD0, 0xFF),    // sulphur-white, no orange (2026-12-05)
             _ => new Color32(0xE2, 0xE0, 0xF0, 0xFF),
         };
     }

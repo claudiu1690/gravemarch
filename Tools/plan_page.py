@@ -39,6 +39,35 @@ asset_rows = "".join(
     for st, what, det in d.get("assets", []))
 removed = "".join(f"<li>{e(r)}</li>" for r in d.get("removed", []))
 
+sc = d.get("scope")
+def _sl(rows, empty):
+    return "".join(f'<li><b>{e(a)}</b> {e(t)}</li>' for a, t in rows) or f'<li class="muted">{e(empty)}</li>'
+EA_LABEL = {"done": "Done", "doing": "Now", "next": "Next", "todo": "Not started"}
+ea_cards = []
+ea_steps = sc.get("steps", []) if sc else []
+for s in ea_steps:
+    rows = [x for x in sc["ship"] if x[0].split(".")[0].strip() == str(s["n"])]
+    sts = [sc.get("item_state", {}).get(t[:40], "done" if s["state"] == "done" else "todo") for _, t in rows]
+    lis = "".join(f'<li class="it {st}"><span class="box">{MARK.get(st, "")}</span><span>{e(t)}</span></li>' for st, (_, t) in zip(sts, rows))
+    nd = sum(1 for st in sts if st == "done")
+    cls = "doing" if s["state"] == "doing" else s["state"]
+    ea_cards.append(f'''<section class="card {cls}" id="ea-{s["n"]}">
+  <header><span class="num">{s["n"]}</span><h2>{e(s["name"])}</h2><span class="chip {cls}">Priority {s["n"]} · {EA_LABEL[s["state"]]}</span></header>
+  <p class="goal"><b>Done when:</b> {e(s["goal"])} <span class="count">{nd}/{len(rows)}</span></p>
+  <ul>{lis}</ul>
+</section>''')
+ea_strip = "".join(f'<a class="pip {s["state"]}" href="#ea-{s["n"]}" title="{e(s["name"])}: {EA_LABEL[s["state"]]}"><span>{s["n"]}. {e(s["name"])}</span></a>' for s in ea_steps)
+ea_cur = next((s for s in ea_steps if s["state"] in ("doing", "next")), None)
+ea_done = sum(1 for s in ea_steps if s["state"] == "done")
+scope_html = "" if not sc else f'''<nav class="strip ea" aria-label="Early Access steps">{ea_strip}</nav>
+<h3 class="sec">Early Access steps, in priority order</h3>
+<p class="goal">{e(sc["note"])}</p>
+{"".join(ea_cards)}
+<div class="scope">
+<section class="card"><header><h2>After launch</h2></header><ul class="sl">{_sl(sc["later"], "")}</ul></section>
+<section class="card"><header><h2>Noticed, to sort</h2></header><ul class="sl">{_sl([("", x) for x in sc["inbox"]], "Empty: send the lead what you noticed")}</ul></section>
+</div>'''
+
 dec_rows = "".join(
     f'<tr class="{st}"><td class="tn">{e(w)}</td><td>{e(t)}</td><td><span class="chip {"blocked" if st == "open" else "done"}">{"Open" if st == "open" else "Decided"}</span></td></tr>'
     for w, t, st in sorted(d["decisions"], key=lambda x: (x[2] != "open",)))
@@ -103,22 +132,29 @@ tr.decided td {{ color:var(--muted); }}
 footer {{ color:var(--muted); font-size:.85rem; }}
 .removed {{ list-style:disc; padding-left:22px; color:var(--muted); }} .removed li {{ text-decoration:line-through; text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent); }}
 tr.missing b {{ color:#f08a91; }}
+.scope {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; }}
+.sl {{ list-style:none; padding:0 16px 14px; margin:0; }} .sl li {{ padding:6px 0; border-top:1px solid var(--line); }} .sl li:first-child {{ border-top:0; }}
+details.hist {{ display:grid; gap:12px; }} details.hist summary {{ cursor:pointer; color:var(--muted); font-size:1.05rem; padding:6px 0; }} details.hist[open] > * + * {{ margin-top:12px; }}
+.strip.ea .pip {{ flex:1 1 110px; font-weight:500; font-size:.9rem; padding:8px 6px; }}
+.pip.todo {{ }}
+.sl b {{ color:var(--gold); margin-right:6px; }} .muted {{ color:var(--muted); }}
 @media (max-width:420px) {{ html,body {{ font-size:16px; }} .count {{ float:none; display:block; }} }}
 @media (prefers-reduced-motion:reduce) {{ * {{ transition:none !important; }} }}
 </style></head>
 <body><main class="wrap">
 <div><h1>Gravemarch: road to Early Access</h1>
-<p class="sub">Updated {e(d["updated"])} · 13 steps in build order · design: docs/design/GAME_LOOP.md</p></div>
+<p class="sub">Updated {e(d["updated"])} · {len(ea_steps)} steps in priority order · design: docs/BUILD_DESIGN.md</p></div>
 <div class="now"><b>Right now</b>{e(d["now"])}</div>
 <div class="stats">
-  <div class="stat"><div class="v">{pct}%</div><div class="k">of all checklist items done ({done} of {len(items)})</div><div class="bar"><i></i></div></div>
-  <div class="stat"><div class="v">{steps_done} / {len(d["steps"])}</div><div class="k">steps finished</div></div>
-  <div class="stat"><div class="v">{e(str(cur["n"]) + ". " + cur["name"]) if cur else "None"}</div><div class="k">current step</div></div>
+  <div class="stat"><div class="v">{e(str(ea_cur["n"]) + ". " + ea_cur["name"]) if ea_cur else "None"}</div><div class="k">current step</div></div>
+  <div class="stat"><div class="v">{ea_done} / {len(ea_steps)}</div><div class="k">Early Access steps finished</div></div>
   <div class="stat"><div class="v">{len(open_dec)}</div><div class="k">decisions waiting on you</div></div>
 </div>
+{scope_html}
+<details class="hist"><summary>Earlier build rounds 0 to 17 (record only: everything still open was moved into the steps above)</summary>
 <nav class="strip" aria-label="Steps">{strip}</nav>
-<h3 class="sec">Steps</h3>
 {"".join(cards)}
+</details>
 <h3 class="sec">Your decisions</h3>
 <div class="tablewrap"><table><thead><tr><th>Step</th><th>Decision</th><th>State</th></tr></thead><tbody>{dec_rows}</tbody></table></div>
 <h3 class="sec">What we have</h3>

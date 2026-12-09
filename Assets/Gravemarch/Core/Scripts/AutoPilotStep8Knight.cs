@@ -24,7 +24,7 @@ namespace Gravemarch.Core
             int at = Array.IndexOf(Args, flag);
             return at >= 0 && at + 1 < Args.Length ? Args[at + 1] : null;
         }
-        static readonly string requested = Arg("-technique");
+        static readonly string requested = AutoPilot.StoreShotsRequested ? null : Arg("-technique");
         static readonly bool numbers = Args.Contains("-knightnumbers"), gate = Args.Contains("-knightgate0");
         static readonly bool shots = numbers && Args.Contains("-knightshots");
         static readonly HashSet<string> pictures = new();
@@ -317,8 +317,8 @@ namespace Gravemarch.Core
             if (Techniques.CryActive) cryUp += Time.deltaTime;
             peakLevel = Mathf.Max(peakLevel, Battle.Build.level);   // a lost battle restores the entry level before the receipt
             Time.timeScale = Args.Contains("-knightnormal") ? 1 : 3;
-            if (observedLevel != Battle.Build.level || Battle.Build.attack.mastery ||
-                Battle.Build.skills.Any(s => s.def.id != requested && (!mixed || !companions.Contains(s.def.id) || s.Upgrades != 0 || s.mastery)))
+            if (observedLevel != Battle.Build.level || Battle.Build.attack.fork != ForkSide.None ||
+                Battle.Build.skills.Any(s => s.def.id != requested && (!mixed || !companions.Contains(s.def.id) || s.Upgrades != 0 || s.fork != ForkSide.None)))
             {
                 SetLoadout();
                 observedLevel = Battle.Build.level;
@@ -335,15 +335,16 @@ namespace Gravemarch.Core
             {
                 var companion = HoldForTest(build, id);
                 Array.Clear(companion.up, 0, companion.up.Length);
-                companion.mastery = companion.capstone = companion.evolved = false; companion.Relevel();
+                companion.fork = ForkSide.None; companion.side.Clear(); companion.Relevel();
             }
             var target = HoldForTest(build, requested);
             Array.Clear(target.up, 0, target.up.Length);
             foreach (var track in Techniques.Tracks[requested].tracks) target.up[track.index] = 1;
-            target.mastery = true; target.capstone = target.evolved = false; target.Relevel();
+            Forks.DebugTake(build, requested, ForkSide.A);
+            target.Relevel();
             var attack = build.attack;
             attack.up[SkillTracks.Extra] = 0;
-            attack.mastery = attack.capstone = attack.evolved = false; attack.Relevel();
+            attack.fork = ForkSide.None; attack.side.Clear(); attack.Relevel();
         }
         void FinishNumbers()
         {

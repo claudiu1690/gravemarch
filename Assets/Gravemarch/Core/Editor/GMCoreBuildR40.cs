@@ -11,7 +11,7 @@ namespace Gravemarch.CoreEditor
         internal static void Prepare()
         {
             GMCoreBuildR36.Prepare();
-            Gravemarch.WorldEditor.R37Gate.Build();
+            // Redwater Gate is an arena since 2026-12-05 (ArenaGate.Build); the round-37 siege builder throws on purpose.
             GMCoreBuildR38.IncludeMapArt();
             Gravemarch.Core.Editor.GMAudioAudit.Check();
             Gravemarch.Core.Editor.GMAudioR37Quick.CheckMenu();
@@ -20,6 +20,7 @@ namespace Gravemarch.CoreEditor
             Gravemarch.WorldEditor.R40Grow.Build();
             Gravemarch.WorldEditor.R40Edges.Build();
             GMR40Hud.Prepare();
+            Gravemarch.WorldEditor.ArenaVariantsBuild.RunAll();
         }
 
         /// Round 40 proof player (GM_DEBUG as round 39's), never Build/.

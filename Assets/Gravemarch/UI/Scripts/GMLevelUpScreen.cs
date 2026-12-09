@@ -9,7 +9,7 @@ using static GMMenuDressingArt;
 
 /// Gravemarch UI: the level-up choice. Three cards from GameEvents.LevelUpOffered; answer with GameRequests.ChooseCard.
 /// The cards pop up one after another on UNSCALED time (the game sets timeScale to 0 here).
-public class GMLevelUpScreen : MonoBehaviour
+public partial class GMLevelUpScreen : MonoBehaviour
 {
     public GMCard[] cards = new GMCard[0];
     public TMP_Text heading, legend;
@@ -34,8 +34,8 @@ public class GMLevelUpScreen : MonoBehaviour
     const float DealGap = .08f;
     const float ChoiceTime = .45f;
     const float FoldStart = .15f, FlightStart = .27f;
-    const string HintSeparator = "    |    "; // U+007C is in the Markazi TMP character table.
-    const float CardCenterY = -26;
+    // UI fix 2 (2026-12-09)
+    const float PickerHeight = 676, CardCenterY = -38;
     RectTransform space, headerRule;
     internal RectTransform PickerWindow => ironWindow;
     CanvasGroup windowGroup;
@@ -62,7 +62,7 @@ public class GMLevelUpScreen : MonoBehaviour
         shadeImage = shade.gameObject.AddComponent<Image>();
         shadeImage.raycastTarget = false;
         space = GMMenuStyle.Reference(transform, "Picker reference");
-        ironWindow = style.DressedWindow(space, "Card picker", new Vector2(1400, 720));
+        ironWindow = style.DressedWindow(space, "Card picker", new Vector2(1400, PickerHeight));
         windowGroup = ironWindow.gameObject.AddComponent<CanvasGroup>();
         GMMenuStyle.Hit(ironWindow);
         ironWindow.anchoredPosition = new Vector2(0, 60);
@@ -81,8 +81,6 @@ public class GMLevelUpScreen : MonoBehaviour
         headerRule.pivot = Vector2.one * .5f;
         headerRule.anchoredPosition = new Vector2(0, -100);
         style.BrassRule(headerRule, 640, 10, 1280, 16);
-        legend = style.Label(ironWindow, "",
-            135, 668, 1130, 34, 24, GMMenuStyle.Muted, center: true, name: "Picker controls");
         cards = new GMCard[templates.Length];
         for (int i = 0; i < cards.Length; i++)
             if (templates[i]) cards[i] = GMCard.CreateFace(ironWindow, style, templates[i], i, index => Take(index));
@@ -119,6 +117,7 @@ public class GMLevelUpScreen : MonoBehaviour
             cards[i].PlaceX((i - (count - 1) * .5f) * (ironWindow ? 436 : 1130));
         }
 
+        if (ironWindow) PlaceForkHand();
         chosen = -1;
         keyboardFocus = GameInput.UsingGamepad;
         focus = null;
@@ -142,7 +141,7 @@ public class GMLevelUpScreen : MonoBehaviour
         {
             var card = cards[i];
             card.transform.SetAsLastSibling();
-            card.layoutHome.y = CardCenterY;
+            card.layoutHome.y = forkHand ? ForkCardCenterY : CardCenterY;
             card.SetAnim(0);
             card.group.interactable = card.group.blocksRaycasts = true;
             card.button.navigation = new Navigation
@@ -152,9 +151,6 @@ public class GMLevelUpScreen : MonoBehaviour
                 selectOnRight = i + 1 < count ? cards[i + 1].button : null
             };
         }
-        string keys = count == 1 ? "1" : count == 2 ? "1 / 2" : "1 / 2 / 3";
-        legend.text = keys + "  Choose" + HintSeparator +
-            (count > 1 ? "Arrows  Move" + HintSeparator : "") + "Enter  Take";
         if (count > 0) cards[0].button.Select();
     }
 
@@ -175,7 +171,8 @@ public class GMLevelUpScreen : MonoBehaviour
             var sprite = k == "gift" ? ironStyle.ExtraIcon(2, Piece.Skills) :
                 k == "altar" ? ironStyle.ExtraIcon(3, Piece.Sigil) : null;
             ironStyle.UpdateDressedTitle(caption, title, piece, sprite: sprite);
-            heading.gameObject.SetActive(!on);
+            caption.transform.parent.gameObject.SetActive(!forkHand);
+            heading.gameObject.SetActive(!on && !forkHand);
             choiceLine.gameObject.SetActive(on);
             choiceLine.text = k switch
             {
@@ -237,6 +234,7 @@ public class GMLevelUpScreen : MonoBehaviour
         {
             UpdateWindow(0);
             for (int i = 0; i < count; i++) cards[i].PresentFace(t - i * DealGap, false, 0);
+            PaintFork(-1);
             return;
         }
         for (int i = 0; i < cards.Length; i++)
@@ -307,8 +305,7 @@ public class GMLevelUpScreen : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             var card = cards[i];
-            if (card.CardHovered) { next = card; break; }
-            if (keyboardFocus && card.CardFocused) next = card;
+            if (keyboardFocus ? card.CardFocused : card.CardHovered) { next = card; break; }
         }
         if (next != focus && next && Time.unscaledTime - lastHover >= .08f)
         {
@@ -341,6 +338,7 @@ public class GMLevelUpScreen : MonoBehaviour
                 GMAudio.PlayPicker(art.blood, -21);
             }
         }
+        PaintFork(focusIndex);
     }
 
     RectTransform BeltTarget(CardView card, bool hover)
@@ -418,7 +416,8 @@ public class GMLevelUpScreen : MonoBehaviour
         bool detachIcon = choiceTarget && elapsed >= FoldStart;
         float fold = Mathf.InverseLerp(FoldStart, FlightStart, elapsed);
         for (int i = 0; i < count; i++) cards[i].PresentChoice(elapsed, i == chosen, fold, detachIcon);
-        UpdateWindow(fold);
+        UpdateWindow(forkHand ? 0f : fold);
+        PaintFork(chosen, elapsed);
         flyingIcon.enabled = detachIcon;
         flightStreak.enabled = detachIcon && elapsed > FlightStart && elapsed < ChoiceTime;
         if (!detachIcon) return;
@@ -477,9 +476,15 @@ public class GMLevelUpScreen : MonoBehaviour
     {
         if (!ironWindow && t < 2f) Evaluate(t + Time.unscaledDeltaTime);
         var kb = Keyboard.current;
-        if (kb == null) return;
-        if (kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame || GameInput.UsingGamepad)
+        // UI redesign (2026-12-09): a stationary pointer must not hide keyboard or controller focus.
+        var pad = Gamepad.current;
+        if (kb != null && (kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) ||
+            pad != null && (pad.dpad.left.wasPressedThisFrame || pad.dpad.right.wasPressedThisFrame ||
+                pad.leftStick.left.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame))
             keyboardFocus = true;
+        else if (Mouse.current != null && Mouse.current.delta.ReadValue().sqrMagnitude > 0)
+            keyboardFocus = false;
+        if (kb == null) return;
         if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) Take(0);
         else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) Take(1);
         else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) Take(2);

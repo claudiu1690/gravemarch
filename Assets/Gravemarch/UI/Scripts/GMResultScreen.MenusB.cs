@@ -6,17 +6,12 @@ using static GMMenuDressingArt;
 public partial class GMResultScreen
 {
     GMMenuStyle ironStyle;
-    RectTransform ironWindow, quitShade, runeFinds, ironDetails;
+    RectTransform ironWindow, quitShade, ironDetails;
     GameObject victoryDressing, defeatDressing;
     readonly Image[] damageIcons = new Image[5];
     Image resultShade;
     const float StatValueTop = 82, StatValueHeight = 56;
     const float StatTileHeight = StatValueTop + StatValueHeight + GMMenuStyle.TextPadding;
-
-    internal RectTransform RuneFinds
-    {
-        get { BuildIronResult(); return runeFinds; }
-    }
 
     void BuildIronResult()
     {
@@ -72,8 +67,6 @@ public partial class GMResultScreen
             GMMenuStyle.Layer(track, null, GMMenuStyle.Track);
             shareSegments[i] = GMMenuStyle.Layer(track, null, GMMenuStyle.Bronze);
         }
-        runeFinds = GMMenuStyle.Node(ironDetails, "Runes found this battle", 26, 0, 940, 108);
-        runeFinds.gameObject.SetActive(false);
         var footer = GMMenuStyle.Node(ironWindow, "Result actions", 54, 0, 992, 72);
         buttonsGroup = footer.gameObject.AddComponent<CanvasGroup>();
         returnToMap = ironStyle.Button(footer, "CONTINUE TO MAP", 0, 0, 310, () => GameRequests.ReturnToMap?.Invoke(),
@@ -127,11 +120,6 @@ public partial class GMResultScreen
             float h = 51 + 51 * rows;
             GMBuildSheet.TL(share, 26, y + 12, 940, h);
             y += h + 12;
-        }
-        if (runeFinds.gameObject.activeSelf)
-        {
-            runeFinds.anchoredPosition = new Vector2(26, -(y + 10));
-            y += runeFinds.rect.height + 10;
         }
         y += 20;
         ironDetails.sizeDelta = new Vector2(992, y);

@@ -83,11 +83,12 @@ namespace Gravemarch.Core
         {
             "Battle_ColdHarrow" or "Battle_Blackfen" => Hex36("CFE8E4"),
             "Battle_Rimewatch" or "Battle_PaleKeep" or "Battle_KeepTerrace" => Hex36("D6E2FF"),
-            "Battle_VesperAbbey" => Hex36("E6DCF2"),
+            "Battle_VesperAbbey" => Hex36("F6E2C8"),
             "Battle_GallowsHeath" => Hex36("FFE6BE"),
             "Battle_Cinderwick" or "Battle_CinderSeat" => Hex36("FFDCC0"),
             "Battle_RedwaterGate" => BodyLight.Tint(scene),
-            "Battle_RedwaterFord" => Hex36("E2E0F0"),
+            "Battle_RedwaterFord" => BodyLight.Tint(scene),
+            "Battle_Ironmaw" or "Battle_Thornwald" or "Battle_ChainedRing" => BodyLight.Tint(scene),
             _ => Hex36("E2E0F0"),
         };
         static Color Hex36(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c; }

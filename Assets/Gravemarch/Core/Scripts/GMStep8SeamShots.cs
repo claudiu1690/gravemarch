@@ -75,7 +75,7 @@ namespace Gravemarch.Core
             var labels = new HashSet<string>();
             void Keep(Offer o)
             {
-                if (labels.Add(o.view.title + "/" + o.view.subtitle)) cards.Add(o.view);
+                if (labels.Add(o.view.cardId ?? o.view.title + "/" + o.view.subtitle)) cards.Add(o.view);
             }
             var domains = Build.AllowedDomains;
             var points = Stats.Points;
@@ -83,10 +83,18 @@ namespace Gravemarch.Core
             Stats.Points = BuildData.Domains.ToDictionary(d => d, _ => 1);
             try
             {
-                // A fresh build has just its attack. Exercise its open tracks, then each big card as it unlocks.
+                // Show the attack fork as a full hand, then the side cards as they unlock.
                 for (int i = 0; i < 24; i++)
                 {
-                    var o = b.RollOffers(rng, only: CardKind.Mastery).FirstOrDefault(x => x.skill == b.attack.def)
+                    var fork = b.RollOffers(rng, only: CardKind.Fork);
+                    if (fork[0].kind == CardKind.Fork)
+                    {
+                        yield return Pages("attack_fork", fork.Select(x => x.view).ToList());
+                        b.Apply(fork[0]);
+                        continue;
+                    }
+                    var o = b.RollOffers(rng, only: CardKind.Side).FirstOrDefault(x => x.skill == b.attack.def)
+                        ?? b.RollOffers(rng, only: CardKind.Mastery).FirstOrDefault(x => x.skill == b.attack.def)
                         ?? b.RollOffers(rng, only: CardKind.Evolution).FirstOrDefault(x => x.skill == b.attack.def)
                         ?? b.RollOffers(rng, only: CardKind.SkillLevel).FirstOrDefault(x => x.skill == b.attack.def);
                     if (o == null) break;

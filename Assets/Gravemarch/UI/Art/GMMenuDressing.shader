@@ -106,44 +106,35 @@ Shader "Gravemarch/UI/Menu Dressing"
                     return float4(input.color.rgb * input.color.a * band * leather * edge, 0);
                 }
                 float4 texel = tex2D(_MainTex, uv);
+                if (_Finish == 4) // weapon camera over transparent black
+                {
+                    float opacity = input.color.a;
+                    #ifdef UNITY_UI_CLIP_RECT
+                    opacity *= UnityGet2DClipping(input.local, _ClipRect);
+                    #endif
+                    // RT edges already contain coverage and additive fire contributes RGB only.
+                    return float4(texel.rgb * input.color.rgb, texel.a) * opacity;
+                }
                 float alpha = texel.a * input.color.a;
                 float3 tint;
-                if (_Finish > 3.5 && _Finish < 5.5) // lit previews
+                if (_Finish == 5) // portrait previews
                 {
                     float3 rgb = DisplaySpace(texel.rgb);
-                    if (_Finish < 4.5)
-                    {
-                        float light = dot(rgb, float3(.2126, .7152, .0722));
-                        float upper = tex2D(_MainTex, input.uv + float2(0, 3 * _MainTex_TexelSize.y)).a;
-                        float lower = tex2D(_MainTex, input.uv - float2(0, 5 * _MainTex_TexelSize.y)).a;
-                        float steel = .29 + .31 * sqrt(saturate(light));
-                        steel *= lerp(1, .81, smoothstep(.26, .98, uv.x));
-                        steel = lerp(steel, steel * .82, (1 - lower) * upper);
-                        steel = lerp(steel, steel + .10, (1 - upper) * texel.a);
-                        float3 warmSteel = steel * float3(.97, .99, 1);
-                        // Retain the animated Domain bands through the grade.
-                        float hue = max(rgb.r, rgb.b) - rgb.g;
-                        float glow = smoothstep(.075, .32, hue);
-                        rgb = lerp(warmSteel, saturate(.12 + .94 * rgb), glow * .78);
-                    }
-                    else
-                    {
-                        // Sample both sides of the alpha edge to keep the hood and blade readable.
-                        float2 d = abs(_MainTex_TexelSize.xy) * 3;
-                        float4 neighbours = float4(
-                            tex2D(_MainTex, uv - float2(d.x, 0)).a,
-                            tex2D(_MainTex, uv + float2(d.x, 0)).a,
-                            tex2D(_MainTex, uv - float2(0, d.y)).a,
-                            tex2D(_MainTex, uv + float2(0, d.y)).a);
-                        float inner = min(min(neighbours.x, neighbours.y), min(neighbours.z, neighbours.w));
-                        float outer = max(max(neighbours.x, neighbours.y), max(neighbours.z, neighbours.w));
-                        float rim = max(0, texel.a - inner);
-                        float halo = max(0, outer - texel.a) * .65;
-                        float3 edgeInk = float3(.68, .76, .86);
-                        rgb = lerp(rgb, max(rgb, edgeInk), rim * .65);
-                        rgb = (rgb * texel.a + edgeInk * halo) / max(texel.a + halo, .0001);
-                        alpha = (texel.a + halo) * input.color.a;
-                    }
+                    // Sample both sides of the alpha edge to keep the hood and blade readable.
+                    float2 d = abs(_MainTex_TexelSize.xy) * 3;
+                    float4 neighbours = float4(
+                        tex2D(_MainTex, uv - float2(d.x, 0)).a,
+                        tex2D(_MainTex, uv + float2(d.x, 0)).a,
+                        tex2D(_MainTex, uv - float2(0, d.y)).a,
+                        tex2D(_MainTex, uv + float2(0, d.y)).a);
+                    float inner = min(min(neighbours.x, neighbours.y), min(neighbours.z, neighbours.w));
+                    float outer = max(max(neighbours.x, neighbours.y), max(neighbours.z, neighbours.w));
+                    float rim = max(0, texel.a - inner);
+                    float halo = max(0, outer - texel.a) * .65;
+                    float3 edgeInk = float3(.68, .76, .86);
+                    rgb = lerp(rgb, max(rgb, edgeInk), rim * .65);
+                    rgb = (rgb * texel.a + edgeInk * halo) / max(texel.a + halo, .0001);
+                    alpha = (texel.a + halo) * input.color.a;
                     tint = WorkingSpace(ReserveRed(rgb)) * input.color.rgb;
                 }
                 else if (_Finish > 1.5 && _Finish < 3.5) // alpha-only sword layers

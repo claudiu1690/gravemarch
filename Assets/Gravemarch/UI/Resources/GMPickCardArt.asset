@@ -23,6 +23,10 @@ MonoBehaviour:
   grain: {fileID: 21300000, guid: ba98d7046727b644aab6a62f5977d8f4, type: 3}
   scratches: {fileID: 21300000, guid: 68fcbe4d5e04bd34b82d9911c1861175, type: 3}
   edgeLight: {fileID: 21300000, guid: 6f87f19e743b6c0458ab83d9417ab2af, type: 3}
+  forkChains:
+  - {fileID: 21300000, guid: 739bfc0c2881f994da9afe587bef53e9, type: 3}
+  - {fileID: 21300000, guid: ebaa29d3ba3480b4e97f208d32574826, type: 3}
+  - {fileID: 21300000, guid: cc70131ecc9ba3445a360c9e75ee4aa8, type: 3}
   grainMultiply: {fileID: 2100000, guid: 296490d3998b5f24391add64c9b261e8, type: 2}
   knightSparks: {fileID: 1028970867693538119, guid: 62d08d809745aec44b0c9fa87327d70c, type: 3}
   deal: {fileID: 8300000, guid: 7ed3a3936e1d4b909427f6db89a87ff3, type: 3}

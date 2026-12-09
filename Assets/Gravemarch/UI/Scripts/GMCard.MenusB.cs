@@ -21,7 +21,10 @@ public partial class GMCard
     Color lightInk, railInk;
     RectTransform kindPlate, domainChip, levelPipsNode, cardRule;
     Image[] facePips;
-    TMP_Text costLabel, numberLabel, numberValue;
+    TMP_Text costLabel, numberLabel, numberValue, passiveCopy;
+    RectTransform leatherField, passiveKind, passiveStats, passiveRule;
+    Image passiveGlow;
+    bool passiveFace;
     GMSelectMark focusMark;
     bool hovered, focused;
     int previewPip;
@@ -55,7 +58,7 @@ public partial class GMCard
         face.gameObject.AddComponent<Canvas>(); // Dynamic effects rebuild the individual face.
         const float railInset = 24, railWidth = 3;
         const float railSpanX = FaceWidth - 2 * railInset, railSpanY = FaceHeight - 2 * railInset;
-        var field = GMMenuStyle.Node(face, "Leather field", railInset, railInset, railSpanX, railSpanY);
+        var field = card.leatherField = GMMenuStyle.Node(face, "Leather field", railInset, railInset, railSpanX, railSpanY);
         field.gameObject.AddComponent<RectMask2D>();
         card.body = GMMenuStyle.Layer(field, art.leather, GMMenuStyle.InsetIron, true, 6);
         var grain = card.leatherGrain = GMMenuStyle.Node(field, "Leather grain", 0, 0, railSpanX, railSpanY)
@@ -129,8 +132,6 @@ public partial class GMCard
         card.kindTrim = style.Bar(card.kindPlate, GMMenuStyle.Gold);
         card.BuildRareFoil();
         card.kindLabel = style.Label(face, "", 90, 12, 220, 44, center: true, name: "Kind");
-        card.kindLeft = style.Dress(face, Piece.Pip, 0, 28, 12, 12, GMMenuStyle.Gold);
-        card.kindRight = style.Dress(face, Piece.Pip, 0, 28, 12, 12, GMMenuStyle.Gold);
         card.levelPipsNode = GMMenuStyle.Node(face, "Skill level pips", 0, 210, width, 16);
         card.facePips = new Image[12];
         for (int i = 0; i < card.facePips.Length; i++)
@@ -144,9 +145,6 @@ public partial class GMCard
         card.effectLabel = style.Label(face, "", TextInset, 0, TextWidth, 0, GMMenuStyle.CaptionSize, center: true, name: "Effect");
         card.costLabel = style.Label(face, "", TextInset, 0, TextWidth, 0, GMMenuStyle.CaptionSize,
             color: GMMenuStyle.Negative, center: true, name: "Cost");
-        card.numberLabel = style.Label(face, "", TextInset, 0, TextWidth, 0, GMMenuStyle.CaptionSize,
-            color: GMMenuStyle.Muted, center: true, name: "Stat");
-        card.numberValue = style.Label(face, "", TextInset, 0, TextWidth, 0, 37, GMMenuStyle.Positive, center: true, name: "Value");
         const float chipHeight = 52;
         card.domainChip = GMMenuStyle.Node(face, "Domain chip", 80, 457, 240, chipHeight);
         card.domainTrim = style.Bar(card.domainChip, GMMenuStyle.PlateTrim);
@@ -159,33 +157,35 @@ public partial class GMCard
         card.iconWalk = template.iconWalk;
         card.iconGuard = template.iconGuard;
         card.iconSleep = template.iconSleep;
+        card.BuildPassiveFace(template);
         card.BuildFaceMotion();
         card.focusMark = style.SelectionMark(face, width, FaceHeight, arrows: false);
         if (card.focusMark) card.focusMark.enabled = false;
         return card;
     }
 
-    Image kindLeft, kindRight;
-
     void SetIron(CardView card)
     {
         string tag = CardTag(card);
         choice = !string.IsNullOrEmpty(GameState.ChoiceKind);
-        bool hasDomain = !GMSkillStats.Neutral(card) && (!choice || GameState.ChoiceKind == "altar");
+        bool forkCopy = card.kind is CardKind.Fork or CardKind.Side;
+        bool hasDomain = !forkCopy && !GMSkillStats.Neutral(card) && (!choice || GameState.ChoiceKind == "altar");
         InkDomain = hasDomain ? card.domain : null;
         rarity = GMSkillStats.Rarity(card);
         accent = hasDomain ? GMMenuStyle.DomainInk(card.domain) : GMMenuStyle.Ember;
         bool legendary = rarity == 2;
         bool learn = card.kind == CardKind.NewSkill;
         bool upgrade = card.kind == CardKind.SkillLevel;
-        bool passive = card.kind == CardKind.Passive;
-        body.color = LeatherTint(InkDomain);
+        bool passive = passiveFace = card.kind == CardKind.Passive;
+        // UI redesign (2026-12-09): keep passive rarity in the metal and any Domain in the footer.
+        body.color = LeatherTint(passive && card.domain == Domain.Blood ? null : InkDomain);
         int domainIndex = (int)card.domain;
-        lightInk = legendary ? GMMenuStyle.Gold : accent;
+        lightInk = passive ? tierMetal : legendary ? GMMenuStyle.Gold : forkCopy ? GMMenuStyle.Brass : accent;
+        frame.color = passive || forkCopy ? lightInk : GMMenuStyle.IronTrim;
         wear.color = A(lightInk, .09f);
         var sigil = hasDomain && (uint)domainIndex < (uint)sigils.Length ? sigils[domainIndex] : null;
         watermark.sprite = sigilLight.sprite = sigil;
-        watermark.enabled = sigilLight.enabled = sigil;
+        watermark.enabled = sigilLight.enabled = !passive && sigil;
         watermark.color = A(lightInk, .10f);
         litPool.color = A(Color.Lerp(lightInk, GMMenuStyle.Parchment, .3f), .28f);
         var grainSize = leatherGrain.rectTransform.sizeDelta * 2;
@@ -195,7 +195,7 @@ public partial class GMCard
         leatherGrain.uvRect = window;
         foilMaterial.SetVector("_FoilWindow", new Vector4(window.x, window.y, window.width, window.height));
         railInk = lightInk;
-        foreach (var rail in domainRail) rail.color = A(railInk, .90f);
+        foreach (var rail in domainRail) rail.color = A(railInk, passive ? 0f : .90f);
         crown.gameObject.SetActive(rarity > 0);
         if (rarity == 1) GMBuildSheet.TL(crown.rectTransform, 162, -16, 76, 30);
         else GMBuildSheet.TL(crown.rectTransform, 134, -44, 132, 66);
@@ -203,8 +203,10 @@ public partial class GMCard
         bannerCloth.gameObject.SetActive(learn);
         runeCircle.color = A(lightInk, .22f);
         runeCircle.gameObject.SetActive(learn);
-        float size = learn || legendary ? 128 : passive ? 88 : 112;
+        float size = !passive && (learn || legendary) ? 128 : 112;
         socket.sizeDelta = Vector2.one * size;
+        socket.anchoredPosition = new Vector2(0, passive ? -144 : -138);
+        plateBack.color = GMMenuStyle.SpriteInk(plateBack.sprite, passive ? new Color32(22, 26, 34, 255) : GMMenuStyle.Recess);
         icon.rectTransform.offsetMin = Vector2.one * (size * .24f);
         icon.rectTransform.offsetMax = -icon.rectTransform.offsetMin;
         icon.sprite = card.icon ? card.icon : choice ? ChoiceIcon(card) : hasDomain ? GMUIStyle.DomainIcon(card.domain) : neutralIcon;
@@ -212,22 +214,22 @@ public partial class GMCard
         icon.color = GMMenuStyle.SpriteInk(icon.sprite, GMMenuStyle.Parchment);
 
         kindLabel.text = tag;
-        kindLabel.color = (learn || legendary) ? GMMenuStyle.Gold : passive ? GMMenuStyle.Muted : GMMenuStyle.Bronze;
-        kindPlate.gameObject.SetActive(!passive || rarity > 0);
-        kindLeft.gameObject.SetActive(passive && rarity == 0);
-        kindRight.gameObject.SetActive(passive && rarity == 0);
-        float halfTag = kindLabel.GetPreferredValues(tag).x * .5f;
-        GMBuildSheet.TL(kindLeft.rectTransform, 200 - halfTag - 28, 28, 12, 12);
-        GMBuildSheet.TL(kindRight.rectTransform, 200 + halfTag + 16, 28, 12, 12);
+        kindLabel.color = learn || legendary ? GMMenuStyle.Gold : GMMenuStyle.Bronze;
+        kindPlate.gameObject.SetActive(!passive);
+        kindLabel.gameObject.SetActive(!passive);
+        cardRule.gameObject.SetActive(!passive);
+        PaintPassiveParts(passive);
         SetPips(card, upgrade);
 
+        if (!forkCopy) RestoreRegularTypography();
         SetText(titleLabel, card.title ?? "");
-        titleLabel.color = legendary ? GMMenuStyle.Gold : GMMenuStyle.Parchment;
+        titleLabel.color = legendary && !passive ? GMMenuStyle.Gold : GMMenuStyle.Parchment;
         bool wraps = titleLabel.GetPreferredValues(titleLabel.text, Mathf.Infinity, Mathf.Infinity).x > TextWidth;
-        string summary = wraps ? "" : Plain(card.subtitle);
-        SetText(subtitleLabel, summary);
+        string summary = wraps && !forkCopy ? "" : Plain(card.subtitle);
+        SetText(subtitleLabel, passive ? "" : summary);
         string sentence = Plain(card.effect);
         string cost = "";
+        if (forkCopy) sentence = card.effect ?? "";
         if ((tag == "PACT" && rarity > 0) || tag == "CURSE")
         {
             int stop = sentence.IndexOf(". ", System.StringComparison.Ordinal);
@@ -239,22 +241,99 @@ public partial class GMCard
             else { cost = "↓ " + sentence; sentence = ""; }
         }
         var rows = GMSkillStats.For(card);
-        bool heroNumber = passive && rows.Count == 1;
-        SetText(costLabel, cost);
-        SetText(numberLabel, heroNumber ? rows[0].label : "");
-        SetText(numberValue, heroNumber ? GMMenuStyle.StatValue(rows[0]) : "");
-        if (!heroNumber && sentence.Length == 0 && cost.Length == 0 && rows.Count > 0) sentence = StatRows(rows);
-        SetText(effectLabel, sentence);
-        LayoutCopy(hasDomain);
+        SetText(costLabel, forkCopy ? card.closes ?? "" : cost);
+        costLabel.color = forkCopy ? GMMenuStyle.Brass : GMMenuStyle.Negative;
+        if (!passive && sentence.Length == 0 && cost.Length == 0 && rows.Count > 0) sentence = StatRows(rows);
+        SetText(effectLabel, passive ? "" : sentence);
+        if (passive) LayoutPassiveCopy(rows, sentence, Plain(card.subtitle));
+        else if (forkCopy) LayoutForkCopy();
+        else LayoutCopy(hasDomain);
         domainChip.gameObject.SetActive(hasDomain);
         if (hasDomain)
         {
             domainIcon.sprite = GMUIStyle.DomainIcon(card.domain);
-            domainIcon.color = footerLabel.color = lightInk;
-                footerLabel.text = GMUIStyle.DomainName(card.domain).ToUpperInvariant();
+            domainIcon.color = footerLabel.color = passive ?
+                card.domain == Domain.Blood ? GMMenuStyle.Bronze : GMMenuStyle.DomainInk(card.domain) : lightInk;
+            footerLabel.text = GMUIStyle.DomainName(card.domain).ToUpperInvariant();
         }
+        GMBuildSheet.TL(domainChip, 80, passive ? 488 : 457, 240, passive ? 30 : 52);
+        GMBuildSheet.TL(domainIcon.rectTransform, 38, passive ? 6 : 15, passive ? 18 : 22, passive ? 18 : 22);
+        GMBuildSheet.TL(footerLabel.rectTransform, 68, 0, 138, passive ? 30 : 52);
+        footerLabel.fontSize = passive ? 18 : GMMenuStyle.CaptionSize;
         hovered = focused = false;
         ResetFaceMotion();
+    }
+
+    // UI redesign (2026-12-09): the 364 × 506 leather face is centred in the existing picker slot.
+    void BuildPassiveFace(GMCard template)
+    {
+        var style = ironStyle;
+        passiveGlow = style.Dress(face, Piece.Glow, -52, -54, 504, 646, Color.clear, stretch: true);
+        passiveGlow.transform.SetAsFirstSibling();
+        var sprite = template.emblems != null && template.emblems.Length > 5 ? template.emblems[5] : null;
+        emblem = GMMenuStyle.Picture(face, sprite, 95, 39, 210, 210, A(GMMenuStyle.Parchment, .14f));
+        emblem.transform.SetSiblingIndex(socket.GetSiblingIndex());
+
+        passiveKind = GMMenuStyle.Node(face, "Passive kind plate", 92, 6, 216, 42);
+        style.CardPlate(passiveKind, Piece.CardKindFrame, new Color32(13, 21, 19, 255),
+            new Color32(184, 184, 184, 255), 3, 14f);
+        var tag = style.Label(passiveKind, "PASSIVE", 0, 0, 216, 42, center: true);
+        tag.fontSize = 21;
+        tag.characterSpacing = 1;
+        passiveRule = GMMenuStyle.Picture(face, style.DressingSprite(Piece.CardRule), 52, 274, 296, 14,
+            GMMenuStyle.Bronze).rectTransform;
+        passiveRule.GetComponent<Image>().preserveAspect = false;
+        passiveStats = GMMenuStyle.Node(face, "Passive stat plate", 52, 306, 296, 150);
+        style.CardPlate(passiveStats, Piece.CardStatFrame, new Color32(18, 21, 26, 255), Color.white, 5, 8.33f);
+        numberValue = style.Label(passiveStats, "", 10, 16, 276, 66, 56, GMMenuStyle.Positive, center: true, name: "Value");
+        numberLabel = style.Label(passiveStats, "", 10, 86, 276, 44, center: true, name: "Stat");
+        passiveCopy = style.Label(passiveStats, "", 14, 12, 268, 126, center: true, name: "Effect");
+        var foot = style.Label(passiveStats, "Always on", 0, 160, 296, 30, color: GMMenuStyle.Muted, center: true);
+        foot.fontSize = 18;
+        foot.characterSpacing = 1;
+    }
+
+    void PaintPassiveParts(bool passive)
+    {
+        passiveKind.gameObject.SetActive(passive);
+        passiveRule.gameObject.SetActive(passive);
+        passiveStats.gameObject.SetActive(passive);
+        passiveGlow.enabled = passive;
+        emblem.enabled = passive && emblem.sprite;
+        var inset = passive ? new Vector2(6, 5) : Vector2.zero;
+        frame.rectTransform.offsetMin = frameLight.rectTransform.offsetMin = sheenMask.rectTransform.offsetMin = inset;
+        frame.rectTransform.offsetMax = frameLight.rectTransform.offsetMax = sheenMask.rectTransform.offsetMax = -inset;
+        faceSweepClip.SetSiblingIndex(passive ? leatherField.GetSiblingIndex() + 1 : activeSweepLayer);
+    }
+
+    void LayoutPassiveCopy(List<GMStatLine> rows, string sentence, string summary)
+    {
+        GMBuildSheet.TL(titleLabel.rectTransform, 34, 222, 332, 44);
+        FitPassive(titleLabel, 31, 20, wrap: false);
+        bool single = rows.Count == 1;
+        string value = single ? PassiveValue(rows[0]) : "";
+        SetText(numberValue, value.Replace(", ", "\n"));
+        FitPassive(numberValue, value.Contains(", ") ? 28 : 56, 20, wrap: true);
+        SetText(numberLabel, single ? rows[0].label : "");
+        FitPassive(numberLabel, 23, 16, wrap: true);
+        string copy = sentence;
+        if (rows.Count > 1)
+            copy = string.Join("\n", rows.ConvertAll(row => (PassiveValue(row) + " " + row.label).Trim()));
+        else if (copy.Length == 0)
+            copy = summary;
+        SetText(passiveCopy, single ? "" : copy);
+        FitPassive(passiveCopy, rows.Count > 1 ? 28 : 22, 14, wrap: true);
+    }
+
+    static string PassiveValue(GMStatLine row) => Plain(string.IsNullOrEmpty(row.next) ? row.now : row.next);
+
+    static void FitPassive(TMP_Text text, float max, float min, bool wrap)
+    {
+        text.fontSize = text.fontSizeMax = max;
+        text.fontSizeMin = min;
+        text.enableAutoSizing = true;
+        text.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+        text.overflowMode = TextOverflowModes.Ellipsis;
     }
 
     static Color LeatherTint(Domain? domain) => domain switch
@@ -266,6 +345,41 @@ public partial class GMCard
         _ => new Color32(86, 66, 44, 255)
     };
 
+    void RestoreRegularTypography()
+    {
+        Restore(titleLabel, 32);
+        Restore(subtitleLabel, GMMenuStyle.CaptionSize);
+        Restore(effectLabel, GMMenuStyle.CaptionSize);
+        Restore(costLabel, GMMenuStyle.CaptionSize);
+
+        static void Restore(TMP_Text text, float size)
+        {
+            text.enableAutoSizing = false;
+            text.fontSize = size;
+            text.textWrappingMode = TextWrappingModes.Normal;
+            text.overflowMode = TextOverflowModes.Overflow;
+        }
+    }
+
+    void LayoutForkCopy()
+    {
+        GMBuildSheet.TL(cardRule, 0, 306, FaceWidth, 16);
+        Fit(titleLabel, 213, 57, 32, 23, wrap: false);
+        Fit(subtitleLabel, 270, 34, 26, 19, wrap: false);
+        Fit(effectLabel, 323, 143, 28, 20, wrap: true);
+        Fit(costLabel, 471, 40, 24, 18, wrap: false);
+
+        static void Fit(TMP_Text label, float top, float height, float max, float min, bool wrap)
+        {
+            PlaceCopy(label, top, height);
+            label.fontSizeMax = max;
+            label.fontSizeMin = min;
+            label.enableAutoSizing = true;
+            label.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Truncate;
+        }
+    }
+
     void LayoutCopy(bool hasDomain)
     {
         const float nameTop = 231, minDividerTop = 321;
@@ -276,7 +390,7 @@ public partial class GMCard
         float dividerTop = Mathf.Max(minDividerTop, nameTop + nameHeight + summaryHeight + 4);
         GMBuildSheet.TL(cardRule, 0, dividerTop, FaceWidth, 16);
 
-        var labels = new[] { costLabel, numberLabel, numberValue, effectLabel };
+        var labels = new[] { costLabel, effectLabel };
         var heights = new float[labels.Length];
         float blockHeight = 0;
         for (int i = 0; i < labels.Length; i++)

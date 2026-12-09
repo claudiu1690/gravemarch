@@ -19,8 +19,9 @@ namespace Gravemarch.Core
         static void Enter(FlowState flow)
         {
             if (flow != FlowState.Battle || !Battle.I || Battle.I.GetComponent<BattleSky>()) return;
-            if (SceneManager.GetActiveScene().name.StartsWith("Battle_", StringComparison.Ordinal))
-                Battle.I.gameObject.AddComponent<BattleSky>();
+            if (!SceneManager.GetActiveScene().name.StartsWith("Battle_", StringComparison.Ordinal)) return;
+            Battle.I.gameObject.AddComponent<BattleSky>();
+            if (Gear.EnemyTier >= 2) Battle.I.gameObject.AddComponent<StormWeather>();
         }
 
         Scene scene;
@@ -39,15 +40,9 @@ namespace Gravemarch.Core
             var camera = GM.I ? GM.I.cam : Camera.main;
             if (camera && RenderSettings.skybox) camera.clearFlags = CameraClearFlags.Skybox;
             var key = RenderSettings.sun;
-            if (scene.name == "Battle_Blackfen" && key)
-            {
-                marshSun = key;
-                marshCloseRotation = key.transform.rotation;
-                SetMarshElevation();
-            }
+            // Blackfen's marsh-sun elevation left 2026-12-05 (an arena now); marshSun stays null so the guards below skip it.
             // The winter landing and siege road have fixed sun bearings surveyed at the march gates.
-            bool fixedBearing = scene.name is "Battle_PaleKeep" or "Battle_Blackfen" or
-                "Battle_Rimewatch" or "Battle_RedwaterGate";
+            bool fixedBearing = scene.name is "Battle_PaleKeep";   // Rimewatch left 2026-12-04, Blackfen and Redwater Gate 2026-12-05: arenas now, lit like the others
             if (!fixedBearing && Battle.I && key && CameraRig.I && scene.name.StartsWith("Battle_", StringComparison.Ordinal))
             {
                 var angle = key.transform.eulerAngles;
@@ -55,11 +50,7 @@ namespace Gravemarch.Core
                 float separation = Mathf.Abs(Mathf.DeltaAngle(bearing, angle.y + 180f));
                 if (separation < 100f || separation > 130f)
                     key.transform.rotation = Quaternion.Euler(angle.x, bearing - 65f, 0);
-                if (scene.name == "Battle_RedwaterFord")
-                {
-                    var water = GameObject.Find("Moon on water");
-                    if (water) water.transform.rotation = key.transform.rotation;
-                }
+                // Redwater Ford's "Moon on water" left 2026-12-05 (an arena at dawn now); nothing follows the key there.
             }
             GameEvents.RunEnded += End;
             GameEvents.FlowChanged += Flow;

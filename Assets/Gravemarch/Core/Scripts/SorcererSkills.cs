@@ -7,29 +7,29 @@ namespace Gravemarch.Core
     {
         static Track Card(int i, string title, int cap, string line, bool mastery = false) =>
             new() { index = i, sub = title, cap = cap, line = line, afterMastery = mastery };
-        static Track Damage() => Card(Dmg, "More damage", 4, "The spell hits harder.");
-        static Track Sooner() => Card(Speed, "Sooner", 3, "The spell is ready sooner.");
+        static Track Damage() => Card(Dmg, "+25% Damage", 4, "The spell deals more damage.");
+        static Track Sooner() => Card(Speed, "+10% Cooldown Reduction", 3, "The spell's cooldown is shorter.");
         public static readonly Dictionary<string, Def> Tracks = new()
         {
-            ["bolt"] = new Def { tracks = new[] { Card(Dmg,"More damage",4,"Your bolts hit harder."),
-                Card(Speed,"Faster",3,"You fire bolts faster."), Card(Count,"Passes through one more",3,"Each bolt passes through one more foe.") },
+            ["bolt"] = new Def { tracks = new[] { Card(Dmg,"+25% Damage",4,"Your bolts deal more damage."),
+                Card(Speed,"-10% Attack Time",3,"You fire bolts faster."), Card(Count,"+1 Pierce",3,"Each bolt pierces one more foe.") },
                 mastery = "Bursting Bolt", masteryLine = "Every third bolt bursts in a small area.",
                 capstone = "Forked Bolt", capstoneLine = "On its first kill a bolt splits into three." },
-            ["glyph"] = new Def { tracks = new[] { Damage(), Card(Area,"Wider",3,"The blast reaches further."), Sooner(),
-                Card(Count,"One more glyph",2,"Set one more glyph at a time.") }, mastery = "Lingering Glyph",
+            ["glyph"] = new Def { tracks = new[] { Damage(), Card(Area,"Radius",3,"The blast covers more ground."), Sooner(),
+                Card(Count,"+1 Glyph",2,"One more glyph can lie in wait.") }, mastery = "Lingering Glyph",
                 masteryLine = "The glyph goes off three times before it fades." },
-            ["bloodray"] = new Def { tracks = new[] { Damage(), Card(Count,"Lasts longer",3,"Hold the ray longer."),
-                Sooner(), Card(Area,"Wider",2,"The ray grows wider.") }, mastery = "Bloodletting",
+            ["bloodray"] = new Def { tracks = new[] { Damage(), Card(Count,"+0.4 s Duration",3,"The ray holds longer."),
+                Sooner(), Card(Area,"Width",2,"The ray is wider.") }, mastery = "Bloodletting",
                 masteryLine = "A foe killed by the ray bursts and makes those around it Bleed." },
-            ["redtide"] = new Def { tracks = new[] { Damage(), Card(Area,"Wider",3,"The tide reaches further."), Sooner() },
+            ["redtide"] = new Def { tracks = new[] { Damage(), Card(Area,"Radius",3,"The tide covers more ground."), Sooner() },
                 mastery = "Undertow", masteryLine = "A moment later the tide pulls nearby XP to you and heals you for each Bleeding foe." },
-            ["glacierheart"] = new Def { tracks = new[] { Damage(), Sooner(), Card(Count,"One more dart",2,"Throw another dart."), Card(Extra,"Drifts further",2,"The orb travels further.") },
+            ["glacierheart"] = new Def { tracks = new[] { Damage(), Sooner(), Card(Count,"+1 Projectile",2,"Each volley throws one more dart."), Card(Extra,"+0.5 s Duration",2,"The orb drifts for longer.") },
                 mastery = "Deep Winter", masteryLine = "When the orb bursts, the foes it reaches freeze." },
-            ["witchfall"] = new Def { tracks = new[] { Damage(), Sooner(), Card(Area,"Wider",2,"The strike reaches further.") },
+            ["witchfall"] = new Def { tracks = new[] { Damage(), Sooner(), Card(Area,"Radius",2,"The strike covers more ground.") },
                 mastery = "Forked Fall", masteryLine = "Two more bolts fall on other Cursed foes." },
-            ["bloodstones"] = new Def { tracks = new[] { Damage(), Card(Count,"One more stone",2,"Another stone circles you."), Card(Area,"Wider circle",2,"The stones circle further out."), Card(Speed,"Faster",2,"The stones turn faster.") },
+            ["bloodstones"] = new Def { tracks = new[] { Damage(), Card(Count,"+1 Stone",2,"One more stone circles you."), Card(Area,"Orbit Radius",2,"The stones circle further out."), Card(Speed,"+15% Orbit Speed",2,"The stones turn faster.") },
                 mastery = "Blood Price", masteryLine = "While you are below half life, the stones turn twice as fast." },
-            ["charnelskull"] = new Def { tracks = new[] { Damage(), Sooner(), Card(Count,"One more bounce",3,"The skull bounces to another foe.") },
+            ["charnelskull"] = new Def { tracks = new[] { Damage(), Sooner(), Card(Count,"+1 Bounce",3,"The skull bounces to one more foe.") },
                 mastery = "Last Laugh", masteryLine = "On its last bounce the skull bursts. Everything near it turns Brittle." }
         };
 

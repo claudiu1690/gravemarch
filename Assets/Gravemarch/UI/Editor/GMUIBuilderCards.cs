@@ -31,8 +31,29 @@ public static partial class GMUIBuilder
         }
         art.grain = AssetDatabase.LoadAssetAtPath<Sprite>(File.Exists(CardLeatherPath) ? CardLeatherPath : CardLeatherFallbackPath);
         art.edgeLight = AssetDatabase.LoadAssetAtPath<Sprite>(CardArt + "GM_CardGlow.png");
+        SetForkChains(art);
         EditorUtility.SetDirty(art);
         AssetDatabase.SaveAssetIfDirty(art);
+    }
+
+    [MenuItem("Gravemarch/UI/Bind Fork Chain Sprites")]
+    public static void BindForkChainSprites()
+    {
+        var art = AssetDatabase.LoadAssetAtPath<GMPickCardArt>("Assets/Gravemarch/UI/Resources/GMPickCardArt.asset");
+        if (!art) throw new System.InvalidOperationException("GMPickCardArt is required for the fork chain bindings.");
+        SetForkChains(art);
+        EditorUtility.SetDirty(art);
+        AssetDatabase.SaveAssetIfDirty(art);
+    }
+
+    static void SetForkChains(GMPickCardArt art)
+    {
+        var paths = new[] { GMPickCardArt.ForkChainOne, GMPickCardArt.ForkChainTwo, GMPickCardArt.ForkChainThree };
+        var chains = new Sprite[paths.Length];
+        for (int i = 0; i < paths.Length; i++)
+            chains[i] = AssetDatabase.LoadAssetAtPath<Sprite>(paths[i]) ??
+                throw new System.InvalidOperationException("Missing fork chain sprite " + paths[i]);
+        art.forkChains = chains;
     }
 
     // ------------------------------------------------------------------ generated textures

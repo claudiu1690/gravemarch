@@ -70,18 +70,25 @@ namespace Gravemarch.Core
             if (pressWant <= 0 || testKb == null) return;
             if (releaseFrames > 0 && --releaseFrames == 0)
             {
-                InputSystem.QueueStateEvent(testKb, new KeyboardState());
+                QueueSigilKey(testKb, false);
                 InputSystem.QueueStateEvent(testMouse, new MouseState());
             }
             if (pressesSent >= pressWant || bt.time < nextPressAt || releaseFrames > 0 || GameState.Flow != FlowState.Battle) return;
             pressesSent++;
             pressMouse = pressesSent % 5 == 0;
             if (pressMouse) { testMouse.MakeCurrent(); InputSystem.QueueStateEvent(testMouse, new MouseState().WithButton(MouseButton.Right)); }
-            else { testKb.MakeCurrent(); InputSystem.QueueStateEvent(testKb, new KeyboardState(Key.R)); }
+            else QueueSigilKey(testKb, true);
             releaseFrames = 3;
             // random gaps: some presses land on cooldown, most land mid-swing (the autopilot swings without stop)
             nextPressAt = bt.time + UnityEngine.Random.Range(0.7f, 3.2f);
             if (pressesSent == 1 || pressesSent == pressWant / 2) Shot($"31_sigil_press_{pressesSent:00}");
+        }
+
+        // VFX redesign (2026-12-09)
+        static void QueueSigilKey(Keyboard keyboard, bool down)
+        {
+            if (down) keyboard.MakeCurrent();
+            InputSystem.QueueStateEvent(keyboard, down ? new KeyboardState(Hero.Manual ? Key.T : Key.R) : new KeyboardState());
         }
 
         // ---------------------------------------------------------------- "Choose your Sigil" (note 17)

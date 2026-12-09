@@ -23,18 +23,40 @@ namespace Gravemarch.Core
                 pixels = new Texture2D(width, height, TextureFormat.RGBA32, false);
             }
 
-            internal static void WriteOverlay(string path)
-            {
-                var image = ScreenCapture.CaptureScreenshotAsTexture();
-                if (!image) throw new IOException("Could not read the composited UI frame.");
-                try { File.WriteAllBytes(path,image.EncodeToPNG()); }
-                finally { Destroy(image); }
-            }
+            internal static void WriteOverlay(string path) => ClipCapture.WriteStill(path);
 
             internal void Write(Camera camera, string path)
             {
                 Render(camera);
                 File.WriteAllBytes(path, pixels.EncodeToPNG());
+            }
+
+            // Compare the saved frame against the same instant, suppressing one layer at a time.
+            internal Dictionary<Renderer, int> MeasureLayerPixels(Camera camera, List<Renderer> layers)
+            {
+                var result = new Dictionary<Renderer, int>(layers.Count);
+                if (layers.Count == 0) return result;
+                var withLayers = pixels.GetPixels32();
+                foreach (var layer in layers)
+                {
+                    bool forcedOff = layer.forceRenderingOff;
+                    try
+                    {
+                        layer.forceRenderingOff = true;
+                        Render(camera);
+                        var withoutLayer = pixels.GetRawTextureData<Color32>();
+                        int changed = 0;
+                        for (int i = 0; i < withLayers.Length; i++)
+                        {
+                            var a = withLayers[i];
+                            var b = withoutLayer[i];
+                            if (Math.Abs(a.r - b.r) > 12 || Math.Abs(a.g - b.g) > 12 || Math.Abs(a.b - b.b) > 12) changed++;
+                        }
+                        result.Add(layer, changed);
+                    }
+                    finally { layer.forceRenderingOff = forcedOff; }
+                }
+                return result;
             }
 
             // Compare the saved RGB frame with the same instant, leaving all splashes and the staff flare on.

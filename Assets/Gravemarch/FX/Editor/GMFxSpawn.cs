@@ -318,6 +318,17 @@ namespace Gravemarch.FXEditor
                 col = G(0, 1, 1, 1, 0, 0.1f, 1, 1, 1, 1, 0.6f, 1, 0.75f, 1, 0.9f, 1, 1, 0.25f, 1, 0),
             });
             { var e = emb.emission; e.SetBursts(new[] { new ParticleSystem.Burst(T, (short)5) }); var m = emb.main; m.maxParticles = 14; }
+            // 2026-12-05 owner review ("that fire that demons spawn from... let's try to improve it"): low tongues of fire
+            // lick up out of the crack while it tears open, so the tell reads as a burning rift in the floor, not a glow with
+            // sparks. Short (0.5-0.9 m), ember-orange on the flare's own fire sheet, at most 8 at a time; they stop as the
+            // flare takes over at T.
+            Add(g, new P
+            {
+                name = "licks", mat = mFlame, mode = Mode.Upright, rate = 14f, delay = 0.3f * T, duration = 0.7f * T, shape = Shape.Edge, radius = 0.85f,
+                at = new Vector3(0, 0.3f, 0), speed = V(0f), vel = new Vector3(0, 0.7f, 0), life = new Vector2(0.3f, 0.45f),
+                size = new Vector2(0.45f, 0.7f), size3 = new Vector3(0.62f, 1.3f, 1f), rot = new Vector2(-8, 8), sheet = new Vector2Int(2, 2),
+                sizeCurve = C(0, 0.35f, 0.3f, 1f, 1, 0.55f), col = G(0, 1, 0.8f, 1, 0, 0.15f, 1, 0.95f, 1, 0.85f, 0.6f, 0.8f, 0.7f, 1, 0.6f, 1, 0.3f, 0.35f, 1, 0), max = 8,
+            });
             Add(g, new P
             {
                 name = "flare", mat = mFlame, mode = Mode.Upright, burst = 3, delay = Mathf.Max(0f, T - 0.03f), shape = Shape.Edge, radius = 0.5f, at = new Vector3(0, 1.0f, 0),

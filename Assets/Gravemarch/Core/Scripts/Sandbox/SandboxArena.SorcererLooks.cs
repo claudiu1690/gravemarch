@@ -76,7 +76,7 @@ namespace Gravemarch.Core
             pouch.Unsocket(index);
             if (rune != null)
             {
-                if (pouch.Available(rune) == 0) pouch.Grant(rune);
+                if (!pouch.Owns(rune)) pouch.Grant(rune);
                 pouch.Socket(rune, index);
             }
             if (refresh) { GM.I.RefreshRunes(); RefreshStaff(); }
@@ -85,9 +85,9 @@ namespace Gravemarch.Core
         {
             var current = RuneBook.Socketed(index);
             int next = 0;
-            while (next < RuneBook.Catalog.Count && RuneBook.Catalog[next] != current) next++;
-            next = (next + 1) % (RuneBook.Catalog.Count + 1);
-            SetSocket(index, next == RuneBook.Catalog.Count ? null : RuneBook.Catalog[next]);
+            while (next < RuneBook.All.Count && RuneBook.All[next] != current) next++;
+            next = (next + 1) % (RuneBook.All.Count + 1);
+            SetSocket(index, next == RuneBook.All.Count ? null : RuneBook.All[next]);
         }
 
         internal void OpenHeroPicker()
@@ -203,8 +203,7 @@ namespace Gravemarch.Core
             campaign = fresh || previous == null ? new Campaign() : previous;
             if (campaign != previous)
             {
-                campaign.InheritLooks(previous);
-                if (previous != null) campaign.Runes.Restore(previous.Runes.SavePouch(),previous.Runes.SaveSockets(),previous.Runes.SaveLordClaims(),previous.Runes.SaveUnseen());
+                campaign.InheritKept(previous);
                 campaign.build.level = 15;
                 campaign.build.attack.mastery = true;
                 campaign.build.attack.Relevel();

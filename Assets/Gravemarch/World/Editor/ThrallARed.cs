@@ -11,19 +11,20 @@ public static class ThrallARed
 {
     const string Source = "Assets/Synty/PolygonGeneric/Materials/Alts/Generic_01_A.mat";
     const string Dir = "Assets/Gravemarch/World/Generated/";
-    const string TexPath = Dir + "CH_Thrall_A_Red.png", MatPath = Dir + "CH_Thrall_A_Red.mat";
+    const string TexPath = Dir + "CH_Thrall_A_Rust.png", MatPath = Dir + "CH_Thrall_A_Rust.mat", OldRed = Dir + "CH_Thrall_A_Red.mat";
     static readonly string[] Prefabs = { "Assets/Gravemarch/World/Enemies/CH_Thrall_A.prefab", "Assets/Gravemarch/Core/Generated/Prefabs/GM_CH_Thrall_A.prefab" };
     // round 15's ember gradient (EnemyBuilder.Recolour), at its Thrall A strength
-    static readonly Color G0 = Hex("120A0C"), G1 = Hex("5A1410"), G2 = Hex("B8301A"), G3 = Hex("F08A3A");
-    const float K = 0.80f;
+    // 2026-12-05 (owner: "keep a dark rust" as the one own-material exception; red is for Lords and captains): dark rust, not signal red
+    static readonly Color G0 = Hex("0F0B0A"), G1 = Hex("2B1810"), G2 = Hex("5E3420"), G3 = Hex("8F5A36");
+    const float K = 0.75f;
 
     static Color Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c; }
 
     /// Swap Synty's Generic_01_A slot for the red copy (used by EnemyBuilder when it rebuilds Thrall A).
     public static Material[] Swap(Material[] slots)
     {
-        var src = AssetDatabase.LoadAssetAtPath<Material>(Source); var red = Get();
-        return slots.Select(m => m == src ? red : m).ToArray();
+        var src = AssetDatabase.LoadAssetAtPath<Material>(Source); var old = AssetDatabase.LoadAssetAtPath<Material>(OldRed); var red = Get();
+        return slots.Select(m => m == src || (old && m == old) ? red : m).ToArray();
     }
 
     public static Material Get()
@@ -32,7 +33,7 @@ public static class ThrallARed
         if (have) return have;
         var src = AssetDatabase.LoadAssetAtPath<Material>(Source);
         var tex = MakeTexture(src);
-        var mat = new Material(src) { name = "CH_Thrall_A_Red" };
+        var mat = new Material(src) { name = "CH_Thrall_A_Rust" };
         foreach (var prop in src.GetTexturePropertyNames())
             if (src.GetTexture(prop) is Texture t && t.name == "Generic_01_A") mat.SetTexture(prop, tex);
         AssetDatabase.CreateAsset(mat, MatPath);

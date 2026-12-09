@@ -166,13 +166,15 @@ namespace Gravemarch.Core
             if (killed >= 3) { SwingCount3++; if (FirstTriple < 0f && Battle.I) FirstTriple = Battle.I.time; }
         }
         public float sigilCd; bool sigilPending;
-        public bool SigilReady => LordSigilOwned && sigilCd <= 0f;
+        public bool SigilReady => LordSigilOwned &&
+            (RuneHooks.PactSlotted ? RuneHooks.CanAffordPact(this) : sigilCd <= 0f);
         // round 9c: the Sigil step carries the hero to the duel ring (1 s, eased); the ring's soft wall keeps him inside
         float stepStart = -1f, stepDur; Vector3 stepFrom, stepTo;
         public static bool RingActive; public static Vector3 RingCentre; public static float RingRadius = 13.2f;
         public bool Stepping => stepStart >= 0f;
         public void SigilStep(Vector3 to, float dur)
         {
+            if (AutoPilot.StoreHeroWaiting) return;
             stepFrom = transform.position; stepTo = to; stepDur = Mathf.Max(0.2f, dur); stepStart = Time.time;
             RefundTechnique("sigil-step");
             state = State.Free; anim.Stop(0.1f); intent.Clear();
@@ -204,13 +206,13 @@ namespace Gravemarch.Core
         string AtkKey(int n) => LegacyAnim ? "h_a" + n : ComboKeys[n - 1];
         string HeavyClip => LegacyAnim ? "h_heavy" : HeavyKey;
         public bool Dead => state == State.Dead;
-        public bool Invulnerable => ClipInvulnerable || state == State.Dodge && stateT > 0.04f && stateT < dodgeDur * 0.76f;
+        public bool Invulnerable => ClipInvulnerable || Forks.IsUntouchable || state == State.Dodge && stateT > 0.04f && stateT < dodgeDur * 0.76f;
         public static bool ClipInvulnerable;   // clip capture only
         float dodgeDur = 0.55f, dodgeDist = 5.2f;
         // round 36 (owner note 3): steer at the existing attack cancel, after the 76% protection window.
         const float RollRecovery = 0.8f, RollFade = 0.18f;
         float dodgeExitSpeed, dodgeAgainAt;
-        float FreeSpeed => RunSpeed * (Time.time < speedBuffUntil ? 1.3f : 1f);
+        float FreeSpeed => RunSpeed * (Time.time < speedBuffUntil ? 1.3f : 1f) * FloorZone.HeroSpeed(transform.position);   // 2026-12-05: Thornwald's briar
         // round 17: +10% per hero level (was 6%): the new cards give damage only through the Damage track
         public float BaseDamage => 20f * (1f + Stats.DamagePerLevel * ((Battle.Build?.level ?? 1) - 1)) * Stats.Damage;   // round 12: Iron points; round 19: +7% a level (the start cut)
         public Enemy LockTarget => lockOn && lockOn.Alive ? lockOn : null;
@@ -342,11 +344,19 @@ namespace Gravemarch.Core
             oathSwings = 0; ironoathReady = false;
             TypeSwings = TypeFoes = TypeKills = 0; WardenSwingDmg = 0f; stanceOf = null;   // round 20
             ResetMotion();   // round 21
-            Hp = HpMax; Flasks = FlasksMax; Dodges = DodgesMax; state = State.Free; ultimate01 = 0;
-            GameState.Hp = Hp; GameState.HpMax = HpMax;   // r37 Core A: the HUD has real life before the first Update (a pause at 0:00 showed "0 / 0")
+            Flasks = FlasksMax; Dodges = DodgesMax; state = State.Free; ultimate01 = 0;
+            PactPaid = 0f; sigilPending = false;
+            RefillLife();
             damageTaken = 0; flasksUsed = LastFlaskSpend = ChargesGained = 0; ward = null; aegisLeft = 0;
             StrikeTime = SpellTime = Dmg = StrikeDmg = SpellDmg = 0; Hits = StrikeHits = SpellHits = DodgesUsed = 0; RootedInStrike = MoveInputInStrike = 0;
             flaskFill = 0f; FlasksRefilled = 0; GameState.FlaskFill01 = 0f; Abilities.Reset();
+        }
+
+        internal void RefillLife()
+        {
+            Hp = HpMax;
+            GameState.Hp = Hp;
+            GameState.HpMax = HpMax;
         }
 
         // ------------------------------------------------------------------ frame
@@ -355,10 +365,17 @@ namespace Gravemarch.Core
         {
             if (Time.deltaTime <= 0 || anim == null) return;
             float dt = Time.deltaTime;
+            if (AutoPilot.StoreHeroWaiting)
+            {
+                ReleaseStoreIdle();
+                anim.Move(0f);
+                Publish();
+                return;
+            }
             // round 31 (owner note 7: "i need to click / press r a few times"): the press is read every frame, before the
             // Sigil step's early return, and queued for 1.5 s so a press made mid-swing, mid-dodge or mid-step still fires
             if ((!autopilot || SigilInputTest) && (Manual ? GameInput.SigilManualDown : GameInput.Down(Act.Sigil))) SigilPress();
-            if (Stepping) { StepTick(); Publish(); return; }
+            if (Stepping) { StepTick(); RuneHooks.Motion(this, true); Publish(); return; }
             if (!autopilot) ReadPlayer();
 #if GM_SANDBOX
             bool allowAutomatic = MarchRun.Active || SandboxArena.Auto;
@@ -368,7 +385,7 @@ namespace Gravemarch.Core
 #else
             const bool allowAutomatic = true;
 #endif
-            bool captureFx = AutoPilot.I && AutoPilot.I.CapturingFx;
+            bool captureFx = AutoPilot.I && (AutoPilot.I.CapturingFx || AutoPilot.I.StagingStoreShot);
             bool pressedAttack = intent.attack, pressedHeavy = intent.heavy;
             if (!SorcererCombat.IsSorcerer && allowAutomatic && !captureFx && !Manual && !LegacyAnim) { AutoFire(); faceAim = !AutoAimOn; }
             intent.attack |= pressedAttack;
@@ -400,10 +417,11 @@ namespace Gravemarch.Core
             // regen of dodge charges
             if (Dodges < DodgesMax) { dodgeRecharge += dt / (2.2f * Stats.RollRecharge); if (dodgeRecharge >= 1) { dodgeRecharge = 0; Dodges++; } }
             if (healLeft > 0) { float h = Mathf.Min(healLeft, healRate * dt); healLeft -= h; Heal(h); }
-            if (SorcererCombat.IsSorcerer && b != null) b.attack.cd = Mathf.Max(0,b.attack.cd-dt);
-            if (b != null) foreach (var s in b.skills) if (s.cd > 0) s.cd -= dt;
+            float cooldownDt = dt * Forks.CooldownRate;
+            if (SorcererCombat.IsSorcerer && b != null) b.attack.cd = Mathf.Max(0, b.attack.cd - cooldownDt);
+            if (b != null) foreach (var s in b.skills) if (s.cd > 0) s.cd -= cooldownDt;
             if (ward != null && Time.time >= wardUntil) EndWard();
-            if (b != null && b.Dominion(Domain.Frost, 9) && Time.time >= novaAt && !Dead)
+            if (b != null && b.Dominion(Domain.Frost, 9) && Time.time >= novaAt && !Dead && !AutoPilot.StoreHeroPassive)
             {
                 novaAt = Time.time + DomainRules.NovaSeconds;
                 FxPool.Play("nova_frost", transform.position + Vector3.up * 0.3f, Quaternion.identity, 1.6f, 1.6f, BuildData.DomainColour(Domain.Frost));
@@ -416,16 +434,17 @@ namespace Gravemarch.Core
             if (!autopilot && lockOn && GameInput.SwitchTarget != 0) SwitchLock();
 
             aim = Flat(intent.aim, transform.forward);
-            if (LockTarget && !(autoTarget && autoTarget == RegentForAutoAim)) aim = Flat(LockTarget.Pos - transform.position, aim);
+            if (AutoPilot.StoreAimDirection is Vector3 storeDirection) aim = storeDirection;
+            else if (LockTarget && !(autoTarget && autoTarget == RegentForAutoAim)) aim = Flat(LockTarget.Pos - transform.position, aim);
 
-            if (state == State.Dead) { Gravity(dt, Vector3.zero); Publish(); return; }   // round 21: the HUD shows 0, not the last life
+            if (state == State.Dead) { Gravity(dt, Vector3.zero); RuneHooks.Motion(this, true); Publish(); return; }   // round 21: the HUD shows 0, not the last life
             if (intent.flask) DrinkFlask();
             // round 12: the old ultimate (V) is removed
             // round 31: the old gate (Free, or past the swing's hit frame) dropped every press made in a wind-up, a dodge or a
             // cast: with auto-fire the hero is winding up most of the time. Now the press waits (up to 1.5 s) and the Sigil
             // cuts any sword swing at once; a skill cast and a roll finish first (under 0.5 s).
             if (intent.sigil && SigilReady && sigilQueuedUntil < Time.time) { sigilQueuedUntil = Time.time + SigilQueue; sigilPressAt = Time.time; }   // the autopilot
-            if (sigilQueuedUntil >= Time.time && SigilReady && (state == State.Free || state == State.Attack || state == State.Heavy || state == State.Cast && fired)) { sigilQueuedUntil = -1f; CastSigil(); }
+            if (!sigilPending && sigilQueuedUntil >= Time.time && SigilReady && (state == State.Free || state == State.Attack || state == State.Heavy || state == State.Cast && fired)) { sigilQueuedUntil = -1f; CastSigil(); }
 
             stateT += dt;
             switch (state)
@@ -448,6 +467,9 @@ namespace Gravemarch.Core
                 Vector3 d = transform.position - lastPos; d.y = 0;
                 if (d.magnitude / dt < moveSpeed * 0.4f) RootedInStrike += dt;
             }
+            Vector3 runeMotion = transform.position - lastPos;
+            runeMotion.y = 0f;
+            RuneHooks.Motion(this, runeMotion.sqrMagnitude >= .04f * dt * dt);
             lastPos = transform.position;
             Publish();
         }
@@ -658,11 +680,12 @@ namespace Gravemarch.Core
         /// Round 9: the Lord's Sigil (Bone): a 9 m bone storm round the hero, four pulses as it spreads.
         void CastSigil()
         {
-            sigilCd = SigilCdTotal;
             if (Gear.Relic("oathbreaker") >= 0) oathSwings = Mathf.RoundToInt(Gear.Sig("oathbreaker"));   // round 19: Oathbreaker
             castSkill = null;
             string was = state.ToString() + (fired ? " (past its hit)" : "");
-            StartAttack(State.Heavy, Library.Clip("k_c_omni") != null ? "k_c_omni" : HeavyClip, 0.3f);
+            if (!StartAttack(State.Heavy, Library.Clip("k_c_omni") != null ? "k_c_omni" : HeavyClip, 0.3f)) return;
+            sigilCd = SigilCdTotal;
+            RuneHooks.SigilCast(this);
             sigilPending = true;   // round 31: after StartAttack, which refunds a Sigil cut before its blow
             GMAudio.Play("sigil.charge");
             SigilCasts++;
@@ -690,31 +713,70 @@ namespace Gravemarch.Core
             SigilPressLog.Add($"{Battle.I?.time ?? 0f,7:0.00}s press {SigilPresses}: {(ready ? "ready" : LordSigilOwned ? $"not ready, {sigilCd:0.0} s left (ring flashed)" : "no Sigil carried")}, hero {state}{(fired ? " past its hit" : "")}{(Stepping ? ", stepping" : "")}");
         }
         /// A Sigil cut before its blow (a roll, a new action) goes off at once: one press is always one Sigil.
-        void SigilCut() { if (sigilPending && !fired) { sigilPending = false; SigilRefunds++; SigilPressLog.Add($"{Battle.I?.time ?? 0f,7:0.00}s   the Sigil's cast was cut by a roll or a new action before its blow: it went off at once"); SigilResolve(); } }
+        void SigilCut()
+        {
+            if (!sigilPending || fired) return;
+            sigilPending = false;
+            SigilRefunds++;
+            if (RuneHooks.SigilCut(this))
+            {
+                SigilPressLog.Add($"{Battle.I?.time ?? 0f,7:0.00}s   the Red Pact cast was cut and its life cost was refunded");
+                return;
+            }
+            SigilPressLog.Add($"{Battle.I?.time ?? 0f,7:0.00}s   the Sigil's cast was cut by a roll or a new action before its blow: it went off at once");
+            SigilResolve();
+        }
+
+        // VFX redesign (2026-12-09)
+        readonly List<Enemy> sigilFoes = new();
+        internal float LastSigilRelease { get; private set; } = -1f;
 
         void SigilResolve()
         {
+            LastSigilRelease = Time.time;
+            RuneHooks.SigilRelease(this, aim);
             Vector3 o = transform.position;
-            // round 12: each Domain's lord gives his own Sigil (Bone = the bone storm below)
             switch (CarriedSigil)
             {
                 case "frost":
                     GMAudio.Play("sigil.frost");
-                    FxPool.Play("frost_cast", o + Vector3.up * 1.3f, Quaternion.LookRotation(aim), 1f, 1.5f);
-                    for (int i = 0; i < 3; i++) { int k = i; Battle.After(0.1f + i * 0.3f, () => { Vector3 c = transform.position; GMAudio.Play("sigil.frost.nova", c); FxPool.Play("nova_frost", c, Quaternion.identity, 1f, 1.6f); Skills.Area(c, 4f + k * 2f, BaseDamage * 3f, c, null, chill: 4); }); }
+                    FxPool.PlayRedesignedSigil("lord_frost", o, transform);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float radius = 4f + i * 2f;
+                        Battle.After(.10f + i * .30f, () =>
+                        {
+                            Vector3 c = transform.position;
+                            GMAudio.Play("sigil.frost.nova", c);
+                            // VFX redesign iteration 2: the breath's own fog and hoarfrost carry the read;
+                            // the generic freeze ring stamps would put a solid ring on every foe.
+                            FxPool.WithoutFrostImpact(() => Skills.Area(c, radius, BaseDamage * 3f, c, null, chill: 4));
+                        });
+                    }
                     CameraRig.Shake(2, o, 40f); return;
                 case "hex":
                     GMAudio.Play("sigil.hex");
-                    FxPool.Play("hex_cast", o + Vector3.up * 1.3f, Quaternion.LookRotation(aim), 1f, 1.5f);
-                    FxPool.Play("burst_hex", o + Vector3.up * 0.5f, Quaternion.identity, 3f, 1.8f);
-                    Battle.After(0.15f, () => { Vector3 c = transform.position; GMAudio.Play("sigil.area", c); Skills.Area(c, 8f, BaseDamage * 3.5f, c, null, stagger: true, knock: 1.5f, curse: 10f); });
+                    FxPool.PlayRedesignedSigil("lord_hex", o, transform, body ? body.rightHand : null);
+                    Battle.After(.15f, () =>
+                    {
+                        Vector3 c = transform.position;
+                        GMAudio.Play("sigil.area", c);
+                        VerdictHit(c);
+                    });
                     CameraRig.Shake(2, o, 40f); return;
                 case "blood":
                     GMAudio.Play("sigil.blood");
-                    FxPool.Play("blood_cast", o + Vector3.up * 1.3f, Quaternion.LookRotation(aim), 1f, 1.5f);
-                    if (HeroKit.Current == HeroKit.Knight && KnightFx.IsOwned("aegis.break")) KnightFx.AegisBreak(o + Vector3.up * .8f,4f);
-                else FxPool.Play("burst_blood", o + Vector3.up * 0.8f, Quaternion.identity, 2f, 1.8f);
-                    Battle.After(0.15f, () => { Vector3 c = transform.position; GMAudio.Play("sigil.area", c); Skills.Area(c, 7f, BaseDamage * 3f, c, null, knock: 1.5f, bleed: BaseDamage * 2f); Heal(HpMax * 0.2f); });
+                    FxPool.PlayRedesignedSigil("lord_blood", o, transform);
+                    Battle.After(.15f, () =>
+                    {
+                        Vector3 c = transform.position;
+                        GMAudio.Play("sigil.area", c);
+                        SigilHitEffects(c, 7f, "bleed_drip", int.MaxValue);
+                        Skills.Area(c, 7f, BaseDamage * 3f, c, null, knock: 1.5f, bleed: BaseDamage * 2f);
+                        float before = Hp;
+                        Heal(HpMax * .20f);
+                        if (Hp > before) FxPool.PlayRedesignedSigil("blood_return", c, transform);
+                    });
                     CameraRig.Shake(2, o, 40f); return;
                 case "iron":
                     GMAudio.Play("sigil.iron");
@@ -725,21 +787,55 @@ namespace Gravemarch.Core
                     CameraRig.Shake(3, o, 40f); return;
             }
             GMAudio.Play("sigil.bone");
-            FxPool.Play("lord_bone_cast", o + Vector3.up * 1.3f, Quaternion.LookRotation(aim), 1f, 2f);
-            FxPool.Play("lord_bone", o, Quaternion.identity, 1f, 2.6f);
-            CameraRig.Shake(2, o, 40f);
+            FxPool.PlayRedesignedSigil("lord_bone", o, transform);
             float dmg = BaseDamage * 4f;
             for (int i = 0; i < 4; i++)
             {
                 float r = 3f + i * 2f;
-                Battle.After(0.1f + i * 0.35f, () =>
+                int shake = i == 3 ? 2 : 1;
+                Battle.After(.10f + i * .35f, () =>
                 {
                     Vector3 c = transform.position;
                     GMAudio.Play("sigil.bone.pulse", c);
+                    SigilHitEffects(c, r, "bone_chips", 10);
                     int hit = Skills.Area(c, r, dmg, c, null, stagger: true, knock: 2f);
+                    CameraRig.Shake(shake, c, 40f);
                     Battle.ReportDamage("Lord's Sigil", dmg * hit);
                 });
             }
+        }
+
+        void VerdictHit(Vector3 centre)
+        {
+            const float radius = 8f;
+            if (!Horde.I) return;
+            Horde.I.Query(centre, radius * Stats.Area, sigilFoes);
+            sigilFoes.Sort((a, b) => (a.Pos - centre).sqrMagnitude.CompareTo((b.Pos - centre).sqrMagnitude));
+            Skills.Area(centre, radius, BaseDamage * 3.5f, centre, null, stagger: true, knock: 1.5f, curse: 10f);
+            for (int i = 0; i < sigilFoes.Count; i++)
+            {
+                var foe = sigilFoes[i];
+                if (i < 14)
+                    FxPool.PlayRedesignedSigil("verdict_gravelight", foe.Pos, foe.transform,
+                        scale: (foe.model?.height ?? 1.9f) * foe.kind.scale / 1.9f);
+                if (foe.Alive && foe.Cursed) FxPool.HandOffVerdictMark(foe);
+            }
+            sigilFoes.Clear();
+        }
+
+        void SigilHitEffects(Vector3 centre, float radius, string effect, int limit)
+        {
+            if (!Horde.I) return;
+            Horde.I.Query(centre, radius * Stats.Area, sigilFoes);
+            if (limit != int.MaxValue)
+                sigilFoes.Sort((a, b) => (a.Pos - centre).sqrMagnitude.CompareTo((b.Pos - centre).sqrMagnitude));
+            for (int i = 0; i < Mathf.Min(limit, sigilFoes.Count); i++)
+            {
+                var foe = sigilFoes[i];
+                FxPool.Play(effect, effect == "bone_chips" ? foe.Pos + Vector3.up : foe.Pos,
+                    effect == "bone_chips" ? .65f : 1f, .55f);
+            }
+            sigilFoes.Clear();
         }
 
         static Vector3 Flat(Vector3 v, Vector3 fallback) { v.y = 0; return v.sqrMagnitude > 1e-4f ? v.normalized : fallback; }
@@ -930,7 +1026,7 @@ namespace Gravemarch.Core
             {
                 Vector3 mv = intent.move;
                 float share = UseTypes && state != State.Cast ? Weapons.Kind.moveWhileSwinging : 0.92f;   // round 20: sword full speed, greatsword 80%
-                Vector3 vel = mv * moveSpeed * Stats.MoveSpeed * share * (Time.time < speedBuffUntil ? 1.3f : 1f);
+                Vector3 vel = mv * moveSpeed * Stats.MoveSpeed * share * (Time.time < speedBuffUntil ? 1.3f : 1f) * FloorZone.HeroSpeed(transform.position);
                 if (!leaping) Move(dt, vel);
                 Vector3 local = transform.InverseTransformDirection(mv);
                 smoothLocal = Vector3.Slerp(smoothLocal, local.sqrMagnitude > 0.01f ? local.normalized : Vector3.forward, 1 - Mathf.Exp(-10f * dt));
@@ -942,7 +1038,7 @@ namespace Gravemarch.Core
             {
                 anim.SetSplit(0f); anim.Move(0f);
                 bool close = Horde.I && Horde.I.Nearest(transform.position + transform.forward * 0.9f, 1.1f);
-                Move(dt, close ? Vector3.zero : transform.forward * (state == State.Heavy ? 2.2f : 1.6f));
+                Move(dt, close || AutoPilot.StoreFormationActive ? Vector3.zero : transform.forward * (state == State.Heavy ? 2.2f : 1.6f));
             }
             else { anim.SetSplit(0f); anim.Move(0f); if (!leaping) Move(dt, Vector3.zero); }
             if (!fired) Turn(aim, AimTurn > 0f && state != State.Cast ? AimTurn : 10f, dt);
@@ -994,6 +1090,8 @@ namespace Gravemarch.Core
             bool countWeapon = AutoPilotStep8Knight.MeasureWeapon && weapon;
             float before = countWeapon ? AutoPilotStep8Knight.WeaponLedger : 0;
 #if GM_SANDBOX
+            if (SandboxArena.Current && SandboxArena.Current.KnightPathsInteractive)
+                SandboxArena.Current.ForkPlayContact(weapon ? Battle.Build.attack : castSkill);
             if (weapon)
                 SandboxCastTrace.FxTiming(MoveTraceId, "contact", curClip.key, sourceTime, curHitAt, anim.Speed);
 #endif
@@ -1194,6 +1292,8 @@ namespace Gravemarch.Core
         void LateUpdate()
         {
             TickBladeEffects();
+            // review R2 (2026-12-09): Follow the combat timer on the staff's temporary glow.
+            if (body) body.UpdateDraughtStaffGlow(this);
             if (!measureMotion || !body || !body.rightHand) return;
             float dt = Time.deltaTime;
             if (dt <= 0f || !(state == State.Attack || state == State.Heavy)) { mHave = 0; return; }
@@ -1294,6 +1394,7 @@ namespace Gravemarch.Core
             bool kevinRoll = !LegacyAnim && c?.key == "k_roll" && c.clip;
             dodgeDur = kevinRoll ? 0.8f : 0.55f;
             dodgeDist = kevinRoll ? 4.4f : 5.2f;   // Kevin's roll covers 4.27 m in its root motion
+            dodgeDist *= FloorZone.RollShare(transform.position);   // 2026-12-05: half as far in Thornwald's briar
             dodgeExitSpeed = FreeSpeed * intent.move.magnitude;
             combatFaceUntil = 0f;
             // round 17 (owner: "the roll animation doesn't work anymore"): the round-15 upper-body split stayed at 1 after a
@@ -1307,6 +1408,7 @@ namespace Gravemarch.Core
 
         void Dodging(float dt)
         {
+            Vector3 rollFrom = transform.position;
             float recovery = RollRecovery * dodgeDur;
             float from = Mathf.Max(0f, stateT - dt);
             float rollStep = Mathf.Clamp(recovery - from, 0f, dt);
@@ -1322,12 +1424,13 @@ namespace Gravemarch.Core
                 speed = Mathf.Max(speed, FreeSpeed * intent.move.magnitude);
                 Move(rollStep, dodgeDir * speed);
             }
-            if (stateT < recovery) return;
+            if (stateT < recovery) { RuneHooks.RollMotion(this, rollFrom); return; }
 
             bool moving = intent.move.sqrMagnitude > 0.0001f;
             float tailStep = dt - rollStep;
             if (moving)
             {
+                RuneHooks.RollMotion(this, rollFrom);
                 // round 36 (owner note 3): seed the legs in the held direction before the full-body roll fades.
                 smoothLocal = transform.InverseTransformDirection(intent.move.normalized);
                 FreeMovement(tailStep);
@@ -1341,6 +1444,7 @@ namespace Gravemarch.Core
                     float coast = (dodgeDur - coastFrom - coastStep * 0.5f) / (dodgeDur - recovery);
                     Move(coastStep, dodgeDir * (dodgeExitSpeed * coast));
                 }
+                RuneHooks.RollMotion(this, rollFrom);
                 anim.Move(0f);
                 if (from < recovery) anim.Stop(RollFade);
             }
@@ -1402,6 +1506,7 @@ namespace Gravemarch.Core
 
         internal void PushFromRise(Vector3 spot, float radius, float dt)
         {
+            if (AutoPilot.StoreHeroWaiting) return;
             Vector3 away = transform.position - spot;
             if (Mathf.Abs(away.y) > 1.3f || !cc || !cc.enabled) return;
             away.y = 0f;
@@ -1436,10 +1541,18 @@ namespace Gravemarch.Core
 
         // ------------------------------------------------------------------ health
 
-        public void TakeHit(float dmg, Enemy src, int projectileRank = -1)
+        public void TakeHit(float dmg, Enemy src, int projectileRank = -1, Vector3? attackerAt = null)
         {
+            if (AutoPilot.I && AutoPilot.I.StagingStoreShot) return;
             if (src && !Dead && (ClipInvulnerable || !Invulnerable)) src.atkLanded++;   // round 29: the duel test's count (also under ClipInvulnerable)
-            if (ClipInvulnerable && !Dead) { Abilities.OnHit(this, dmg); return; }
+            if (ClipInvulnerable && !Dead)
+            {
+#if GM_SANDBOX
+                if (SandboxArena.Current && SandboxArena.Current.DemonstratingSecondWard) return;
+#endif
+                if (!Forks.IsUntouchable) Abilities.OnHit(this, dmg, src ? src.Pos : attackerAt);
+                return;
+            }
             if (Dead || Invulnerable || Hp <= 0) return;
             // A shield still takes the physical contact. Debug cutoffs have neither an attacker nor a projectile.
             if (src || projectileRank >= 0) GMAudio.EnemyHit(transform.position, src ? src.SoundRank : projectileRank);
@@ -1471,12 +1584,15 @@ namespace Gravemarch.Core
                 FxPool.Play(LegacyAnim ? "burst" : "burst_iron", transform.position + Vector3.up * 0.4f, Quaternion.identity, 1.2f, 1.2f, BuildData.DomainColour(Domain.Iron));
                 Skills.Area(transform.position, 3.5f, BaseDamage * 1.2f, transform.position, null, stagger: true, knock: 1.5f);
             }
-            dmg = Abilities.OnHit(this, dmg);
+            if (src || projectileRank >= 0) RuneHooks.HeroHit(this, src);
+            dmg = Abilities.OnHit(this, dmg, src ? src.Pos : attackerAt);
             if (dmg <= 0) return;
             Hits++; Dmg += dmg;
             if (InStrike) { StrikeHits++; StrikeDmg += dmg; } else if (state == State.Cast) { SpellHits++; SpellDmg += dmg; }
             float before = Hp;
-            Hp -= dmg; damageTaken += Mathf.RoundToInt(dmg);
+            Hp -= dmg;
+            Techniques.WarCryLifeLost(this, before);
+            damageTaken += Mathf.RoundToInt(dmg);
             GMAudio.Play("hurt");
             LogHit(key, dmg, before);
             GameState.Hp = Mathf.Max(0f, Hp);   // round 21: the HUD reads the blow at once (enemies strike after Hero.Update published)
@@ -1489,7 +1605,7 @@ namespace Gravemarch.Core
         public void Heal(float amount)
         {
             if (Dead) return;
-            amount *= HealMul;
+            amount *= HealMul * Forks.Healing;
             float over = Hp + amount - HpMax;
             Hp = Mathf.Min(HpMax, Hp + amount);
             if (over > 0) Abilities.OnOverheal(this, over);
@@ -1503,6 +1619,7 @@ namespace Gravemarch.Core
             GMAudio.FlaskDrunk();
             healLeft += HpMax * 0.4f; healRate = HpMax * 0.4f / 0.8f;
             FxPool.Play("heal", transform.position, Quaternion.identity, 1f, 1.5f, new Color(1f, 0.55f, 0.25f, 1f), transform);
+            Forks.RaiseFlaskDrunk(this);
         }
 
         public void RefillFlask(int n)
@@ -1630,7 +1747,14 @@ namespace Gravemarch.Core
 
         // ------------------------------------------------------------------ contract
 
-        void PublishSigil() { GameState.SigilCooldownLeft = LordSigilOwned ? Mathf.Max(0f, sigilCd) : 0f; GameState.HasLordSigil = LordSigilOwned; GameState.LordSigil01 = LordSigilOwned ? 1f - Mathf.Clamp01(sigilCd / SigilCdTotal) : 0f; }
+        void PublishSigil()
+        {
+            bool pact = RuneHooks.PactSlotted;
+            GameState.HasLordSigil = LordSigilOwned;
+            GameState.SigilCooldownLeft = LordSigilOwned && !pact ? Mathf.Max(0f, sigilCd) : 0f;
+            GameState.LordSigil01 = !LordSigilOwned ? 0f : pact ? (RuneHooks.CanAffordPact(this) ? 1f : 0f) :
+                1f - Mathf.Clamp01(sigilCd / SigilCdTotal);
+        }
         static float SigilCdTotal => SigilCooldownOverride > 0f ? SigilCooldownOverride : SigilCooldown;
 
         void Publish()

@@ -66,14 +66,15 @@ namespace Gravemarch.Core
 
         public Enemy Spawn(EnemyKind kind, Vector3 pos, Quaternion rot, bool rise, float hpMul, float dmgMul, bool prewarned = false)
         {
-            string key = kind.models[Random.Range(0, kind.models.Length)];
+            string key = VariantRoster.Pick(kind) ?? kind.models[Random.Range(0, kind.models.Length)];   // variants 2026-12-05
+            if (!prewarned) VariantRoster.LineSlot(key, ref pos, rot);   // shield kinds: a line of 4
             var m = SpawnModel(kind, ref key);
             if (m == null || !m.prefab) { Debug.LogWarning("[Horde] no model " + key); return null; }
             Enemy e = null;
             if (pool.TryGetValue(key, out var st))
                 while (st.Count > 0 && !e) { e = st.Pop(); idleCount--; }
             if (!e) e = Make(key, m, kind);
-            var set = kind.AnimationFor(key);
+            var set = EnemyWeapons.AnimationFor(kind, key);
             if (e.moves != set && !(e.moves.legacy && set.legacy))
             {
                 if (e.moves.glide) e.GlidePose(0);
@@ -88,6 +89,13 @@ namespace Gravemarch.Core
             e.kneeling = set.kneel != null && set.kneel != "b_draw" && set.prep != null && (++rangerLives & 1) == 0;
             e.SetHidden(false); e.inTell = false; e.riseStyle = 0; e.prewarnedRise = rise && prewarned;
             Battle.I?.CountSpawn(e);
+            var battle = Battle.I;
+            if (e.TryGetComponent<EnemyWeapons>(out var arms))
+            {
+                Domain? field = MarchRun.Active && MarchRun.Stage >= 0 ? MarchRun.Current.Domain : battle ? battle.domain : null;
+                bool demon = Battle.IsHostBody(e) || key.StartsWith("V_H", System.StringComparison.Ordinal) || key == "V_Warden";
+                arms.Spawn(e, EnemyWeaponLibrary.Shared, Gear.EnemyTier >= 2, field, demon);
+            }
             if (kind.behaviour == "lord" && e.WeaponT && !Gravemarch.FX.GMFxBossBlade.Following(e.WeaponT))   // round 30b: sample his blade for the arcs
                 Gravemarch.FX.GMFxBossBlade.Follow(e.WeaponT, e.strikeHand);
             int entrance = NextEntrance; NextEntrance = 0;
@@ -169,11 +177,14 @@ namespace Gravemarch.Core
         /// great rift); reset by Spawn.
         public static int NextEntrance;
         const float RiseFrom = 0.2f;   // the get-up clip starts sitting up (its first fifth is lying flat)
+        // Wraith gait (2026-12-09): leave time for a step before the next cast.
+        const float WraithStepTime = .5f;
         static readonly string[] RankRing = { null, "rank_ring_captain", "rank_ring_elite", "rank_ring_warden", "rank_ring_champion" };
         static readonly string[] RankName = { null, "captain", "elite", "warden", "champion" };
         /// Round 22: bodies whose eye glints are left off (checked in player close-ups; captains removed by the owner).
         static readonly HashSet<string> EyesOff = new() { "BoneCaptain", "FantasySkeletons_02", "PaleWarden", "PaleChampion", "Lord", "LordHex", "LordBlood" };   // round 22: only the necromancer's glints sit on its eyes (player close-ups)
-        static bool EyesOn(Enemy e) => !(e.model != null && EyesOff.Contains(e.model.key));
+        // review R3 (2026-12-09): named Lord bodies bypassed the original Lord model exclusions.
+        static bool EyesOn(Enemy e) => e.kind.behaviour != "lord" && !(e.model != null && EyesOff.Contains(e.model.key));
         /// VFX's eye point from the head bone per body (metres at scale 1; docs/vfx_state_r18.md), else the Eyes defaults.
         static Vector2 EyeOffset(string key) => key switch
         {
@@ -188,7 +199,9 @@ namespace Gravemarch.Core
         {
             foreach (var e in Enemy.All)
             {
-                if (!e || !e.eyesFx || !e.Alive) continue;
+                if (!e || !e.Alive) continue;
+                if (e.UsesGroundedGait) e.anim.ResolveGroundedFeet();
+                if (!e.eyesFx) continue;
                 var off = EyeOffset(e.model != null ? e.model.key : "");
                 Gravemarch.FX.GMFxDrive.Eyes(e.eyesFx, e.headBone, e.transform.forward, e.scaleMul, off.x, off.y);
             }
@@ -208,7 +221,7 @@ namespace Gravemarch.Core
             a.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             var an = a.GetComponent<Anim>(); if (!an) an = a.gameObject.AddComponent<Anim>();
             var walk = Library.Clip("e_walk"); var run = Library.Clip("e_run");
-            e.moves = kind.AnimationFor(key);
+            e.moves = EnemyWeapons.AnimationFor(kind, key);
             e.visualRest = an.transform.localPosition;
             if (!e.moves.legacy)
             {
@@ -233,12 +246,26 @@ namespace Gravemarch.Core
             else an.Init(Library.AnimClip("e_idle"), walk?.clip, run?.clip, walk != null ? walk.naturalSpeed : 1.4f, run != null ? run.naturalSpeed : 3.5f,
                 new[] { Library.AnimClip("e_attack"), Library.AnimClip("e_heavy"), Library.AnimClip("e_hit"), Library.AnimClip("e_death_b"), Library.AnimClip("e_death_f"), Library.AnimClip("e_rise"), Library.AnimClip("e_cast"), Library.AnimClip("e_slam"), Library.AnimClip("e_stagger") });
             e.anim = an;
+            EnemyWeapons.Install(go, a, EnemyWeaponLibrary.Shared?.Find(key));
             if (key == "PaleRegent")
             {
                 // round 30: the greatsword in both hands (the left laid on the grip below the right fist, as the hero's)
                 var wpn = go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "GM_Weapon");
                 var g2 = a.gameObject.GetComponent<TwoHandGrip>() ?? a.gameObject.AddComponent<TwoHandGrip>();
                 if (wpn && a.isHuman) { g2.gap = 0.22f; g2.Set(wpn, a.GetBoneTransform(HumanBodyBones.RightHand), a.GetBoneTransform(HumanBodyBones.LeftHand), a); e.grip2 = g2; }
+            }
+            if (EnemyWeapons.TwoHanded(key))
+            {
+                // variants 2026-12-05: halberds and the banner pole in both hands (the left hand laid on the shaft)
+                var wpn = go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "GM_Weapon");
+                var g2 = a.gameObject.GetComponent<TwoHandGrip>() ?? a.gameObject.AddComponent<TwoHandGrip>();
+                if (wpn && a.isHuman) e.grip2 = g2;  // EnemyWeapons refreshes the grip after selection at spawn.
+            }
+            if (key == "V_Banner" && a.isHuman)
+            {
+                // the standard stands upright in the right fist (P-fix 2)
+                var wpn = go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "GM_Weapon");
+                if (wpn) { var su = go.GetComponent<StandardUpright>() ?? go.AddComponent<StandardUpright>(); su.pole = wpn; su.fist = a.GetBoneTransform(HumanBodyBones.RightHand); }
             }
             foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 9;
             foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true)) smr.updateWhenOffscreen = false;
@@ -249,7 +276,7 @@ namespace Gravemarch.Core
         /// Builds idle enemies up front (pool pre-warm) so a fight never pays for Instantiate + animation graphs.
         public void Prewarm(EnemyKind kind, int total)
         {
-            var keys = kind.models.Where(k => Library.GetModel(k) != null).ToArray();
+            var keys = (VariantRoster.Keys(kind) ?? kind.models).Where(k => Library.GetModel(k) != null).ToArray();   // variants 2026-12-05
             if (keys.Length == 0 && kind.fallback != null) keys = kind.fallback.Where(k => Library.GetModel(k) != null).Take(1).ToArray();
             if (keys.Length == 0) return;
             int per = Mathf.CeilToInt(total / (float)keys.Length);
@@ -269,6 +296,8 @@ namespace Gravemarch.Core
 
         void Return(Enemy e)
         {
+            if (e.TryGetComponent<EnemyWeapons>(out var arms)) arms.HideEffect();
+            e.ClearTrims();
             e.ResetBodyMaterials();
             e.gameObject.SetActive(false);
             if (MarchRun.Active && idleCount >= MarchIdleLimit) { Destroy(e.gameObject); return; }
@@ -281,7 +310,7 @@ namespace Gravemarch.Core
         /// Removes a living enemy without a death (no kill, no XP): used to drop the dead left far behind on a march.
         public void Despawn(Enemy e)
         {
-            if (!e || !e.Alive) return;
+            if (!e || !e.Alive || AutoPilot.StoreKeepsEnemy(e)) return;
             e.ReleaseToken();
             if (e.aimFx) { FxPool.Stop(e.aimFx, 0f); e.aimFx = null; }
             if (e.rankFx) { FxPool.Stop(e.rankFx, 0f); e.rankFx = null; }
@@ -291,6 +320,17 @@ namespace Gravemarch.Core
             e.state = Enemy.State.Dead;
             Enemy.All.Remove(e);
             Return(e);
+        }
+
+        internal void ClearStoreCorpses()
+        {
+            for (int i = Enemy.All.Count - 1; i >= 0; i--)
+            {
+                var enemy = Enemy.All[i];
+                if (!enemy || enemy.Alive) continue;
+                Enemy.All.RemoveAt(i);
+                Return(enemy); // Death falls and dissolves use the same pooled body.
+            }
         }
 
         public void KillAll(bool instant)
@@ -303,7 +343,7 @@ namespace Gravemarch.Core
 
         static long Key(int x, int z) => ((long)x << 32) ^ (uint)z;
 
-        void RebuildGrid()
+        internal void RebuildGrid()
         {
             foreach (var l in grid.Values) { l.Clear(); listPool.Push(l); }
             grid.Clear();
@@ -388,6 +428,7 @@ namespace Gravemarch.Core
             if (Time.deltaTime <= 0) return;
             float dt = Time.deltaTime;
             if (lanes.Count > 0) TickLanes();
+            AutoPilot.SyncStoreFormation(this);
             RebuildGrid();
             var hero = Hero.I;
             Vector3 hp = hero ? hero.transform.position : centre;
@@ -400,13 +441,40 @@ namespace Gravemarch.Core
                 if (!e) { Enemy.All.RemoveAt(i); continue; }
                 if (e.state == Enemy.State.Dead)
                 {
+                    if (e.TryGetComponent<EnemyWeapons>(out var fallenArms)) fallenArms.HideEffect();
                     if (!e.TickDead(dt)) Return(e);
                     continue;
                 }
                 alive++;
                 TickStatus(e, dt);
                 if (!e.Alive) continue;
-                Think(e, dt, hero, hp);
+                if (!AutoPilot.StoreFormationActive)
+                {
+                    bool groundedGait = e.UsesGroundedGait;
+                    Vector3 before = groundedGait || AutoPilot.StoreHoldingCrowd ? e.Pos : default;
+                    Vector3 forward = groundedGait ? e.transform.forward : default;
+                    if (AutoPilot.StoreHoldingCrowd)
+                    {
+                        Think(e, dt, hero, hp);
+                        AutoPilot.KeepStoreEnemyInRadius(e, before);
+                    }
+                    else Think(e, dt, hero, hp);
+                    // gait fix 2 (2026-12-09): drive the pose in the movement tick, after the final position and facing.
+                    if (e.Alive && groundedGait && e.anim.isActiveAndEnabled)
+                    {
+                        bool chase = e.state == Enemy.State.Chase && !e.held && !e.Frozen && e.tideRecovery <= 0f;
+                        bool riftWalk = e.state == Enemy.State.Rising && !e.hidden && (e.riseStyle == 2 || e.riseStyle == 4);
+                        bool wraithWalk = e.UsesWraithWalk;
+                        if (wraithWalk) chase &= e.anim.CanStride;
+                        float ground = chase || riftWalk ? Flat(e.Pos - before).magnitude / dt : 0f;
+                        if (wraithWalk)
+                            e.wraithWalkSeconds = chase && ground > .05f ? e.wraithWalkSeconds + dt : 0f;
+                        float turn = chase && !wraithWalk && !e.HoldingRangedPose ?
+                            Vector3.Angle(forward, e.transform.forward) * Mathf.Deg2Rad * e.Radius / dt : 0f;
+                        e.anim.DriveGroundedGait(ground, turn, dt);
+                    }
+                }
+                if (e.TryGetComponent<EnemyWeapons>(out var arms)) arms.ShowEffect(e.Alive && !e.hidden);
             }
             Alive = alive;
             PeakAlive = Mathf.Max(PeakAlive, alive);
@@ -419,14 +487,13 @@ namespace Gravemarch.Core
                 int rk = e.Rank; if (rk == 0) continue;
                 if (!e.rankFx && !e.rankTried)
                 {
-                    // VFX's rank ring (follows), eyes (Pale Court only), weapon-edge trim on elites, Wardens and champions (captains:
-                    // eyes only, as the brief says)
+                    // Rank ring, eye glints, and the red weapon trim on the burning captains and elites.
                     e.rankTried = true;
                     if (Library.Fx(RankRing[rk])) e.rankFx = FxPool.Play(RankRing[rk], e.Pos, Quaternion.identity, 1f, 3600f, default, e.transform);
                     // owner (2026-11-20): "the eyes are misplaced on the demon. drop the eyes on the demons": Pale Court only
                     // round 22 (owner: "remove glowing eyes of captains because they are not aligning well")
                     if (rk != 1 && EyesOn(e) && !Battle.IsHostBody(e) && e.headBone && Library.Fx("trim_eyes_pale")) e.eyesFx = FxPool.Play("trim_eyes_pale", e.Pos, Quaternion.identity, 1f, 3600f);
-                    if (rk >= 2 && e.kind.behaviour != "regent" && e.weapon != null && e.weapon.Length > 0) { Gravemarch.FX.GMFxDrive.AddWeaponTrim(e.weapon, RankName[rk]); e.trimmed = true; }
+                    if (e.kind.behaviour != "regent" && e.kind.id != "oathbearer" && e.weapon != null && e.weapon.Length > 0) { Gravemarch.FX.GMFxDrive.AddWeaponTrim(e.weapon, RankName[rk]); e.trimmed = true; }
                 }
                 GameState.RankMarkers.Add(new GameState.RankMarker { id = e.serial, rank = rk, head = e.MarkerPoint });
             }
@@ -438,15 +505,19 @@ namespace Gravemarch.Core
             if (e.Bleeding)
             {
                 float d = e.bleedDps * dt;
-                e.hp -= d;
+                bool blocked = e.StoreBlocksDamage(d);
+                if (!blocked) e.hp -= d;
                 if (t >= e.nextDrip) { e.nextDrip = t + 0.5f; Gravemarch.FX.GMFxSwing.BleedTick(e.Pos); }   // round 20: the axe's drip (VFX)
-                Battle.ReportDamage("Bleed", d);
-                if (Battle.Build != null && Battle.Build.Dominion(Domain.Blood, 3) && hero)
+                if (!blocked)
                 {
-                    hero.Heal(d * DomainRules.BleedHeal);
-                    Battle.Build.LogBonus(Domain.Blood, 3, "healing from Bleed");
+                    Battle.ReportDamage("Bleed", d);
+                    if (Battle.Build != null && Battle.Build.Dominion(Domain.Blood, 3) && hero)
+                    {
+                        hero.Heal(d * DomainRules.BleedHeal);
+                        Battle.Build.LogBonus(Domain.Blood, 3, "healing from Bleed");
+                    }
+                    if (e.hp <= 0) { Enemy.BleedKills++; e.Die(e.Pos - e.transform.forward); return; }
                 }
-                if (e.hp <= 0) { Enemy.BleedKills++; e.Die(e.Pos - e.transform.forward); return; }
             }
             // The body cue follows the actual wind-up. A hit takes priority and ice retains its own slot.
             int want = t < e.flashUntil ? 2 : e.HasSidekickBody && e.state == Enemy.State.Tell ? 1 : 0;
@@ -505,6 +576,7 @@ namespace Gravemarch.Core
             Vector3 dir = dist > 0.01f ? to / dist : e.transform.forward;
             const float heroR = Hero.ContactRadius;
             bool frozen = e.Frozen;
+            bool wraithWalk = e.UsesWraithWalk;
             way = dir;
             if (e.aimFx && (e.state != Enemy.State.Tell || e.Frozen)) { FxPool.Stop(e.aimFx, 0f); e.aimFx = null; }   // a broken draw (stagger, frost)
             if (nav != null && dist > 1.5f)
@@ -514,6 +586,7 @@ namespace Gravemarch.Core
                 if (!e.los && nav.Flow(p, out var fw)) way = fw;
             }
             float slow = frozen ? 0f : Mathf.Max(0.4f, 1f - 0.13f * Stats.Slow * (Time.time < e.chillUntil ? e.chill : 0));   // Frost points
+            if (!frozen && FloorZone.I) slow = FloorZone.Combine(slow, FloorZone.EnemySpeed(e, p));   // 2026-12-05: Thornwald's briar
             Vector3 move = Vector3.zero;
 
             if (h && !e.voicedApproach && e.state == Enemy.State.Chase && !e.held && !frozen && dist <= 9f)
@@ -598,6 +671,8 @@ namespace Gravemarch.Core
                 {
                     if (frozen || summoning) break;
                     if (e.held) { Face(e, dir, 3f, dt); break; }   // round 27: the Regent on his dais, a warded Oath-bearer
+                    // review R3 (2026-12-09): keep the feet planted through full-body casts and bow recovery.
+                    if (e.HoldingRangedPose) { Face(e, dir, 5f, dt); break; }
                     if (k.behaviour == "regent" && Regent(e, dist, dir)) break;
 #if GM_SANDBOX
                     if (k.captain && Battle.I && Battle.I.RallyMove(e, slow, out move)) break;
@@ -612,6 +687,7 @@ namespace Gravemarch.Core
                     {
                         StartAttack(e, k.attackClip, k.tell);
                         if (e.state != Enemy.State.Tell) break;
+                        if (Battle.I) Battle.I.RecordMarchTell(e);
                         if (k.behaviour == "regent") GMAudio.Play("regent.sweepTell");
                         else if (k.elite || k.captain || k.warden) GMAudio.Play("elite.tell", e.Pos);
                         break;
@@ -681,11 +757,19 @@ namespace Gravemarch.Core
                     break;
             }
 
-            if (e.state == Enemy.State.Chase) move *= e.MoveSpeedShare;
+            if (e.state == Enemy.State.Chase)
+            {
+                move *= e.MoveSpeedShare;
+                if (wraithWalk && !e.anim.CanStride) move = Vector3.zero;
+            }
+            bool groundedGait = e.UsesGroundedGait;
             bool striding = e.state == Enemy.State.Chase && !frozen && e.moves?.glide != true && move.sqrMagnitude > 0.2f;
             // separation from neighbours (round 31: a boss is never shoved; the bodies round him step aside)
             if (summoning) move = Vector3.zero;
-            else if (e.state != Enemy.State.Rising && !e.Immovable)
+            // review R1 (2026-12-09): captain/elite separation uses chase steps. Attacks and flinches own their displacement.
+            else if (!e.HoldingRangedPose && e.state != Enemy.State.Rising && !e.Immovable &&
+                (!groundedGait || e.state == Enemy.State.Chase && !frozen && !e.held) &&
+                (!wraithWalk || move.sqrMagnitude > .0001f))
             {
                 Query(p, e.Radius + 0.9f, near);
                 Vector3 push = Vector3.zero;
@@ -699,22 +783,55 @@ namespace Gravemarch.Core
                 }
                 // never inside the hero
                 if (dist < e.Radius + heroR && dist > 0.001f) push -= dir * (e.Radius + heroR - dist);
-                move += push * 8f;
+                if (wraithWalk)
+                {
+                    // Wraith gait (2026-12-09): crowd separation steers an existing step at its original pace.
+                    float pace = move.magnitude;
+                    Vector3 steer = Vector3.ProjectOnPlane(push * 8f, move / pace);
+                    move = (move + Vector3.ClampMagnitude(steer, pace * .25f)).normalized * pace;
+                }
+                else move += push * 8f;
             }
 
+            bool wraithChase = wraithWalk && e.state == Enemy.State.Chase;
+            bool wraithTravel = wraithChase || wraithWalk && e.state == Enemy.State.Rising;
+            float wraithMaxSpeed = wraithTravel ? e.anim.GroundedNatural(1) * Anim.WraithWalkMaxRate : 0f;
+            if (wraithTravel) move = Vector3.ClampMagnitude(move, wraithMaxSpeed);
+            bool facedStep = false;
             if (move.sqrMagnitude > 0.0001f)
             {
                 Vector3 np = p + move * dt;
                 if (clampToDisc || nav == null)
                 {
                     Vector3 off = np - centre; off.y = 0;
-                    if (off.magnitude > radius) np = centre + off.normalized * radius + Vector3.up * np.y;
+                    if (off.magnitude > radius)
+                    {
+                        np = centre + off.normalized * radius + Vector3.up * np.y;
+                        if (wraithTravel) np = p + Vector3.ClampMagnitude(Flat(np - p), wraithMaxSpeed * dt);
+                    }
+                }
+                if (FloorZone.I && e.state == Enemy.State.Chase && FloorZone.Blocks(p, np))
+                {
+                    // 2026-12-05 (the Chained Ring): a warning or lit band is a wall to the horde until it goes dark
+                    var sx = new Vector3(np.x, np.y, p.z); var sz = new Vector3(p.x, np.y, np.z);
+                    np = !FloorZone.Blocks(p, sx) ? sx : !FloorZone.Blocks(p, sz) ? sz : new Vector3(p.x, np.y, p.z);
                 }
                 if (nav != null && !nav.IsWalk(np) && nav.IsWalk(p))
                 {
                     // round 18: slide along walls, rails and blockers instead of walking through them
                     var sx = new Vector3(np.x, np.y, p.z); var sz = new Vector3(p.x, np.y, np.z);
                     np = nav.IsWalk(sx) ? sx : nav.IsWalk(sz) ? sz : new Vector3(p.x, np.y, p.z);
+                }
+                if (wraithChase)
+                {
+                    // Wraith gait (2026-12-09): turn toward the resolved step with the feet at rest.
+                    Vector3 stepHeading = Flat(np - p).normalized;
+                    if (stepHeading.sqrMagnitude > 0f)
+                    {
+                        Face(e, stepHeading, 8f, dt);
+                        facedStep = true;
+                        if (Vector3.Dot(e.transform.forward, stepHeading) < .94f) np = p;
+                    }
                 }
                 if (nav != null && nav.IsWalk(np)) e.groundY = nav.Height(np, np.y);
                 else if (Time.time >= e.nextGround) { e.nextGround = Time.time + 0.25f + Random.value * 0.1f; e.groundY = GroundY(np, np.y); }
@@ -730,15 +847,18 @@ namespace Gravemarch.Core
                     }
                 }
             }
-            if (e.state == Enemy.State.Chase && !frozen && !summoning)
+            // review R1 (2026-12-09): match cadence and heading to the displacement after navigation and separation.
+            Vector3 flat = groundedGait ? Flat(e.Pos - p) / dt : Flat(move);
+            if (e.state == Enemy.State.Chase && !frozen && !summoning && !facedStep)
             {
-                Vector3 fd = move.sqrMagnitude > 0.2f && dist > 4f ? move.normalized : dir;
+                Vector3 fd = groundedGait && flat.sqrMagnitude > .0001f ? flat.normalized :
+                    move.sqrMagnitude > .2f && dist > 4f ? move.normalized : dir;
                 Face(e, fd, 8f, dt);
             }
-            Vector3 flat = move; flat.y = 0;
             e.lastMove = Mathf.Lerp(e.lastMove, flat.magnitude, 1f - Mathf.Exp(-8f * dt));   // round 31: the grip rule
             if (e.moves.glide) e.GlidePose(Time.time * 3f + e.slotAngleSeed);
-            e.anim.Move(!e.moves.glide && (e.state == Enemy.State.Chase || e.state == Enemy.State.Rising && (e.riseStyle == 2 || e.riseStyle == 4)) ? flat.magnitude : 0f);
+            if (!groundedGait)
+                e.anim.Move(!e.moves.glide && (e.state == Enemy.State.Chase || e.state == Enemy.State.Rising && (e.riseStyle == 2 || e.riseStyle == 4)) ? flat.magnitude : 0f);
         }
 
         static void Face(Enemy e, Vector3 dir, float rate, float dt)
@@ -814,7 +934,8 @@ namespace Gravemarch.Core
                 // round 17: the archer looses at where the hero stands now (a hero who moves is not hit); then reloads
                 var shoot = Library.AnimClip(e.kneeling ? e.moves.release ?? "b_shoot" : "b_shoot");
                 if (e.kneeling) e.afterShot = e.moves.stand; if (shoot) e.anim.Play(shoot, 0.05f, 1.2f);
-                Missile.EnemyArrow(e.Pos + Vector3.up * 1.45f + e.transform.forward * 0.5f, Hero.I ? Hero.I.transform.position + Vector3.up * 1f : e.Pos + e.transform.forward * 10f, e.kind.damage * e.dmgMult, e.SoundRank);
+                Missile.EnemyArrow(e.Pos + Vector3.up * 1.45f + e.transform.forward * 0.5f, Hero.I ? Hero.I.transform.position + Vector3.up * 1f : e.Pos + e.transform.forward * 10f,
+                    e.kind.damage * e.dmgMult, e.SoundRank, Battle.I ? Battle.I.CaptureMarchTell(e) : null);
                 return;
             }
             if (!h || h.Dead) return;
@@ -869,6 +990,7 @@ namespace Gravemarch.Core
             if (e.state == Enemy.State.Tell) GMAudio.Play("elite.tell", e.Pos);
             e.slamAt = h.transform.position;
             FxPool.Play("slam_tell", e.slamAt + Vector3.up * 0.05f, Quaternion.identity, 1.75f, 1.3f, new Color(1f, 0.25f, 0.1f, 1f));
+            if (e.state == Enemy.State.Tell) Battle.I.RecordMarchTell(e, e.slamAt);
             return true;
         }
 
@@ -876,8 +998,13 @@ namespace Gravemarch.Core
         bool Archer(Enemy e, float dt, Hero h, float dist, Vector3 dir, ref Vector3 move)
         {
             var k = e.kind;
-            if (Time.time >= e.special2At && dist < 16f && h && !h.Dead)
+            bool wraithWalk = e.UsesWraithWalk;
+            bool canShoot = dist < 16f && h && !h.Dead;
+            float untilShot = e.special2At - Time.time;
+            bool finishingStep = wraithWalk && e.wraithWalkSeconds > 0f && e.wraithWalkSeconds < WraithStepTime;
+            if (untilShot <= 0f && canShoot && !finishingStep)
             {
+                if (wraithWalk) e.wraithRangeMove = 0;
                 e.special2At = Time.time + (4f + Random.value * 0.5f);   // tuned: every 4-4.5 s (brief 3); round 32: x1.35 on open ground
                 bool bow = Library.Clip("b_draw") != null && e.model != null && e.model.key.StartsWith("SkeletonArcher");
                 StartAttack(e, bow ? "b_draw" : "e_cast", 0.8f, bow ? "arrow" : "bolt");
@@ -886,13 +1013,49 @@ namespace Gravemarch.Core
                 // round 18: VFX's aim line along the 0.8 s draw (driven every frame in Tell, stopped at the release)
                 string ak = e.model != null && e.model.key.StartsWith("CH_") && Library.Fx("archer_aim_cinder") ? "archer_aim_cinder" : "archer_aim";
                 if (Library.Fx(ak)) { if (e.aimFx) FxPool.Stop(e.aimFx, 0f); e.aimFx = FxPool.Play(ak, e.Pos + Vector3.up * 1.3f, Quaternion.LookRotation(dir), 1f, 0.95f); }
+                if (Battle.I && e.state == Enemy.State.Tell) Battle.I.RecordMarchTell(e);
                 return true;
             }
             // round 31 (owner note 8: "the archers are fleeing outside the zone"): the kiting stays on the ground the hero can
             // walk (the walk grid, the hero's own bound); off it, the archer comes back in; cornered, he stands and shoots
-            if (dist > 14f) move = way * k.speed * SpeedMul;
-            else move = Kite(e, dir, way, k.speed, dist < 11f, 0.4f);
+            if (ReviewFlags.OldGait)
+            {
+                if (dist > 14f) move = way * k.speed * SpeedMul;
+                else move = Kite(e, dir, way, k.speed, dist < 11f, 0.4f);
+                return true;
+            }
+            // 2026-12-05 owner review ("the archer skeletons move very odd... gliding sometimes... walking slow"):
+            // Kiting and circling use the calibrated walking pace.
+            // Closing in from afar keeps the kind's own speed (measured in the proof runs: the walk/run blend at 2.6 m/s kept
+            // the feet closer to the ground speed than the run clip at its full 3.8 m/s, and the balance stays as tuned).
+            float walkPace = e.anim.GroundedNatural(1);
+            if (wraithWalk)
+            {
+                if (!canShoot || e.wraithWalkSeconds > 0f || untilShot >= WraithStepTime + dt)
+                    move = WraithReposition(e, dist, dir, walkPace);
+            }
+            else if (dist > 14f) move = way * k.speed * SpeedMul;
+            else
+            {
+                move = Kite(e, dir, way, k.speed, dist < 11f, 0.4f);
+                if (move.sqrMagnitude > 1e-4f) move = move.normalized * walkPace;
+            }
             return true;
+        }
+
+        Vector3 WraithReposition(Enemy e, float dist, Vector3 dir, float pace)
+        {
+            // Wraith gait (2026-12-09): the one-metre margins give an approach or retreat room for a step.
+            if (dist > (e.wraithRangeMove > 0 ? 13f : 14f)) e.wraithRangeMove = 1;
+            else if (dist < (e.wraithRangeMove < 0 ? 12f : 11f)) e.wraithRangeMove = -1;
+            else e.wraithRangeMove = 0;
+
+            if (e.wraithRangeMove > 0) return way * pace;
+            if (e.wraithRangeMove < 0) return Kite(e, dir, way, pace, true, 0f).normalized * pace;
+            if (nav != null && !nav.IsWalk(e.Pos)) return way * pace;
+            if (nav == null && Flat(e.Pos - centre).sqrMagnitude > radius * radius)
+                return Flat(centre - e.Pos).normalized * pace;
+            return Vector3.zero;
         }
 
         /// Round 31: a kiting body's step (archers, necromancers). Back away (retreat) or circle, only onto walkable ground
@@ -948,6 +1111,7 @@ namespace Gravemarch.Core
                 StartAttack(e, "e_cast", 0.85f, "bolt");
                 e.curAttack = "bolt";
                 FxPool.Play("bolt_tell", e.Pos + Vector3.up * 1.6f + e.transform.forward * 0.4f, Quaternion.identity, 0.8f, 1.0f, default, e.transform);
+                if (Battle.I && e.state == Enemy.State.Tell) Battle.I.RecordMarchTell(e);
                 return true;
             }
             float want = 9f;
@@ -959,7 +1123,7 @@ namespace Gravemarch.Core
         // ------------------------------------------------------------------ the lord (round 9)
 
         /// Bone-spike lanes in flight: origin, direction, the moment they strike, damage.
-        readonly List<(Vector3 o, Vector3 d, float at, float dmg)> lanes = new();
+        readonly List<(Vector3 o, Vector3 d, float at, float dmg, Battle.MarchTell? tell)> lanes = new();
         public const float LaneLength = 12f, LaneHalfWidth = 0.7f;
 
         /// True if p stands in a lane that strikes within `within` seconds (the autopilot reads this, as a player reads the tell).
@@ -986,7 +1150,11 @@ namespace Gravemarch.Core
                 lanes.RemoveAt(i);
                 if (!h || h.Dead) continue;
                 Vector3 v = h.transform.position - l.o; v.y = 0; float along = Vector3.Dot(v, l.d);
-                if (along >= -0.4f && along <= LaneLength + 0.4f && (v - l.d * along).magnitude <= LaneHalfWidth + 0.4f) h.TakeHit(l.dmg, null, projectileRank: 4);
+                if (along >= -0.4f && along <= LaneLength + 0.4f && (v - l.d * along).magnitude <= LaneHalfWidth + 0.4f)
+                {
+                    if (Battle.I) Battle.I.ApplyMarchProjectileHit(h, l.dmg, 4, l.tell);
+                    else h.TakeHit(l.dmg, null, projectileRank: 4);
+                }
             }
         }
 
@@ -1012,6 +1180,7 @@ namespace Gravemarch.Core
                 e.slamAt = h.transform.position;
                 FxPool.Play("slam_tell", e.slamAt + Vector3.up * 0.05f, Quaternion.identity, 1.6f, 1.2f, new Color(1f, 0.25f, 0.1f, 1f));
             }
+            if (Battle.I && e.state == Enemy.State.Tell) Battle.I.RecordMarchTell(e, pick == "l_leap" ? e.slamAt : null);
             return true;
         }
 
@@ -1069,10 +1238,11 @@ namespace Gravemarch.Core
                     GMAudio.Play("lord.hex", e.Pos);
                     // the Hex lord: a fan of five grave-bolts
                     Vector3 toHero = hp - e.Pos; toHero.y = 0; toHero = toHero.sqrMagnitude > 0.01f ? toHero.normalized : fwd;
+                    var tell = Battle.I ? Battle.I.CaptureMarchTell(e) : null;
                     for (int i = -2; i <= 2; i++)
                     {
                         Vector3 d = Quaternion.Euler(0, i * 14f, 0) * toHero;
-                        Missile.EnemyBolt(e.Pos + Vector3.up * 1.5f + d * 0.6f, e.Pos + Vector3.up * 1f + d * 20f, m * 0.8f, e.SoundRank);
+                        Missile.EnemyBolt(e.Pos + Vector3.up * 1.5f + d * 0.6f, e.Pos + Vector3.up * 1f + d * 20f, m * 0.8f, e.SoundRank, tell);
                     }
                     break;
                 }
@@ -1080,11 +1250,12 @@ namespace Gravemarch.Core
                 {
                     GMAudio.Play("lord.bone", e.Pos);
                     Vector3 toHero = hp - e.Pos; toHero.y = 0; toHero = toHero.sqrMagnitude > 0.01f ? toHero.normalized : fwd;
-                    foreach (float a in new[] { -28f, 0f, 28f })
+                    var tell = Battle.I ? Battle.I.CaptureMarchTell(e) : null;
+                    for (int i = -1; i <= 1; i++)
                     {
-                        Vector3 d = Quaternion.Euler(0, a, 0) * toHero;
+                        Vector3 d = Quaternion.Euler(0, i * 28f, 0) * toHero;
                         FxPool.Play("lord_spikes", e.Pos, Quaternion.LookRotation(d), 1f, 2.4f);
-                        lanes.Add((e.Pos, d, Time.time + 0.7f, m * 1.2f));   // the prefab's strike is baked at 0.7 s
+                        lanes.Add((e.Pos, d, Time.time + 0.7f, m * 1.2f, tell));   // the prefab's strike is baked at 0.7 s
                     }
                     break;
                 }
@@ -1144,7 +1315,8 @@ namespace Gravemarch.Core
             }
 #endif
             if (e.curAttack == "summon" && Battle.I) Battle.I.Raise(e.Pos, 4, 3.5f);
-            if (e.curAttack == "bolt") Missile.EnemyBolt(e.Pos + Vector3.up * 1.5f + e.transform.forward * 0.5f, Hero.I ? Hero.I.transform.position + Vector3.up * 1f : e.Pos + e.transform.forward * 10f, e.kind.damage * e.dmgMult, e.SoundRank);
+            if (e.curAttack == "bolt") Missile.EnemyBolt(e.Pos + Vector3.up * 1.5f + e.transform.forward * 0.5f, Hero.I ? Hero.I.transform.position + Vector3.up * 1f : e.Pos + e.transform.forward * 10f,
+                e.kind.damage * e.dmgMult, e.SoundRank, Battle.I ? Battle.I.CaptureMarchTell(e) : null);
         }
     }
 }

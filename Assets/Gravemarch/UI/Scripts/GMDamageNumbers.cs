@@ -1,5 +1,21 @@
+using System;
+using System.Globalization;
 using TMPro;
 using UnityEngine;
+
+internal static class GMBattleNumber
+{
+    internal static string Format(int value)
+    {
+        long magnitude = Math.Abs((long)value);
+        if (magnitude < 1000) return value.ToString(CultureInfo.InvariantCulture);
+
+        bool millions = magnitude >= 1000000;
+        decimal scaled = value / (millions ? 1000000m : 1000m);
+        return Math.Round(scaled, 1, MidpointRounding.AwayFromZero).ToString("0.#", CultureInfo.InvariantCulture)
+            + (millions ? "m" : "k");
+    }
+}
 
 /// Gravemarch UI: floating damage numbers that stay readable in a horde fight.
 /// Flood control: (1) hits that land close together within a short window merge into one growing number,
@@ -43,7 +59,7 @@ public class GMDamageNumbers : MonoBehaviour
             if (!crit || oldestPlain < 0) return;      // full: ordinary hits are dropped
             free = oldestPlain;
         }
-        nums[free] = new Num { on = true, crit = crit, world = world, amount = amount, jitter = Random.Range(-40f, 40f) };
+        nums[free] = new Num { on = true, crit = crit, world = world, amount = amount, jitter = UnityEngine.Random.Range(-40f, 40f) };
         Paint(free);
         pool[free].gameObject.SetActive(true);
         Place(free);
@@ -52,7 +68,7 @@ public class GMDamageNumbers : MonoBehaviour
     void Paint(int i)
     {
         var t = pool[i];
-        t.text = nums[i].crit ? Mathf.RoundToInt(nums[i].amount) + "!" : Mathf.RoundToInt(nums[i].amount).ToString();
+        t.text = GMBattleNumber.Format(Mathf.RoundToInt(nums[i].amount));
         t.fontSize = nums[i].crit ? 120f : 68f;   // canvas units (3840 x 2160 reference)
         var preferred = t.GetPreferredValues(t.text, Mathf.Infinity, Mathf.Infinity);
         t.rectTransform.sizeDelta = Vector2.Max(t.rectTransform.sizeDelta, preferred + Vector2.one * 12);

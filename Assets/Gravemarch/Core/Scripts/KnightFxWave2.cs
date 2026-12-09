@@ -1,8 +1,5 @@
 // Owner: Knight lane. Wave 2 skill effects (Rime Stomp, Dooming Blow, War Cry) to
-// docs/briefs/knight_skill_vfx_design_wave2.md with the owner's answers of 2026-12-04
-// (no violet Curse mark, no embers, no wine). Owned pack prefabs only; Synty layers keep
-// their shipped materials and colours and are only re-sized, re-timed, re-counted,
-// re-aimed and cut. Tints are written only for the Hovl stroke and the All In 1 star.
+// docs/briefs/knight_skill_vfx_design_wave2.md and the 2026-12-07 Path review.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,13 +28,6 @@ namespace Gravemarch.Core
                 case Stomp + ".tongue": Tongue(go); break;
                 case Stomp + ".foe": Keep(go, "puffs"); break;
                 case Doom + ".blade": Blade(go); break;
-                case Doom + ".star": Star(go); break;
-                case Doom + ".feet": Feet(go); break;
-                case Doom + ".strand": Strand(go); break;
-                case Doom + ".spread": SpreadSmoke(go); break;
-                case Cry + ".mouth": Mouth(go); break;
-                case Cry + ".air": Air(go); break;
-                case Cry + ".foe": FoeDust(go); break;
             }
         }
 
@@ -92,15 +82,7 @@ namespace Gravemarch.Core
         }
 
         // Multiplies every authored start size (uniform or 3D) by k.
-        static void Size(ParticleSystem p, float k)
-        {
-            var main = p.main;
-            if (main.startSize3D)
-            {
-                main.startSizeXMultiplier *= k; main.startSizeYMultiplier *= k; main.startSizeZMultiplier *= k;
-            }
-            else main.startSizeMultiplier *= k;
-        }
+
 
         static void Gravity(ParticleSystem p, float g)
         {
@@ -210,10 +192,20 @@ namespace Gravemarch.Core
         }
         internal const float TongueSlide = .18f;
 
-        // --------------------------------------------------------------------------------- Dooming Blow
+#if GM_SANDBOX
+        internal static void PreviewCryHit(Vector3 at, Vector3 aim) =>
+            Play(Cry + ".foe", Ground(at), Quaternion.LookRotation(aim), 1f, .65f);
+
+        internal static void PreviewStompHit(Vector3 at, Vector3 aim)
+        {
+            Play(Stomp + ".foe", at + Vector3.up * .3f, Quaternion.LookRotation(aim), 1f, .5f);
+            Later(.08f, () => Play(Stomp + ".spray", Ground(at), Quaternion.identity, .7f, .6f));
+        }
+#endif
+
 
         static readonly Color Soot = Hex(0x14110F), Brass = Hex(0xB08A3E), BoneWhite = Hex(0xEDE3CC),
-            SparkBrass = Hex(0xC79A45), StarBone = Hex(0xF4EBD6);
+            SparkBrass = Hex(0xC79A45);
         static Color Hex(uint rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
         static readonly string[] PackColours = {
@@ -324,155 +316,6 @@ namespace Gravemarch.Core
             }
         }
 
-        // All In 1 Gun Muzzle Flash: the small hard star (the wave's one hot core) and brass streaks.
-        static void Star(GameObject go)
-        {
-            Keep(go, "GunMuzzlePlanes", "GunMuzzleSparks");
-            var fade = go.transform.Find("FadeLight");
-            if (fade) fade.gameObject.SetActive(false);
-            foreach (var p in Systems(go))
-            {
-                if (!p.emission.enabled) continue;
-                var main = p.main; main.loop = false;
-                if (p.name == "GunMuzzleSparks")
-                {
-                    Life(p, .15f, .30f);
-                    Speed(p, 3f, 8f);
-                    Recolour(p, c => Fixed(SparkBrass, c));
-                }
-                else
-                {
-                    Zero(p);   // centred on the struck point (authored 0.65 m behind the muzzle)
-                    Life(p, .15f, .15f);
-                    Recolour(p, c => Fixed(StarBone, c));
-                }
-            }
-        }
-
-        // Tan dust and chips knocked out at the struck foe's feet; the flash and the tracers are cut.
-        static void Feet(GameObject go)
-        {
-            Keep(go, "FX_Gunshot_Heavy_Impact_Dust_01", "FX_Gunshot_Heavy_Impact_02");
-            foreach (var p in Systems(go))
-            {
-                if (!p.emission.enabled) continue;
-                Common(p);
-                Zero(p);
-                Life(p, .25f, .6f);
-                if (p.name == "FX_Gunshot_Heavy_Impact_Dust_01")
-                {
-                    Burst(p, 12);
-                    Speed(p, .6f, 1.8f);
-                    Cone(p, 75f, new Vector3(-90f, 0f, 0f), .1f);
-                }
-                else
-                {
-                    Burst(p, 5);
-                    Speed(p, 1.5f, 3f);
-                    Cone(p, 50f, new Vector3(-90f, 0f, 0f), .05f);
-                }
-            }
-        }
-
-        // One thin curling strand of smoke, held over the doomed foe's head.
-        static void Strand(GameObject go)
-        {
-            var p = Systems(go)[0];
-            Common(p, world: false, loop: true);
-            Life(p, 1.2f, 1.2f);
-            // The strand is the pack's additive trail ribbon (the particles draw with a blank material). At the
-            // battle camera the authored 0.1 m ribbon is a hairline (checked in the player: not visible at +4 s);
-            // the particles are twice the size and the ribbon twice as wide.
-            Size(p, 2f);
-            var trail = p.trails;
-            if (trail.enabled)
-            {
-                trail.widthOverTrailMultiplier *= 2f;
-                // The ribbon rides the foe with its particles; in world space a staggered foe dragged it into a flat
-                // grey sheet beside its head (seen in the player at +4 s).
-                trail.worldSpace = false;
-            }
-        }
-
-        // Spreading Doom: four small black puffs rising to about 1.6 m where the doomed foe fell.
-        static void SpreadSmoke(GameObject go)
-        {
-            var p = Systems(go)[0];
-            Common(p);
-            Burst(p, 4);
-            Life(p, .5f, .5f);
-            Size(p, .07f);
-            Speed(p, 1.6f, 2.2f);
-            Gravity(p, 0f);
-            Cone(p, 15f, new Vector3(-90f, 0f, 0f), .1f);
-        }
-
-        // ------------------------------------------------------------------------------------- War Cry
-
-        // The bellow: a short cone of white puffs and warm streaks from the mouth, left behind in the world.
-        static void Mouth(GameObject go)
-        {
-            Keep(go, "FX_CannonShot_01", "FX_CannonShot_Smoke_01");
-            foreach (var p in Systems(go))
-            {
-                if (!p.emission.enabled) continue;
-                Common(p);
-                Zero(p);
-                Size(p, .15f);
-                bool smoke = p.name == "FX_CannonShot_Smoke_01";
-                Burst(p, smoke ? 24 : 12);
-                Life(p, .22f, .35f);
-                Speed(p, smoke ? .8f : 1.5f, smoke ? 3.4f : 4.5f);
-                Cone(p, smoke ? 15f : 6f, Vector3.zero, .03f);
-            }
-        }
-
-        // The roar through the air: thin white streaks shot out level from 0.6 m round the chest.
-        // Lives are set per cast (reach / 12), spread so no shell forms where they end.
-        static void Air(GameObject go)
-        {
-            var p = Systems(go)[0];
-            Common(p);
-            // Five small bursts over 0.1 s at mixed speeds and start radii: the lines are seen radiating at every
-            // distance at once, never as one front (the first build's single burst read as a dashed ring).
-            Burst(p, 24, 5, .025f);
-            Speed(p, 4f, 12f);
-            Gravity(p, 0f);
-            var shape = p.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Circle;
-            shape.radius = 1.0f;
-            shape.radiusThickness = .4f;
-            shape.arc = 360f;
-            shape.rotation = new Vector3(90f, 0f, 0f);
-            shape.position = Vector3.zero;
-            shape.randomDirectionAmount = .15f;
-            if (p.TryGetComponent<ParticleSystemRenderer>(out var r))
-            {
-                r.renderMode = ParticleSystemRenderMode.Stretch;
-                r.velocityScale = .05f;
-                r.lengthScale = 2f;
-            }
-        }
-
-        static void FoeDust(GameObject go)
-        {
-            foreach (var p in Systems(go))
-            {
-                Common(p);
-                Zero(p);
-                Size(p, .5f);
-                bool soft = p.name == "FX_FallingDust_Small_01";
-                Burst(p, soft ? 5 : 4);
-                Life(p, .45f, .6f);
-                Speed(p, .6f, 1.1f);
-                Gravity(p, soft ? .05f : .3f);
-                Cone(p, 35f, new Vector3(-12f, 0f, 0f), .1f);
-            }
-        }
-
-        // ------------------------------------------------------------------------------------ play helpers
-
         static GameObject Play(string key, Vector3 at, Quaternion facing, float scale, float life,
             Action<GameObject> onSpawn = null)
         {
@@ -567,61 +410,24 @@ namespace Gravemarch.Core
             }
         }
 
-        // --------------------------------------------------------------------------------- Dooming Blow
 
-        /// The star on the struck point, dust at the feet one beat later, then the strand held over the doomed
-        /// foe for as long as the Curse lasts. The stroke itself rides the blade (KnightFx.Swing, greatsword only).
         internal static void DoomAt(Hero hero, Enemy target, float curseSeconds)
         {
             if (!target) return;
-            Vector3 struck = Vector3.Lerp(target.Pos, target.MarkerPoint, .78f);
-            var away = Unit(Flat(target.Pos - (hero ? hero.transform.position : target.Pos - Vector3.forward)), Vector3.forward);
-            // The Toolkit muzzle opens along its -Z: aim it back up the blow so it opens down and away.
-            var open = -(Vector3.down + away * .6f).normalized;
-            Play(Doom + ".star", struck, Quaternion.LookRotation(open), .7f, .32f);
-            Later(.03f, () => { if (target) Play(Doom + ".feet", Ground(target.Pos), Quaternion.LookRotation(away), 1f, .7f); });
-            Later(.10f, () =>
-            {
-                if (!target || !target.Alive || !target.Cursed) return;
-                var strand = Play(Doom + ".strand", target.MarkerPoint - Vector3.up * .25f, Quaternion.identity, 1f,
-                    curseSeconds + 1.5f);
-                if (strand) DoomStrand.Hold(strand, target, curseSeconds);
-                if (AutoPilot.I) Debug.Log($"[KnightFx] doom strand on {target.kind?.id} for {curseSeconds:0.#} s");
-            });
+            KnightFxFork.DoomBaseImpact3(hero, target);
+            if (target.Alive && target.Cursed) KnightFxFork.DoomBaseColumn3(target, curseSeconds);
         }
 
-        static readonly Queue<float> spreads = new();
-        /// Spreading Doom: black puffs where the doomed foe fell; at most three a second.
-        internal static void DoomSpreadAt(Vector3 at)
-        {
-            while (spreads.Count > 0 && Time.time - spreads.Peek() > 1f) spreads.Dequeue();
-            if (spreads.Count >= 3) return;
-            spreads.Enqueue(Time.time);
-            Play(Doom + ".spread", Ground(at), Quaternion.identity, 1f, .7f);
-        }
-
-        // -------------------------------------------------------------------------------------- War Cry
-
-        /// The bellow at the mouth, the air lines from the chest that die at the reach, and dust at the feet of each
-        /// foe that actually staggered, on the frame the lines pass it. Everything is left in the world as he runs on.
-        internal static void CryAt(Hero hero, float reach, IReadOnlyList<Enemy> staggered)
+        internal static void CryAt(Hero hero, float reach, IReadOnlyList<Enemy> staggered, bool first = false)
         {
             if (!hero) return;
             var at = hero.transform.position;
             var forward = Unit(Flat(hero.transform.forward), Vector3.forward);
             var head = Bone(hero, HumanBodyBones.Head);
-            Vector3 mouth = (head ? head.position : at + Vector3.up * 1.65f) + forward * .18f;
-            var tilt = Quaternion.AngleAxis(-10f, Vector3.Cross(Vector3.up, forward)) * forward;
-            Play(Cry + ".mouth", mouth, Quaternion.LookRotation(tilt), 1f, .45f);
-
-            float life = reach / 12f;
-            Play(Cry + ".air", at + Vector3.up * 1.3f, Quaternion.identity, 1f, life + .1f, go =>
-            {
-                var p = go.GetComponentInChildren<ParticleSystem>(true);
-                if (!p) return;
-                var main = p.main;
-                main.startLifetime = new ParticleSystem.MinMaxCurve(life * .6f, life);
-            });
+            Vector3 mouth = head ? head.position : at + Vector3.up * 1.65f;
+            float lead = Vector3.Dot(mouth - at, forward);
+            mouth += forward * Mathf.Max(.12f, .72f - lead);
+            KnightFxFork.BaseCry4(at, mouth, forward, reach, first);
 
             int shown = 0;
             foreach (var e in staggered.Where(e => e).OrderBy(e => Flat(e.Pos - at).sqrMagnitude))
@@ -632,36 +438,6 @@ namespace Gravemarch.Core
                 Later(Flat(e.Pos - at).magnitude / 12f,
                     () => Play(Cry + ".foe", feet, Quaternion.LookRotation(outward), 1f, .65f));
             }
-        }
-    }
-
-    /// The doom strand rides the top of its foe's head and is stopped the moment the foe dies or the Curse ends.
-    internal sealed class DoomStrand : MonoBehaviour
-    {
-        Enemy foe;
-        float until;
-        bool stopped;
-
-        internal static void Hold(GameObject strand, Enemy foe, float seconds)
-        {
-            var hold = strand.GetComponent<DoomStrand>() ?? strand.AddComponent<DoomStrand>();
-            hold.foe = foe;
-            hold.until = Time.time + seconds;
-            hold.stopped = false;
-            hold.enabled = true;
-            hold.LateUpdate();
-        }
-
-        void LateUpdate()
-        {
-            if (stopped) return;
-            if (!foe || !foe.Alive || !foe.Cursed || Time.time >= until)
-            {
-                stopped = true;
-                FxPool.Stop(gameObject, .6f);
-                return;
-            }
-            transform.position = foe.MarkerPoint - Vector3.up * .25f;
         }
     }
 }

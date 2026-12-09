@@ -238,14 +238,21 @@ public class GMBuildSheet : MonoBehaviour
             masteryName = tracks?.mastery, effect = cards.Count == 0 ? def.line : string.Join("   \u00b7   ", cards) };
         var rt = (RectTransform)attackTile.transform;
         TL(rt, 960, 260, 1760, 182);
+        Build.FillForkView(attack, view);
         attackTile.Set(view, GMSkillTile.WideB);
         attackTile.foot.gameObject.SetActive(false);
         attackTile.panel.gameObject.SetActive(false);
         attackTile.pipRow.gameObject.SetActive(false);
         attackTile.divider.gameObject.SetActive(false);
-        attackTile.masteryLabel.gameObject.SetActive(false);
+        bool showSide = !string.IsNullOrEmpty(GMSkillStats.SideName(view));
+        attackTile.masteryLabel.gameObject.SetActive(showSide);
+        if (showSide)
+        {
+            TL(attackTile.masteryLabel.rectTransform, 1140, 16, 560, 65);
+            attackTile.masteryLabel.alignment = TMPro.TextAlignmentOptions.MidlineRight;
+        }
         TL(attackTile.plate, 35, 22, 138, 138);
-        TL(attackTile.nameLabel.rectTransform, 211, 16, 1490, 65);
+        TL(attackTile.nameLabel.rectTransform, 211, 16, showSide ? 900 : 1490, 65);
         TL(attackTile.sentence.rectTransform, 211, 85, 1490, 82);
     }
 

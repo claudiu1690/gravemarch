@@ -23,6 +23,7 @@ namespace Gravemarch.Core
         {
             next.Clear(); span.Clear(); swings = 0; shardCasts = 0; seepAt = 0f; harvestKills = 0; circle = null; circleLevel = 0;
             bulwarkCharges = 0; bulwarkAt = 0; bulwarkFx = null; aegisFill = 0; aegisFx = null; bulwarkKey = "";
+            Forks.RaiseBattleStarted();
         }
 
         internal static bool LaneOwns(string id) => Techniques.Owns(id) || Spells.Owns(id);
@@ -63,7 +64,7 @@ namespace Gravemarch.Core
                 if (!On && skill.cd > 0f) { skill.cd = Mathf.Max(0f, skill.cd - seconds); changed++; }
                 if (On && id == "bulwark" && bulwarkAt > Time.time)
                 { bulwarkAt = Mathf.Max(Time.time, bulwarkAt - seconds); changed++; }
-                if (On && id == "gravecircle" && skill.mastery && circlePulseAt > Time.time)
+                if (On && id == "gravecircle" && CirclePulses(skill) && circlePulseAt > Time.time)
                 { circlePulseAt = Mathf.Max(Time.time, circlePulseAt - seconds); changed++; }
             }
             return changed;
@@ -110,7 +111,7 @@ namespace Gravemarch.Core
             float now = Time.time;
             switch (s.def.id)
             {
-                case "cleave": { if (!SkillTracks.HasCleave(s)) return 0f; int every = SkillTracks.CleaveEvery(s); return 1f - (swings % every) / (float)every; }
+                case "cleave": { if (!SkillTracks.HasCleave(s) && !Forks.B(s)) return 0f; int every = SkillTracks.CleaveEvery(s); return 1f - (swings % every) / (float)every; }
                 case "harvest": { int need = SkillTracks.HarvestNeed(s); return 1f - Mathf.Clamp01(harvestKills / (float)need); }
                 case "aegis": { var h = Hero.I; return h ? 1f - Mathf.Clamp01(aegisFill / AegisCap(h, s)) : 0f; }
                 case "bulwark":
@@ -119,7 +120,7 @@ namespace Gravemarch.Core
                     if (bulwarkCharges >= max) return 0f;
                     return Mathf.Clamp01((bulwarkAt - now) / SkillTracks.Every(s));
                 }
-                case "gravecircle": return s.mastery ? Mathf.Clamp01((circlePulseAt - now) / SkillTracks.Every(s)) : 0f;
+                case "gravecircle": return CirclePulses(s) ? Mathf.Clamp01((circlePulseAt - now) / CirclePulseEvery(s)) : 0f;
                 default:
                     return next.TryGetValue(s.def.id, out var t) && span.TryGetValue(s.def.id, out var sp) && sp > 0f ? Mathf.Clamp01((t - now) / sp) : 0f;
             }
@@ -132,6 +133,15 @@ namespace Gravemarch.Core
         {
             var b = Battle.Build;
             if (!On || b == null || !h || h.Dead || !Horde.I || !Battle.I || Battle.I.over) return;
+            Forks.RaiseTicked(h, dt);
+            float extraCooldown = dt * (Forks.CooldownRate - 1f);
+            if (extraCooldown != 0f)
+            {
+                foreach (var skill in b.skills)
+                    if (next.TryGetValue(skill.def.id, out float due)) next[skill.def.id] = due - extraCooldown;
+                if (bulwarkAt > 0f) bulwarkAt -= extraCooldown;
+                if (circlePulseAt > 0f) circlePulseAt -= extraCooldown;
+            }
             Vector3 p = h.transform.position, fwd = h.transform.forward;
 
             var lance = S("lance");
@@ -178,29 +188,7 @@ namespace Gravemarch.Core
                 h.Flick("hex_cast"); Fired("witchmark");
             }
 
-            var gc = S("gravecircle");
-            if (gc != null)
-            {
-                float r = SkillTracks.Radius(gc);
-                bool pulseDue = gc.mastery && Time.time >= circlePulseAt;
-                if (circle == null || circle.Done || circleLevel != gc.level || Time.time >= circleRenewAt)
-                {
-                    if (circle != null && circleLevel != gc.level) circle.EndSilent();   // round 15: the next tier replaces it at once
-                    else circle?.EndNow();
-                    // A coincident mastery pulse announces this activation through SkillFired.
-                    if (circle != null && circleLevel == gc.level && Time.time >= circleRenewAt) GMAudio.Play("gravecircle.renew", p);
-                    if (!pulseDue && (circle == null || circleLevel != gc.level)) GMAudio.Play("gravecircle");
-                    b.lastSkillId = "gravecircle"; b.lastSkillDamage = Power(gc, h);
-                    circle = new ZoneFx(p, r, 1e6f, Power(gc, h), gc, "gravecircle", BuildData.DomainColour(Domain.Hex), h.transform);
-                    circleLevel = gc.level; circleRenewAt = Time.time + 25f;   // the held Sigil ring lives 30 s
-                }
-                if (pulseDue)   // round 17: Grave Pulse is the Mastery (was level 4)
-                {
-                    circlePulseAt = Time.time + SkillTracks.Every(gc); Fired("gravecircle", Power(gc, h) * 2f);
-                    FxPool.Play("burst_hex", p + Vector3.up * 0.4f, Quaternion.identity, r / 1.5f, 1.5f);
-                    Skills.Area(p, r + 1.5f, Power(gc, h) * 2f, p, gc, stagger: true, knock: 1.5f, curse: 6f);
-                }
-            }
+            TickCircle(h, b);
 
             var spikes = S("spikes");
             if (spikes != null && Due("spikes", SkillTracks.Every(spikes)))
@@ -236,33 +224,8 @@ namespace Gravemarch.Core
                 else next["shards"] = Time.time + 0.25f;
             }
 
-            var bul = S("bulwark");
-            if (bul != null)
-            {
-                int max = SkillTracks.BulwarkCharges(bul);
-                if (bulwarkCharges < max && Time.time >= bulwarkAt) { bulwarkCharges++; bulwarkAt = Time.time + SkillTracks.Every(bul); }
-                // round 15 (VFX): the ward shows its charges: ward_iron_t2 holds two
-                string wk = bulwarkCharges >= 2 && Library.Fx("ward_iron_t2") ? "ward_iron_t2" : "ward_iron";
-                if (bulwarkFx && bulwarkCharges > 0 && wk != bulwarkKey) { FxPool.Stop(bulwarkFx, 0f); bulwarkFx = null; }
-                if (bulwarkCharges > 0 && (!bulwarkFx || !bulwarkFx.activeInHierarchy)) { bulwarkFx = FxPool.Play(wk, p + Vector3.up * 0.1f, Quaternion.identity, 1f, 30f, default, h.transform); bulwarkKey = wk; }
-                if (bulwarkCharges == 0 && bulwarkFx) { FxPool.Stop(bulwarkFx, 0f); bulwarkFx = null; }
-            }
-
-            var aeg = S("aegis");
-            if (aeg != null)
-            {
-                bool show = aegisFill > AegisCap(h, aeg) * 0.1f;
-                if (show && (!aegisFx || !aegisFx.activeInHierarchy))
-                {
-                    aegisFx = KnightFx.AegisShell(p,h.transform);
-                }
-                if (!show && aegisFx) { FxPool.Stop(aegisFx, 0f); aegisFx = null; }
-                if (aeg.mastery && aegisFill > 0f && Time.time >= seepAt)
-                {
-                    seepAt = Time.time + 1f;   // round 17, Seeping Shield
-                    Skills.Area(p, 3f, 0f, p, aeg, bleed: Power(aeg, h) * 0.3f);
-                }
-            }
+            TickBulwark(h, p);
+            TickAegis(h, p);
             h.UpdateKnightCleaveWindup();
             Techniques.Tick(h, dt);
             Spells.Tick(h, dt);
@@ -296,150 +259,17 @@ namespace Gravemarch.Core
 
         // ------------------------------------------------------------------ hooks from the hero and the battle
 
-        internal static bool SandboxCleaveNext
-        {
-            get
-            {
-                var skill = S("cleave");
-                return On && Hero.I && Hero.I.state == Hero.State.Attack && !HeroKit.Current.ranged &&
-                    Battle.Build?.attack.def.id == "cleave" && SkillTracks.HasCleave(skill) &&
-                    (swings + 1) % SkillTracks.CleaveEvery(skill) == 0;
-            }
-        }
-
-        /// The sword swing that lands now: true if it is a Marshal's Cleave (every 3rd swing, every 2nd at level 5).
-        public static bool OnSwing(Hero h, Vector3 o, Vector3 aim)
-        {
-            var s = S("cleave");
-            if (HeroKit.Current.ranged || Battle.Build?.attack.def.id != "cleave" || !SkillTracks.HasCleave(s)) return false;
-            swings++;
-            if (swings % SkillTracks.CleaveEvery(s) != 0)
-            {
-                SandboxCastTrace.Skip("cleave", "Building swing count");
-                return false;
-            }
-            if (!On) { Skills.Cast(h, s, o, aim); return true; } // the legacy cast uses the weapon attack's runes
-            Fired("cleave");
-            float power = Power(s, h);
-            SkillTracks.CleaveForm(s, out float radius, out float arcDeg, out float knock, out var t);   // round 22: one source with the card
-            // round 20 (brief r19_weapon_types): Cleave takes the type's form. Sword: the flat sweep it was. Axe: the
-            // reaping sweep, 200 degrees, Bleed twice as hard. Mace: the quake, a ring 3.2 m round the hero. Greatsword:
-            // the great turn, 360 degrees at 3.8 m.
-            float fxReach = radius * Stats.Area;
-            using var impact = FxPool.SuppressKnightImpact();
-            h.ShowKnightCleaveFx(o, aim, fxReach, arcDeg);
-            var cleaveVisualFoes = new HashSet<Enemy>();
-#if GM_SANDBOX
-            SandboxArena.Current?.RecordAbilityFx("cleave", h);
-#endif
-            if (t == WeaponType.Mace)
-            {
-                Skills.Area(o, radius, power, o, s, stagger: true, knock: SkillTracks.CleaveKnock(s));
-            }
-            else
-            {
-                // the axe's reaping sweep Bleeds twice as hard as an axe blow: 30% of the hit over 3 s
-                Skills.Arc(o, aim, radius, arcDeg, power, s, stagger: true, knock: knock, bleed: t == WeaponType.Axe ? power * 0.30f : 0f);
-                KnightFx.Hits(KnightFx.Cleave, Skills.Struck, o, aim, alreadyShown: cleaveVisualFoes);
-            }
-            if (s.evolved)
-            {
-                for (int i = 0; i < 3; i++)
-                {
-                    float d = 2.5f + i * 3.4f; int k = i;
-                    Battle.After(0.12f * i, () =>
-                    {
-                        Vector3 c = o + aim * d;
-                        GMAudio.Play("verdict.wave", c);
-                        KnightCleaveWave(s, c, o, aim, 2.4f, power * 0.8f, 2.2f, cleaveVisualFoes);
-                    });
-                }
-            }
-            else if (SkillTracks.HasShockwave(s) && t == WeaponType.Mace)   // round 20: the quake's Shockwave is a second, wider ring
-            {
-                Battle.After(0.25f, () =>
-                {
-                    Vector3 c = h ? h.transform.position : o;
-                    KnightCleaveWave(s, c, c, aim, radius * 1.5f, power * 0.6f, 1.8f, cleaveVisualFoes);
-                });
-            }
-            else if (SkillTracks.HasShockwave(s))
-            {
-                Battle.After(0.1f, () =>
-                {
-                    Vector3 c = o + aim * 3.2f;
-                    KnightCleaveWave(s, c, o, aim, 2.2f, power * 0.6f, 1.8f, cleaveVisualFoes);
-                });
-            }
-            return true;
-        }
-
-        static void KnightCleaveWave(OwnedSkill skill, Vector3 centre, Vector3 from, Vector3 aim,
-            float radius, float power, float knock, HashSet<Enemy> visualFoes)
-        {
-            using var impact = FxPool.SuppressKnightImpact();
-            float reach = radius * Stats.Area;
-            KnightFx.CleaveGround(centre, aim, reach);
-            var victims = new List<Enemy>();
-            if (Horde.I) Horde.I.Query(centre, reach, victims);
-            Skills.Area(centre, radius, power, from, skill, stagger: true, knock: knock);
-            KnightFx.Hits(KnightFx.Cleave, victims, from, aim, alreadyShown: visualFoes);
-        }
-
         /// A blow is about to land on the hero: the Bulwark charge soaks it whole, then the Aegis shield soaks what it holds.
-        public static float OnHit(Hero h, float dmg)
+        public static float OnHit(Hero h, float dmg, Vector3? attackerAt = null)
         {
             if (!On || dmg <= 0) return dmg;
-            dmg = Techniques.OnHit(h, dmg);
-            var bul = S("bulwark");
-            if (bul != null && bulwarkCharges > 0)
-            {
-                bulwarkCharges--; Fired("bulwark", Power(bul, h) * 1.2f);
-                int max = SkillTracks.BulwarkCharges(bul);
-                if (bulwarkCharges < max && bulwarkAt < Time.time) bulwarkAt = Time.time + SkillTracks.Every(bul);
-                Vector3 p = h.transform.position;
-                float r = SkillTracks.Radius(bul);
-                FxPool.Play("ward_iron_end", p + Vector3.up * 0.1f, Quaternion.identity, 1f, 2f);
-                FxPool.PlayKnightPart("burst_iron", p + Vector3.up * 0.5f, Quaternion.identity, r / 1.5f, 1.5f);
-                Skills.Area(p, r, Power(bul, h) * 1.2f, p, bul, stagger: true, knock: 2f);
-                CameraRig.Shake(1, p, 30f);
-                return 0f;
-            }
-            var aeg = S("aegis");
-            if (aeg != null && aegisFill > 0)
-            {
-                float soak = Mathf.Min(aegisFill, dmg); aegisFill -= soak; dmg -= soak;
-            }
-            return dmg;
-        }
-
-        static float AegisCap(Hero h, OwnedSkill s) => h.HpMax * SkillTracks.AegisShare(s);
-
-        /// Healing past full life fills the Crimson Aegis; full, it bursts.
-        public static void OnOverheal(Hero h, float extra)
-        {
-            var s = S("aegis");
-            if (!On || s == null || extra <= 0) return;
-            if (aegisBursting) return;   // round 15: the burst's own life steal must not refill and burst again (stack overflow)
-            if (aegisFill <= 0f) GMAudio.Play("aegis.fill", h.transform.position);
-            aegisFill += extra;
-            float cap = AegisCap(h, s);
-            if (aegisFill < cap) return;
-            aegisFill = 0f; aegisBursting = true;
-            try { Fired("aegis", cap * 0.8f + Power(s, h)); AegisBurst(h, s, cap); } finally { aegisBursting = false; }
-        }
-        static bool aegisBursting;
-
-        static void AegisBurst(Hero h, OwnedSkill s, float cap)
-        {
-            Vector3 p = h.transform.position;
-            float r = SkillTracks.Radius(s);
-            KnightFx.AegisBreak(p + Vector3.up * .8f,r);
-            Skills.Area(p, r, cap * 0.8f + Power(s, h), p, s, knock: 1.2f, bleed: Power(s, h) * 0.6f);
+            dmg = Techniques.OnHit(h, dmg * Forks.DamageTaken);
+            return WardHit(h, dmg, attackerAt);
         }
 
         public static void OnRoll(Hero h, Vector3 dir)
         {
+            Forks.RaiseRolled(h, dir);
             if (SorcererCombat.IsSorcerer && SorcererCombat.Active)
             {
                 SorcererCombat.Active.CastSpell(Battle.Build.Owned("spikes"),roll:true);
@@ -449,46 +279,13 @@ namespace Gravemarch.Core
             if (On && s != null) { Fired("spikes", Power(s, h) * 0.7f); GMAudio.Play("spikes", pressed: true); SpikeLine(h, s, h.transform.position, dir, true); }
         }
 
-        /// Red Harvest counts kills: a healing spin after every 12 (down to 6 at level 5).
         public static void OnKill(Enemy e)
         {
             var h = Hero.I;
             if (!On || !h || h.Dead) return;
             Techniques.OnKill(e);
-            var s = S("harvest");
-            if (s == null) return;
-#if GM_SANDBOX
-            // TestFire supplies a null victim to trigger the same spin for the F8 audition.
-            if (e && !MarchRun.Active && !SandboxArena.Auto) return;
-#endif
-            harvestKills++;
-            int need = SkillTracks.HarvestNeed(s);
-            if (harvestKills < need)
-            {
-                SandboxCastTrace.Skip("harvest", "Building kill count");
-                return;
-            }
-            harvestKills = 0; Fired("harvest");
-            Vector3 p = h.transform.position, aim = h.transform.forward;
-            float hr = SkillTracks.Radius(s);
-            if (s.mastery && Horde.I)
-            {
-                // round 17, Blood Tide: foes within 7 m are dragged in before the spin lands
-                var pull = new List<Enemy>(); Horde.I.Query(p, 7f, pull);
-                foreach (var f in pull) { if (!f || !f.Alive || f.kind.boss) continue; Vector3 dd = Flat(p - f.Pos); float m = dd.magnitude; if (m > 1.6f) f.transform.position += dd / m * (m - 1.6f); }
-            }
-            float power = Power(s, h);
-            using var impact = FxPool.SuppressKnightImpact();
-            int n = Skills.Arc(p, aim, hr, 360f, power, s, stagger: false, knock: 1.0f, bleed: power * 0.35f);
-            h.Heal(h.HpMax * Mathf.Min(0.12f, SkillTracks.HarvestHeal(s) * n));
-            h.KnightHarvestSpin();
-            KnightFx.HarvestSpin(h, p, aim);
-            if (h.TryKnightBlade(out _, out var tip) && Flat(tip - p).sqrMagnitude > .04f)
-                aim = Flat(tip - p).normalized;
-            KnightFx.Hits(KnightFx.Harvest, Skills.Struck, p, aim);
-#if GM_SANDBOX
-            SandboxArena.Current?.RecordAbilityFx("harvest", h);
-#endif
+            if (e) Forks.RaiseKilled(e);
+            HarvestKill(h, e);
         }
 
         /// Witchmark: a Cursed foe's Curse jumps to 1, then 2 (level 3), then 3 (level 5) neighbours when it dies.
@@ -515,7 +312,12 @@ namespace Gravemarch.Core
                 case "bulwark": bulwarkCharges = 1; OnHit(h, 1f); break;
                 case "spikes": SpikeLine(h, s, p, aim, false); break;
                 case "hoarfrost": new ZoneFx(p, SkillTracks.Radius(s), SkillTracks.FrostLasts(s), Power(s, h), s, "hoarfrost", BuildData.DomainColour(Domain.Frost), null); break;
-                case "gravecircle": new ZoneFx(p, SkillTracks.Radius(s), 3f, Power(s, h), s, "gravecircle", BuildData.DomainColour(Domain.Hex), null); break;
+                case "gravecircle":
+                    circle?.EndSilent();
+                    circle = null;
+                    circlePulseAt = Time.time;
+                    TickCircle(h, Battle.Build);
+                    break;
             }
             } finally { On = was; }
         }

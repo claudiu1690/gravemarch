@@ -1,0 +1,187 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: March_Compose
+  m_Shader: {fileID: 4800000, guid: 57562d4c28c5591419913a76a0cfe935, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _D:
+        m_Texture: {fileID: 2800000, guid: 1ea60bac345961d448f6b3f38f0c3466, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _E11:
+        m_Texture: {fileID: 2800000, guid: 3ee7f8359a619534ca2de690e625d3da, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _E14:
+        m_Texture: {fileID: 2800000, guid: e4c99cbe1c591084db2eea1c23ccc2e4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _E4:
+        m_Texture: {fileID: 2800000, guid: 614ccc41d0ae9eb4887cfc60ca440b02, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _E5:
+        m_Texture: {fileID: 2800000, guid: 79fdde2e50f7f284d818bf00a2219c37, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F1:
+        m_Texture: {fileID: 2800000, guid: 8f074d022016e5849998b5182c1c694b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F10:
+        m_Texture: {fileID: 2800000, guid: b23c134c8f158a0489ce555ba656cfd8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F11:
+        m_Texture: {fileID: 2800000, guid: 82139f939b9e3f740ba3e9474339b70e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F12:
+        m_Texture: {fileID: 2800000, guid: 977a789f40d2b5740871c85e2939a390, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F13:
+        m_Texture: {fileID: 2800000, guid: 448ea5cc36777864b80a649e6f8e10d5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F14:
+        m_Texture: {fileID: 2800000, guid: d7fa377ef2ca98c40b15cb4ec4b13537, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F15:
+        m_Texture: {fileID: 2800000, guid: 44b25944e65d4db4da6d5cb03fde9e26, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F16:
+        m_Texture: {fileID: 2800000, guid: 7bc6af0a6f74d62479fd7d15c06c6578, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F2:
+        m_Texture: {fileID: 2800000, guid: 51cf1c5079f02cf4a80ec99364670880, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F3:
+        m_Texture: {fileID: 2800000, guid: 45a86dfe1934e8846b9fa2fa6379d63c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F4:
+        m_Texture: {fileID: 2800000, guid: 3cb61c83473f6224fa3edfb15ed2fe6a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F5:
+        m_Texture: {fileID: 2800000, guid: fb1f72432ef19734bb33e27def3b2efc, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F6:
+        m_Texture: {fileID: 2800000, guid: 9aed87162e6412b42b4c8ce17fd7f1a1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F7:
+        m_Texture: {fileID: 2800000, guid: 9c3c244a517059643912a974c61af4a8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F8:
+        m_Texture: {fileID: 2800000, guid: 50b7e02557243da4ea95e90a86ffeb64, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _F9:
+        m_Texture: {fileID: 2800000, guid: 48fe49d2e8151cc42ba16e9920216493, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S0:
+        m_Texture: {fileID: 2800000, guid: f35ce73bfd2175a45898157a636b8cec, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S1:
+        m_Texture: {fileID: 2800000, guid: 5b16884fd93dfac42b24f46f7c40078d, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S2:
+        m_Texture: {fileID: 2800000, guid: 33012d7528ae499438046373960d0136, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S3:
+        m_Texture: {fileID: 2800000, guid: eb28dd5496c1e604a87f5dde4c8c18a0, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S4:
+        m_Texture: {fileID: 2800000, guid: fc6a03b2770946a4a8c910c47afd13d0, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _S5:
+        m_Texture: {fileID: 2800000, guid: 7ae9944a225f2714da18d318280a570d, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _T1:
+        m_Texture: {fileID: 2800000, guid: c6c6f47edb5c65f4ba4ff607a184bc2b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _T2:
+        m_Texture: {fileID: 2800000, guid: 7387718bf96faf34694a8566cd924af9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _T3:
+        m_Texture: {fileID: 2800000, guid: 0bb3124f42ea524459e77c30f60beab9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _T4:
+        m_Texture: {fileID: 2800000, guid: b4c2be02f92a63d448ad8ad56a4d3a55, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _T6:
+        m_Texture: {fileID: 2800000, guid: 274cdac55bfc9b14dbc338586156d3bc, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _W0:
+        m_Texture: {fileID: 2800000, guid: 4569b461f3903404ca103ad24b80347b, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _W1:
+        m_Texture: {fileID: 2800000, guid: ff9432a525f22b642b7cdb4a07d6c04b, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _W2:
+        m_Texture: {fileID: 2800000, guid: b488a289bfc89024ba8a5b8d1c7ae324, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _W3:
+        m_Texture: {fileID: 2800000, guid: 09de3f8ed6d50914eb173d325f82effb, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _W4:
+        m_Texture: {fileID: 2800000, guid: 59fbda2aa1c6506468e69aa6133cf0da, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _W5:
+        m_Texture: {fileID: 2800000, guid: a89b17b3a54c7f04aafe8b56dc74d30a, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _LinePx: 172.6
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

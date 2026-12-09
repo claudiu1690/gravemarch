@@ -5,287 +5,415 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace Gravemarch.Core
 {
-    /// Round 28 (owner: "i need a debug panel so i can unlock and play any maps i want"): F10 on the title screen or the
-    /// conquest map (never in a battle). Quick play of any province or battlefield in any mode it supports, which never
-    /// changes the save; and "Unlock in the save" with a timestamped backup and Restore. Compiled only with GM_DEBUG.
-    /// Plain IMGUI, dark oak, scaled to the screen height (fits 1280x720 to 1920x1080).
+    /// F10 opens the battle picker. Quick play runs a single march battle without changing the save.
     public class DebugPanel : MonoBehaviour
     {
         public static DebugPanel I;
         public bool open;
-        Vector2 scroll, scroll2;
-        int tab;   // 0 provinces, 1 battlefields
-        string selProvince = "cold_harrow"; int selField = 0, selMode = 0;
-        int faction = 0, startLevel = 1; string seed = "";
-        string message = ""; bool confirmProvinces, confirmTiers;
-        GUIStyle box, label, small, head, button, sel, warn;
-        Texture2D oak, oakDark, oakLight;
+        Behaviour suspendedScreen;
+        EventSystem suspendedEvents;
+        GameObject previousSelection;
+        Vector2 scroll;
+        int tab;
+        int selProvince, selField;
+        int line = 1, startLevel = 1;
+        string seed = "", message = "";
+        RuneTabArt art;
+        GUIStyle label, small, head, button, selected, row, selectedRow;
+        static readonly MarchDeal.BattleOption[] Provinces = MarchDeal.Provinces;
+        static readonly MarchDeal.BattleOption[] Fields = MarchDeal.Battlefields;
+        static readonly MarchDeal.BattleOption Keep = Array.Find(Fields, field => field.Keep);
+        MarchDeal.BattleOption SelectedBattle => line == MarchRun.Steps ? Keep : tab == 0 ? Provinces[selProvince] : Fields[selField];
+        internal static bool TestRequested => Dec6Proof.Requested || Environment.GetCommandLineArgs().Contains("-debugpaneltest");
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
             if (I) return;
             var go = new GameObject("[DebugPanel]"); DontDestroyOnLoad(go); I = go.AddComponent<DebugPanel>();
+            if (Dec6Proof.Requested)
+            {
+                Dec6Proof.Start(I, Provinces, (province, marchLine) =>
+                {
+                    I.tab = 0; I.line = marchLine;
+                    I.SelectBattle(Array.FindIndex(Provinces, p => p.Name == province));
+                    I.seed = "37"; I.startLevel = 6;
+                    I.Play();
+                });
+                return;
+            }
             GM.QuickPlayEnded += () => { if (I) I.StartCoroutine(I.ReopenWhenReady()); };
             var a = Environment.GetCommandLineArgs(); int ti = Array.IndexOf(a, "-debugpaneltest");
-            if (ti >= 0 && ti + 1 < a.Length) I.StartCoroutine(I.SelfTest(a[ti + 1]));
+            if (ti < 0) return;
+            if (ti + 1 >= a.Length || AutoPilot.IsolatedSaveFolder == null || !GMMapShots.Isolated(a[ti + 1]))
+            {
+                Debug.LogError("[DebugPanel test] Supply -autotest, an isolated -savedir, and -debugpaneltest <project output directory>.");
+                Application.Quit(2);
+                return;
+            }
+            I.StartCoroutine(I.SelfTest(a[ti + 1]));
         }
 
         IEnumerator ReopenWhenReady()
         {
             float end = Time.realtimeSinceStartup + 30f;
-            while (!(GM.I && GM.I.QuickReady) && Time.realtimeSinceStartup < end) yield return null;
-            open = true; message = "Back from quick play. Nothing was saved.";
+            while (!(Allowed && GM.I.QuickReady) && Time.realtimeSinceStartup < end) yield return null;
+            if (!Allowed || !GM.I.QuickReady) yield break;
+            SetOpen(true);
+            message = "Back from quick play. Nothing was saved.";
         }
 
-        bool Allowed => GM.I && (GameState.Flow == FlowState.Title || GameState.Flow == FlowState.ConquestMap || GameState.Flow == FlowState.CreateHero);
+        bool Allowed => GM.I && !GM.I.LoadingScene && !GM.QuickPlayActive &&
+            GameState.Flow is FlowState.Title or FlowState.ChooseHero or FlowState.CreateHero or FlowState.ConquestMap or FlowState.MarchRoute;
 
-        void Update()
+        void LateUpdate()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb != null && kb.f10Key.wasPressedThisFrame) Toggle();
-            if (open && kb != null && kb.escapeKey.wasPressedThisFrame) open = false;
-            if (open && !Allowed) open = false;
+            if (open && !Allowed) SetOpen(false);
+            else if (kb != null && (kb.f10Key.wasPressedThisFrame || open && kb.escapeKey.wasPressedThisFrame)) Toggle();
         }
-        void Toggle() { if (open) open = false; else if (Allowed) { open = true; message = ""; } }
 
-        // ------------------------------------------------------------------ the static list (today's Harrowmark)
-
-        /// (id, name, battle type, battlefield, faction) as the campaign sets them today (round 35 option A: Campaign.Fields35,
-        /// Arenas26, World's anchors). The battle itself uses the live province.
-        static readonly (string id, string name, string type, string field, string faction)[] Provinces =
+        void Toggle()
         {
-            ("cold_harrow", "Cold Harrow", "Arena", "Cold Harrow", "Pale Court"),
-            ("redwater", "Redwater Gate", "Arena", "Redwater Gate", "Demons"),
-            ("blackfen", "Blackfen", "Arena", "Blackfen road", "Pale Court"),
-            ("graven_hollow", "Graven Hollow", "Arena", "Vesper Abbey", "Pale Court"),
-            ("emberford", "Emberford", "Arena", "Cinderwick road", "Demons"),
-            ("cinderwick", "Cinderwick", "Arena", "Cinderwick road", "Demons"),
-            ("brandholt", "Brandholt", "Arena", "Gallows Heath", "Demons"),
-            ("mirewake", "Mirewake", "Arena", "Cold Harrow", "Pale Court"),
-            ("rimewatch", "Rimewatch", "Arena", "Keep Terrace", "Pale Court"),
-            ("hollowfane", "Hollowfane", "Arena", "Gallows Heath", "Pale Court"),
-            ("vesper_abbey", "Vesper Abbey", "Arena", "Vesper Abbey", "Demons"),
-            ("ironmaw", "Ironmaw", "Arena", "Vesper Abbey", "Demons"),
-            ("scorchmoor", "Scorchmoor", "Arena", "Gallows Heath", "Demons"),
-            ("hoarfell", "Hoarfell", "Arena", "Rimewatch road", "Pale Court"),
-            ("marrowgate", "Marrowgate", "Arena", "Blackfen road", "Pale Court"),
-            ("pale_causeway", "The Pale Causeway", "Arena", "Keep Terrace", "Pale Court"),
-            ("sanguine_stair", "The Sanguine Stair", "Arena", "Redwater Gate", "Demons"),
-            ("cinder_seat", "The Cinder Seat", "Arena", "The Cinder Seat", "Demons"),
-            ("pale_keep", "The Pale Keep", "Boss", "The Pale Keep", "Pale Court"),
-        };
-        /// Every battlefield and the modes it supports (the province each mode borrows its rules from).
-        static readonly (string scene, string name, string[] modes)[] Fields =
-        {
-            ("Battle_ColdHarrow", "Cold Harrow", new[] { "Arena" }),
-            ("Battle_GallowsHeath", "Gallows Heath", new[] { "Arena" }),
-            ("Battle_VesperAbbey", "Vesper Abbey (the circle)", new[] { "Arena" }),
-            ("Battle_Blackfen", "Blackfen road", new[] { "Arena" }),
-            ("Battle_Cinderwick", "Cinderwick road", new[] { "Arena" }),
-            ("Battle_Rimewatch", "Rimewatch road", new[] { "Arena" }),
-            ("Battle_KeepTerrace", "Keep Terrace", new[] { "Arena", "Boss" }),
-            ("Battle_PaleKeep", "The Pale Keep", new[] { "Boss" }),
-            ("Battle_RedwaterGate", "Redwater Gate", new[] { "Arena" }),   // round 35
-            ("Battle_CinderSeat", "The Cinder Seat", new[] { "Arena" }),   // round 35
-        };
-        static string Template(string mode) => mode == "Boss" ? "pale_keep" : "rimewatch";
-        static readonly string[] FactionNames = { "As the province", "Pale Court", "Demons" };
+            if (open || Allowed) SetOpen(!open);
+        }
 
-        // ------------------------------------------------------------------ drawing
+        void SetOpen(bool value)
+        {
+            open = value;
+            if (open)
+            {
+                message = "";
+                // IMGUI owns input while the panel is open. The picker and the march also poll input directly.
+                Behaviour screen = GameState.Flow switch
+                {
+                    FlowState.ChooseHero => GM.I.HeroPicker,
+                    FlowState.MarchRoute => GM.I.MarchMapView,
+                    _ => null
+                };
+                if (screen && screen.enabled) { suspendedScreen = screen; screen.enabled = false; }
+                if (EventSystem.current && EventSystem.current.enabled)
+                {
+                    suspendedEvents = EventSystem.current;
+                    previousSelection = suspendedEvents.currentSelectedGameObject;
+                    suspendedEvents.enabled = false;
+                }
+            }
+            else
+            {
+                if (suspendedScreen) suspendedScreen.enabled = true;
+                if (suspendedEvents)
+                {
+                    suspendedEvents.enabled = true;
+                    if (previousSelection && previousSelection.activeInHierarchy)
+                        suspendedEvents.SetSelectedGameObject(previousSelection);
+                }
+                suspendedScreen = null; suspendedEvents = null; previousSelection = null;
+            }
+        }
+
+        // The texture borders are authored at full resolution. Use the same smaller trim as the game's menus.
+        static void DrawPlate(Rect rect, Sprite sprite, Color tint, float scale)
+        {
+            if (!sprite || Event.current.type != EventType.Repaint) return;
+            var color = GUI.color;
+            GUI.color = tint;
+            var texture = sprite.texture;
+            var border = sprite.border;
+            var x = new Vector4(rect.xMin, rect.xMin + border.x / scale, rect.xMax - border.z / scale, rect.xMax);
+            var y = new Vector4(rect.yMin, rect.yMin + border.w / scale, rect.yMax - border.y / scale, rect.yMax);
+            var u = new Vector4(0f, border.x / texture.width, 1f - border.z / texture.width, 1f);
+            var v = new Vector4(1f, 1f - border.w / texture.height, border.y / texture.height, 0f);
+            for (int j = 0; j < 3; j++)
+                for (int i = 0; i < 3; i++)
+                {
+                    if (x[i + 1] <= x[i] || y[j + 1] <= y[j]) continue;
+                    GUI.DrawTextureWithTexCoords(Rect.MinMaxRect(x[i], y[j], x[i + 1], y[j + 1]), texture,
+                        Rect.MinMaxRect(u[i], v[j + 1], u[i + 1], v[j]), true);
+                }
+            GUI.color = color;
+        }
 
         void Styles()
         {
-            if (box != null) return;
-            Texture2D T(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
-            oak = T(new Color(0.20f, 0.13f, 0.08f, 0.97f)); oakDark = T(new Color(0.05f, 0.03f, 0.02f, 0.55f)); oakLight = T(new Color(0.42f, 0.30f, 0.16f, 1f));
-            box = new GUIStyle(GUI.skin.box) { normal = { background = oak }, padding = new RectOffset(16, 16, 12, 12) };
-            label = new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = new Color(0.93f, 0.88f, 0.78f) }, wordWrap = true };
-            small = new GUIStyle(label) { fontSize = 13, normal = { textColor = new Color(0.80f, 0.74f, 0.62f) } };
-            head = new GUIStyle(label) { fontSize = 20, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.98f, 0.84f, 0.52f) } };
-            button = new GUIStyle(GUI.skin.button) { fontSize = 15, normal = { background = oakLight, textColor = Color.white }, hover = { background = oakLight, textColor = new Color(1f, 0.9f, 0.6f) }, padding = new RectOffset(10, 10, 6, 6) };
-            var gold = T(new Color(0.78f, 0.58f, 0.22f, 1f));
-            sel = new GUIStyle(button) { fontStyle = FontStyle.Bold, normal = { background = gold, textColor = new Color(0.12f, 0.07f, 0.03f) }, hover = { background = gold, textColor = new Color(0.12f, 0.07f, 0.03f) }, active = { background = gold, textColor = Color.black } };
-            warn = new GUIStyle(label) { normal = { textColor = new Color(1f, 0.86f, 0.45f) } };
+            if (label != null) return;
+            art = RuneTabArt.Load();
+            label = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 15, normal = { textColor = GMMenuStyle.Parchment }, wordWrap = true
+            };
+            small = new GUIStyle(label) { fontSize = 13, normal = { textColor = GMMenuStyle.Muted } };
+            head = new GUIStyle(label) { fontSize = 23, fontStyle = FontStyle.Bold };
+            button = new GUIStyle
+            {
+                font = GUI.skin.font, fontSize = 15, wordWrap = true, alignment = TextAnchor.MiddleCenter,
+                margin = new RectOffset(2, 2, 2, 2), padding = new RectOffset(8, 8, 4, 4),
+                normal = { textColor = GMMenuStyle.Parchment },
+                hover = { textColor = Color.white }, active = { textColor = Color.white }
+            };
+            selected = new GUIStyle(button)
+            {
+                fontStyle = FontStyle.Bold, normal = { textColor = GMMenuStyle.Gold },
+                hover = { textColor = GMMenuStyle.Gold }, active = { textColor = GMMenuStyle.Gold }
+            };
+            row = new GUIStyle(button) { alignment = TextAnchor.MiddleLeft, padding = new RectOffset(14, 14, 4, 4) };
+            selectedRow = new GUIStyle(selected) { alignment = row.alignment, padding = row.padding };
         }
 
-        bool Btn(string text, bool selected = false, params GUILayoutOption[] o) => GUILayout.Button(selected ? "> " + text + " <" : text, selected ? sel : button, o);
+        bool Btn(string text, bool active = false, params GUILayoutOption[] options) =>
+            PlateButton(text, active ? selected : button, active, options);
+
+        bool PlateButton(string text, GUIStyle style, bool active, params GUILayoutOption[] options)
+        {
+            var content = new GUIContent(text);
+            var rect = GUILayoutUtility.GetRect(content, style, options);
+            Color tint = active ? new Color(.40f, .32f, .23f) : new Color(.31f, .32f, .34f);
+            if (GUI.enabled && rect.Contains(Event.current.mousePosition)) tint *= 1.18f;
+            tint.a = GUI.enabled ? 1f : .45f;
+            DrawPlate(rect, art.plateBack, tint, GMMenuStyle.BarTrimScale);
+            return GUI.Button(rect, content, style);
+        }
 
         void OnGUI()
         {
             Styles();
-            float s = Mathf.Clamp(Screen.height / 900f, 0.75f, 1.4f);
+            float s = Mathf.Min(Screen.width / 960f, Screen.height / 680f);
+            var matrix = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s, h = Screen.height / s;
-            if (!open)
-            {
-                if (GameState.Flow == FlowState.Title) GUI.Label(new Rect(16, h - 34, 200, 26), "F10: Debug", small);
-                return;
-            }
-            var e = Event.current;
-            if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.F10 || e.keyCode == KeyCode.Escape)) { open = false; e.Use(); return; }
-            GUI.Box(new Rect(0, 0, w, h), GUIContent.none, new GUIStyle { normal = { background = oakDark } });
-            float pw = Mathf.Min(1180f, w - 40f), ph = h - 40f;
-            GUILayout.BeginArea(new Rect((w - pw) / 2f, 20f, pw, ph), box);
+            if (Allowed && open) DrawPanel(w, h);
+            GUI.matrix = matrix;
+        }
+
+        void DrawPanel(float w, float h)
+        {
+            var window = new Rect((w - 920f) / 2f, (h - 632f) / 2f, 920f, 632f);
+            DrawPlate(new Rect(0, 0, w, h), art.vignette, new Color(.15f, .15f, .17f, .85f), 1f);
+            DrawPlate(window, art.oak, new Color(.23f, .23f, .24f), 4f);
+            DrawPlate(window, art.frame, GMMenuStyle.IronTrim, GMMenuStyle.OuterTrimScale);
+            GUILayout.BeginArea(new Rect(window.x + 36f, window.y + 32f, window.width - 72f, window.height - 64f));
             GUILayout.BeginHorizontal();
             GUILayout.Label("Debug panel", head);
             GUILayout.FlexibleSpace();
-            if (Btn("Close (F10)", false, GUILayout.Width(140))) open = false;
+            if (Btn("Close (F10)", false, GUILayout.Width(124), GUILayout.Height(32))) SetOpen(false);
             GUILayout.EndHorizontal();
-            GUILayout.Label("Play any battle now. Quick play never changes your campaign: no province taken, no loot kept, nothing saved.", small);
-            GUILayout.Space(6);
-            if (confirmProvinces || confirmTiers) { Confirm(); GUILayout.EndArea(); return; }
+            GUILayout.Label("Quick play keeps your saved progress and loot intact.", small);
+            GUILayout.Space(12);
 
             GUILayout.BeginHorizontal();
-            // left: the lists
-            GUILayout.BeginVertical(GUILayout.Width(pw * 0.58f));
+            GUILayout.BeginVertical(GUILayout.Width(524));
             GUILayout.BeginHorizontal();
-            if (Btn("Provinces", tab == 0)) tab = 0;
-            if (Btn("Battlefields", tab == 1)) tab = 1;
+            if (Btn("Provinces", tab == 0, GUILayout.Height(32)) && tab != 0) { tab = 0; scroll = Vector2.zero; }
+            if (Btn("Battlefields", tab == 1, GUILayout.Height(32)) && tab != 1) { tab = 1; scroll = Vector2.zero; }
             GUILayout.EndHorizontal();
-            scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(ph * 0.66f));
-            if (tab == 0)
-                foreach (var p in Provinces)
-                {
-                    string t = $"{p.name}   ·   {p.type}   ·   {p.field}   ·   {p.faction}";
-                    if (Btn(t, selProvince == p.id)) selProvince = p.id;
-                }
-            else
-                for (int i = 0; i < Fields.Length; i++)
-                {
-                    var f = Fields[i];
-                    bool built = Application.CanStreamedLevelBeLoaded(f.scene);
-                    GUILayout.BeginHorizontal();
-                    if (Btn(f.name + (built ? "" : "  (not in this build)"), selField == i, GUILayout.Width(pw * 0.30f))) { selField = i; selMode = 0; }
-                    if (selField == i)
-                        for (int m = 0; m < f.modes.Length; m++) if (Btn(f.modes[m], selMode == m)) selMode = m;
-                    GUILayout.EndHorizontal();
-                }
+            scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(438));
+            var choices = tab == 0 ? Provinces : Fields;
+            for (int i = 0; i < choices.Length; i++)
+            {
+                var field = choices[i];
+                string description = tab == 0 ? $"{field.Name}  ·  {MarchDeal.Battlefield(field.Scene).Name}  ·  {field.Faction}" : field.Name;
+                bool built = Application.CanStreamedLevelBeLoaded(field.Scene);
+                bool active = field.Keep ? line == MarchRun.Steps : line < MarchRun.Steps && i == (tab == 0 ? selProvince : selField);
+                if (PlateButton(description + (built ? "" : " (unavailable)"), active ? selectedRow : row, active,
+                    GUILayout.MinHeight(32), GUILayout.ExpandWidth(true)))
+                    SelectBattle(i);
+            }
             GUILayout.EndScrollView();
             GUILayout.EndVertical();
 
-            // right: the options and Play
+            GUILayout.Space(20);
             GUILayout.BeginVertical();
-            GUILayout.Label("Difficulty", label);
-            GUILayout.BeginHorizontal(); Btn("Night", true); GUILayout.Label("(the only one built today)", small); GUILayout.EndHorizontal();
-            GUILayout.Label("Faction", label);
-            GUILayout.BeginHorizontal(); for (int i = 0; i < FactionNames.Length; i++) if (Btn(FactionNames[i], faction == i)) faction = i; GUILayout.EndHorizontal();
-            GUILayout.Label("Seed (blank = random)", label);
-            seed = GUILayout.TextField(seed, 9, GUILayout.Width(160));
-            GUILayout.Label($"Start level: {startLevel}", label);
-            startLevel = Mathf.RoundToInt(GUILayout.HorizontalSlider(startLevel, 1, 20, GUILayout.Width(260)));
+            GUILayout.Label($"Line {line}", label);
+            GUILayout.BeginHorizontal();
+            for (int i = 1; i <= MarchRun.Steps; i++)
+                if (Btn(i.ToString(), i == line, GUILayout.Width(27), GUILayout.Height(30))) line = i;
+            GUILayout.EndHorizontal();
+            if (line == MarchRun.Steps) GUILayout.Label(Keep.Name, small);
+            GUILayout.Space(12);
+            GUILayout.Label("Seed (blank for random)", label);
+            seed = GUILayout.TextField(seed, 10, GUILayout.Width(160), GUILayout.Height(27));
             GUILayout.Space(8);
-            GUI.enabled = GM.I && GM.I.QuickReady;
-            if (Btn("Play", false, GUILayout.Height(40))) Play();
-            GUI.enabled = true;
+            GUILayout.Label($"Start level  {startLevel}", label);
+            startLevel = Mathf.RoundToInt(GUILayout.HorizontalSlider(startLevel, 1, 20, GUILayout.Width(250)));
             GUILayout.Space(14);
-            GUILayout.Label("Unlock in the save", head);
-            GUILayout.Label("These change your saved campaign. A backup is made first.", small);
-            if (Btn("Unlock all provinces")) confirmProvinces = true;
-            if (Btn("Unlock all difficulties")) confirmTiers = true;
-            if (Btn("Restore last backup")) message = GM.I ? GM.I.RestoreLastBackup() : "";
+            var enabled = GUI.enabled;
+            GUI.enabled = enabled && GM.I.QuickReady && Application.CanStreamedLevelBeLoaded(SelectedBattle.Scene);
+            if (Btn("Play", false, GUILayout.Height(40))) Play();
+            GUI.enabled = enabled;
+            if (message.Length > 0) GUILayout.Label(message, label);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
-            if (message.Length > 0) GUILayout.Label(message, warn);
             GUILayout.EndArea();
         }
 
-        void Confirm()
+        void SelectBattle(int index)
         {
-            GUILayout.Space(40);
-            GUILayout.Label(confirmProvinces ? "Unlock all provinces" : "Unlock all difficulties", head);
-            GUILayout.Label("This changes your saved campaign. A backup is made first.", label);
-            GUILayout.BeginHorizontal();
-            if (Btn("Unlock", false, GUILayout.Width(160)))
-            {
-                message = GM.I ? (confirmProvinces ? GM.I.UnlockAllProvinces() : GM.I.UnlockAllDifficulties()) : "";
-                confirmProvinces = confirmTiers = false;
-            }
-            if (Btn("Back", false, GUILayout.Width(160))) confirmProvinces = confirmTiers = false;
-            GUILayout.EndHorizontal();
+            if (index < 0) return;
+            var field = (tab == 0 ? Provinces : Fields)[index];
+            if (field.Keep) { line = MarchRun.Steps; return; }
+            if (line == MarchRun.Steps) line = 1;
+            if (tab == 0) selProvince = index; else selField = index;
         }
 
         public void Play()
         {
             if (!GM.I || !GM.I.QuickReady) return;
-            string fac = faction == 1 ? "Pale Court" : faction == 2 ? "Cinder Host" : "";
-            int sd = int.TryParse(seed, out var v) ? v : -1;
-            if (tab == 0) GM.I.QuickPlay(selProvince, "", "", fac, sd, startLevel);
-            else { var f = Fields[selField]; var mode = f.modes[Mathf.Clamp(selMode, 0, f.modes.Length - 1)]; GM.I.QuickPlay(Template(mode), f.scene, mode, fac, sd, startLevel); }
-            open = false;
+            var field = SelectedBattle;
+            if (!Application.CanStreamedLevelBeLoaded(field.Scene)) return;
+            int sd = -1;
+            if (!string.IsNullOrWhiteSpace(seed) && (!int.TryParse(seed, out sd) || sd < 0))
+            {
+                message = "Enter a whole number from 0 to 2147483647.";
+                return;
+            }
+            GM.I.QuickPlay(field, line, sd, startLevel);
+            SetOpen(false);
         }
 
         // ------------------------------------------------------------------ self test (-debugpaneltest <dir>): proof shots
 
-        IEnumerator AutoPick()
-        {
-            while (true)
-            {
-                if (GameState.Flow == FlowState.LevelUp) { yield return new WaitForSecondsRealtime(0.4f); if (GameState.Flow == FlowState.LevelUp) GameRequests.ChooseCard?.Invoke(0); }
-                yield return null;
-            }
-        }
-
         IEnumerator SelfTest(string dir)
         {
             Directory.CreateDirectory(dir);
-            var log = new List<string>();
-            void L(string t) { log.Add($"{Time.realtimeSinceStartup:0.0}s {t}"); File.WriteAllLines(Path.Combine(dir, "debugtest.txt"), log); Debug.Log("[DebugPanel test] " + t); }
-            IEnumerator Shot(string n) { yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(Path.Combine(dir, n + ".png")); yield return null; yield return null; L("shot " + n); }
-            IEnumerator WaitFlow(FlowState f, float t = 60f) { float end = Time.realtimeSinceStartup + t; while (GameState.Flow != f && Time.realtimeSinceStartup < end) yield return null; }
-            // the test never touches the owner's files
-            string saves = Path.Combine(dir, "saves"); Directory.CreateDirectory(saves);
-            foreach (var f in Directory.GetFiles(saves)) File.Delete(f);
-            Campaign.SavePathOverride = Path.Combine(saves, "gravemarch_save.json"); Gear.SavePathOverride = Path.Combine(saves, "gravemarch_gear.json"); Gear.ForcePersist = true; Gear.Unload();
-            yield return WaitFlow(FlowState.Title); yield return new WaitForSecondsRealtime(2f);
-            open = true; yield return Shot("01_panel_title"); open = false;
-            // a fresh save: a new hero, the conquest map
-            GM.I.StartKnightForTest(); yield return WaitFlow(FlowState.CreateHero); yield return new WaitForSecondsRealtime(1f);
-            GameRequests.ConfirmHero?.Invoke(GameState.HeroDraft ?? new HeroLook()); yield return WaitFlow(FlowState.ConquestMap); yield return new WaitForSecondsRealtime(3f);
-            L($"fresh save written: {File.Exists(Campaign.SavePath)}; attackable {GameState.Provinces.Count(p => p.attackable)} of {GameState.Provinces.Count}");
-            yield return Shot("02_map_before_unlock");
-            open = true; yield return Shot("03_panel_map");
-            confirmProvinces = true; yield return Shot("04_unlock_confirm");
-            message = GM.I.UnlockAllProvinces(); confirmProvinces = false; L(message);
-            yield return Shot("05_unlock_done"); open = false; yield return new WaitForSecondsRealtime(1f);
-            L($"after unlock: attackable {GameState.Provinces.Count(p => p.attackable)} of {GameState.Provinces.Count}; backups {string.Join(", ", Directory.GetFiles(saves, "*.bak_*").Select(Path.GetFileName))}");
-            yield return Shot("06_map_after_unlock");
-            message = GM.I.RestoreLastBackup(); L(message); yield return WaitFlow(FlowState.ConquestMap); yield return new WaitForSecondsRealtime(3f);
-            L($"after restore: attackable {GameState.Provinces.Count(p => p.attackable)} of {GameState.Provinces.Count}");
-            yield return Shot("07_map_after_restore");
-            // quick play: four battles, a shot at about 0:30 each; the first is won and comes back to the panel. The test picks
-            // the first card whenever a level-up picker opens (a picker pauses the battle)
-            StartCoroutine(AutoPick());
-            var runs = new (string name, Action go)[]
+            string logPath = Path.Combine(dir, "debugtest.txt");
+            File.WriteAllText(logPath, "");
+            void Log(string text)
             {
-                ("regent", () => GM.I.QuickPlay("pale_keep", "", "", "", 1, 1)),
-                ("demon_arena", () => GM.I.QuickPlay("rimewatch", "", "Arena", "Cinder Host", 1, 1)),
-            };
-            for (int r = 0; r < runs.Length; r++)
-            {
-                DateTime saveTime = File.GetLastWriteTimeUtc(Campaign.SavePath);
-                var prev = Battle.I;
-                runs[r].go(); yield return WaitFlow(FlowState.Battle, 90f);
-                { float end = Time.realtimeSinceStartup + 120f; while ((!Battle.I || Battle.I == prev || Battle.I.time < 30f || GameState.Flow != FlowState.Battle) && Time.realtimeSinceStartup < end) yield return null; }
-                L($"{runs[r].name}: battle kind {GameState.BattleKind}, {GameState.ProvinceName}, objective \"{GameState.ObjectiveText}\"");
-                yield return Shot($"1{r}_quick_{runs[r].name}_0030");
-                if (Battle.I) Battle.I.DebugFinish(r == 0);
-                yield return WaitFlow(FlowState.Result, 40f); yield return new WaitForSecondsRealtime(2f);
-                L($"{runs[r].name}: result screen {GameState.Flow == FlowState.Result}");
-                GameRequests.ReturnToMap?.Invoke();
-                yield return WaitFlow(FlowState.ConquestMap, 60f); yield return new WaitForSecondsRealtime(3f);
-                { float end = Time.realtimeSinceStartup + 10f; while (!open && Time.realtimeSinceStartup < end) yield return null; }
-                L($"{runs[r].name}: back at the map, panel open {open}; save file time unchanged: {File.GetLastWriteTimeUtc(Campaign.SavePath) == saveTime} ({saveTime:HH:mm:ss}); provinces held {GameState.Provinces.Count(p => p.held)}");
-                { float end = Time.realtimeSinceStartup + 10f; while (!open && Time.realtimeSinceStartup < end) yield return null; }
-                if (r == 0) yield return Shot("14_panel_after_win");
-                open = false;
+                File.AppendAllText(logPath, $"{Time.realtimeSinceStartup:0.0}s {text}{Environment.NewLine}");
+                Debug.Log("[DebugPanel test] " + text);
             }
-            L("done");
-            yield return new WaitForSecondsRealtime(1f);
-            Application.Quit();
+            bool Check(bool ok, string detail)
+            {
+                Log((ok ? "PASS " : "FAIL ") + detail);
+                if (!ok) Application.Quit(2);
+                return ok;
+            }
+            IEnumerator WaitFor(Func<bool> ready, float timeout)
+            {
+                float end = Time.realtimeSinceStartup + timeout;
+                while (!ready() && Time.realtimeSinceStartup < end) yield return null;
+            }
+            bool At(FlowState flow) => GM.I && !GM.I.LoadingScene && GameState.Flow == flow;
+            int captures = 0;
+            IEnumerator Shot(string name)
+            {
+                var file = new FileInfo(Path.Combine(dir, name + ".png"));
+                bool Written()
+                {
+                    file.Refresh();
+                    return file.Exists && file.Length > 0;
+                }
+
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(file.FullName);
+                yield return WaitFor(Written, 10f);
+                if (Written())
+                {
+                    captures++;
+                    Log("shot " + name);
+                }
+                else Log("timed out waiting for " + file.Name);
+            }
+
+            var flows = new List<FlowState>();
+            void FlowChanged(FlowState flow) { flows.Add(flow); Log("flow " + flow); }
+            GameEvents.FlowChanged += FlowChanged;
+            try
+            {
+                yield return null;  // Let GM start loading the title before checking its flow.
+                yield return WaitFor(() => At(FlowState.Title), 60f);
+                if (!Check(At(FlowState.Title), "title ready")) yield break;
+                Toggle();
+                if (!Check(open, "F10 opens on title")) yield break;
+                yield return Shot("01_panel_title");
+                Toggle();
+                if (!Check(!open, "F10 closes on title")) yield break;
+
+                GameRequests.StartNewGame?.Invoke();
+                Toggle();
+                if (!Check(At(FlowState.ChooseHero) && open, "F10 opens on hero picker")) yield break;
+                Toggle();
+                GM.I.HeroPicker.Select(0, true);
+                Toggle();
+                if (!Check(At(FlowState.CreateHero) && open, "F10 opens on hero creator")) yield break;
+                Toggle();
+                GameRequests.ConfirmHero?.Invoke(GameState.HeroDraft ?? new HeroLook());
+                Toggle();
+                if (!Check(GameState.Flow == FlowState.MarchTravel && !open, "F10 is blocked during march travel")) yield break;
+                yield return WaitFor(() => At(FlowState.MarchRoute), 60f);
+                if (!Check(At(FlowState.MarchRoute) && File.Exists(Campaign.SavePath), "march route and isolated checkpoint ready")) yield break;
+                yield return new WaitForSecondsRealtime(2f);
+                yield return Shot("02_march_route_panel_closed");
+
+                Gear.ForcePersist = true;
+                string gear = Gear.Snapshot();
+                Gear.Save();
+                var run = GM.I.campaign;
+                var build = run.build;
+                var deal = MarchRun.Deal;
+                string runJson = run.ToJson();
+                string[] SaveFiles() => Directory.GetFiles(AutoPilot.IsolatedSaveFolder).OrderBy(path => path).ToArray();
+                var paths = SaveFiles();
+                var bytes = paths.Select(File.ReadAllBytes).ToArray();
+                var stamps = paths.Select(File.GetLastWriteTimeUtc).ToArray();
+                bool SavesMatch() => paths.SequenceEqual(SaveFiles()) &&
+                    paths.Select((path, i) => File.GetLastWriteTimeUtc(path) == stamps[i] &&
+                        File.ReadAllBytes(path).SequenceEqual(bytes[i])).All(equal => equal);
+
+                foreach (var (origin, shotPrefix) in new[] { (FlowState.MarchRoute, "03"), (FlowState.Title, "04") })
+                {
+                    if (origin == FlowState.Title)
+                    {
+                        GameRequests.QuitToTitle?.Invoke();
+                        yield return WaitFor(() => At(origin), 60f);
+                    }
+                    Toggle();
+                    if (!Check(At(origin) && open, $"F10 opens on {origin}")) yield break;
+                    Toggle();
+                    if (!Check(!open, $"F10 closes on {origin}")) yield break;
+                    Toggle();
+                    tab = 0; line = 4; seed = "37";
+                    SelectBattle(Array.FindIndex(Provinces, p => p.Name == "Thornwald"));
+                    yield return Shot(shotPrefix + "_panel_before_quick_play");
+                    flows.Clear();
+                    Play();
+                    yield return WaitFor(() => At(FlowState.Battle), 90f);
+                    Toggle();
+                    if (!Check(At(FlowState.Battle) && GM.QuickPlayActive && MarchRun.Active && !open && Battle.I &&
+                        MarchRun.Stage == 3 && Battle.I.Host && Battle.I.WaveCount == 4 &&
+                        UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Battle_Thornwald" &&
+                        GameState.ProvinceName == "Thornwald", $"{origin} quick play reached line 4 on Thornwald, F10 blocked")) yield break;
+                    yield return WaitFor(() => Battle.I && Battle.I.time >= 4f, 20f);
+                    if (!Check(Battle.I && Battle.I.time >= 4f && At(FlowState.Battle), "Thornwald ran for four seconds")) yield break;
+                    var firstWave = Battle.I.MarchWaveResults.FirstOrDefault();
+                    if (!Check(firstWave?.killTarget == 40 && firstWave.densityTarget == 36,
+                        "Thornwald uses the line 4 opening kill and density targets")) yield break;
+                    yield return Shot(shotPrefix + "_thornwald");
+                    Battle.I.DebugFinish(false);
+                    yield return WaitFor(() => At(FlowState.Result), 30f);
+                    if (!Check(At(FlowState.Result), "quick-play result reached")) yield break;
+                    GameRequests.ReturnToMap?.Invoke();
+                    yield return WaitFor(() => At(origin) && open, 60f);
+                    bool restored = origin == FlowState.MarchRoute
+                        ? MarchRun.Active && MarchRun.Deal == deal && GM.I.campaign == run && run.build == build && run.ToJson() == runJson
+                        : !MarchRun.Active && GM.I.campaign == null;
+                    if (!Check(At(origin) && open && !GM.QuickPlayActive && restored,
+                        $"returned to {origin} with the panel open and the original run restored ({string.Join(" -> ", flows)})")) yield break;
+                    if (!Check(SavesMatch() && Gear.Snapshot() == gear, "save bytes, write times and gear unchanged")) yield break;
+                    yield return Shot(shotPrefix + "_panel_after_return");
+                    Toggle();
+                }
+
+                if (Check(captures == 8, "eight proof screenshots captured")) Application.Quit();
+            }
+            finally
+            {
+                GameEvents.FlowChanged -= FlowChanged;
+            }
         }
     }
 }

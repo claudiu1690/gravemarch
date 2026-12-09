@@ -10,7 +10,7 @@ using UnityEngine;
 
 public enum Domain { Bone, Frost, Hex, Ash, Blood, Iron }
 public enum Form { Strike, Projectile, Zone, Summon, Ward }
-public enum CardKind { NewSkill, SkillLevel, Rune, Evolution, Keystone, Boon, Mastery, Passive }   // (Core, additive 2026-11-19, round 17) Mastery (and Capstone), Passive   // (lead, additive 2026-11-18) Boon = filler card such as Field Dressing
+public enum CardKind { NewSkill, SkillLevel, Rune, Evolution, Keystone, Boon, Mastery, Passive, Fork, Side }   // (Core, additive 2026-11-19, round 17) Mastery (and Capstone), Passive   // (lead, additive 2026-11-18) Boon = filler card such as Field Dressing
 public enum FlowState { Title, CreateHero, ConquestMap, Battle, LevelUp, Paused, Result, ChooseHero
 #if GM_SANDBOX
     , SandboxMenu
@@ -78,17 +78,29 @@ public class SkillView
     public bool mastery;                  // (Core, additive 2026-11-19, round 17) its Mastery is taken
     public string masteryEffect = "";     // (Core, additive 2026-11-19, round 17) the Mastery's plain sentence ("" when not taken)
     public string masteryName = "";       // (Core, additive 2026-11-19, round 17c) e.g. "Grave Pulse" ("" when not taken)
+    public int forkSide;
+    public string sideAName, sideALine, sideBName, sideBLine;
+    public List<SideCardView> sideCards = new();
     public int maxLevel = 5;              // (Core, additive 2026-11-19) the level cap (pips)
+}
+
+[Serializable]
+public class SideCardView
+{
+    public string name, line;
+    public bool taken, last;
 }
 
 [Serializable]
 public class CardView
 {
     public CardKind kind;
+    public string cardId, closes;
+    public bool forkPair;
     public string skillId;                // The skill awarded or changed by this offer, if any.
     public string title;                  // e.g. "Riving Arc", "Echo"
     public string subtitle;               // e.g. "Level 2 of 5", "Rune for Riving Arc"
-    public string effect;                 // one plain line, <= 110 chars
+    public string effect;                 // one plain sentence
     public Sprite icon;
     public Domain domain; public Form form;
     public string footer;                 // e.g. "Blood rank 2 -> 3. Unlocks Open Veins."
@@ -157,6 +169,7 @@ public class RunResult
     public string battle = "Arena";
     public string siteName = "";          // (lead, additive 2026-11-17 r4) e.g. "the Hex Shrine"; empty when unknown
     public float time; public int level, kills, elitesSlain, damageTaken, flasksUsed;
+    public float damageDealt;             // UI redesign (2026-12-09): total across all damage sources.
     public Dictionary<Domain, int> ranks = new();
     public List<(string skill, float share)> damageShare = new();
     public List<GearView> gearFound = new();   // (Core, additive 2026-11-20, round 19) pieces taken this battle (mid-battle and at the end)

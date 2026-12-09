@@ -61,18 +61,19 @@ namespace Gravemarch.Core
 
             var baseline = GameObject.Find("PostFX").GetComponent<Volume>();
             var reference = baseline.profile;
-            reference.TryGet<ColorAdjustments>(out var grade);
-            grade.postExposure.Override(.03f); grade.contrast.Override(16); grade.saturation.Override(21);
-            reference.TryGet<WhiteBalance>(out var wb); wb.temperature.Override(0); wb.tint.Override(0);
-            reference.TryGet<SplitToning>(out var split);
-            split.shadows.Override(Color.gray); split.highlights.Override(Color.gray); split.balance.Override(0);
-            reference.TryGet<ShadowsMidtonesHighlights>(out var smh);
-            smh.shadows.Override(new Vector4(1,1,1,0)); smh.highlights.Override(new Vector4(1,1,1,0));
-            reference.TryGet<Bloom>(out var bloom);
-            bloom.threshold.Override(1.3f); bloom.intensity.Override(.27f); bloom.scatter.Override(.48f);
-            bloom.tint.Override(Color.white); bloom.clamp.Override(5);
-            reference.TryGet<Vignette>(out var vignette);
-            vignette.intensity.Override(.18f); vignette.smoothness.Override(.48f);
+            // The Blackfen arena's profile (A43_Blackfen_Post, 2026-12-05) has no White Balance or Split Toning: skip what is missing.
+            if (reference.TryGet<ColorAdjustments>(out var grade))
+            { grade.postExposure.Override(.03f); grade.contrast.Override(16); grade.saturation.Override(21); }
+            if (reference.TryGet<WhiteBalance>(out var wb)) { wb.temperature.Override(0); wb.tint.Override(0); }
+            if (reference.TryGet<SplitToning>(out var split))
+            { split.shadows.Override(Color.gray); split.highlights.Override(Color.gray); split.balance.Override(0); }
+            if (reference.TryGet<ShadowsMidtonesHighlights>(out var smh))
+            { smh.shadows.Override(new Vector4(1,1,1,0)); smh.highlights.Override(new Vector4(1,1,1,0)); }
+            if (reference.TryGet<Bloom>(out var bloom))
+            { bloom.threshold.Override(1.3f); bloom.intensity.Override(.27f); bloom.scatter.Override(.48f);
+              bloom.tint.Override(Color.white); bloom.clamp.Override(5); }
+            if (reference.TryGet<Vignette>(out var vignette))
+            { vignette.intensity.Override(.18f); vignette.smoothness.Override(.48f); }
             accents = new GameObject("AFTER lighting");
             accents.transform.SetParent(transform);
             accents.layer = baseline.gameObject.layer;
@@ -87,8 +88,9 @@ namespace Gravemarch.Core
                 }).Take(2);
             foreach (var pool in pools)
                 Accent("Marsh glow", pool.position + Vector3.up * .6f, new Color(.35f,1,.65f), 3, 9);
-            var ruin = GameObject.Find("B_ShackRuin").transform;
-            Accent("Ruin ember", ruin.position + Vector3.up * 1.5f, new Color(1,.55f,.22f), 4, 12);
+            // The road's B_ShackRuin is gone (Blackfen arena, 2026-12-05); the ember sits on the arena's fen-watch hut.
+            var ruin = GameObject.Find("Fen-watch hut");
+            if (ruin) Accent("Ruin ember", ruin.transform.position + Vector3.up * 1.5f, new Color(1,.55f,.22f), 4, 12);
         }
 
         void Accent(string title, Vector3 at, Color colour, float intensity, float range)

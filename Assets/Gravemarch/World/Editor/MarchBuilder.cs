@@ -58,6 +58,14 @@ public static class MarchBuilder
 
     public static void BuildT(Theme t)
     {
+        if (t == Theme.Fen)
+            throw new System.InvalidOperationException("Battle_Blackfen is an arena since 2026-12-05; rebuild it with ArenaBlackfen.Build, not as a march road.");
+        if (t == Theme.Cinder)
+            throw new System.InvalidOperationException("Battle_Cinderwick is an arena since 2026-12-04; rebuild it with ArenaCinderwick.Build, not as a march road.");
+        if (t == Theme.Rime)
+            throw new System.InvalidOperationException("Battle_Rimewatch is an arena since 2026-12-04; rebuild it with ArenaRimewatch.Build, not as a march road.");
+        if (t == Theme.Vesper)
+            throw new System.InvalidOperationException("Battle_VesperAbbey is an arena since 2026-12-05; rebuild it with ArenaVesper.Build, not as a march road.");
         T = t; D = Defs[t]; Way = D.way; End = Way[Way.Length - 1]; Z1 = End.y + 50f;
         rng = new System.Random(Seed + (int)t * 101); notes.Clear(); missing.Clear(); ambush.Clear();
         Directory.CreateDirectory(GenDir); Directory.CreateDirectory(SceneDir); AssetDatabase.Refresh();

@@ -16,6 +16,14 @@ namespace Gravemarch.FX
             if (glow) glow.HideTrails(hidden);
         }
         internal static bool HasRuneGlow => glow && glow.Visible;
+        internal static bool HasRuneFire => glow && glow.Burning;
+        internal static void FaceRuneGlow(Camera camera)
+        {
+            var body = Hero.I ? Hero.I.body : null;
+            if (body && body.StaffAnchor && body.Held && body.Held.TryGetComponent<RuneBladeGlow>(out var staff))
+                staff.Draw(camera);
+            else if (glow) glow.Draw(camera);
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Hook()
@@ -45,17 +53,22 @@ namespace Gravemarch.FX
             var t = Type(c.type); var m = Move(c.move); var f = FinishOf(c.rarity); var dc = DomainTrail(c.domain);
             // Use the clip's measured swing direction when there is one.
             int dir = c.dir != 0 ? c.dir : c.move == "light1" ? -1 : 1;
+            bool baseCleave = CurrentKnight && c.shape == HitShape.Arc && t != SwingType.Mace &&
+                Battle.Build?.attack.def.id == "cleave" && Forks.Side("cleave") == ForkSide.None &&
+                KnightFx.IsOwned(KnightFxFork.CleaveBase);
             if (t == SwingType.Greatsword && Hero.I && c.hero == Hero.I.transform)
             {
                 var hero = Hero.I;
-                bool packSlash = CurrentKnight && KnightFx.IsOwned(KnightFx.WeaponSlash);
-                if (packSlash)
+                bool packSlash = baseCleave || CurrentKnight && KnightFx.IsOwned(KnightFx.WeaponSlash);
+                if (baseCleave)
+                    hero.AtWeaponContact(_ => KnightFxFork.BaseCleave(c, dir));
+                else if (packSlash)
                     hero.AtWeaponContact(_ => GMFxBlade.PlayKnightSlash(hero, c, dir));
 
                 var hilt = RuneBook.Socketed(0);
                 var tip = RuneBook.Socketed(1);
                 bool runeTrail = false;
-                if (hilt != null || tip != null)
+                if (RuneWeaponRig.BloodCount(hilt, tip) == 0 && (hilt != null || tip != null))
                 {
                     dc = RuneTint((hilt ?? tip).Domain);
                     f = Finish.Ancient;
@@ -72,6 +85,11 @@ namespace Gravemarch.FX
                     }
                     return true;
                 }
+            }
+            if (baseCleave)
+            {
+                KnightFxFork.BaseCleave(c, dir);
+                return true;
             }
             if (t == SwingType.Mace)
             {
@@ -120,11 +138,11 @@ namespace Gravemarch.FX
         }
     }
 
-    /// The same bands and materials are used on the held sword and on the menu's isolated sword.
+    // VFX redesign (2026-12-09)
     [DefaultExecutionOrder(440)]
     sealed class RuneBladeGlow : MonoBehaviour
     {
-        internal enum Change { Preview, SeatHilt, SeatTip, RemoveHilt, RemoveTip, Swap }
+        internal enum Change { Preview, SeatHilt, SeatTip, RemoveHilt, RemoveTip }
 
         internal readonly struct Blade
         {
@@ -170,51 +188,23 @@ namespace Gravemarch.FX
                 }
                 return longest > 0;
             }
+
+            internal static Blade FromStaffSockets(Transform staff, Transform shaft, Transform head) =>
+                new(staff.InverseTransformPoint(shaft.position), staff.InverseTransformPoint(head.position),
+                    Vector3.forward, staff.InverseTransformVector(Vector3.up * .065f).magnitude);
         }
 
-        readonly struct LightBand
-        {
-            internal readonly Color color, core;
-            internal readonly float width, alpha, motes;
-
-            internal LightBand(DomainRune rune, float strength = 1)
-            {
-                color = rune == null ? Color.clear : GMFxWeaponHook.RuneTint(rune.Domain).linear;
-                core = rune?.Domain == Domain.Blood ? Color.Lerp(color, new Color(.68f, .29f, .20f).linear, .32f) :
-                    Color.Lerp(color, Color.white, .23f);
-                width = rune == null ? 0f : rune.Grade == RuneGrade.Lesser ? .30f : .95f;
-                alpha = rune == null ? 0f : (.27f + .06f * (int)rune.Grade) * strength;
-                motes = rune?.Grade == RuneGrade.Grand ? 1 : 0;
-            }
-
-            LightBand(Color color, Color core, float width, float alpha, float motes)
-            {
-                this.color = color; this.core = core; this.width = width; this.alpha = alpha; this.motes = motes;
-            }
-
-            internal static LightBand Mix(LightBand a, LightBand b, float t)
-            {
-                var lit = a.alpha == 0 ? b : a;
-                var end = b.alpha == 0 ? a : b;
-                return new LightBand(Color.Lerp(lit.color, end.color, t), Color.Lerp(lit.core, end.core, t),
-                    Mathf.Lerp(lit.width, end.width, t), Mathf.Lerp(a.alpha, b.alpha, t), Mathf.Lerp(a.motes, b.motes, t));
-            }
-        }
-
-        readonly LineRenderer[] bands = new LineRenderer[2];
-        readonly ParticleSystem[] motes = new ParticleSystem[2];
-        readonly ParticleSystemRenderer[] moteRenderers = new ParticleSystemRenderer[2];
-        readonly ParticleSystem.Particle[] particles = new ParticleSystem.Particle[8];
         readonly MaterialPropertyBlock properties = new();
-        Material glowMaterial;
+        FxPool.RuneLease sheath;
+        RuneWeaponRig rig;
         GameObject weapon;
         Blade blade;
-        bool measured, manual;
-        DomainRune lastHilt, lastTip;
-        LightBand fromHilt, fromTip, toHilt, toTip;
+        bool measured, manual, staffModel, heldStaff, portraitStaff;
+        DomainRune lastHilt, lastTip, displayHilt, displayTip;
+        float draughtGlow, changedAt, seconds, flashAt = -1f, pulseAt = -1f;
+        bool pendingPairFlash, burstShed;
         Change change;
-        float changedAt, seconds;
-        static Material maskMaterial;
+        Camera portraitCamera;
 
         struct Sample
         {
@@ -238,11 +228,38 @@ namespace Gravemarch.FX
         int historyNext, historyCount;
         Material ribbonMaterial;
 
-        internal bool Visible => bands[0] && (bands[0].enabled || bands[1].enabled);
+        internal bool Visible => sheath.Object && rig;
+        internal bool Burning => Visible && RuneWeaponRig.BloodCount(displayHilt, displayTip) > 0;
+        internal static bool BattleActive =>
+            GameState.Flow is (FlowState.Battle or FlowState.LevelUp or FlowState.Paused) &&
+            (!Battle.I || !Battle.I.over) && Hero.I && !Hero.I.Dead;
 
         internal void SetPreviewBlade(GameObject model, Blade shape)
         {
             manual = true;
+            heldStaff = portraitStaff = staffModel = false;
+            Bind(model, shape);
+        }
+
+        internal void SetPreviewStaff(GameObject model, Transform shaft, Transform head)
+        {
+            SetPreviewBlade(model, Blade.FromStaffSockets(model.transform, shaft, head));
+            staffModel = true;
+        }
+
+        internal void SetHeldStaff(GameObject model, Transform shaft, Transform head, DomainRune shaftRune,
+            DomainRune headRune, bool portrait)
+        {
+            SetPreviewStaff(model, shaft, head);
+            heldStaff = true;
+            portraitStaff = portrait;
+            if (portrait) SetRunes(shaftRune, headRune, Change.Preview, 0);
+            else FollowRunes(shaftRune, headRune);
+        }
+
+        void Bind(GameObject model, Blade shape)
+        {
+            if (weapon != model) Hide();
             weapon = model;
             blade = shape;
             measured = true;
@@ -251,41 +268,65 @@ namespace Gravemarch.FX
         internal void SetRunes(DomainRune hilt, DomainRune tip, Change effect, float duration)
         {
             if (hilt == lastHilt && tip == lastTip && change == effect && seconds == duration) return;
-            float progress = Progress;
-            fromHilt = LightBand.Mix(fromHilt, toHilt, progress);
-            fromTip = LightBand.Mix(fromTip, toTip, progress);
+            displayHilt = effect == Change.RemoveHilt ? lastHilt : hilt;
+            displayTip = effect == Change.RemoveTip ? lastTip : tip;
             lastHilt = hilt;
             lastTip = tip;
-            var stronger = hilt == null || tip != null && tip.Points > hilt.Points ? tip : hilt;
-            bool mixed = hilt != null && tip != null && tip.Domain != hilt.Domain;
-            toHilt = new LightBand(mixed ? hilt : stronger, !mixed && hilt != null && tip != null ? 1.22f : 1);
-            toTip = mixed ? new LightBand(tip) : toHilt;
             change = effect;
             changedAt = Time.unscaledTime;
             seconds = duration;
+            pendingPairFlash = hilt != null && tip != null && effect is (Change.SeatHilt or Change.SeatTip);
+            flashAt = -1f;
+            burstShed = false;
         }
 
-        float Progress => seconds <= 0 ? 1 : Mathf.Clamp01((Time.unscaledTime - changedAt) / seconds);
+        void FollowRunes(DomainRune hilt, DomainRune tip)
+        {
+            if (hilt == lastHilt && tip == lastTip) return;
+            bool pair = hilt != null && tip != null && (lastHilt == null || lastTip == null);
+            SetRunes(hilt, tip, pair ? lastHilt == null ? Change.SeatHilt : Change.SeatTip : Change.Preview,
+                pair ? .24f : 0f);
+        }
+
+        internal void SetDraught(float strength) => draughtGlow = strength;
+        internal void Pulse() => pulseAt = Time.time;
 
         void LateUpdate()
         {
+            if (heldStaff)
+            {
+                if (portraitStaff)
+                {
+                    if (!portraitCamera) portraitCamera = GetComponentInParent<HeroPreview>()?.cam;
+                    Draw(portraitCamera);
+                }
+                else if (BattleActive || GameState.Flow == FlowState.ConquestMap)
+                    Draw(GM.I ? (GameState.Flow == FlowState.ConquestMap ? GM.I.RuneMapCamera : GM.I.cam) : Camera.main);
+                else Hide();
+                return;
+            }
             if (manual) return;
             var hero = Hero.I;
-            var body = GameState.Flow == FlowState.ConquestMap && GM.I ? GM.I.RuneMapBody : hero ? hero.body : null;
+            bool map = GameState.Flow == FlowState.ConquestMap;
+            bool fighting = BattleActive;
+            float draught = map ? 0f : RuneHooks.BlackDraughtGlow(hero);
+            var body = map && GM.I ? GM.I.RuneMapBody : (fighting || draught > 0f) && hero ? hero.body : null;
             var model = body ? body.Held : null;
-            bool usable = model && (GameState.Flow == FlowState.ConquestMap ? body.WeaponOf == "sword_G" :
-                Weapons.Current == WeaponType.Greatsword);
-            if (body && body.WeaponOf == "staff") usable=false;
+            bool bladeModel = model && body.WeaponOf != "staff";
+            bool runeBlade = bladeModel && (map ? body.WeaponOf == "sword_G" : fighting && Weapons.Current == WeaponType.Greatsword);
+            draughtGlow = bladeModel ? draught : 0f;
             if (weapon != model)
             {
+                Hide();
                 weapon = model;
-                measured = model && Blade.Measure(model, body.rightHand ? body.rightHand.position : model.transform.position, out blade);
+                measured = bladeModel && Blade.Measure(model, body.rightHand ? body.rightHand.position : model.transform.position, out blade);
                 historyCount = historyNext = 0;
+                SetRunes(null, null, Change.Preview, 0f);
             }
-            if (usable && measured)
+            if (measured && (runeBlade || draughtGlow > 0f))
             {
-                SetRunes(RuneBook.Socketed(0), RuneBook.Socketed(1), Change.Preview, 0);
-                Draw(GM.I ? GameState.Flow == FlowState.ConquestMap ? GM.I.RuneMapCamera : GM.I.cam : Camera.main);
+                FollowRunes(runeBlade ? RuneBook.Socketed(0) : null, runeBlade ? RuneBook.Socketed(1) : null);
+                Draw(GM.I ? map ? GM.I.RuneMapCamera : GM.I.cam : Camera.main);
                 if (GameState.Flow == FlowState.Battle)
                 {
                     history[historyNext] = new Sample { time = Time.time, hilt = BladeStart, tip = BladeTip };
@@ -294,150 +335,70 @@ namespace Gravemarch.FX
                 }
             }
             else Hide();
-            foreach (var ribbon in ribbons) if (ribbon.renderer.enabled)
-            {
-                DrawRibbon(ribbon);
-            }
+            foreach (var ribbon in ribbons) if (ribbon.renderer.enabled) DrawRibbon(ribbon);
         }
 
-        Vector3 BladeStart => weapon.transform.TransformPoint(Vector3.Lerp(blade.pommel, blade.point, .30f));
+        Vector3 BladeStart => weapon.transform.TransformPoint(staffModel ? blade.pommel : Vector3.Lerp(blade.pommel, blade.point, .30f));
         Vector3 BladeTip => weapon.transform.TransformPoint(blade.point);
 
-        internal void Draw(Camera camera)
+        internal void Draw(Camera camera, float? previewFaceZ = null)
         {
-            if (!weapon || !measured || !EnsureBands()) { Hide(); return; }
-            var a = BladeStart;
+            if (!weapon || !measured || !isActiveAndEnabled) { Hide(); return; }
+            float now = Time.unscaledTime;
+            float progress = seconds <= 0f ? 1f : Mathf.Clamp01((now - changedAt) / seconds);
+            if (progress >= 1f)
+            {
+                displayHilt = lastHilt;
+                displayTip = lastTip;
+                if (pendingPairFlash)
+                {
+                    pendingPairFlash = false;
+                    flashAt = now;
+                    burstShed = true;
+                }
+            }
+            Domain? first = displayHilt?.Domain, second = displayTip?.Domain;
+            if (!RuneWeaponRig.Supports(first)) first = null;
+            if (!RuneWeaponRig.Supports(second)) second = null;
+            if (first == null && second == null)
+            {
+                if (draughtGlow <= 0f) { Hide(); return; }
+                first = Domain.Hex;
+            }
+            if (!sheath.Object)
+            {
+                sheath = FxPool.HoldRedesignedWeapon();
+                if (!sheath.Object) return;
+                rig = sheath.Object.GetComponent<RuneWeaponRig>();
+            }
+
+            var a = first == Domain.Frost && second == Domain.Frost && !staffModel
+                ? weapon.transform.TransformPoint(Vector3.Lerp(blade.pommel, blade.point, .15f)) : BladeStart;
             var b = BladeTip;
+            bool picture = previewFaceZ.HasValue;
+            if (previewFaceZ is float z) a.z = b.z = z;
             var facing = camera ? camera.orthographic ? -camera.transform.forward :
                 (camera.transform.position - (a + b) * .5f).normalized : Vector3.up;
-            float width = Mathf.Clamp(blade.width * weapon.transform.TransformVector(Vector3.one).magnitude / Mathf.Sqrt(3f), .08f, .32f);
-            a += facing * width * .18f;
-            b += facing * width * .18f;
-            float t = Progress;
-            if (change == Change.Swap && t < 1)
-            {
-                float moved = Mathf.SmoothStep(0, .38f, t);
-                DrawBand(0, LightBand.Mix(fromTip, toHilt, t), a, b, .38f - moved, 1 - moved, width, facing);
-                DrawBand(1, LightBand.Mix(fromHilt, toTip, t), a, b, moved, .62f + moved, width, facing);
-                return;
-            }
-            DrawHalf(0, fromHilt, toHilt, t, a, b, width, facing);
-            DrawHalf(1, fromTip, toTip, t, a, b, width, facing);
-        }
-
-        void DrawHalf(int index, LightBand before, LightBand after, float t, Vector3 a, Vector3 b, float width, Vector3 facing)
-        {
-            const float middle = .5f, blend = .12f;
-            float start = index == 0 ? 0 : middle - blend;
-            float end = index == 0 ? middle + blend : 1;
-            bool seat = index == 0 ? change == Change.SeatHilt : change == Change.SeatTip;
-            bool remove = index == 0 ? change == Change.RemoveHilt : change == Change.RemoveTip;
-            if (t < 1 && (seat || remove))
-            {
-                float seam = Mathf.Lerp(start, end, seat ? t : 1 - t);
-                DrawBand(index, seat ? after : before, a, b, start, seam, width, facing);
-                return;
-            }
-            DrawBand(index, LightBand.Mix(before, after, t), a, b, start, end, width, facing);
-        }
-
-        void DrawBand(int index, LightBand light, Vector3 a, Vector3 b, float start, float end, float width, Vector3 facing)
-        {
-            var band = bands[index];
-            band.gameObject.layer = weapon.layer;
-            band.enabled = light.alpha > .002f && end - start > .003f;
-            if (!band.enabled) { if (motes[index]) motes[index].Clear(); return; }
-            properties.Clear();
-            properties.SetColor("_ColorEdge", light.color * .54f);
-            properties.SetColor("_ColorMid", light.color);
-            properties.SetColor("_ColorCore", light.core);
-            properties.SetFloat("_Alpha", light.alpha);
-            properties.SetFloat("_Opaque", .28f);
-            properties.SetFloat("_Soft", .58f);
-            band.SetPropertyBlock(properties);
-            band.widthMultiplier = width * light.width;
-            var across = Vector3.Cross((b - a).normalized, facing) * width * (1f - light.width) * .34f;
-            for (int i = 0; i < 5; i++) band.SetPosition(i, Vector3.Lerp(a, b, Mathf.Lerp(start, end, i / 4f)) + across);
-            DrawMotes(index, light, Vector3.Lerp(a, b, start), Vector3.Lerp(a, b, end), width, across.normalized, facing);
-        }
-
-        void DrawMotes(int index, LightBand light, Vector3 a, Vector3 b, float width, Vector3 across, Vector3 facing)
-        {
-            if (light.motes <= .01f) { if (motes[index]) motes[index].Clear(); return; }
-            if (!motes[index])
-            {
-                var go = new GameObject("Grand rune motes") { layer = weapon.layer };
-                go.transform.SetParent(transform, false);
-                var system = motes[index] = go.AddComponent<ParticleSystem>();
-                var main = system.main;
-                main.playOnAwake = false;
-                main.simulationSpace = ParticleSystemSimulationSpace.World;
-                main.maxParticles = particles.Length;
-                var emission = system.emission;
-                emission.enabled = false;
-                var renderer = moteRenderers[index] = go.GetComponent<ParticleSystemRenderer>();
-                renderer.sharedMaterial = glowMaterial;
-            }
-            moteRenderers[index].gameObject.layer = weapon.layer;
-            properties.Clear();
-            properties.SetColor("_ColorCore", light.core);
-            properties.SetColor("_ColorMid", light.color);
-            properties.SetColor("_ColorEdge", light.color * .55f);
-            properties.SetFloat("_Alpha", .58f);
-            properties.SetFloat("_Soft", .78f);
-            moteRenderers[index].SetPropertyBlock(properties);
-            if (across == Vector3.zero) across = Vector3.Cross((b - a).normalized, facing);
-            for (int i = 0; i < particles.Length; i++)
-            {
-                float age = Mathf.Repeat(Time.unscaledTime * .46f + i * .619f + index * .13f, 1);
-                var color = Color.white;
-                color.a = Mathf.Sin(age * Mathf.PI) * light.motes * .8f;
-                particles[i].position = Vector3.Lerp(a, b, Mathf.Repeat(i * .381966f + .1f, 1)) +
-                    across * width * age * (i % 2 == 0 ? 1 : -1) + facing * width * .17f;
-                particles[i].startColor = color;
-                particles[i].startSize = width * Mathf.Lerp(.10f, .21f, age);
-                particles[i].remainingLifetime = particles[i].startLifetime = 1;
-            }
-            motes[index].SetParticles(particles, particles.Length);
-        }
-
-        bool EnsureBands()
-        {
-            if (glowMaterial) return true;
-            if (!maskMaterial)
-            {
-                var source = Library.Fx("chest_open");
-                var flash = source ? source.transform.Find("fin_flash") : null;
-                var renderer = flash ? flash.GetComponent<ParticleSystemRenderer>() : null;
-                if (renderer) maskMaterial = renderer.sharedMaterial;
-            }
-            if (!maskMaterial) return false;
-            glowMaterial = maskMaterial;
-            for (int i = 0; i < bands.Length; i++)
-            {
-                var go = new GameObject(i == 0 ? "Hilt glow" : "Tip glow") { layer = gameObject.layer };
-                go.transform.SetParent(transform, false);
-                var band = bands[i] = go.AddComponent<LineRenderer>();
-                band.enabled = false;
-                band.sharedMaterial = glowMaterial;
-                band.positionCount = 5;
-                band.useWorldSpace = true;
-                band.shadowCastingMode = ShadowCastingMode.Off;
-                band.receiveShadows = false;
-                band.lightProbeUsage = LightProbeUsage.Off;
-                var gradient = new Gradient();
-                gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
-                    i == 0 ? new[] { new GradientAlphaKey(.8f, 0), new GradientAlphaKey(1, .60f), new GradientAlphaKey(0, 1) } :
-                    new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .40f), new GradientAlphaKey(.8f, 1) });
-                band.colorGradient = gradient;
-            }
-            return true;
+            float width = staffModel ? .065f : Mathf.Clamp(blade.width *
+                weapon.transform.TransformVector(Vector3.one).magnitude / Mathf.Sqrt(3f), .08f, .32f);
+            float flash = flashAt >= 0f && now < flashAt + .35f ? (now - flashAt) / .35f : -1f;
+            if (staffModel && pulseAt >= 0 && Time.time < pulseAt + .08f) width *= 1.15f;
+            rig.Draw(a, b, width, facing, picture && camera ? camera.transform.up : Vector3.up, weapon.layer,
+                first, second, staffModel, !heldStaff && manual || portraitStaff, picture, draughtGlow, progress, change, flash, burstShed);
+            burstShed = false;
         }
 
         void Hide()
         {
-            foreach (var band in bands) if (band) band.enabled = false;
-            foreach (var system in motes) if (system) system.Clear();
+            sheath.Stop();
+            sheath = default;
+            rig = null;
+        }
+
+        void OnDisable()
+        {
+            Hide();
+            foreach (var ribbon in ribbons) if (ribbon.renderer) ribbon.renderer.enabled = false;
         }
 
         internal bool StartTrail(DomainRune inner, DomainRune outer)
@@ -472,7 +433,7 @@ namespace Gravemarch.FX
             properties.SetColor("_ColorCore", Color.Lerp(edge, Color.white, .20f));
             properties.SetColor("_ColorMid", core);
             properties.SetColor("_ColorEdge", core * .55f);
-            properties.SetFloat("_Alpha", Mathf.Min(.8f, .70f + .05f * Mathf.Max(inner.Points, outer.Points)));
+            properties.SetFloat("_Alpha", .8f);
             properties.SetFloat("_ArcDeg", 360);
             properties.SetFloat("_Dir", 1);
             ribbon.renderer.SetPropertyBlock(properties);

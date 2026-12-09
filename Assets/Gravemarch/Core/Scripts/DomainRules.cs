@@ -7,8 +7,8 @@ namespace Gravemarch.Core
         public const int DeepChill = 3, FreezeStacks = 4, ShatterChill = 2, NovaChill = 4;
         public const float ShatterRadius = 3, NovaSeconds = 8, NovaRadius = 5, NovaDamage = .6f;
         public const int ContagionExtra = 1;
-        public const float MarkedDamage = .15f, ContagionRadius = 6, ContagionSeconds = 8, RiteRadius = 3;
-        public const float BleedHeal = .02f, CooldownCut = .4f, BurstRadius = 3;
+        public const float MarkedDamage = .25f, ContagionRadius = 6, ContagionSeconds = 8, RiteRadius = 3;
+        public const float BleedHeal = .04f, CooldownCut = .4f, BurstRadius = 3;
         public const int BurstBleed = 3, BrittleDuration = 2, SpikeKills = 15;
         public const float BrittleBase = 1.2f, BrittleExtra = .1f, ShardRange = 10, SpikeRadius = 5, SpikeDamage = 1.5f;
 

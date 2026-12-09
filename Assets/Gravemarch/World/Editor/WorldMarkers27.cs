@@ -18,12 +18,9 @@ public static class WorldMarkers27
     {
         report.Clear();
         Hold("Battle_ColdHarrow", bm => new[] { (new Vector3(-22, 0, -24), "SW"), (new Vector3(22, 0, -24), "SE"), (new Vector3(0, 0, 20), "N") });
-        Hold("Battle_VesperAbbey", bm =>
-        {
-            var s = bm.heroStart; var f = s.forward; f.y = 0; f.Normalize(); var r = Vector3.Cross(Vector3.up, f);
-            return new[] { (s.position, "start"), (s.position + r * 11f + f * 6f, "right"), (s.position - r * 11f + f * 6f, "left") };
-        }, circle: true);
-        foreach (var m in new[] { "Battle_Blackfen", "Battle_Cinderwick", "Battle_Rimewatch" }) Road(m);
+        // Vesper Abbey's road circle left 2026-12-05: it is an arena now (ArenaVesper builds its own markers).
+        // No road scenes left: Cinderwick and Rimewatch are arenas since 2026-12-04, Blackfen and Vesper Abbey since
+        // 2026-12-05 (ArenaCinderwick, ArenaRimewatch, ArenaBlackfen, ArenaVesper).
         File.WriteAllLines("docs/import/markers_r27.txt", report);
         Debug.Log("[WorldMarkers27]\n" + string.Join("\n", report));
     }

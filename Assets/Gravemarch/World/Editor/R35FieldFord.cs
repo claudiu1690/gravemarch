@@ -85,6 +85,8 @@ public static partial class R35FieldFord
     [MenuItem("Gravemarch/Round 35/Build Redwater Ford")]
     public static void Build()
     {
+        throw new System.InvalidOperationException("Battle_RedwaterFord is an arena since 2026-12-05; rebuild it with ArenaFord.Build, not as a march road.");
+#pragma warning disable CS0162
         var f = new R35FieldKit("RedwaterFord", "redwater", "Redwater Ford", "Arena", 35011);
         var road = new RoadLine();
         var lanterns = new List<Vector3>();
@@ -114,6 +116,7 @@ public static partial class R35FieldFord
             errors.Add("Ford requires its original 86 colliders");
         f.Finish("ford", errors, R36Ford.ReportDir);
     }
+#pragma warning restore CS0162
 
     static float SouthBank(float x) => -9 + 13 * Mathf.Exp(-x * x / 82) + 2.7f * Mathf.Sin(x * 0.085f);
     static float NorthBank(float x) => 162 + 0.065f * x + 3.8f * Mathf.Sin(x * 0.087f);

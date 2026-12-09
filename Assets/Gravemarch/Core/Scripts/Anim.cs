@@ -41,7 +41,14 @@ namespace Gravemarch.Core
         /// The upper-body action layer (spine, chest, head, both arms). Put under the off-hand flick layer.
         public void SetActionUpperLayer(AvatarMask mask)
         {
-            if (!layers.IsValid() || mask == null) return;
+            if (!graph.IsValid() || mask == null) return;
+            if (!layers.IsValid())
+            {
+                layers = AnimationLayerMixerPlayable.Create(graph, 1);
+                graph.Connect(root, 0, layers, 0);
+                layers.SetInputWeight(0, 1);
+                output.SetSourcePlayable(layers);
+            }
             upMask = mask;
             upAct = AnimationMixerPlayable.Create(graph, 0);
             int n = layers.GetInputCount();
@@ -145,6 +152,39 @@ namespace Gravemarch.Core
         public float Time => current != null ? (float)current.p.GetTime() : 0f;
         public float Length => current != null ? current.clip.length : 0f;
         public bool InAction => current != null;
+
+        internal (string clip, float normalized) StoreAnimation()
+        {
+            if (knightPose.IsValid() && layers.GetInputWeight(knightPoseLayer) >= .5f) return Describe(knightPose);
+            Slot action = current;
+            foreach (var slot in slotList)
+                if (action == null || slot.w > action.w) action = slot;
+            if (action != null && action.w > locoW) return Describe(action.p);
+
+            var gaits = directional ? dirP : locoP;
+            int gait = 0;
+            for (int i = 1; i < gaits.Length; i++)
+                if (loco.GetInputWeight(i) > loco.GetInputWeight(gait)) gait = i;
+            return Describe(gaits[gait]);
+
+            static (string clip, float normalized) Describe(AnimationClipPlayable playable)
+            {
+                var clip = playable.GetAnimationClip();
+                float phase = (float)playable.GetTime() / Mathf.Max(.001f, clip.length);
+                return (clip.name, clip.isLooping ? Mathf.Repeat(phase, 1f) : Mathf.Clamp01(phase));
+            }
+        }
+
+        internal void SetStorePose(AnimationClip clip, float seconds)
+        {
+            ClearKnightPose();
+            Move(0f);
+            if (clip) Play(clip, 0f, 0f, seconds);
+            SetSplit(0f, now: true);
+            locoW = clip ? 0f : 1f;
+            foreach (var slot in slotList) slot.w = clip && slot == current ? 1f : 0f;
+            EvaluateNow(0f);
+        }
         internal bool PlayingOrBlendingOut(AnimationClip clip) =>
             clip && slots.TryGetValue(clip, out var slot) && (slot == current || slot.w > 0f);
         /// Round 24 (motion log): the current action's blend weight, the loco weight and the upper-body split.
@@ -181,7 +221,7 @@ namespace Gravemarch.Core
             for (int i = 0; i < 3; i++) if (lc[i]) locoP[i].SetTime(phase * lc[i].length);
             gaitRate = Random.Range(0.94f, 1.06f);
             if (actions != null) foreach (var c in actions) if (c) GetSlot(c);
-            var output = AnimationPlayableOutput.Create(graph, "anim", animator);
+            output = AnimationPlayableOutput.Create(graph, "anim", animator);
             output.SetSourcePlayable(root);
             graph.Play();
         }
@@ -205,7 +245,13 @@ namespace Gravemarch.Core
             {
                 var slot = slotList[i];
                 graph.Disconnect(root, slot.input); slot.p.Destroy();
+                if (slot.upInput >= 0)
+                {
+                    graph.Disconnect(upAct, slot.upInput);
+                    slot.up.Destroy();
+                }
             }
+            if (upAct.IsValid()) upAct.SetInputCount(0);
             slots.Clear(); slotList.Clear(); root.SetInputCount(1); root.SetInputWeight(0, 1);
             for (int i = 0; i < 3; i++)
             {
@@ -359,7 +405,11 @@ namespace Gravemarch.Core
         }
 
         /// Ground speed in m/s for the locomotion blend.
-        public void Move(float metresPerSecond) { moveSpeed = metresPerSecond; }
+        public void Move(float metresPerSecond)
+        {
+            moveSpeed = metresPerSecond;
+            if (matchGroundSpeed && metresPerSecond <= 0f) SetGroundedWeights(0);
+        }
 
         /// Play an action clip from `start` seconds, fading in over `fade`. `hold` keeps the last frame (deaths only).
         public void Play(AnimationClip clip, float fade = 0.1f, float playSpeed = 1f, float start = 0f, bool hold = false)
@@ -400,19 +450,340 @@ namespace Gravemarch.Core
             float k = Frozen ? 0.04f : 1f;
             if (current != null) { current.p.SetSpeed(speed * k); if (current.up.IsValid()) current.up.SetSpeed(speed * k); }
             if (directional) return;
-            for (int i = 0; i < 3; i++) if (locoP[i].IsValid()) locoP[i].SetSpeed(LocoClipSpeed(i) * k);
+            for (int i = 0; i < 3; i++)
+                if (locoP[i].IsValid() && (!matchGroundSpeed || i == 0)) locoP[i].SetSpeed(LocoClipSpeed(i) * k);
         }
 
         float gaitRate = 1f;
         /// Round 21: where the run cycle is (0..1), for the autotest's "in step" check.
-        public float GaitPhase { get { var p = locoP[2]; if (!p.IsValid()) return 0f; var c = p.GetAnimationClip(); return c ? (float)(p.GetTime() / c.length % 1.0) : 0f; } }
+        public float GaitPhase
+        {
+            get
+            {
+                if (matchGroundSpeed) return phase;
+                var p = locoP[2];
+                if (!p.IsValid()) return 0f;
+                var clip = p.GetAnimationClip();
+                return clip ? (float)(p.GetTime() / clip.length % 1.0) : 0f;
+            }
+        }
+        /// 2026-12-05 review (archers "gliding... walking slow"): a body's own height against its kind's (the variants'
+        /// per-body scale, e.g. the 0.8 kneeling ranger). Its stride shrinks with it, so the clips' ground speeds do too.
+        internal float stride = 1f;
+        // review R1 (2026-12-09): planted actions and hit-stop must clear before scripted strides resume.
+        internal bool CanStride => !InAction && locoW >= 1f && !Frozen;
+        bool matchGroundSpeed;
+        float Nat(int i) => locoNatural[i] * stride;
+
+        // gait fix 2 (2026-12-09): measure the in-place clip through the live body's avatar.
+        // Cache in motor-local units, so differently sized lives of this body share the measurement.
+        const int GaitSamples = 32;
+        // Wraith gait (2026-12-09): constrain the rate used to advance the measured walk phase.
+        const float WraithWalkMinRate = .85f;
+        internal const float WraithWalkMaxRate = 1.15f;
+        static readonly Dictionary<(string body, AnimationClip clip), FootCycle> footCycles = new();
+        static AvatarMask gaitUpperMask;
+        readonly FootCycle[] cycles = new FootCycle[3];
+        Transform gaitBody;
+        FootPlant leftPlant, rightPlant;
+        bool gaitHasRun, boundedWalk;
+        int groundedGait, gaitFrame = -1, support = -1;
+        float distanceScale, phase, groundedPlayback, actionTotal = 1f;
+        internal int DrivenGait => gaitFrame == UnityEngine.Time.frameCount ? groundedGait : 0;
+        internal float DrivenGroundSpeed { get; private set; }
+        internal float DrivenPlayback => groundedPlayback;
+        internal int FootPoseFrame { get; private set; } = -1;
+        internal int SupportFoot => support;
+        internal Vector3 RawLeftFoot { get; private set; }
+        internal Vector3 RawRightFoot { get; private set; }
+
+        internal void ConfigureGroundedGait(Transform body, string model, bool useGroundedGait, bool hasRun, bool wraithWalk)
+        {
+            float initialPhase = GaitPhase;
+            bool wasGrounded = matchGroundSpeed;
+            matchGroundSpeed = useGroundedGait && Ready;
+            boundedWalk = wraithWalk;
+            groundedGait = 0;
+            gaitFrame = FootPoseFrame = -1;
+            support = -1;
+            groundedPlayback = 0f;
+            if (!matchGroundSpeed)
+            {
+                if (wasGrounded) animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                return;
+            }
+
+            gaitBody = body;
+            distanceScale = body.TransformVector(Vector3.forward).magnitude;
+            gaitHasRun = hasRun && !boundedWalk && locoP[1].GetAnimationClip() != locoP[2].GetAnimationClip();
+            phase = initialPhase; // preserve the per-body phase offset
+            moveSpeed = 0f;
+            leftPlant = rightPlant = default;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            if (animator.isHuman && animator.avatar && animator.avatar.isValid)
+            {
+                leftPlant = new FootPlant(animator, HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot);
+                rightPlant = new FootPlant(animator, HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot);
+            }
+            cycles[1] = MeasureCycle(model, 1);
+            cycles[2] = gaitHasRun ? MeasureCycle(model, 2) : cycles[1];
+            SetGroundedWeights(0);
+
+            if (upLayer >= 0 || !animator.isHuman) return;
+            if (!gaitUpperMask)
+            {
+                gaitUpperMask = new AvatarMask();
+                for (int i = 0; i < (int)AvatarMaskBodyPart.LastBodyPart; i++)
+                    gaitUpperMask.SetHumanoidBodyPartActive((AvatarMaskBodyPart)i, false);
+                foreach (var part in new[] { AvatarMaskBodyPart.Body, AvatarMaskBodyPart.Head, AvatarMaskBodyPart.LeftArm,
+                    AvatarMaskBodyPart.RightArm, AvatarMaskBodyPart.LeftFingers, AvatarMaskBodyPart.RightFingers })
+                    gaitUpperMask.SetHumanoidBodyPartActive(part, true);
+            }
+            SetActionUpperLayer(gaitUpperMask);
+        }
+
+        FootCycle MeasureCycle(string model, int gait)
+        {
+            var playable = locoP[gait];
+            var clip = playable.GetAnimationClip();
+            if (!clip || clip.length < .1f || !leftPlant.Valid || !rightPlant.Valid) return null;
+            var key = (model, clip);
+            if (footCycles.TryGetValue(key, out var cycle)) return cycle;
+
+            var left = new Vector3[GaitSamples];
+            var right = new Vector3[GaitSamples];
+            var rootWeights = new float[root.GetInputCount()];
+            for (int i = 0; i < rootWeights.Length; i++)
+            {
+                rootWeights[i] = root.GetInputWeight(i);
+                root.SetInputWeight(i, i == 0 ? 1f : 0f);
+            }
+            float upperWeight = upLayer >= 0 ? layers.GetInputWeight(upLayer) : 0f;
+            if (upLayer >= 0) layers.SetInputWeight(upLayer, 0f);
+            var time = playable.GetTime();
+            bool fireEvents = animator.fireEvents;
+            animator.fireEvents = false;
+            for (int i = 0; i < 3; i++) loco.SetInputWeight(i, i == gait ? 1f : 0f);
+            try
+            {
+                for (int i = 0; i < GaitSamples; i++)
+                {
+                    SeekGait(playable, i * clip.length / GaitSamples);
+                    graph.Evaluate(0);
+                    left[i] = gaitBody.InverseTransformPoint(leftPlant.Foot.position);
+                    right[i] = gaitBody.InverseTransformPoint(rightPlant.Foot.position);
+                }
+            }
+            finally
+            {
+                SeekGait(playable, time);
+                for (int i = 0; i < 3; i++) loco.SetInputWeight(i, i == 0 ? 1f : 0f);
+                for (int i = 0; i < rootWeights.Length; i++) root.SetInputWeight(i, rootWeights[i]);
+                if (upLayer >= 0) layers.SetInputWeight(upLayer, upperWeight);
+                graph.Evaluate(0);
+                animator.fireEvents = fireEvents;
+            }
+            cycle = new FootCycle(left, right, clip.length);
+            // A static or malformed clip needs the existing speed fallback and cannot supply foot contacts.
+            if (cycle.Speed < .2f || cycle.Start[0] < 0 || cycle.Start[1] < 0) cycle = null;
+            footCycles.Add(key, cycle);
+            return cycle;
+        }
+
+        internal float GroundedNatural(int gait) => Mathf.Max(.01f,
+            cycles[gait] != null ? cycles[gait].Speed * distanceScale : Nat(gait));
+        internal bool HasMeasuredGait(int gait) => cycles[gait] != null;
+
+        internal void DriveGroundedGait(float groundSpeed, float turnSpeed, float dt)
+        {
+            gaitFrame = UnityEngine.Time.frameCount;
+            DrivenGroundSpeed = groundSpeed;
+            moveSpeed = groundSpeed > .05f ? groundSpeed : turnSpeed;
+            if (moveSpeed <= .05f)
+            {
+                groundedPlayback = 0f;
+                SetGroundedWeights(0);
+                return;
+            }
+
+            // Use one cyclic pose. A speed hysteresis and a support-foot handoff avoid chattering or blending
+            // two legs whose stance durations and cycle times differ.
+            float changePace = GroundedNatural(1) * (groundedGait == 2 ? 1.10f : 1.25f);
+            int wanted = gaitHasRun && moveSpeed > changePace ? 2 : 1;
+            int gait = groundedGait != 0 ? groundedGait : wanted;
+            var clip = locoP[gait].GetAnimationClip();
+            if (!clip || clip.length <= 0f) { SetGroundedWeights(0); return; }
+            groundedPlayback = GroundedRate(gait);
+            phase = Mathf.Repeat(phase + groundedPlayback * dt / clip.length, 1f);
+            int foot = cycles[gait]?.Support(phase, support) ?? -1;
+            if (gait != wanted && (cycles[gait] == null || cycles[wanted] == null || foot >= 0 && foot != support))
+            {
+                gait = wanted;
+                if (foot >= 0 && cycles[gait] != null)
+                {
+                    phase = cycles[gait].Start[foot] / (float)GaitSamples;
+                    support = foot;
+                }
+                groundedPlayback = GroundedRate(gait);
+            }
+            SetGroundedWeights(gait);
+            var playable = locoP[gait];
+            // The motor supplies this frame's distance. Seek once; the graph only evaluates the pose.
+            playable.SetSpeed(0);
+            SeekGait(playable, phase * playable.GetAnimationClip().length);
+        }
+
+        float GroundedRate(int gait)
+        {
+            float rate = moveSpeed / GroundedNatural(gait);
+            return boundedWalk ? Mathf.Clamp(rate, WraithWalkMinRate, WraithWalkMaxRate) : rate;
+        }
+
+        void SetGroundedWeights(int gait)
+        {
+            for (int i = 0; i < 3; i++) loco.SetInputWeight(i, i == gait ? 1f : 0f);
+            bool splitChanged = (groundedGait == 0) != (gait == 0);
+            groundedGait = gait;
+            if (splitChanged) ApplyActionWeights(actionTotal);
+        }
+
+        static void SeekGait(AnimationClipPlayable playable, double time)
+        {
+            playable.SetTime(time);
+            playable.SetTime(time);
+            playable.SetDone(false);
+        }
+
+        internal void ResolveGroundedFeet()
+        {
+            if (!matchGroundSpeed || !isActiveAndEnabled) return;
+            if (DrivenGait == 0 || cycles[groundedGait] == null || !leftPlant.Valid || !rightPlant.Valid)
+            {
+                support = -1;
+                leftPlant.Release();
+                rightPlant.Release();
+                return;
+            }
+            FootPoseFrame = UnityEngine.Time.frameCount;
+            RawLeftFoot = leftPlant.Foot.position;
+            RawRightFoot = rightPlant.Foot.position;
+            var cycle = cycles[groundedGait];
+            support = cycle.Support(phase, support);
+            leftPlant.Correct(support == 0 ? cycle.Contact(0, phase) : 0f);
+            rightPlant.Correct(support == 1 ? cycle.Contact(1, phase) : 0f);
+        }
+
+        sealed class FootCycle
+        {
+            readonly float[,] contacts = new float[2, GaitSamples];
+            public readonly int[] Start = { -1, -1 };
+            public readonly float Speed;
+
+            public FootCycle(Vector3[] left, Vector3[] right, float length)
+            {
+                float travel = 0f;
+                int planted = 0;
+                Measure(left, 0, ref travel, ref planted);
+                Measure(right, 1, ref travel, ref planted);
+                Speed = planted > 0 ? travel / planted * GaitSamples / length : 0f;
+            }
+
+            void Measure(Vector3[] points, int foot, ref float travel, ref int planted)
+            {
+                float low = points[0].y, high = low;
+                foreach (var p in points) { low = Mathf.Min(low, p.y); high = Mathf.Max(high, p.y); }
+                for (int i = 0; i < GaitSamples; i++)
+                {
+                    var prev = points[(i + GaitSamples - 1) % GaitSamples];
+                    var next = points[(i + 1) % GaitSamples];
+                    float backward = (prev.z - next.z) * .5f;
+                    if (backward <= .002f || points[i].y > low + (high - low) * .42f) continue;
+                    contacts[foot, i] = 1f;
+                    travel += backward;
+                    planted++;
+                }
+                for (int i = 0; i < GaitSamples; i++)
+                    if (contacts[foot, i] > 0f && contacts[foot, (i + GaitSamples - 1) % GaitSamples] == 0f)
+                    {
+                        Start[foot] = i;
+                        break;
+                    }
+            }
+
+            public float Contact(int foot, float phase)
+            {
+                float sample = phase * GaitSamples;
+                int i = Mathf.FloorToInt(sample) % GaitSamples;
+                return Mathf.Lerp(contacts[foot, i], contacts[foot, (i + 1) % GaitSamples], sample - Mathf.Floor(sample));
+            }
+
+            public int Support(float phase, int previous)
+            {
+                float l = Contact(0, phase), r = Contact(1, phase);
+                if (previous == 0 && l >= .5f || previous == 1 && r >= .5f) return previous;
+                return Mathf.Max(l, r) < .5f ? -1 : l >= r ? 0 : 1;
+            }
+        }
+
+        struct FootPlant
+        {
+            readonly Transform thigh, shin;
+            public readonly Transform Foot;
+            Vector3 anchor;
+            bool locked;
+            float weight;
+
+            public FootPlant(Animator animator, HumanBodyBones upper, HumanBodyBones lower, HumanBodyBones end)
+            {
+                thigh = animator.GetBoneTransform(upper);
+                shin = animator.GetBoneTransform(lower);
+                Foot = animator.GetBoneTransform(end);
+                anchor = default;
+                locked = false;
+                weight = 0f;
+            }
+
+            public bool Valid => thigh && shin && Foot;
+            public void Release() { locked = false; weight = 0f; }
+
+            public void Correct(float contact)
+            {
+                if (contact > 0f && !locked) { anchor = Foot.position; locked = true; }
+                weight = Mathf.MoveTowards(weight, contact, UnityEngine.Time.deltaTime / .055f);
+                if (weight <= 0f) { locked = false; return; }
+
+                // Preserve the clip's vertical foot motion and knee bend. Let the plant release when the
+                // correction would stretch the leg after a hard turn, shove or teleport.
+                Vector3 hip = thigh.position, knee = shin.position, ankle = Foot.position;
+                float upper = Vector3.Distance(hip, knee), lower = Vector3.Distance(knee, ankle);
+                float reach = upper + lower;
+                Vector3 offset = new Vector3(anchor.x - ankle.x, 0f, anchor.z - ankle.z);
+                float correction = 1f - Mathf.InverseLerp(reach * .25f, reach * .48f, offset.magnitude);
+                if (correction <= 0f || upper < .01f || lower < .01f) return;
+                Vector3 aim = ankle + offset * (weight * correction) - hip;
+                if (aim.sqrMagnitude < .0001f) return;
+                float distance = Mathf.Clamp(aim.magnitude, Mathf.Abs(upper - lower) + .001f, reach * .999f);
+                Vector3 direction = aim.normalized;
+                Vector3 bend = Vector3.ProjectOnPlane(knee - hip, direction).normalized;
+                if (bend.sqrMagnitude < .5f) return;
+                float along = (upper * upper + distance * distance - lower * lower) / (2f * distance);
+                Vector3 targetKnee = hip + direction * along + bend * Mathf.Sqrt(Mathf.Max(0f, upper * upper - along * along));
+                Quaternion rotation = Foot.rotation;
+                thigh.rotation = Quaternion.FromToRotation(knee - hip, targetKnee - hip) * thigh.rotation;
+                shin.rotation = Quaternion.FromToRotation(Foot.position - shin.position,
+                    hip + direction * distance - shin.position) * shin.rotation;
+                Foot.rotation = rotation;
+            }
+        }
+
         float LocoClipSpeed(int i)
         {
             if (i == 0) return idleRate * gaitRate;
-            if (!enemyCadence) return Mathf.Clamp(moveSpeed / locoNatural[i], .6f, 1.6f) * gaitRate;
+            if (matchGroundSpeed) return boundedWalk && moveSpeed <= .05f ? 0f : GroundedRate(i);
+            if (!enemyCadence) return Mathf.Clamp(moveSpeed / Nat(i), .6f, 1.6f) * gaitRate;
             float scale = oneGait ? Mathf.Lerp(walkRate, runRate, Mathf.InverseLerp(fastPace * .65f, fastPace, moveSpeed))
                 : i == 1 ? walkRate : runRate;
-            return Mathf.Clamp(moveSpeed / locoNatural[i] * scale * gaitRate, .6f, maxGaitRate);
+            return Mathf.Clamp(moveSpeed / Nat(i) * scale * gaitRate, .6f, maxGaitRate);
         }
 
         void Update()
@@ -422,14 +793,14 @@ namespace Gravemarch.Core
             ApplySpeed();
 
             if (directional) DirectionalWeights(Frozen ? 0.04f : 1f);
-            else {
+            else if (!matchGroundSpeed) {
             // locomotion blend by speed
             float w1 = 0, w2 = 0;
-            if (moveSpeed > 0.05f)
+            if (moveSpeed > .05f)
             {
-                if (oneGait) w1 = Mathf.Clamp01(moveSpeed / Mathf.Min(locoNatural[1], fastPace * .65f));
-                else if (moveSpeed <= locoNatural[1]) w1 = moveSpeed / locoNatural[1];
-                else { float t = Mathf.InverseLerp(locoNatural[1], locoNatural[2], moveSpeed); w1 = 1 - t; w2 = t; }
+                if (oneGait) w1 = Mathf.Clamp01(moveSpeed / Mathf.Min(Nat(1), fastPace * .65f));
+                else if (moveSpeed <= Nat(1)) w1 = moveSpeed / Nat(1);
+                else { float t = Mathf.InverseLerp(Nat(1), Nat(2), moveSpeed); w1 = 1 - t; w2 = t; }
             }
             float w0 = Mathf.Max(0, 1 - w1 - w2);
             loco.SetInputWeight(0, w0); loco.SetInputWeight(1, w1); loco.SetInputWeight(2, w2);
@@ -445,17 +816,11 @@ namespace Gravemarch.Core
             float total = locoW;
             foreach (var s in slotList) { s.w = Mathf.MoveTowards(s.w, s == current ? 1 : 0, step); total += s.w; }
             if (total <= 0) { locoW = 1; total = 1; }
+            actionTotal = total;
             // round 15: with split, the actions' share goes to the legs' locomotion and the action plays on the upper body
             split = Mathf.MoveTowards(split, splitTarget, dt * 10f);
-            float sp = upLayer >= 0 ? split : 0f, lw = locoW / total, aw = Mathf.Max(0f, 1f - lw);
-            root.SetInputWeight(0, lw + aw * sp);
-            foreach (var s in slotList)
-            {
-                root.SetInputWeight(s.input, s.w / total * (1f - sp));
-                if (s.upInput >= 0) upAct.SetInputWeight(s.upInput, aw > 1e-4f ? s.w / total / aw : 0f);
-            }
-            if (upLayer >= 0) layers.SetInputWeight(upLayer, aw * sp);
-            if (layers.IsValid()) layers.SetInputWeight(1, upperW * runAmt * (locoW / total));
+            ApplyActionWeights(total);
+            if (upperP.IsValid()) layers.SetInputWeight(1, upperW * runAmt * (locoW / total));
             if (flickP.IsValid())
             {
                 float w = 0f;
@@ -465,8 +830,21 @@ namespace Gravemarch.Core
                     w = k < 0.25f ? k / 0.25f : k > 0.7f ? Mathf.Clamp01((1f - k) / 0.3f) : 1f;
                     if (k >= 1f) { flickStart = -1f; w = 0f; }
                 }
-                layers.SetInputWeight(flickLayer, w * Mathf.Max(locoW / total, sp));
+                layers.SetInputWeight(flickLayer, w * Mathf.Max(locoW / total, split));
             }
+        }
+
+        void ApplyActionWeights(float total)
+        {
+            float sp = groundedGait != 0 ? 1f : upLayer >= 0 ? split : 0f;
+            float lw = locoW / total, aw = Mathf.Max(0f, 1f - lw);
+            root.SetInputWeight(0, lw + aw * sp);
+            foreach (var s in slotList)
+            {
+                root.SetInputWeight(s.input, s.w / total * (1f - sp));
+                if (s.upInput >= 0) upAct.SetInputWeight(s.upInput, aw > 1e-4f ? s.w / total / aw : 0f);
+            }
+            if (upLayer >= 0) layers.SetInputWeight(upLayer, aw * sp);
         }
 
         /// Manual evaluation for batch renders (no player loop).

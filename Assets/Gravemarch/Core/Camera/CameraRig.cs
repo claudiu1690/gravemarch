@@ -47,16 +47,10 @@ public class CameraRig : MonoBehaviour
     float highD = 16f, highCrowd, curFov = 60f; Vector3 highFocus, highFocusVel;
     const string ZoomPref = "gm_cam_zoom";
 
-    /// Camera test (4 Dec, roadmap step 8, decision 108): F2 cycles today's camera, option A and option C.
-    ///   0 today: pitch 50, FOV 40, 16 m easing to 22 m in a crowd.
-    ///   1 A (Fable's pick): pitch 50, FOV 40, the wheel owns 16-28 m past the third-person end; no crowd pull.
-    ///   2 C (Megabonk-like): low chase, pitch 37.5, FOV 58, the wheel owns 14-18 m; look point 2.5 m ahead so more
-    ///     field shows ahead; horizon in view (no sky or edge dressing yet: field edges look raw).
-    /// -camstyle N picks one for tests. The choice is remembered (PlayerPrefs).
-    public static int Style;
-    const string StylePref = "gm_cam_style";
-    static readonly string[] StyleNames = { "Camera: current", "Camera: A (far, 50°)", "Camera: C (low chase)" };
-    float far, farTarget, styleNoteUntil;
+    /// Camera C (low chase) was chosen by the owner (7 Dec). The test cameras are removed.
+    public static int Style => 2;
+    const string FarZoomPref = "gm_cam_style_far";
+    float far, farTarget;
     // C steadiness (4 Dec, owner: "too jiggly when fully zoomed out and you move the camera"): the 2.5 m look-ahead is
     // added after the smoothing and turns with the camera at once (before, the smoothed look point lagged the turn, so
     // the hero slid and snapped back), and C's turn itself is eased over ~0.07 s so mouse twitches don't shake the far view
@@ -65,7 +59,9 @@ public class CameraRig : MonoBehaviour
     // bot's 240 deg/s) turn starting is a 0.2 m kink in the camera's path; measured: camera jerk 99th 0.28 m. A
     // critically damped turn (SmoothDampAngle) ramps the turn's speed in and out instead. The hero stays centred,
     // since the camera still orbits the hero's own look point. -camcyaw T sets the time (-1 = the first fix's ease).
-    static readonly float CYawTime = ArgFloat("-camcyaw", 0.2f);
+    // 4 Dec, owner played it: "camera C but with the snappy from camera A. camera C feels slow to move". So C turns
+    // with the mouse at once, like A (no turn ease); the tighter look point stays. -camcyaw 0.2 brings back the ease.
+    static readonly float CYawTime = ArgFloat("-camcyaw", 0f);
     // C only: the look point follows the hero a little tighter (0.12 s elsewhere) so the hero stays centred while the
     // turn is eased; -camcfocus T for tests
     static readonly float CFocusTime = ArgFloat("-camcfocus", 0.09f);
@@ -110,11 +106,7 @@ public class CameraRig : MonoBehaviour
         if (!OldTilt) minPitch = Mathf.Max(minPitch, R31MinPitch);
         zoomTarget = zoomSmooth = PlayerPrefs.GetFloat(ZoomPref, 1f);
         foreach (var a in System.Environment.GetCommandLineArgs()) if (a == "-thirdperson") zoomTarget = zoomSmooth = 0f;
-        Style = Mathf.Clamp(PlayerPrefs.GetInt(StylePref, 0), 0, 2);
-        var args = System.Environment.GetCommandLineArgs();
-        int ci = System.Array.IndexOf(args, "-camstyle");
-        if (ci >= 0 && ci + 1 < args.Length && int.TryParse(args[ci + 1], out int cs)) Style = Mathf.Clamp(cs, 0, 2);
-        farTarget = far = PlayerPrefs.GetFloat(StylePref + "_far", 0.5f);
+        farTarget = far = PlayerPrefs.GetFloat(FarZoomPref, 0.5f);
         Probe.Init(this);
     }
 
@@ -132,13 +124,6 @@ public class CameraRig : MonoBehaviour
 
     void UpdateZoom(float dt)
     {
-        var kb = UnityEngine.InputSystem.Keyboard.current;
-        if (kb != null && kb.f2Key.wasPressedThisFrame)
-        {
-            Style = (Style + 1) % 3;
-            PlayerPrefs.SetInt(StylePref, Style);
-            styleNoteUntil = Time.unscaledTime + 2.5f;
-        }
         int s = GameInput.ZoomSteps;
         if (s != 0)
         {
@@ -153,7 +138,7 @@ public class CameraRig : MonoBehaviour
                     if (outward) { if (zoomTarget < 1f) zoomTarget = Mathf.Clamp01(zoomTarget + 0.12f); else farTarget = Mathf.Clamp01(farTarget + 0.125f); }
                     else { if (farTarget > 0f) farTarget = Mathf.Clamp01(farTarget - 0.125f); else zoomTarget = Mathf.Clamp01(zoomTarget - 0.12f); }
                 }
-                PlayerPrefs.SetFloat(StylePref + "_far", farTarget);
+                PlayerPrefs.SetFloat(FarZoomPref, farTarget);
             }
             PlayerPrefs.SetFloat(ZoomPref, zoomTarget);
         }
@@ -200,16 +185,6 @@ public class CameraRig : MonoBehaviour
     }
     void OnDestroy() { if (I == this) I = null; }
 
-    // camera test only: a plain note for 2.5 s after F2 says which camera is on (removed when one is picked)
-    void OnGUI()
-    {
-        if (Time.unscaledTime > styleNoteUntil) return;
-        var st = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Screen.height / 40f), alignment = TextAnchor.UpperCenter };
-        var r = new Rect(0, Screen.height * 0.12f, Screen.width, Screen.height / 20f);
-        st.normal.textColor = new Color(0, 0, 0, 0.8f); GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), StyleNames[Style], st);
-        st.normal.textColor = new Color(0.93f, 0.89f, 0.80f); GUI.Label(r, StyleNames[Style], st);
-    }
-
     void Start()
     {
         if (!cam) cam = GetComponentInChildren<Camera>();
@@ -222,9 +197,12 @@ public class CameraRig : MonoBehaviour
     public void AddTrauma(float t) { if (!ReduceMotion) trauma = Mathf.Clamp01(trauma + t * ShakeScale); }
 
     Vector3 kick, kickVel, unshaken;
+    // UI redesign (2026-12-09): a receipt for each applied shake in an autotest.
+    static readonly bool LogShakes = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-autotest") >= 0;
     /// Brief shake levels: 1 = single small kick, 2 = kick + oscillation, 3 = big noise burst. Directional:
     /// the camera is pushed away from the source.
-    public static void Shake(int level, Vector3 source, float range = 999f, float amount = 1f)
+    public static void Shake(int level, Vector3 source, float range = 999f, float amount = 1f,
+        [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
     {
         var r = I; if (!r || ReduceMotion || level <= 0) return;
         if (r.target && (source - r.target.position).magnitude > range) return;
@@ -233,6 +211,8 @@ public class CameraRig : MonoBehaviour
         float amp = (level == 1 ? 0.04f : level == 2 ? 0.10f : 0.22f) * amount;
         r.kickVel += away * amp * 40f * ShakeScale + Vector3.down * amp * 15f * ShakeScale;
         r.AddTrauma((level == 1 ? 0.12f : level == 2 ? 0.3f : 0.6f) * amount);
+        if (LogShakes)
+            Debug.Log(System.FormattableString.Invariant($"[Shake] level={level} at=({source.x:0.00},{source.z:0.00}) t={Time.time:0.000} src={caller}"));
     }
     public void Kick(float fov) { if (!ReduceMotion) fovKick += fov; }
     public void Punch(float metres) { if (!ReduceMotion) zoom -= metres; }
@@ -267,20 +247,28 @@ public class CameraRig : MonoBehaviour
         float fov = baseFovTarget;
         if (mode == Mode.Follow && target)
         {
-            if (!paused) { UpdateZoom(dt); Probe.Hold(this); }
-            if (OldBlend)
+#if GM_SANDBOX
+            var sandbox = Gravemarch.Core.SandboxArena.Current;
+            if (sandbox && sandbox.KnightPathsInteractive)
+                sandbox.FrameKnightPaths(this, out pos, out rot, out fov);
+            else
+#endif
             {
-                FollowPose(paused ? 0 : dt, out pos, out rot);
-                fov = baseFovTarget;
-                if (zoomSmooth > 0.001f)
+                if (!paused) { UpdateZoom(dt); Probe.Hold(this); }
+                if (OldBlend)
                 {
-                    HighPose(paused ? 0 : dt, out var hp, out var hr);
-                    float k = Mathf.SmoothStep(0, 1, zoomSmooth);
-                    pos = Vector3.Lerp(pos, hp, k); rot = Quaternion.Slerp(rot, hr, k);
-                    fov = Mathf.Lerp(baseFovTarget, highFov, k);
+                    FollowPose(paused ? 0 : dt, out pos, out rot);
+                    fov = baseFovTarget;
+                    if (zoomSmooth > 0.001f)
+                    {
+                        HighPose(paused ? 0 : dt, out var hp, out var hr);
+                        float k = Mathf.SmoothStep(0, 1, zoomSmooth);
+                        pos = Vector3.Lerp(pos, hp, k); rot = Quaternion.Slerp(rot, hr, k);
+                        fov = Mathf.Lerp(baseFovTarget, highFov, k);
+                    }
                 }
+                else RigPose(paused ? 0 : dt, out pos, out rot, out fov);
             }
-            else RigPose(paused ? 0 : dt, out pos, out rot, out fov);
         }
         else OrbitPose(out pos, out rot);
         curFov = fov;
@@ -457,7 +445,7 @@ public class CameraRig : MonoBehaviour
         if (high && OldMouse) pitch = Mathf.MoveTowards(pitch, 14f, 60f * dt);   // round 22: third person waited at 14 degrees
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
         if (dt > 0) QETurn(dt, z >= 0.5f);
-        if (Style != 2) { cYaw = yaw; cYawVel = 0f; }
+        if (Style != 2 || CYawTime == 0f) { cYaw = yaw; cYawVel = 0f; }
         else if (dt > 0)
         {
             if (CYawTime < 0f) cYaw = Mathf.LerpAngle(cYaw, yaw, 1 - Mathf.Exp(-dt / 0.07f));   // 4 Dec first fix, for the A/B

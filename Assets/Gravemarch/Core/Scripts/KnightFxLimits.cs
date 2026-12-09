@@ -15,7 +15,6 @@ namespace Gravemarch.Core
             {
                 KnightFx.Harvest + ".primary" when renderer.name == "Slash" => (.48f, 1.8f),
                 KnightFx.Harvest + ".primary" => (.22f, 2.5f),
-                KnightFx.Flurry + ".primary" => (.65f, 1.5f),
                 KnightFx.WeaponSlash => (.85f, 1.8f),
                 _ => (0f, 0f)
             };
@@ -161,8 +160,7 @@ namespace Gravemarch.Core
                 "markingthrust.primary" or "markingthrust.tip" or "markingthrust.foe" or
                 "headsmansleap.primary" or "headsmansleap.foe" =>
                     (0xEDE3CC, 0xB08A3E, 0x14110F),
-                "rendingflurry.primary" or "rendingflurry.foe" =>
-                    (0xF0D9DE, 0x8A2A40, 0x4A1022),
+                "rendingflurry.foe" => (0xDCE7EA, 0xA6B4BD, 0x47535B),
                 "cleave.primary" or "k_slash" or "k_hit" => (0xFFF4DC, 0xC9D2D6, 0xD9A441),
                 _ => default
             };

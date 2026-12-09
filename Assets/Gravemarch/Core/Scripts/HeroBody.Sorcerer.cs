@@ -1,5 +1,5 @@
-using System.Collections;
 using System.Collections.Generic;
+using Gravemarch.FX;
 using UnityEngine;
 using static Gravemarch.Core.SorcererFx;
 
@@ -9,21 +9,20 @@ namespace Gravemarch.Core
     {
         Transform staffAnchor, shaftAnchor;
         Vector3 staffFootLocal, staffSeat;
-        GameObject staffGlow, rimGlow, shaftStone, motes, headMotes;
-        DomainRune headRune, shaftRune;
+        GameObject shaftStone;
+        RuneBladeGlow staffRunes;
         readonly List<Material> staffMaterials = new();
-        Coroutine pulse;
         internal Transform StaffAnchor => staffAnchor;
         internal Vector3 StaffTip => staffAnchor ? staffAnchor.position : rightHand.position;
         internal Vector3 StaffFoot => sword ? sword.transform.TransformPoint(staffFootLocal) : transform.position;
         internal int StaffLook { get; private set; }
         internal string StaffName { get; private set; }
 
-        internal void DressSorcerer(int index, DomainRune head, DomainRune shaft, GameObject auditionStaff = null)
+        internal void DressSorcerer(int index, DomainRune head, DomainRune shaft, GameObject auditionStaff = null, bool preview = false)
         {
             StaffLook = index;
             var cat = SorcererCatalogue.Current;
-            DressSorcererModel(cat, cat.looks[index], index, head, shaft, auditionStaff, false);
+            DressSorcererModel(cat, cat.looks[index], index, head, shaft, auditionStaff, false, preview);
         }
 
 #if UNITY_EDITOR
@@ -37,9 +36,8 @@ namespace Gravemarch.Core
 #endif
 
         void DressSorcererModel(SorcererCatalogue cat, KnightLooks.Set set, int index, DomainRune head,
-            DomainRune shaft, GameObject auditionStaff, bool option)
+            DomainRune shaft, GameObject auditionStaff, bool option, bool preview = false)
         {
-            if (pulse != null) StopCoroutine(pulse);
             if (sword) { sword.SetActive(false); Kill(sword); }
             ClearKnightParts();
             staffMaterials.Clear();
@@ -116,8 +114,8 @@ namespace Gravemarch.Core
                 staffMaterials.Add(topMat); instances.Keep(topMat);
                 foreach (var r in top.GetComponentsInChildren<MeshRenderer>()) r.sharedMaterial = topMat;
             }
-            staffGlow = rimGlow = motes = headMotes = null;
-            SetStaffRunes(head, shaft);
+            staffRunes = null;
+            SetStaffRunes(head, shaft, preview);
             SetLayer(gameObject.layer);
 
             Transform Anchor(string label, Vector3 position)
@@ -198,42 +196,36 @@ namespace Gravemarch.Core
             }
         }
 
-        internal void SetStaffRunes(DomainRune head, DomainRune shaft)
+        internal void SetStaffRunes(DomainRune head, DomainRune shaft, bool preview = false)
         {
-            headRune = head; shaftRune = shaft;
             if (!staffAnchor) return;
-            if (pulse != null) { StopCoroutine(pulse); pulse = null; }
-            foreach (var old in new[] { staffGlow, rimGlow, motes, headMotes }) if (old) { old.SetActive(false); Kill(old); }
             var ink = Palette(head);
             foreach (var mat in staffMaterials)
             {
                 mat.SetColor("_Gem", head != null ? ink.body : RGB(0x1F6F60));
                 mat.SetColor("_Edge", head != null ? ink.body : RGB(0x1F6F60));
-
             }
             shaftStone.SetActive(shaft != null);
             if (shaft != null)
             {
                 var stone = shaftStone.GetComponentInChildren<MeshRenderer>().sharedMaterial;
-                var colour = Palette(shaft).body * (shaft.Grade == RuneGrade.Lesser ? .55f : 1);
+                var colour = Palette(shaft).body;
                 stone.SetColor("_Gem", colour);
                 stone.SetColor("_Edge", colour);
-
             }
-            float size = head == null ? .6f : .6f + .2f * (int)head.Grade;
-            rimGlow = head != null && shaft != null ? StaffFx("staff.glow", staffAnchor, size * 1.08f, shaft) : null;
-            staffGlow = StaffFx("staff.glow", staffAnchor, size, head);
-            if (staffGlow) staffGlow.SetActive(head != null);
-            var motecolor = shaft ?? head;
-            motes = shaft?.Grade == RuneGrade.Grand ? StaffFx("staff.motes", shaftAnchor, .6f, motecolor) : null;
-            headMotes = head?.Grade == RuneGrade.Grand ? StaffFx("staff.motes", staffAnchor, .6f, motecolor) : null;
+            // VFX redesign (2026-12-09)
+            if (!staffRunes && (head != null || shaft != null)) staffRunes = sword.AddComponent<RuneBladeGlow>();
+            if (staffRunes) staffRunes.SetHeldStaff(sword, shaftAnchor, staffAnchor, shaft, head, preview);
         }
 
-        GameObject StaffFx(string key, Transform anchor, float scale, DomainRune rune)
+        internal void StartDraughtStaffGlow()
         {
-            var go = Play(key, anchor.position, transform.forward, 0, anchor, scale, rune);
-            if (go) foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = gameObject.layer;
-            return go;
+            if (staffRunes) staffRunes.SetDraught(1f);
+        }
+
+        internal void UpdateDraughtStaffGlow(Hero hero)
+        {
+            if (staffRunes) staffRunes.SetDraught(RuneHooks.BlackDraughtGlow(hero));
         }
 
         internal static void AnimateStaffPreview(GameObject model)
@@ -248,22 +240,7 @@ namespace Gravemarch.Core
 
         internal void PulseStaff()
         {
-            if (!staffGlow) return;
-            if (pulse != null) StopCoroutine(pulse);
-            pulse = StartCoroutine(Pulse());
-        }
-        IEnumerator Pulse()
-        {
-            staffGlow.SetActive(true);
-            foreach (var ps in staffGlow.GetComponentsInChildren<ParticleSystem>())
-                if (!ps.isPlaying) ps.Play(false);
-            float rest = headRune == null ? .6f : .6f + .2f * (int)headRune.Grade;
-            staffGlow.transform.localScale = Vector3.one * 1.6f;
-            if (rimGlow) rimGlow.transform.localScale = Vector3.one * 1.67f;
-            yield return new WaitForSeconds(.08f);
-            staffGlow.transform.localScale = Vector3.one * rest;
-            if (rimGlow) rimGlow.transform.localScale = Vector3.one * (rest * 1.08f);
-            staffGlow.SetActive(headRune != null); pulse = null;
+            if (staffRunes) staffRunes.Pulse();
         }
     }
 }

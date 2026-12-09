@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace Gravemarch.Core
@@ -9,7 +10,7 @@ namespace Gravemarch.Core
     /// optionally re-tinted to a Domain colour, and recycles them when they finish.
     public static class FxPool
     {
-        class Live { public GameObject go; public string key, poolKey; public float until; public ParticleSystem[] ps; public bool waitForParticles; }
+        internal class Live { public GameObject go; public string key, poolKey; public float until; public ParticleSystem[] ps; public bool waitForParticles, retired, held; }
         static readonly Dictionary<string, Stack<GameObject>> free = new();
         const int MarchIdleLimit = 640;
         static int idleCount;
@@ -140,11 +141,99 @@ namespace Gravemarch.Core
         }
 
         internal static GameObject PlayOwnedKnight(string key, Vector3 pos, Quaternion rot, Vector3 scale, float life,
-            Action<GameObject> onSpawn)
+            Action<GameObject> onSpawn, string variant = null)
         {
+#if GM_SANDBOX
+            if (key == KnightFxFork.Sundering && SandboxArena.Current &&
+                SandboxArena.Current.SunderingAuditionSource is { } audition)
+                return PlayInstance("knight:" + audition.key, audition.prefab, pos, rot, scale, life, default, null,
+                    effectName: key, authored: true, prepareAuthored: SandboxArena.PrepareSunderingAuditionSection);
+#endif
             var prefab = KnightFx.Resolve(key);
-            return prefab ? PlayInstance("knight:" + key, prefab, pos, rot, scale, life, default, null,
-                effectName: key, authored: true, onSpawn: onSpawn) : null;
+            if (!prefab) { AutoPilot.I?.MissingStoreEffect(key); return null; }
+            string poolKey = variant == null ? "knight:" + key : "knight:" + key + ":" + variant;
+            return PlayInstance(poolKey, prefab, pos, rot, scale, life, default, null,
+                effectName: key, authored: true, onSpawn: onSpawn);
+        }
+
+        internal readonly struct RuneLease
+        {
+            readonly Live entry;
+            internal RuneLease(Live entry) => this.entry = entry;
+            internal GameObject Object => entry != null && !entry.retired ? entry.go : null;
+
+            internal void Stop()
+            {
+                if (!Object) return;
+                int index = live.IndexOf(entry);
+                if (index >= 0) Recycle(index);
+            }
+        }
+
+        internal static RuneLease PlayRune(RuneCatalogue.Entry style, Vector3 pos, Quaternion rot, Vector3 scale,
+            Transform follow = null)
+        {
+            if (style == null || !style.effect) return default;
+            string key = "rune." + style.id;
+            // review R2 (2026-12-09): Keep the hand flash at its authored world size across weapon rigs.
+            if (follow && !Mathf.Approximately(follow.lossyScale.x, 0f)) scale /= follow.lossyScale.x;
+            PlayInstance(key, style.effect, pos, rot, scale, style.life, default, follow, effectName: key,
+                authored: true, prepareAuthored: style.Prepare);
+            var entry = live[^1];
+            entry.waitForParticles = false;
+            return new RuneLease(entry);
+        }
+
+        // VFX redesign (2026-12-09)
+        internal const string RedesignResources = "VfxRedesign/";
+
+        static bool RedesignedSigil(string key) =>
+            key is "lord_bone" or "lord_blood" or "lord_hex" or "lord_frost" or "blood_return" or "verdict_gravelight";
+
+        internal static GameObject PlayRedesignedSigil(string key, Vector3 at, Transform follow = null,
+            Transform destination = null, float scale = 1f)
+        {
+            var prefab = RedesignPrefab(key);
+            if (!prefab) { AutoPilot.I?.MissingStoreEffect(key); return null; }
+            var go = PlayInstance(key, prefab, at, Quaternion.identity, Vector3.one * scale,
+                prefab.GetComponent<Gravemarch.FX.VfxRedesignSequence>().lifetime, default, null, redesign: true);
+            go.GetComponent<Gravemarch.FX.VfxRedesignSequence>().Begin(at, follow, destination);
+            return go;
+        }
+
+        internal static void HandOffVerdictMark(Enemy foe)
+        {
+            const string key = "verdict_curse_mark";
+            var prefab = RedesignPrefab(key);
+            if (!prefab) { AutoPilot.I?.MissingStoreEffect(key); return; }
+            if (foe.mark)
+            {
+                if (foe.mark.name == prefab.name) return;
+                Stop(foe.mark, 0f);
+            }
+            float size = (foe.model?.height ?? 1.9f) * foe.kind.scale / 1.9f;
+            foe.mark = PlayInstance(key, prefab, foe.Pos, Quaternion.identity, Vector3.one * size,
+                30f, default, foe.transform, authored: true);
+        }
+
+        static readonly Dictionary<string, GameObject> redesignPrefabs = new();
+        static GameObject RedesignPrefab(string key)
+        {
+            if (!redesignPrefabs.TryGetValue(key, out var prefab))
+                redesignPrefabs.Add(key, prefab = Resources.Load<GameObject>(RedesignResources + key));
+            return prefab;
+        }
+
+        internal static RuneLease HoldRedesignedWeapon()
+        {
+            const string key = "rune_weapon";
+            var prefab = RedesignPrefab(key);
+            if (!prefab) { AutoPilot.I?.MissingStoreEffect(key); return default; }
+            PlayInstance(key, prefab, Vector3.zero, Quaternion.identity, Vector3.one, float.PositiveInfinity,
+                default, null, redesign: true);
+            var entry = live[^1];
+            entry.held = true;
+            return new RuneLease(entry);
         }
 
         // Render an identical simulation frame without the live effects. Do not deactivate the emitters or advance their clocks.
@@ -335,6 +424,10 @@ namespace Gravemarch.Core
             if (key == "curse_mark") return true;
             if ((key is "crack" or "crack_evo") && layer.name == "pulse") return true;
 
+            // Path copies have an explicit renderer allow-list and per-layer texture validation.
+            if (KnightFx.Source(key)?.path.StartsWith("Assets/Gravemarch/FX/Knight/PathRebuild/", StringComparison.Ordinal) == true)
+                return false;
+
             foreach (var material in layer.sharedMaterials)
             {
                 if (!material) continue;
@@ -382,6 +475,7 @@ namespace Gravemarch.Core
 
         internal static GameObject Play(string key, Vector3 pos, Quaternion rot, float scale, float life, Color tint, Transform follow, bool scaleSigil, bool knightPart = false)
         {
+            if (RedesignedSigil(key)) return PlayRedesignedSigil(key, pos, follow, scale: scale);
             if (muteKnightImpact && (key is "hit_puff" or "hit_spark" or "hit_gs_push" or "hit_spark_lordly" or "k_hit" or
                 "frost_hit" or "frozen_snap" or "frozen_crust" or "curse_mark" or "bleed_drip")) return null;
             // The weapon's own hit resolves immediately before OnSwing recognizes a Cleave proc.
@@ -392,7 +486,7 @@ namespace Gravemarch.Core
             if (key == "k_wave") tint = default;
             if (Size.TryGetValue(key, out var sz)) scale *= sz;
             var prefab = Library.Fx(key);
-            if (!prefab) return null;
+            if (!prefab) { AutoPilot.I?.MissingStoreEffect(key); return null; }
             // Sigil prefabs: particle colour is shader data, so never tint; authored at scale 1 except zones (radius / 4),
             // bursts and the per-enemy marks, crusts and freeze rings (sized by the caller)
             if (IsSigil(key, prefab)) { tint = default; if (!scaleSigil && !KeepScale.Contains(key) && !KeepScale.Contains(BaseOf(key))) scale = 1f; }
@@ -413,7 +507,8 @@ namespace Gravemarch.Core
 
         static GameObject PlayInstance(string key, GameObject prefab, Vector3 pos, Quaternion rot, Vector3 scale,
             float life, Color tint, Transform follow, Action<ParticleSystem> configure = null,
-            bool blood = false, string effectName = null, bool authored = false, Action<GameObject> onSpawn = null)
+            bool blood = false, string effectName = null, bool authored = false, Action<GameObject> onSpawn = null,
+            Action<GameObject> prepareAuthored = null, bool redesign = false)
         {
             if (key is "knight:part:hit_spark" or "knight:part:hit_gs_push" or "knight:" + KnightFx.WeaponHit)
             {
@@ -430,13 +525,17 @@ namespace Gravemarch.Core
                     break;
                 }
             }
-            if (live.Count >= Budget) Recycle(0);
+            if (live.Count >= Budget)
+            {
+                int oldest = live.FindIndex(item => !item.held);
+                if (oldest >= 0) Recycle(oldest);
+            }
             GameObject go = null;
             if (free.TryGetValue(key, out var st))
                 while (st.Count > 0 && !go) { go = st.Pop(); idleCount--; }
             if (!go)
             {
-                go = Make(key, prefab, configure, effectName, authored);
+                go = Make(key, prefab, configure, effectName, authored, prepareAuthored, redesign);
                 if (blood || (key is "hit_axe_blood" or "bleed_drip")) WineInk(go);
             }
             // round 17 (owner: "the skills / auras at the feet should not rotate along with the character"): a followed effect
@@ -461,7 +560,7 @@ namespace Gravemarch.Core
             go.SetActive(true);
             var ps = go.GetComponentsInChildren<ParticleSystem>(true);
             if (authored) PlayAuthored(ps);
-            else foreach (var p in ps)
+            else if (!redesign) foreach (var p in ps)
             {
                 if (tint.a > 0)
                 {
@@ -500,14 +599,20 @@ namespace Gravemarch.Core
         public static GameObject Play(string key, Vector3 pos, float scale = 1f, float life = 2.5f) => Play(key, pos, Quaternion.identity, scale, life);
 
         static GameObject Make(string key, GameObject prefab, Action<ParticleSystem> configure = null, string effectName = null,
-            bool authored = false)
+            bool authored = false, Action<GameObject> prepareAuthored = null, bool redesign = false)
         {
             string role = effectName ?? key;
             Instantiated++;
             // built under an inactive holder so no pack script wakes up before it is stripped
             if (!staging) { var st = new GameObject("[FxStaging]"); st.SetActive(false); staging = st.transform; }
             var go = Object.Instantiate(prefab, staging);
-            go.name = authored ? prefab.name : effectName ?? key;
+            go.name = authored || redesign ? prefab.name : effectName ?? key;
+            if (redesign)
+            {
+                go.SetActive(false);
+                go.transform.SetParent(Root, false);
+                return go;
+            }
             foreach (var p in go.GetComponentsInChildren<ParticleSystem>(true))
             {
                 var m = p.main;
@@ -558,11 +663,15 @@ namespace Gravemarch.Core
             foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(mb);
             // Grave Circle's curse marks on enemies and its mastery pulse are Hex violet; the Knight wears brass (owner,
             // 2026-12-04). Pools are cleared on every scene change, so the hero cannot change under a pooled copy.
-            if (role.StartsWith("zone_hex", StringComparison.Ordinal) ||
+            if (prepareAuthored != null) prepareAuthored(go);
+            else if (role.StartsWith("zone_hex", StringComparison.Ordinal) ||
                 HeroKit.Current == HeroKit.Knight && role is "curse_mark" or "burst_hex")
                 KnightFxLimits.TintGraveCircle(go);
+            else if (authored && KnightFxFork.Owns(role)) KnightFxFork.Shape(role, go);
             else if (authored && KnightFxWave2.Owns(role)) KnightFxWave2.Shape(role, go);
             else if (authored) KnightFxLimits.Tint(role, go);
+            else if (role is "slam" or "gate_open" or "bone_chips" or "bone_burst_t3")
+                KnightFxFork.ShapeRestoredSkillAlternates4(role, go);
             if (!authored && !Hero.LegacyAnim && Dim.TryGetValue(role, out var dim)) ApplyDim(go, dim);
             foreach (var r in go.GetComponentsInChildren<ParticleSystemRenderer>(true))
             {
@@ -579,13 +688,16 @@ namespace Gravemarch.Core
         /// Creates n idle copies of an effect up front so the first uses in a fight cost nothing.
         public static void Prewarm(string key, int n)
         {
-            var prefab = Library.Fx(key); if (!prefab) return;
+            if (key == "lord_bone_cast") return;
+            bool redesigned = RedesignedSigil(key);
+            var prefab = redesigned ? RedesignPrefab(key) : Library.Fx(key);
+            if (!prefab) return;
             bool authored = HeroKit.Current == HeroKit.Knight && KnightLibraryEffect(key);
             string poolKey = authored ? "knight:part:" + key : key;
             if (!free.TryGetValue(poolKey, out var st)) free[poolKey] = st = new Stack<GameObject>();
             while (st.Count < n && (!MarchRun.Active || idleCount < MarchIdleLimit))
             {
-                var go = Make(poolKey, prefab, effectName: key, authored: authored);
+                var go = Make(poolKey, prefab, effectName: key, authored: authored, redesign: redesigned);
                 go.SetActive(false);
                 st.Push(go);
                 idleCount++;
@@ -622,6 +734,7 @@ namespace Gravemarch.Core
         static void Recycle(int i)
         {
             var l = live[i]; live.RemoveAt(i);
+            l.retired = true;
             if (!l.go) return;
             l.go.SetActive(false);
             if (MarchRun.Active && idleCount >= MarchIdleLimit)
@@ -640,7 +753,11 @@ namespace Gravemarch.Core
         /// Scene change: drop everything (the pool root is not persistent).
         public static void Clear()
         {
-            foreach (var l in live) if (l.go) Object.Destroy(l.go);
+            foreach (var l in live)
+            {
+                l.retired = true;
+                if (l.go) Object.Destroy(l.go);
+            }
             live.Clear();
             foreach (var st in free.Values) foreach (var g in st) if (g) Object.Destroy(g);
             free.Clear();

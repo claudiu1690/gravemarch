@@ -188,8 +188,8 @@ public static class GMUIStyle
     {
         switch (tag)
         {
-            case "NEW SKILL": return "adds a skill to your belt";
-            case "UPGRADE": return "makes a skill you own stronger";
+            case "NEW SKILL": return "a new skill for this march";
+            case "UPGRADE": return "improves one stat of a skill you own";
             case "MASTERY": return "changes what a skill does";
             case "MODIFIER": return "changes how one skill behaves";
             case "PASSIVE": return "boosts a stat you keep on victory";

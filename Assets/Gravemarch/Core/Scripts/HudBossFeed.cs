@@ -23,6 +23,7 @@ namespace Gravemarch.Core
             if (k == null) return null;
             if (k.behaviour == "regent") return "regent";
             if (k.behaviour == "lord") return "lord";
+            if (Battle.I && e == Battle.I.Named) return "captain";
             if (MarchRun.Active) return null;
             if (k.warden) return "warden";
             if (k.captain && !k.elite) return "captain";
@@ -34,6 +35,7 @@ namespace Gravemarch.Core
         void LateUpdate()
         {
             if (!Battle.I) { current = null; serial = -1; GameState.HudBoss = (null, null, -1f); return; }
+            Battle.I.SampleLordProbeFrame();
             if (!Live(current, serial))
             {
                 current = null; serial = -1;

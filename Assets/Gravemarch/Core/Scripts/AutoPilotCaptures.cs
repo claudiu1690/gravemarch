@@ -25,6 +25,11 @@ namespace Gravemarch.Core
             if (!Environment.GetCommandLineArgs().Contains("-knightlook")) return;
             if (!int.TryParse(Arg("-knightlook"), out int index) || index < 0 || index > KnightLooks.LastIndex)
                 throw new ArgumentException("-knightlook requires 0 (Worn soldier), 1 (Knight), 2 (Dark knight), or 3 (Grave champion).");
+            ReadKnightLook(index);
+        }
+
+        void ReadKnightLook(int index)
+        {
             if (HeroKit.Current != HeroKit.Knight)
                 throw new InvalidOperationException("-knightlook requires the Knight kit.");
             StartKnightLookIndex = index;
@@ -115,20 +120,19 @@ namespace Gravemarch.Core
                     FxPool.StopAll();
                     ZoneFx.Clear();
                     Techniques.BattleStart();
-                    Abilities.Reset();
                     Abilities.On = true;
                     UnityEngine.Random.InitState(Seed >= 0 ? Seed : 7);
                     campaign.build = Battle.Build = new Build();
                     var skill = BuildData.Skill(id) is SkillDef def ? new OwnedSkill { def = def } : null;
                     if (id == "cleave")
                     {
-                        // The live weapon attack only exposes the Cleave effect with its Mastery unlocked.
-                        // Its rank, upgrade tracks and evolution all stay at their base values.
+                        // Marshal's Cleave supplies the circular hit for this capture.
                         Battle.Build.attack = skill;
-                        skill.mastery = true;
-                        Abilities.PrimeAutotestCleave(skill);
+                        Forks.DebugTake(Battle.Build, id, ForkSide.A);
                     }
                     else if (skill != null) Battle.Build.skills.Add(skill);
+                    Abilities.Reset();
+                    if (id == "cleave") Abilities.PrimeAutotestCleave(skill);
 
                     var foes = PlaceCaptureFoes(hero, battle, facing, id);
                     for (int i = 0; i < 8; i++) yield return null; // let the spatial grid and normal follow camera settle
@@ -413,7 +417,7 @@ namespace Gravemarch.Core
             return count;
         }
 
-        sealed class CaptureTargets : IDisposable
+        sealed partial class CaptureTargets : IDisposable
         {
             static readonly float[] CloseAngles = { 50f, -50f, 80f, -80f, 25f, -25f, 0f };
             readonly AutoPilot owner;
@@ -506,23 +510,106 @@ namespace Gravemarch.Core
             static Vector3 CloseDirection(Hero hero, float angle) =>
                 (Quaternion.Euler(0f, angle, 0f) * hero.transform.forward + Vector3.up * .18f).normalized;
 
+            internal void MarchFoe(Enemy foe)
+            {
+                var cam = GM.I.cam;
+                var focus = foe.Pos + Vector3.up * (foe.MarkerPoint.y - foe.Pos.y) * .44f;
+                var outward = (Vector3.ProjectOnPlane(-cam.transform.forward, Vector3.up).normalized + Vector3.up * .52f).normalized;
+                RenderMarchSubject(focus, outward, 8.5f, 60f);
+            }
+
+            internal void MarchWeapon(Hero hero)
+            {
+                var weapon = hero.body.Held;
+                var chest = hero.transform.position + Vector3.up * 1.24f;
+                var side = hero.transform.right;
+                Vector3 weaponFocus;
+                if (hero.body.StaffAnchor)
+                    weaponFocus = hero.body.StaffTip;
+                else
+                {
+                    if (!Gravemarch.FX.RuneBladeGlow.Blade.Measure(weapon, hero.body.rightHand.position, out var blade))
+                        throw new InvalidOperationException("The rune capture could not measure the held weapon.");
+                    var mount = weapon.transform;
+                    weaponFocus = mount.TransformPoint(Vector3.Lerp(blade.pommel, blade.point, .64f));
+                    var broadside = Vector3.ProjectOnPlane(mount.TransformDirection(blade.face), Vector3.up);
+                    if (broadside.sqrMagnitude > .15f)
+                    {
+                        if (Vector3.Dot(broadside, side) < 0) broadside = -broadside;
+                        side = (side + broadside.normalized).normalized;
+                    }
+                }
+                var focus = Vector3.Lerp(chest, weaponFocus, .60f);
+                var outward = (side + hero.transform.forward * .60f + Vector3.up * .16f).normalized;
+                RenderMarchSubject(focus, outward, 2.55f, 49f, weapon: true);
+            }
+
+            void RenderMarchSubject(Vector3 focus, Vector3 outward, float distance, float fov, bool weapon = false)
+            {
+                var cam = GM.I.cam;
+                var request = new UniversalRenderPipeline.SingleCameraRequest { destination = close };
+                if (!RenderPipeline.SupportsRenderRequest(cam, request) || !close.IsCreated() && !close.Create())
+                    throw new IOException("Could not create the march capture target.");
+                var position = cam.transform.position;
+                var rotation = cam.transform.rotation;
+                float fieldOfView = cam.fieldOfView;
+                try
+                {
+                    if (cam.TryGetComponent<CameraOccluders>(out var occluders))
+                    {
+                        float open = occluders.ClearShotDistance(focus, outward, distance, .35f, out _);
+                        if (weapon)
+                        {
+                            var preferred = outward;
+                            foreach (float angle in CloseAngles)
+                            {
+                                if (open >= distance) break;
+                                var candidate = Quaternion.AngleAxis(angle, Vector3.up) * preferred;
+                                float clear = occluders.ClearShotDistance(focus, candidate, distance, .35f, out _);
+                                if (clear <= open) continue;
+                                outward = candidate;
+                                open = clear;
+                            }
+                            distance = Mathf.Max(open, distance * .65f);
+                        }
+                        else if (open >= distance * .5f) distance = open;
+                        else outward = (outward + Vector3.up * .95f).normalized;
+                    }
+                    cam.transform.SetPositionAndRotation(focus + outward * distance, Quaternion.LookRotation(-outward));
+                    cam.fieldOfView = fov;
+                    if (weapon) Gravemarch.FX.GMFxWeaponHook.FaceRuneGlow(cam);
+                    RenderPipeline.SubmitRenderRequest(cam, request);
+                }
+                finally
+                {
+                    cam.fieldOfView = fieldOfView;
+                    cam.transform.SetPositionAndRotation(position, rotation);
+                    if (weapon) Gravemarch.FX.GMFxWeaponHook.FaceRuneGlow(cam);
+                }
+            }
+
             internal void Write(RenderTexture target, string name)
+            {
+                // The screen copy arrives top-down on D3D. The URP close camera renders into its target directly.
+                ReadTarget(target, pixels, screen: target != close);
+                File.WriteAllBytes(Path.Combine(owner.dir, name + ".png"), pixels.EncodeToPNG());
+                owner.shots++;
+                owner.Note($"shot {name}.png");
+            }
+
+            static void ReadTarget(RenderTexture target, Texture2D pixels, bool screen)
             {
                 var previous = RenderTexture.active;
                 try
                 {
                     RenderTexture.active = target;
                     pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0, false);
-                    // The screen copy arrives top-down on D3D. The URP close camera renders into its target directly.
-                    if (target != close && SystemInfo.graphicsUVStartsAtTop) FlipScreenRows();
-                    File.WriteAllBytes(Path.Combine(owner.dir, name + ".png"), pixels.EncodeToPNG());
-                    owner.shots++;
-                    owner.Note($"shot {name}.png");
+                    if (screen && SystemInfo.graphicsUVStartsAtTop) FlipScreenRows(pixels);
                 }
                 finally { RenderTexture.active = previous; }
             }
 
-            void FlipScreenRows()
+            static void FlipScreenRows(Texture2D pixels)
             {
                 var data = pixels.GetRawTextureData<byte>();
                 int stride = pixels.width * 3; // RGB24
@@ -587,7 +674,8 @@ namespace Gravemarch.Core
     {
         internal bool StartAutotestFx(string id, OwnedSkill skill)
         {
-            if (!AutoPilot.I || !AutoPilot.I.CapturingFx || state != State.Free) return false;
+            if (!AutoPilot.I) return false;
+            if (!AutoPilot.I.CapturingFx || state != State.Free) return false;
             if (id is "bulwark" or "aegis")
             {
                 if (id == "aegis") Abilities.FillAutotestAegis(this, skill);
@@ -616,7 +704,7 @@ namespace Gravemarch.Core
 
         internal static void PrimeAutotestCleave(OwnedSkill skill)
         {
-            if (AutoPilot.I && AutoPilot.I.CapturingFx) swings = SkillTracks.CleaveEvery(skill) - 1;
+            if (AutoPilot.I && (AutoPilot.I.CapturingFx || AutoPilot.I.StagingStoreShot)) swings = SkillTracks.CleaveEvery(skill) - 1;
         }
     }
 }

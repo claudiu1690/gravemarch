@@ -103,6 +103,13 @@ namespace Gravemarch.Core.Editor
             }
             foreach (string alias in new[] { "glyph.set", "ui.hero.select", "ui.hero.confirm" })
                 Require(ids.Contains(alias), "Missing Step 8 alias " + alias);
+            // enemy variants (2026-12-05): the six variant behaviours play their own owned WAVs through the
+            // EnemyVariantAssets object, not the cue bank; those count as used
+            var variantAssets = UnityEngine.Resources.Load<Gravemarch.Core.VariantAssets>("EnemyVariantAssets");
+            if (variantAssets)
+                foreach (var f in typeof(Gravemarch.Core.VariantAssets).GetFields())
+                    if (f.FieldType == typeof(UnityEngine.AudioClip) && f.GetValue(variantAssets) is UnityEngine.AudioClip vc && vc)
+                        deferredWavs.Add(UnityEditor.AssetDatabase.GetAssetPath(vc));
             foreach (string path in Directory.GetFiles(AudioRoot, "*.wav", SearchOption.AllDirectories))
             {
                 string asset = path.Replace('\\', '/');

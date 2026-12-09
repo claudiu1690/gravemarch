@@ -73,8 +73,10 @@ namespace Gravemarch.Core
                     if (entered < 0) entered = t;
                     if (t - entered >= 4) { state = "arena"; goal = "Clear wave 1"; }
                     break;
-                case "lord" when b.duelPhase == 2 && boss.role == "lord" && t > b.lordSpawnAt + 6:
-                    state = "lord"; goal = "Duel the Lord"; break;
+                case "lord" when b.Named && boss.role == "lord" && t > b.lordSpawnAt + 6:
+                    state = "lord";
+                    goal = b.lordDuel ? "Duel the Lord" : "Defeat " + b.Named.kind.name;
+                    break;
                 case "keep" when b.regent && boss.role == "regent" && t >= 20:
                     if (t > 21 || GameState.BearerAlive) throw new InvalidOperationException("Expected the warded Regent at 0:20");
                     state = "keep"; goal = "Hold off the court"; break;

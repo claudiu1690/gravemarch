@@ -49,9 +49,9 @@ namespace Gravemarch.Core
                     Application.logMessageReceived += CaptureError;
                 }
                 CreateCamera();
-                // The path approaching the ruined shack has six metres of open road on either side of the bend.
-                Vector3 bend = GameObject.Find("Route_04").transform.position;
-                Vector3 forward = KnightFx.Flat(GameObject.Find("Route_05").transform.position - bend).normalized;
+                // Blackfen is an arena since 2026-12-05: stage the look test at the arena's hero start, facing the captain spot.
+                Vector3 bend = GameObject.Find("HeroStart").transform.position;
+                Vector3 forward = KnightFx.Flat(GameObject.Find("CaptainSpot").transform.position - bend).normalized;
                 stage = bend - forward * 4;
                 stage.y = Horde.GroundY(stage, bend.y);
                 stageRotation = Quaternion.LookRotation(forward);

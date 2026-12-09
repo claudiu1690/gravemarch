@@ -89,3 +89,11 @@
 /Assets/DownloadCache/
 /Assets/DownloadCache.meta
 /marketing/
+
+# VFX redesign (2026-12-09): mesh copies baked from store packs by VfxRedesignBake (Synty props, AllIn1 meshes); .meta kept
+/Assets/Gravemarch/FX/Redesign/Meshes/SM_*.asset
+/Assets/Gravemarch/FX/Redesign/Meshes/TornadoUpright.asset
+/Assets/Gravemarch/FX/Redesign/Meshes/VerdictDome.asset
+/Assets/Gravemarch/FX/Redesign/Meshes/VerdictWave.asset
+# Skinned enemy variant meshes baked from Synty characters; .meta kept
+/Assets/Gravemarch/World/Enemies/Variants/Meshes/*.asset

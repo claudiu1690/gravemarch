@@ -33,21 +33,26 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BodyClip: 1
     - _Alpha: 0.9
     - _BandSoft: 0.2
+    - _BodyClip: 1
+    - _BodyStencilComp: 6
     - _CoreAt: 0.6
     - _Cut: 0.1
+    - _KnightMaxRise: 0
+    - _KnightRingWidth: 0
     - _MidAt: 0.05
     - _NoiseAmt: 0
     - _NoiseScale: 1
     - _Offset: 0
     - _Opaque: 0.6
+    - _ReceiverTest: 8
     - _Soft: 0.22
     - _Wipe: 0
     m_Colors:
     - _ColorCore: {r: 1.2482072, g: 0.8695161, b: 0.32493466, a: 1.15}
     - _ColorEdge: {r: 0.15262799, g: 0.09496821, b: 0.023452036, a: 0.45}
     - _ColorMid: {r: 1.0991813, g: 0.66047406, b: 0.13674867, a: 1.1}
+    - _ContactPlane: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

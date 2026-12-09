@@ -36,11 +36,15 @@ namespace Gravemarch.Core
             public int level;
             public int[] up;
             public bool mastery, capstone, evolved;
-            public string[] runes;
+            public string[] runes, side;
+            public int fork;
+            public bool forkFlashPlayed, forkCuePlayed;
 
             public static Ability Capture(OwnedSkill s) => new Ability {
                 id = s.def.id, level = s.level, up = (int[])s.up.Clone(), mastery = s.mastery,
-                capstone = s.capstone, evolved = s.evolved, runes = s.runes.Select(r => r.id).ToArray()
+                capstone = s.capstone, evolved = s.evolved, fork = (int)s.fork,
+                side = s.side.OrderBy(card => card, StringComparer.Ordinal).ToArray(),
+                forkFlashPlayed = s.forkFlashPlayed, forkCuePlayed = s.forkCuePlayed, runes = s.runes.Select(r => r.id).ToArray()
             };
 
             public OwnedSkill Restore(SkillDef def)
@@ -48,6 +52,13 @@ namespace Gravemarch.Core
                 var s = new OwnedSkill { def = def, level = Math.Min(5, Math.Max(1, level)),
                     mastery = mastery, capstone = capstone, evolved = evolved };
                 if (up != null) Array.Copy(up, s.up, Math.Min(up.Length, s.up.Length));
+                if (Forks.UsesForks(def.id) && (fork == (int)ForkSide.A || fork == (int)ForkSide.B))
+                {
+                    s.fork = (ForkSide)fork;
+                    if (side != null) s.side.UnionWith(side);
+                    s.forkFlashPlayed = forkFlashPlayed;
+                    s.forkCuePlayed = forkCuePlayed;
+                }
                 if (level <= 0) s.Relevel();
                 if (runes != null)
                     foreach (var rune in runes.Select(BuildData.Rune)) if (rune != null) s.runes.Add(rune);

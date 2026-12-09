@@ -10,7 +10,7 @@ namespace Gravemarch.Core
         string skill;
         Vector3 aim, start, scale, slide;
         float began, slideTime;
-        int cut;
+        int cut, flurryPass;
         Transform markTarget, eye;
         Vector3 markOffset, eyeSeat;
 
@@ -25,12 +25,13 @@ namespace Gravemarch.Core
             markTarget = null;
         }
 
-        internal void OnBlade(Hero hero, string id, Vector3 direction, int strike)
+        internal void OnBlade(Hero hero, string id, Vector3 direction, int strike, int flurryPass = -1)
         {
             blade = hero;
             skill = id;
             aim = direction;
             cut = strike;
+            this.flurryPass = flurryPass;
             // Preserve the prefab scale relative to the pool when parenting to the hero.
             var worldScale = transform.lossyScale;
             transform.SetParent(hero.transform, true);
@@ -66,21 +67,36 @@ namespace Gravemarch.Core
             var facing = Quaternion.LookRotation(aim);
             float height = skill switch
             {
-                KnightFx.Rime => 1.0f, KnightFx.Cleave => 1.3f, KnightFx.Harvest => 1.1f, _ => 1.0f
+                KnightFx.Rime => 1.0f, KnightFx.Cleave => 1.3f, KnightFx.Harvest => 1.1f,
+                KnightFx.Flurry => 1.16f, _ => 1.0f
             };
             Vector3 at = centre + Vector3.up * height;
             if (skill == KnightFx.Thrust && blade.TryKnightBlade(out var grip, out var tip))
             {
                 var line = tip - grip;
                 if (Vector3.Dot(line.normalized, aim) > .50f) facing = Quaternion.LookRotation(line);
-                at = grip;
+                float front = Vector3.Dot(grip - centre, aim);
+                at = grip + aim * Mathf.Max(0f, .29f - front);
                 transform.localScale = new Vector3(scale.x, scale.y,
                     scale.z * Mathf.Lerp(.60f, 1f, Mathf.Clamp01(age / .03f)));
             }
             if (skill == KnightFx.Shatter || skill == KnightFx.Doom) facing *= Quaternion.Euler(0f, -90f, 0f);
             if (skill == KnightFx.Flurry)
             {
-                facing *= Quaternion.Euler(0f, 0f, cut == 0 ? 25f : -25f);
+                float side = cut == 0 ? 1f : -1f;
+                if (flurryPass >= 0)
+                {
+                    float passAge = age - KnightFxFork.FlurryPassDelay3 * flurryPass;
+                    float sweep = Mathf.SmoothStep(-21f, 26f, passAge / .18f);
+                    facing *= Quaternion.Euler(-15f, side * (sweep + (flurryPass - 1) * 41f),
+                        side * (7f + flurryPass * 9f));
+                    at.y = centre.y + 1.56f + flurryPass * .19f;
+                }
+                else
+                {
+                    float sweep = Mathf.SmoothStep(-16f, 16f, age / KnightFxFork.FlurryCutLife3);
+                    facing *= Quaternion.Euler(-10f, side * sweep, side * 9f);
+                }
                 if (cut > 0) transform.localScale = new Vector3(-scale.x, scale.y, scale.z);
             }
             if (skill == KnightFx.Harvest)

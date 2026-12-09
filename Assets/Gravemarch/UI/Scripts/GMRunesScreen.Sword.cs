@@ -14,24 +14,19 @@ public sealed partial class GMRunesScreen
         readonly GameObject stage;
         readonly Camera camera;
         readonly RenderTexture target;
-        readonly Light gleam, hiltLight, tipLight;
-        readonly GMMenuDressingArt art;
-        float bladeLength;
-        readonly MaterialPropertyBlock glowPaint = new();
-        readonly List<Mesh> previewMeshes = new();
-        static readonly int GlowMid = Shader.PropertyToID("_ColorMid"), GlowEdge = Shader.PropertyToID("_ColorEdge");
-        LineRenderer hiltBand, tipBand;
+        readonly Light gleam;
+        float bladeLength, faceZ;
         GameObject source, model;
         RuneBladeGlow glow;
         bool measured;
 
-        internal SwordView(GMMenuDressingArt art)
+        internal SwordView()
         {
-            this.art = art;
             stage = new GameObject("Runes sword stage") { layer = StageLayer };
             DontDestroyOnLoad(stage);
             stage.transform.position = new Vector3(0, -3000, 0);
             var cameraObject = Child("Sword camera");
+            cameraObject.transform.localPosition = new Vector3(0, 0, -5);
             camera = cameraObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Color.clear;
@@ -41,24 +36,25 @@ public sealed partial class GMRunesScreen
             camera.farClipPlane = 12;
             camera.allowHDR = false;
             camera.allowMSAA = true;
-            cameraObject.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = false;
-            target = new RenderTexture(1800, 280, 24, RenderTextureFormat.ARGB32)
+            var cameraData = camera.GetUniversalAdditionalCameraData();
+            cameraData.SetRenderer(0); // PC Forward+ and mobile Forward both use renderer slot zero.
+            cameraData.renderPostProcessing = false;
+            cameraData.volumeLayerMask = 0;
+            cameraData.requiresColorOption = CameraOverrideOption.Off;
+            target = new RenderTexture(1800, 280, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
             {
                 name = "Runes sword", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp,
                 antiAliasing = 4
             };
             camera.targetTexture = target;
 
-            AddLight("Sword key light", new Vector3(-1.1f, 1.35f, -2.15f), new Color32(255, 228, 193, 255), 2.5f);
-            AddLight("Sword fill light", new Vector3(1, -.8f, -2.45f), new Color32(171, 197, 221, 255), .8f);
-            AddLight("Sword rim light", new Vector3(.3f, -.9f, 1.15f), new Color32(143, 163, 184, 255), 3.2f);
+            AddLight("Weapon key light", new Vector3(-.9f, .95f, -1.4f), new Color32(255, 232, 205, 255), 4.5f);
+            AddLight("Weapon fill light", new Vector3(.8f, -.6f, -1.1f), new Color32(171, 197, 221, 255), .75f);
+            AddLight("Weapon rim light", new Vector3(.6f, .4f, .65f), new Color32(157, 189, 226, 255), 4f);
             gleam = AddLight("Sword specular pass", Vector3.zero, new Color32(235, 223, 199, 255), 0);
             gleam.range = .43f;
             gleam.enabled = false;
-            hiltLight = AddLight("Hilt rune colour", Vector3.zero, Color.white, .65f);
-            tipLight = AddLight("Tip rune colour", Vector3.zero, Color.white, .65f);
-            hiltLight.range = tipLight.range = .87f;
-            hiltLight.enabled = tipLight.enabled = false;
+
         }
 
         Light AddLight(string name, Vector3 at, Color color, float intensity)
@@ -70,6 +66,7 @@ public sealed partial class GMRunesScreen
             light.color = color;
             light.intensity = intensity;
             light.range = 8;
+            light.shadows = LightShadows.None;
             light.cullingMask = camera.cullingMask;
             light.renderingLayerMask = 2;
             go.AddComponent<UniversalAdditionalLightData>().renderingLayers = 2;
@@ -97,45 +94,80 @@ public sealed partial class GMRunesScreen
         }
         bool lastStaff;
         DomainRune lastHead, lastShaft;
-        internal void ShowStaff(HeroBody hero, DomainRune head, DomainRune shaft)
+        // VFX redesign (2026-12-09)
+        internal void ShowStaff(HeroBody hero, DomainRune head, DomainRune shaft,
+            RuneBladeGlow.Change change = RuneBladeGlow.Change.Preview, float seconds = 0f)
         {
-            if (source == hero.Held && lastHead == head && lastShaft == shaft) return;
-            if (model) { model.SetActive(false); Destroy(model); }
-            ReleaseMeshes();
-            hiltBand = tipBand = null;
-            gleam.enabled = hiltLight.enabled = tipLight.enabled = false;
-            lastStaff = true;
-            lastHead=head; lastShaft=shaft; source=hero.Held;
-            model=UnityEngine.Object.Instantiate(source,stage.transform,false);
-            HeroBody.AnimateStaffPreview(model);
-            var t=model.transform;
-            t.localRotation=Quaternion.Euler(0,0,-90);
-            t.localScale=source.transform.lossyScale;
-            t.localPosition=Vector3.zero;
-            var shaftSocket = t.Find("Shaft socket");
+            if (source != hero.Held || !lastStaff)
+            {
+                if (model) { model.SetActive(false); Destroy(model); }
+                gleam.enabled = false;
+                lastStaff = true;
+                source = hero.Held;
+                model = Instantiate(source, stage.transform, false);
+                var t = model.transform;
+                t.localRotation = Quaternion.Euler(0, 0, -90);
+                t.localScale = source.transform.lossyScale;
+                t.localPosition = Vector3.zero;
+                var shaftSocket = t.Find("Shaft socket");
+                var headSocket = t.Find("Head socket");
+                var bounds = new Bounds();
+                bool first = true;
+                foreach (var r in model.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!r.enabled) continue;
+                    if (first) bounds = r.bounds;
+                    else bounds.Encapsulate(r.bounds);
+                    first = false;
+                }
+                t.position += stage.transform.position - bounds.center;
+                faceZ = stage.transform.position.z - bounds.extents.z;
+                foreach (var child in t.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = StageLayer;
+                foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask = 2;
+                camera.orthographicSize = Mathf.Max(bounds.size.x * .53f * target.height / target.width, bounds.size.y * .60f);
+                glow = model.GetComponent<RuneBladeGlow>();
+                measured = headSocket && shaftSocket;
+                if (measured)
+                {
+                    if (!glow) glow = model.AddComponent<RuneBladeGlow>();
+                    glow.SetPreviewStaff(model, shaftSocket, headSocket);
+                }
+                else if (glow) glow.enabled = false;
+                PaintStaff(head, shaft);
+            }
+            else if (head != lastHead || shaft != lastShaft) PaintStaff(head, shaft);
+            if (glow) glow.SetRunes(shaft, head, StaffChange(change), seconds);
+        }
+
+        static RuneBladeGlow.Change StaffChange(RuneBladeGlow.Change change) => change switch
+        {
+            RuneBladeGlow.Change.SeatHilt => RuneBladeGlow.Change.SeatTip,
+            RuneBladeGlow.Change.SeatTip => RuneBladeGlow.Change.SeatHilt,
+            RuneBladeGlow.Change.RemoveHilt => RuneBladeGlow.Change.RemoveTip,
+            RuneBladeGlow.Change.RemoveTip => RuneBladeGlow.Change.RemoveHilt,
+            _ => change
+        };
+
+        void PaintStaff(DomainRune head, DomainRune shaft)
+        {
+            lastHead = head;
+            lastShaft = shaft;
+            var shaftSocket = model.transform.Find("Shaft socket");
             var shaftStone = shaftSocket ? shaftSocket.Find("Shaft rune stone") : null;
             if (shaftStone) shaftStone.gameObject.SetActive(shaft != null);
-            var bounds=new Bounds();
-            bool first=true;
-            foreach(var r in model.GetComponentsInChildren<MeshRenderer>())
+            var paint = new MaterialPropertyBlock();
+            foreach (var r in model.GetComponentsInChildren<MeshRenderer>())
             {
-                if(first){bounds=r.bounds;first=false;}else bounds.Encapsulate(r.bounds);
-                var paint=new MaterialPropertyBlock();
+                if (!r.enabled) continue;
                 r.GetPropertyBlock(paint);
-                bool stone=shaftSocket && r.transform.IsChildOf(shaftSocket);
-                var rune=stone?shaft:head;
-                var ink=SorcererFx.Palette(rune);
-                paint.SetColor("_Gem",rune!=null?ink.body:SorcererFx.RGB(0x1F6F60));
-                paint.SetColor("_Edge",rune!=null?ink.edge:SorcererFx.RGB(0x1F6F60));
+                var rune = shaftSocket && r.transform.IsChildOf(shaftSocket) ? shaft : head;
+                var ink = SorcererFx.Palette(rune);
+                paint.SetColor("_Gem", rune != null ? ink.body : SorcererFx.RGB(0x1F6F60));
+                paint.SetColor("_Edge", rune != null ? ink.edge : SorcererFx.RGB(0x1F6F60));
                 r.SetPropertyBlock(paint);
             }
-            t.position+=stage.transform.position-bounds.center;
-            foreach(var child in t.GetComponentsInChildren<Transform>(true)) child.gameObject.layer=StageLayer;
-            foreach(var r in t.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask=2;
-            camera.transform.localPosition=new Vector3(0,0,-5);
-            camera.orthographicSize=Mathf.Max(bounds.size.x*.53f*target.height/target.width,bounds.size.y*.55f);
-            glow=null; measured=true;
         }
+
         internal void Show(GameObject held, Vector3 grip)
         {
             if (!held || source == held) return;
@@ -146,7 +178,6 @@ public sealed partial class GMRunesScreen
                 model.SetActive(false);
                 Destroy(model);
             }
-            ReleaseMeshes();
             measured = RuneBladeGlow.Blade.Measure(held, grip, out var shape);
             if (!measured) return;
 
@@ -154,13 +185,14 @@ public sealed partial class GMRunesScreen
             model = Child("Greatsword model");
             Vector3 lengthwise = shape.point - shape.pommel;
             var rotation = Quaternion.LookRotation(shape.face, Vector3.Cross(shape.face, lengthwise));
-            model.transform.localRotation = Quaternion.Inverse(rotation);
+            model.transform.localRotation = Quaternion.Euler(-8, 0, 0) * Quaternion.Inverse(rotation);
             bladeLength = KnightLooks.HeldLength;
             float previewScale = bladeLength / lengthwise.magnitude;
             model.transform.localScale = Vector3.one * previewScale;
             var center = (shape.pommel + shape.point) * .5f;
             model.transform.localPosition = -(model.transform.localRotation * center) * previewScale;
             var block = new MaterialPropertyBlock();
+            faceZ = stage.transform.position.z;
             foreach (var mesh in held.GetComponentsInChildren<MeshFilter>())
             {
                 var original = mesh.GetComponent<MeshRenderer>();
@@ -172,59 +204,36 @@ public sealed partial class GMRunesScreen
                 var scale = held.transform.lossyScale;
                 var meshScale = mesh.transform.lossyScale;
                 part.transform.localScale = new Vector3(meshScale.x / scale.x, meshScale.y / scale.y, meshScale.z / scale.z);
-                part.AddComponent<MeshFilter>().sharedMesh = SmoothPreview(mesh.sharedMesh);
+                // Keep the shipped vertex streams, including the atlas UVs used by the vendor shader.
+                part.AddComponent<MeshFilter>().sharedMesh = mesh.sharedMesh;
                 var renderer = part.AddComponent<MeshRenderer>();
-                renderer.sharedMaterials = original.sharedMaterials;
+                var materials = original.sharedMaterials;
+                renderer.sharedMaterials = materials;
                 renderer.renderingLayerMask = 2;
+                faceZ = Mathf.Min(faceZ, renderer.bounds.min.z);
                 original.GetPropertyBlock(block);
                 renderer.SetPropertyBlock(block);
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    original.GetPropertyBlock(block, i);
+                    if (!block.isEmpty) renderer.SetPropertyBlock(block, i);
+                }
             }
-            camera.transform.localPosition = new Vector3(0, 0, -5);
-            camera.orthographicSize = Mathf.Max(bladeLength * .515f * target.height / target.width, shape.width * previewScale * .53f);
-            hiltBand = tipBand = null;
+            camera.orthographicSize = Mathf.Max(bladeLength * .53f * target.height / target.width, shape.width * previewScale * .62f);
             glow = model.AddComponent<RuneBladeGlow>();
             glow.SetPreviewBlade(model, shape);
-        }
-
-        Mesh SmoothPreview(Mesh sourceMesh)
-        {
-            var baked = art.SwordPreview(sourceMesh);
-            if (baked) return baked;
-            if (!sourceMesh.isReadable) return sourceMesh;
-            var copy = Instantiate(sourceMesh);
-            previewMeshes.Add(copy);
-            SmoothSwordNormals(copy);
-            return copy;
-        }
-
-        void ReleaseMeshes()
-        {
-            foreach (var mesh in previewMeshes) Destroy(mesh);
-            previewMeshes.Clear();
         }
 
         internal void Set(DomainRune hilt, DomainRune tip, RuneBladeGlow.Change change, float seconds)
         {
             if (glow) glow.SetRunes(hilt, tip, change, seconds);
-            bool paired = hilt != null && tip != null;
-            float power = paired ? .06f : .25f;
-            Illuminate(hiltLight, hilt, -.08f, power);
-            Illuminate(tipLight, tip, .31f, power);
-        }
-
-        void Illuminate(Light light, DomainRune rune, float at, float power)
-        {
-            light.enabled = rune != null;
-            if (!light.enabled) return;
-            light.intensity = power;
-            light.color = Color.Lerp(GMFxWeaponHook.RuneTint(rune.Domain), GMMenuStyle.DomainInk(rune.Domain), .22f);
-            light.transform.localPosition = new Vector3(bladeLength * at, 0, -.45f);
         }
 
         internal void Draw()
         {
             if (!measured || !glow) return;
-            glow.Draw(camera);
+            glow.Draw(camera, faceZ);
+            if (lastStaff) return;
             float pass = Time.unscaledTime % 8f / .9f;
             gleam.enabled = pass < 1;
             if (gleam.enabled)
@@ -232,22 +241,6 @@ public sealed partial class GMRunesScreen
                 gleam.transform.localPosition = new Vector3(Mathf.Lerp(-bladeLength / 2, bladeLength / 2, pass), .16f, -.37f);
                 gleam.intensity = .55f * Mathf.Sin(Mathf.PI * pass);
             }
-            if (!hiltBand) hiltBand = model.transform.Find("Hilt glow")?.GetComponent<LineRenderer>();
-            if (!tipBand) tipBand = model.transform.Find("Tip glow")?.GetComponent<LineRenderer>();
-            LiftGlow(hiltBand);
-            LiftGlow(tipBand);
-        }
-
-        void LiftGlow(LineRenderer band)
-        {
-            if (!band || !band.enabled) return;
-            // Dark Domains need more light to read against the preview steel.
-            band.GetPropertyBlock(glowPaint);
-            Color mid = glowPaint.GetColor(GlowMid);
-            float lift = Mathf.Lerp(1.35f, 1, Mathf.InverseLerp(0, .53f, mid.maxColorComponent));
-            glowPaint.SetColor(GlowMid, mid * lift);
-            glowPaint.SetColor(GlowEdge, glowPaint.GetColor(GlowEdge) * lift);
-            band.SetPropertyBlock(glowPaint);
         }
 
         public void Dispose()
@@ -256,7 +249,6 @@ public sealed partial class GMRunesScreen
             if (camera) camera.targetTexture = null;
             Visible(false);
             Destroy(stage);
-            ReleaseMeshes();
             if (target)
             {
                 target.Release();

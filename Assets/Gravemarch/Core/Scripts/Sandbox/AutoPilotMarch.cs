@@ -67,15 +67,15 @@ namespace Gravemarch.Core
                 Application.runInBackground = true;
                 Application.logMessageReceived += OnLog;
                 marchTesting = true;
-                foreach (var step in MarchRun.Route)
-                    foreach (var node in step)
-                    {
-                        if (node.Faction != "Cinder Host") continue;
-                        if (node.Scene is not ("Battle_Scorchmoor" or "Battle_CinderSeat"))
-                            throw new InvalidOperationException($"Cinder Host node {node.Name} uses a non-Host field, {node.Scene}.");
-                        if (!Application.CanStreamedLevelBeLoaded(node.Scene))
-                            throw new InvalidOperationException($"Missing march battlefield {node.Scene} for {node.Name} (Cinder Host).");
-                    }
+                // Every demon field fights on a demon arena that is in the build (checked on a dealt map).
+                foreach (var t in MarchDeal.Deal(new System.Random(Seed)))
+                {
+                    if (!t.cinder) continue;
+                    if (t.scene is not ("Scorchmoor" or "CinderSeat" or "Cinderwick" or "Ironmaw" or "Thornwald" or "ChainedRing"))
+                        throw new InvalidOperationException($"Cinder Host territory {t.name} uses a non-Host field, {t.scene}.");
+                    if (!Application.CanStreamedLevelBeLoaded("Battle_" + t.scene))
+                        throw new InvalidOperationException($"Missing march battlefield Battle_{t.scene} for {t.name} (Cinder Host).");
+                }
                 WriteMarchReport();
             }
             catch (Exception ex) { StopMarchTest(ex.Message, 2); }
@@ -99,8 +99,8 @@ namespace Gravemarch.Core
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             if (scene != MarchRun.Current.Scene)
                 StopMarchTest($"March loaded {scene}, expected {MarchRun.Current.Scene}.", 2);
-            else if (hero.Hp != (MarchRun.Stage == 0 ? hero.HpMax : Mathf.Clamp(GM.I.campaign.march.hp, 1f, hero.HpMax)))
-                StopMarchTest("battle started with incorrect carried health", 2);
+            else if (hero.Hp != hero.HpMax)
+                StopMarchTest("battle did not start at full health", 2);
             else if (previousBuild != null && (previousBuild != Battle.Build ||
                 previousCards != JsonUtility.ToJson(Carry.Capture(Battle.Build))))
                 StopMarchTest("build changed between battles", 2);
@@ -162,12 +162,9 @@ namespace Gravemarch.Core
                 waveLog = battle.regent ? Battle.RegentLog.ToArray() : Battle.ArenaLog.ToArray(),
                 picksMade = MarchRun.Picks, outcome = result.won ? "win" : "loss"
             });
-            if (MarchRun.Stage == 0)
-                foreach (var kind in battle.spawnedByKind.Keys)
-                    if (kind != "Risen Soldier" && kind != "Grave Runner")
-                        errors.Add($"Battle 1 spawned forbidden {kind}.");
             if (MarchRun.Stage == 0 && result.won && waves.Length != 4)
                 errors.Add($"Battle 1 ended with {waves.Length} waves (expected 4).");
+            bool storm = Gear.EnemyTier >= 2;
             foreach (var w in waves)
             {
                 string label = $"Step {MarchRun.Stage + 1}, wave {w.wave}";
@@ -180,6 +177,7 @@ namespace Gravemarch.Core
                     {
                         if (entry.kind == "Risen Soldier") soldier = true;
                         else if (w.wave >= 3 && entry.kind == "Grave Runner") runner = true;
+                        else if (storm && w.wave == battle.WaveCount && entry.kind is "Bone Captain" or "Grave Guard") continue;
                         else errors.Add($"{label} spawned {entry.count} forbidden {entry.kind}.");
                     }
                     if (w.endReason != "hero died" && !clearedBySurvivors && (!soldier || (w.wave >= 3 && !runner)))
@@ -190,8 +188,9 @@ namespace Gravemarch.Core
                 if (w.aliveAfterBreak + w.killsDuringBreak != w.leftoversCarriedIn)
                     errors.Add($"{label} carried {w.leftoversCarriedIn} enemies, credited {w.killsDuringBreak} break kills " +
                         $"and found {w.aliveAfterBreak} survivors at the first mark.");
-                if (w.marksDropped != 0 || w.marksPlaced != w.marksRevealed)
-                    errors.Add($"{label} placed {w.marksPlaced} marks, revealed {w.marksRevealed}, dropped {w.marksDropped}.");
+                if (w.marksDropped != 0 || w.marksPlaced != w.marksRevealed + w.marksCancelled)
+                    errors.Add($"{label} placed {w.marksPlaced} marks, revealed {w.marksRevealed}, " +
+                        $"cancelled {w.marksCancelled}, dropped {w.marksDropped}.");
                 if (w.endReason == "hero died") continue;
                 if (!clearedBySurvivors && (w.marksPlaced == 0 || w.minMarkDistance < 7f))
                     errors.Add(label + " had no valid marks or breached the 7 m minimum placement distance.");
@@ -283,11 +282,13 @@ namespace Gravemarch.Core
         IEnumerator PlayMarch()
         {
             Hero.AutoAim = true;
+            marchReview = true;
             marchDeadline = Time.realtimeSinceStartup + 120f;
             StartCoroutine(MarchWatchdog());
             bool breakShot = false, lordShot = false, keepShot = false, takenShot = false;
             bool wave1Shot = false, wave4Shot = false, forcedDeath = false;
             int stage = -1;
+            var rewardPages = new HashSet<int>();
             while (marchTesting)
             {
                 if (GM.I.LoadingScene) { yield return null; continue; }
@@ -300,11 +301,11 @@ namespace Gravemarch.Core
                     {
                         yield return MarchShot("death");
                         if (!marchTesting) yield break;
-                        bool expected = wave1Shot && wave4Shot && forcedDeath && MarchRun.Stage == 1 && takenShot && breakShot &&
+                        bool expected = wave1Shot && wave4Shot && forcedDeath && MarchRun.Stage == 1 && takenShot &&
                             marchReport.screenshots.Contains("fork-1.png");
                         StopMarchTest(expected ? "forced death" : "loss", expected ? 0 : 1);
                     }
-                    else if (wave1Shot && wave4Shot && !forceMarchDeath && marchReport.battles.Count == MarchRun.Route.Length && takenShot && breakShot &&
+                    else if (wave1Shot && wave4Shot && !forceMarchDeath && marchReport.battles.Count == MarchRun.Steps && takenShot &&
                         lordShot && keepShot && marchReport.screenshots.Contains("fork-1.png") && marchReport.screenshots.Contains("fork-2.png"))
                         StopMarchTest("win", 0);
                     else StopMarchTest("incomplete evidence", 2);
@@ -313,16 +314,24 @@ namespace Gravemarch.Core
                 if (flow == FlowState.MarchRoute)
                 {
                     yield return new WaitForSecondsRealtime(.55f); // evidence after the road has finished drawing
+                    yield return CaptureMarchRunes();
                     if (MarchRun.Stage < 2) yield return MarchShot("fork-" + (MarchRun.Stage + 1));
                     if (!marchTesting) yield break;
-                    int choices = MarchRun.Route[MarchRun.Stage + 1].Length;
-                    int side = choices > 1 ? Seed & 1 : 0;
-                    GM.I.ChooseMarchNode(side);
+                    int choices = MarchRun.Choices(MarchRun.Stage + 1);
+                    int side = choices > 1 ? (Seed + MarchRun.Stage + 1) % choices : 0;
+                    // review R3 (2026-12-09): an exhausted slot is skipped in deal order.
+                    GM.I.MarchMapView.Pick(MarchRun.AvailableSlot(MarchRun.Stage + 1, side));
                 }
-                else if (!takenShot && flow == FlowState.MarchTravel && GM.I.MarchTakenVisible)
+                else if (flow == FlowState.MarchTravel && GM.I.MarchTakenVisible)
                 {
-                    yield return MarchShot("taken");
-                    takenShot = true;
+                    if (!takenShot)
+                    {
+                        yield return MarchShot("taken");
+                        if (!marchTesting) yield break;
+                        takenShot = true;
+                    }
+                    if (GM.I.MarchMapView.RewardScreen is GMRewardScreen reward)
+                        yield return SubmitMarchReward(reward, rewardPages);
                 }
                 else if (flow == FlowState.LevelUp)
                 {
@@ -339,6 +348,7 @@ namespace Gravemarch.Core
                     if (stage != MarchRun.Stage)
                     {
                         stage = MarchRun.Stage;
+                        rewardPages.Clear();
                         marchDeadline = Time.realtimeSinceStartup + (battle.regent ? 1500f : 720f);
                     }
                     if (forceMarchDeath && stage == 1 && battle.MarchWavesReached > 0)
@@ -368,7 +378,7 @@ namespace Gravemarch.Core
                         if (battle.wave == 1 && !wave1Shot) { yield return MarchShot("wave1-busy"); wave1Shot = true; }
                         if (battle.wave == 4 && !wave4Shot) { yield return MarchShot("wave4-busy"); wave4Shot = true; }
                     }
-                    if (!lordShot && battle.lord && battle.lord.Alive && battle.duelPhase == 2 && battle.time >= battle.lordSpawnAt + 1.5f)
+                    if (!lordShot && battle.Named && battle.Named.kind.behaviour == "lord" && battle.time >= battle.lordSpawnAt + 1.5f)
                     {
                         yield return MarchShot("lord-battle"); lordShot = true;
                     }
@@ -376,6 +386,7 @@ namespace Gravemarch.Core
                     {
                         yield return MarchShot("pale-keep"); keepShot = true;
                     }
+                    if (MarchBattleCapture(battle, Hero.I) is IEnumerator capture) yield return capture;
                 }
                 yield return null;
             }

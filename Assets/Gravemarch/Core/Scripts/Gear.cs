@@ -46,11 +46,12 @@ namespace Gravemarch.Core
         public static bool Persist => ItemsEnabled && !NoPersist && (ForcePersist || (!AutoPilot.Requested() && !ClipCapture.Requested() && Application.isPlaying));
         public static bool NoPersist;   // round 28: quick play from the debug panel never writes the gear file
         /// The difficulty tier (roadmap step 5 not built yet): -geartier N, else 1.
-        public static int Tier => int.TryParse(Arg("-geartier") ?? "", out var t) ? Mathf.Clamp(t, 1, 4) : 1;
+        static readonly string GearTierOverride = Arg("-geartier");
+        public static int Tier => int.TryParse(GearTierOverride, out var t) ? Mathf.Clamp(t, 1, 4) : GM.I ? GM.I.campaign?.Tier ?? 1 : 1;
         /// Round 27 (spec r23 section 1): the tier split. Enemy tier sets enemy health and damage; loot tier sets the rarity
         /// odds. Night = 1 and 1 (Storm 2 / 2, Eclipse 3 / 3; loot tier 4 only for Wagers and the Eclipse boss).
         /// -enemytier N / -loottier N override each for tests; both follow -geartier otherwise.
-        public static int EnemyTier => int.TryParse(Arg("-enemytier") ?? "", out var t) ? Mathf.Clamp(t, 1, 4) : Tier;
+        public static int EnemyTier => ReviewFlags.EnemyTier is int t ? Mathf.Clamp(t, 1, 4) : Tier;
         public static int LootTier => int.TryParse(Arg("-loottier") ?? "", out var t) ? Mathf.Clamp(t, 1, 4) : Tier;
 
         // ---------------------------------------------------------------- load / save

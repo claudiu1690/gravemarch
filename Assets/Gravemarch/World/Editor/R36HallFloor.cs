@@ -31,11 +31,14 @@ namespace Gravemarch.WorldEditor
         static Texture2D MarbleFloor()
         {
             var candleMap=CandleDistances();
-            var cut=Hex("2E2230"); var plum=Hex("3A2C3D"); var polished=Hex("4A3848");
-            var calcite=Hex("6C5A6E");
+            // Camera C follow-up (5 Dec, owner: no purple on scenery): the plum marble is now a dark, cold green-grey slate;
+            // the warm brass, wax and lamp-worn stone stay. Was cut 2E2230, plum 3A2C3D, polished 4A3848, calcite 6C5A6E,
+            // soot 352937, inset 312B39, honed 403540.
+            var cut=Hex("1B2220"); var plum=Hex("27312D"); var polished=Hex("37443E");
+            var calcite=Hex("5A675D");
             var brass=Hex("A58B5B"); var shadowBrass=Hex("655647"); var edgeStone=Hex("8C7857");
-            var soot=Hex("352937"); var wax=Hex("AB9C85");
-            var insetStone=Hex("312B39"); var honedStone=Hex("403540"); var oldBrass=Hex("8C6E36");
+            var soot=Hex("252A27"); var wax=Hex("AB9C85");
+            var insetStone=Hex("212927"); var honedStone=Hex("323E39"); var oldBrass=Hex("8C6E36");
 
             Color Compass(float x,float z,float radius,Color floor,float grain)
             {
@@ -114,15 +117,28 @@ namespace Gravemarch.WorldEditor
 
         static Material RunnerMaterial(Transform field)
         {
+            var texture=RunnerWeave(field);
+            var m=new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.SetColor("_BaseColor",Hex("C7C9CD")); m.SetTexture("_BaseMap",texture);
+            m.SetFloat("_Smoothness",.035f); m.SetFloat("_Metallic",0);
+            m.SetFloat("_SpecularHighlights",0); m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            m.SetFloat("_EnvironmentReflections",0); m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            m.enableInstancing=true;
+            return Save(m,"StairDamask.mat");
+        }
+
+        static Texture2D RunnerWeave(Transform field)
+        {
             var dais=field.Find("Architecture/R35_Dress_Cloth").GetComponent<MeshRenderer>();
             var damask=dais.sharedMaterial.GetTexture("_BaseMap") as Texture2D;
             if(!damask || !damask.isReadable) throw new System.InvalidOperationException("Missing the dais damask weave.");
             var pattern=damask.GetPixels32();
             // Both blue dyes use 72% of their former value and 85% of their saturation.
-            var indigo=Hex("1F2952"); var warp=Hex("293563"); var binding=Hex("514735");
+            // Camera C follow-up (5 Dec): the indigo (1F2952 / 293563) read violet; now a deep navy that leans to blue-green.
+            var indigo=Hex("15213A"); var warp=Hex("1B2D48"); var binding=Hex("514735");
             var bullion=Hex("A78D60");
             const int width=512,height=768;
-            var texture=Paint("ProcessionalWeave",width,height,(i,j)=>
+            return Paint("ProcessionalWeave",width,height,(i,j)=>
             {
                 float u=(i+.5f)/width,v=(j+.5f)/height;
                 float x=(u-.5f)*3.92f,z=v*5.63f;
@@ -143,13 +159,17 @@ namespace Gravemarch.WorldEditor
                 c.a=1;
                 return c;
             });
-            var m=new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            m.SetColor("_BaseColor",Hex("C7C9CD")); m.SetTexture("_BaseMap",texture);
-            m.SetFloat("_Smoothness",.035f); m.SetFloat("_Metallic",0);
-            m.SetFloat("_SpecularHighlights",0); m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
-            m.SetFloat("_EnvironmentReflections",0); m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
-            m.enableInstancing=true;
-            return Save(m,"StairDamask.mat");
+        }
+
+        /// Camera C follow-up (5 Dec): repaint only the two hall textures (Hall_Marble.png, ProcessionalWeave.png) in place.
+        /// Marble.mat and StairDamask.mat keep pointing at them, so the scene itself is not rebuilt or saved.
+        public static void RepaintFloor()
+        {
+            var scene=UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ScenePath,UnityEditor.SceneManagement.OpenSceneMode.Single);
+            hall=scene.GetRootGameObjects().Single(o=>o.name==RootName).transform;
+            var field=scene.GetRootGameObjects().Select(o=>o.GetComponent<BattleMarkers>()).Single(m=>m).transform;
+            var marble=MarbleFloor(); var weave=RunnerWeave(field);
+            Debug.Log($"[CamC] Pale Keep floor repainted: {marble.name} {marble.width}x{marble.height}, {weave.name} {weave.width}x{weave.height}");
         }
     }
 }

@@ -55,27 +55,10 @@ namespace Gravemarch.Core
 
         void Start()
         {
-            if (gameObject.scene.name == "Battle_Blackfen")
-            {
-                var fight = GameObject.Find("Route_04").transform.position;
-                var pools = FindObjectsByType<Transform>(FindObjectsSortMode.None)
-                    .Where(t => t.gameObject.scene == gameObject.scene && t.name == "SM_Env_Spirit_Pool_01")
-                    .OrderBy(t => (t.position - fight).sqrMagnitude).Take(4)
-                    .OrderByDescending(t => {
-                        var r = t.GetComponentInChildren<Renderer>();
-                        return r ? r.bounds.size.x * r.bounds.size.z : 0f;
-                    }).Take(2);
-                foreach (var pool in pools)
-                    Accent("Marsh glow", pool.position + Vector3.up * .6f, new Color(.35f, 1, .65f), 3, 9);
-                Accent("Ruin ember", GameObject.Find("B_ShackRuin").transform.position + Vector3.up * 1.5f,
-                    new Color(1, .55f, .22f), 4, 12);
-            }
-            else if (gameObject.scene.name == "Battle_RedwaterGate")
-            {
-                var ditch = GameObject.Find("Dry ditch and fallen drawbridge").transform;
-                Accent("Gate chains", ditch.TransformPoint(new Vector3(0, 1.5f, 137.77f)),
-                    new Color(1, .55f, .22f), 4, 12);
-            }
+            // Blackfen's road accents (Route_04 pools, B_ShackRuin) left 2026-12-05: it is an arena now and
+            // ArenaBlackfen bakes its own lamp and corpse-light accents into the scene.
+            // Redwater Gate's "Gate chains" accent (found on the round-37 "Dry ditch and fallen drawbridge") left 2026-12-05:
+            // the gate is an ArenaGate arena now and bakes its own watch-fire lights into the scene.
         }
 
         void Accent(string title, Vector3 position, Color colour, float power, float range)

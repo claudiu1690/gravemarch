@@ -5,136 +5,54 @@ namespace Gravemarch.Core
 {
     internal sealed class RunePouch
     {
-        [Serializable]
-        internal sealed class Stack
-        {
-            public string id;
-            public int count;
-        }
-
-        // Counts include socketed stones. The displayed pouch subtracts the two reservations.
-        readonly Dictionary<DomainRune, int> owned = new();
+        readonly HashSet<DomainRune> owned = new();
         readonly DomainRune[] sockets = new DomainRune[RuneBook.SocketCount];
-        readonly HashSet<string> lordClaims = new(StringComparer.OrdinalIgnoreCase);
 
-        readonly HashSet<DomainRune> unseen = new();
+        internal bool Owns(DomainRune rune) => rune != null && owned.Contains(rune);
+        internal bool Grant(DomainRune rune) => rune != null && owned.Add(rune);
+        internal bool Has(DomainRune rune) => rune != null && Array.IndexOf(sockets, rune) >= 0;
+        internal bool Has(string id) => id != null &&
+            (string.Equals(sockets[0]?.Id, id, StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(sockets[1]?.Id, id, StringComparison.OrdinalIgnoreCase));
+        internal bool Available(DomainRune rune) => Owns(rune) && !Has(rune);
 
-        internal bool HasUnseen
+        internal DomainRune Socketed(int index) => index >= 0 && index < sockets.Length ? sockets[index] : null;
+        internal bool Socket(DomainRune rune, int index) => index >= 0 && Place(rune, index);
+
+        internal bool Place(DomainRune rune, int index)
         {
-            get
-            {
-                foreach (var rune in unseen) if (Available(rune) > 0) return true;
-                return false;
-            }
-        }
-
-        internal bool IsUnseen(DomainRune rune) => unseen.Contains(rune);
-        internal bool See(DomainRune rune) => unseen.Remove(rune);
-        internal List<string> SaveUnseen()
-        {
-            var ids = new List<string>();
-            foreach (var rune in RuneBook.Catalog) if (unseen.Contains(rune)) ids.Add(rune.Id);
-            return ids;
-        }
-
-        internal bool Swap()
-        {
-            if (sockets[0] == null || sockets[1] == null) return false;
-            (sockets[0], sockets[1]) = (sockets[1], sockets[0]);
+            if (!Owns(rune) || index < -1 || index >= sockets.Length) return false;
+            int previous = Array.IndexOf(sockets, rune);
+            if (previous == index) return false;
+            if (previous >= 0) sockets[previous] = null;
+            if (index >= 0) sockets[index] = rune;
             return true;
         }
 
-        internal bool ClaimLord(string id, int tier) => lordClaims.Add($"{tier}:{id}");
+        internal bool Unsocket(int index) => Place(Socketed(index), -1);
 
-        internal void Grant(DomainRune rune)
+        internal List<string> SaveOwned()
         {
-            owned.TryGetValue(rune, out int count);
-            if (count == int.MaxValue) return;
-            owned[rune] = count + 1;
-            unseen.Add(rune);
-        }
-
-        internal int Available(DomainRune rune)
-        {
-            if (rune == null || !owned.TryGetValue(rune, out int count)) return 0;
-            foreach (var socketed in sockets)
-                if (socketed == rune) count--;
-            return count;
-        }
-
-        internal DomainRune Socketed(int index) => ValidIndex(index) ? sockets[index] : null;
-        bool ValidIndex(int index) => index >= 0 && index < sockets.Length;
-
-        internal bool Socket(DomainRune rune, int index)
-        {
-            if (!ValidIndex(index) || sockets[index] == rune || Available(rune) <= 0) return false;
-            sockets[index] = rune;
-            return true;
-        }
-
-        internal bool Unsocket(int index)
-        {
-            if (Socketed(index) == null) return false;
-            sockets[index] = null;
-            return true;
-        }
-
-        internal int Points(Domain domain)
-        {
-            int remaining = RuneBook.PointCap;
-            int total = 0;
-            foreach (var rune in sockets)
-            {
-                if (rune == null) continue;
-                int value = Math.Min(remaining, rune.Points);
-                if (rune.Domain == domain) total += value;
-                remaining -= value;
-            }
-            return total;
-        }
-
-        internal List<Stack> SavePouch()
-        {
-            var result = new List<Stack>();
-            foreach (var rune in RuneBook.Catalog)
-                if (owned.TryGetValue(rune, out int count))
-                    result.Add(new Stack { id = rune.Id, count = count });
+            var result = new List<string>();
+            foreach (var rune in RuneBook.All)
+                if (Owns(rune)) result.Add(rune.Id);
             return result;
         }
 
         internal string[] SaveSockets() => Array.ConvertAll(sockets, rune => rune?.Id ?? "");
-        internal List<string> SaveLordClaims()
-        {
-            var result = new List<string>(lordClaims);
-            result.Sort(StringComparer.OrdinalIgnoreCase);
-            return result;
-        }
 
-        internal void Restore(List<Stack> pouch, string[] slotted, List<string> claims, List<string> unread = null)
+        internal void Restore(List<string> ids, string[] slotted)
         {
             owned.Clear();
             Array.Clear(sockets, 0, sockets.Length);
-            lordClaims.Clear();
-            unseen.Clear();
-            if (pouch != null)
-                foreach (var stack in pouch)
-                {
-                    if (stack == null || stack.count <= 0) continue;
-                    var rune = RuneBook.Find(stack.id);
-                    if (rune != null) owned[rune] = stack.count;
-                }
+            if (ids != null)
+                foreach (var id in ids) Grant(RuneBook.Find(id));
             if (slotted != null)
                 for (int i = 0; i < Math.Min(sockets.Length, slotted.Length); i++)
-                    Socket(RuneBook.Find(slotted[i]), i);
-            if (unread != null)
-                foreach (var id in unread)
                 {
-                    var rune = RuneBook.Find(id);
-                    if (rune != null && owned.ContainsKey(rune)) unseen.Add(rune);
+                    var rune = RuneBook.Find(slotted[i]);
+                    if (Available(rune)) Socket(rune, i);
                 }
-            if (claims != null)
-                foreach (var claim in claims)
-                    if (!string.IsNullOrWhiteSpace(claim)) lordClaims.Add(claim);
         }
     }
 }

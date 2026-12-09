@@ -12,8 +12,7 @@ using static GMMenuStyle;
 public partial class GMResultScreen
 {
     RectTransform regentView, regentQuitShade;
-    RectTransform regentWindow, regentBody, regentDamage, regentRuneArea, regentFooter;
-    ScrollRect regentRuneList;
+    RectTransform regentWindow, regentBody, regentDamage, regentFooter;
     CanvasGroup regentPresentation;
     Button regentReturn, regentQuit, regentStay;
     readonly TMP_Text[] regentStats = new TMP_Text[4];
@@ -23,8 +22,6 @@ public partial class GMResultScreen
     int regentQuitOpened;
     Button normalReturn, normalQuit;
     GMMenuStyle regentStyle;
-    readonly List<DomainRune> regentRunes = new();
-    readonly List<Image> regentRuneGlints = new();
     const float RegentSectionsTop = 304, RegentContentWidth = 920, RegentInset = 36;
 
     void ShowRegentResult(RunResult r)
@@ -44,7 +41,7 @@ public partial class GMResultScreen
         regentReward.text = $"+1 {Ink(GMUIStyle.DomainName(r.domain), ink)} rank while held";
         regentField.text = r.fieldLines == null || r.fieldLines.Count == 0 ? "" : string.Join("  ·  ", r.fieldLines);
         BuildRegentDamage(r);
-        RefreshRegentRunes();
+        LayoutRegentResult();
         regentView.gameObject.SetActive(true);
         EvaluateRegentResult(0);
     }
@@ -83,12 +80,6 @@ public partial class GMResultScreen
         }
         regentDamage = Node(body, "Damage by skill", RegentInset, RegentSectionsTop, RegentContentWidth, 0);
         regentField = style.Label(body, "", RegentInset, 0, RegentContentWidth, 0, CaptionSize, Muted, name: "Field events");
-        regentRuneArea = Node(body, "Runes found", RegentInset, 0, RegentContentWidth, 114);
-        style.CaptionPip(regentRuneArea, "RUNES FOUND", TextPadding, 8, RegentContentWidth - 2 * TextPadding);
-        regentRuneList = Scroll(regentRuneArea, 0, 44, RegentContentWidth, 70);
-        regentRuneList.horizontal = true;
-        regentRuneList.vertical = false;
-
         regentFooter = Node(window, "Result actions", LeftColumn, 0, RegentContentWidth + 72, 90);
         style.Rule(regentFooter, 0, 0, regentFooter.rect.width);
         var march = style.DressedAction(regentFooter, "CONTINUE TO MAP", regentFooter.rect.width - 320, 12, 320,
@@ -162,50 +153,10 @@ public partial class GMResultScreen
             GMBuildSheet.TL(regentField.rectTransform, RegentInset, y, RegentContentWidth, h);
             y += h;
         }
-        if (regentRuneArea.gameObject.activeSelf)
-        {
-            regentRuneArea.anchoredPosition = new Vector2(RegentInset, -y);
-            y += regentRuneArea.rect.height;
-        }
         float bodyHeight = y + 24;
         regentBody.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, bodyHeight);
         regentFooter.anchoredPosition = new Vector2(LeftColumn, -(DressedBodyTop + bodyHeight + 20));
         regentWindow.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, DressedBodyTop + bodyHeight + DressedFooterHeight);
-    }
-
-    internal void SetRegentRunes(IEnumerable<DomainRune> runes)
-    {
-        regentRunes.Clear();
-        regentRunes.AddRange(runes);
-        if (regentView && regentView.gameObject.activeSelf) RefreshRegentRunes();
-    }
-
-    void RefreshRegentRunes()
-    {
-        var content = regentRuneList.content;
-        ClearRows(content);
-        regentRuneGlints.Clear();
-        float x = 20;
-        foreach (var group in regentRunes.GroupBy(rune => rune))
-        {
-            var rune = group.Key;
-            int count = group.Count();
-            string label = count == 1 ? $"Found {rune.Name}" : $"Found {rune.Name} ×{count}";
-            var stone = regentStyle.Art.Stone(Array.IndexOf(Domains, rune.Domain));
-            Color ink = DomainInk(rune.Domain);
-            regentStyle.Dress(content, Piece.Glow, x - 7, 0, 70, 70, WithAlpha(ink, .18f), finish: Finish.Additive);
-            regentStyle.Socket(content, x, 7, 56, null, IronTrim);
-            if (stone) Picture(content, stone, x + 10, 17, 36, 36, JewelInk(rune.Domain));
-            else regentStyle.NeutralPicture(content, GMUIStyle.DomainIcon(rune.Domain), x + 10, 17, 36, ink);
-            regentRuneGlints.Add(regentStyle.Dress(content, Piece.Glow, x + 14, 21, 28, 28,
-                WithAlpha(Parchment, .1f), finish: Finish.Additive));
-            regentStyle.Label(content, label, x + 68, 0, 220, 70, CaptionSize);
-            x += 300;
-        }
-        content.sizeDelta = new Vector2(Mathf.Max(RegentContentWidth, x + 20), 70);
-        regentRuneArea.gameObject.SetActive(regentRunes.Count > 0);
-        regentRuneList.horizontalNormalizedPosition = 0;
-        LayoutRegentResult();
     }
 
     void EvaluateRegentResult(float time)
@@ -243,9 +194,6 @@ public partial class GMResultScreen
             (Keyboard.current?.escapeKey.wasPressedThisFrame == true || Gamepad.current?.buttonEast.wasPressedThisFrame == true))
             CloseRegentQuit();
         if (t < 2f) EvaluateRegentResult(t + RegentEnding.Dt);
-        for (int i = 0; i < regentRuneGlints.Count; i++)
-            regentRuneGlints[i].color = WithAlpha(Parchment, .06f + .08f * Mathf.Pow(
-                .5f + .5f * Mathf.Sin(Time.unscaledTime * 2.8f - i * .65f), 4));
         return true;
     }
 
@@ -254,7 +202,6 @@ public partial class GMResultScreen
         if (!regentView) return;
         CloseRegentQuit();
         regentView.gameObject.SetActive(false);
-        regentRunes.Clear();
         returnToMap = normalReturn;
         quitToTitle = normalQuit;
     }

@@ -30,14 +30,24 @@ Shader "Gravemarch/FX/Ground"
         _KnightMaxRise ("Maximum receiver height", Float) = 0
         _KnightRingWidth ("Ring width in metres", Float) = 0
         _BodyClip ("Ground only, not bodies (round 33)", Range(0,1)) = 0
+        // VFX redesign (2026-12-09): optional multiply stain. Defaults keep every existing material unchanged.
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 10
+        _Multiply ("Multiply stain (set Src DstColor, Dst Zero)", Range(0,1)) = 0
+        [Enum(UnityEngine.Rendering.CompareFunction)] _BodyStencilComp ("Body stencil test (NotEqual = never on bodies)", Float) = 6
     }
     SubShader
     {
         Tags { "Queue"="Transparent-10" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" "IgnoreProjector"="True" }
         Pass
         {
-            Blend One OneMinusSrcAlpha
+            Blend [_SrcBlend] [_DstBlend]
             ZWrite Off ZTest [_ReceiverTest] Cull Front
+            // 2026-12-05 owner review ("that aura should be on the ground... when enemies fall down, that aura is over them"):
+            // the renderer's "GM Body Mask" pass (PC_Renderer, Gravemarch/FX/BodyMask) marks every visible pixel of the hero
+            // and the enemies (layers 8 and 9, standing or fallen) with stencil bit 8. The projected ground paint skips those
+            // pixels, so a ring or zone lies on the floor under the bodies instead of being painted over them.
+            Stencil { Ref 8 ReadMask 8 Comp [_BodyStencilComp] }
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -48,7 +58,7 @@ Shader "Gravemarch/FX/Ground"
             CBUFFER_START(UnityPerMaterial)
             float _ReceiverTest, _KnightMaxRise, _KnightRingWidth; float4 _ContactPlane;
             float4 _MainTex_ST; float4 _ColorEdge, _ColorMid, _ColorCore;
-            float _NoiseScale, _NoiseAmt, _Cut, _Soft, _MidAt, _CoreAt, _BandSoft, _Opaque, _Alpha, _Wipe, _Offset, _BodyClip;
+            float _NoiseScale, _NoiseAmt, _Cut, _Soft, _MidAt, _CoreAt, _BandSoft, _Opaque, _Alpha, _Wipe, _Offset, _BodyClip, _Multiply;
             CBUFFER_END
             struct A { float4 pos : POSITION; float4 col : COLOR; float4 uvc : TEXCOORD0; float cz : TEXCOORD1; };
             struct V { float4 pos : SV_POSITION; float4 col : COLOR; float3 centre : TEXCOORD0; float4 box : TEXCOORD1; float2 contactUV : TEXCOORD2; };
@@ -120,6 +130,7 @@ Shader "Gravemarch/FX/Ground"
                 c = lerp(c, _ColorCore.rgb, smoothstep(_CoreAt, _CoreAt + _BandSoft, x));
                 a *= i.col.a * _Alpha;
                 c *= i.col.g;
+                if (_Multiply > 0.5) return half4(lerp(half3(1, 1, 1), c, saturate(a)), 1);
                 return half4(c * a, a * _Opaque);
             }
             ENDHLSL

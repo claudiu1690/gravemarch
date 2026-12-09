@@ -246,7 +246,9 @@ namespace Gravemarch.Core
         public static bool HitOne(Enemy e, Vector3 from, float dmg, OwnedSkill s, bool stagger, float knock, float bleed, int chill, float curse, float tideTravel = 0)
         {
             if (!e.Alive) return false;
-            bool crit = Random.value < 0.1f + Stats.Crit + (s == null ? ExtraCrit : 0f);   // round 12: Hex points; round 20: the sword's own +10%
+            string skillId = s?.def.id ?? (WeaponBlow ? Battle.Build?.attack.def.id : null);
+            if (dmg > 0f) dmg *= Forks.HitMultiplier(e, skillId);
+            bool crit = Forks.ForcesCrit(e, skillId) || Random.value < 0.1f + Stats.Crit + (s == null ? ExtraCrit : 0f);   // round 12: Hex points; round 20: the sword's own +10%
             LastCrit = crit;
             if (crit && Gear.Relic("black_verdict_signet") >= 0) e.ApplyCurse(Gear.Sig("black_verdict_signet"));   // round 19: Black Verdict Signet
             if (Stats.LifeSteal > 0f && Hero.I && dmg > 0f) Hero.I.LifeSteal(dmg * Stats.LifeSteal);   // round 17: capped   // Blood points
@@ -358,27 +360,32 @@ namespace Gravemarch.Core
         /// Round 15: a held zone replaced by its next tier: stop at once, no end flourish.
         public void EndSilent() { silent = true; end = Mathf.Min(end, Time.time); }
         bool silent; public string FxKeyUsed; float nextTick; readonly OwnedSkill s; readonly string kind; readonly Transform follow;
+        readonly bool plantedArt;
+        internal bool SilentEnd => silent;
         readonly GameObject fx; int spawned; readonly bool mini;
         // round 6 frost field (k_frost_field): crystals that grow and sink, a ground film and ring that fade
         Transform[] crystals; float[] crystalScale; Renderer[] films; Color[] filmTint; float born; bool closing;
         static MaterialPropertyBlock filmMpb;
 
-        public ZoneFx(Vector3 centre, float radius, float life, float power, OwnedSkill skill, string kind, Color tint, Transform follow, bool mini = false)
+        public ZoneFx(Vector3 centre, float radius, float life, float power, OwnedSkill skill, string kind, Color tint, Transform follow, bool mini = false, bool plantedArt = false)
         {
             c = centre; r = radius; this.power = power; s = skill; this.kind = kind; this.follow = follow; this.mini = mini;
+            this.plantedArt = plantedArt;
             end = Time.time + life; nextTick = Time.time + 0.15f;
-            string fxKey = kind == "hoarfrost" ? "zone_frost" : kind == "gravecircle" ? "zone_hex" : kind == "fissure" ? "fissure" : "zone_frost";
-            if (skill != null && (kind == "hoarfrost" || kind == "gravecircle")) fxKey = FxPool.FxKey(fxKey, skill.level, skill.evolved);   // round 15 tiers
-            FxKeyUsed = fxKey;
+            string fxKey = kind == "hoarfrost" ? "zone_frost" : kind == "gravecircle" ? (Forks.B(skill) ? "zone_hex_t3" : "zone_hex") : kind == "fissure" ? "fissure" : "zone_frost";
+            if (skill != null && (kind == "hoarfrost" || kind == "gravecircle" && !Forks.UsesForks(skill.def.id)))
+                fxKey = FxPool.FxKey(fxKey, skill.level, skill.evolved);   // round 15 tiers for Mastery skills
+            FxKeyUsed = plantedArt ? "gravecircle.b.rim" : fxKey;
             born = Time.time;
             // round 7: Sigil zones (zone_frost, zone_hex) paint themselves onto the ground (depth-projected): no fitting needed
-            fx = FxPool.Play(fxKey, c + Vector3.up * 0.02f, Quaternion.identity, radius / 4f, life + 1.5f, tint, follow);
+            if (!plantedArt)
+                fx = FxPool.Play(fxKey, c + Vector3.up * 0.02f, Quaternion.identity, radius / 4f, life + 1.5f, tint, follow);
             // the Synty blizzard billows into a screen-wide grey cloud near the camera (round-5 clips): legacy only
             if (kind == "hoarfrost" && Hero.LegacyAnim) FxPool.Play("blizzard", c, Quaternion.identity, radius / 4f, life + 0.5f, default, follow);
             Live.Add(this);
         }
 
-        Vector3 Centre => follow ? follow.position : c;
+        Vector3 Centre => follow ? follow.position : c; internal Vector3 At => Centre; internal float Radius => r;   // 2026-12-05 review proof (aura captures)
 
         void SetupField(bool conform)
         {
@@ -493,6 +500,20 @@ namespace Gravemarch.Core
                     Skills.Area(cc, r, power * 3f, cc, s, stagger: true, knock: 1f);
                 }
                 if (silent) { FxPool.Stop(fx, 0f); return false; }
+                if (plantedArt)
+                {
+                    var battle = Battle.I;
+                    var centre = Centre;
+                    Battle.After(KnightFxFork.StakeSink3, () =>
+                    {
+                        if (!battle || Battle.I != battle || battle.over) return;
+                        var endFx = FxPool.Play("zone_hex_end", centre + Vector3.up * .02f, Quaternion.identity, r / 4f, 2f);
+                        if (!endFx) return;
+                        var mask = endFx.GetComponent<PathArtMaskLane3>() ?? endFx.AddComponent<PathArtMaskLane3>();
+                        mask.Apply("dark");
+                    });
+                    return false;
+                }
                 if (!Hero.LegacyAnim && (kind == "hoarfrost" || kind == "gravecircle"))
                 {
                     FxPool.Play(kind == "hoarfrost" ? "zone_frost_end" : "zone_hex_end", Centre + Vector3.up * 0.02f, Quaternion.identity, r / 4f, 2f);
@@ -505,7 +526,12 @@ namespace Gravemarch.Core
             return true;
         }
 
-        public static void Clear() { Live.Clear(); }
+        public static void Clear()
+        {
+            foreach (var zone in Live)
+                if (zone.plantedArt) { zone.silent = true; zone.Done = true; }
+            Live.Clear();
+        }
     }
 
     /// Projectiles: the hero's skills and the necromancer's grave-bolt. Moved by hand, no physics.
@@ -531,20 +557,20 @@ namespace Gravemarch.Core
             Live.Add(m);
         }
 
-        public static void EnemyBolt(Vector3 from, Vector3 at, float dmg, int soundRank = 0)
+        internal static void EnemyBolt(Vector3 from, Vector3 at, float dmg, int soundRank = 0, Battle.MarchTell? tell = null)
         {
             Vector3 d = at - from; d.y *= 0.3f;
-            var m = new Missile { pos = from, dir = d.normalized, speed = 12f, range = 26f, power = dmg, enemy = true, enemySoundRank = soundRank };
+            var m = new Missile { pos = from, dir = d.normalized, speed = 12f, range = 26f, power = dmg, enemy = true, enemySoundRank = soundRank, enemyTell = tell };
             m.fx = FxPool.Play("missile_enemy", from, Quaternion.LookRotation(m.dir), 1.0f, 4f, new Color(0.55f, 1f, 0.75f, 1f));
             Live.Add(m);
         }
 
         /// Round 17: the skeleton archer's arrow (Synty's medieval arrow prefab, 12 m/s like the grave-bolt).
-        public static void EnemyArrow(Vector3 from, Vector3 at, float dmg, int soundRank = 0)
+        internal static void EnemyArrow(Vector3 from, Vector3 at, float dmg, int soundRank = 0, Battle.MarchTell? tell = null)
         {
-            if (!Library.Fx("arrow")) { EnemyBolt(from, at, dmg, soundRank); return; }
+            if (!Library.Fx("arrow")) { EnemyBolt(from, at, dmg, soundRank, tell); return; }
             Vector3 d = at - from; d.y *= 0.3f;
-            var m = new Missile { pos = from, dir = d.normalized, speed = 12f, range = 26f, power = dmg, enemy = true, arrow = true, enemySoundRank = soundRank };
+            var m = new Missile { pos = from, dir = d.normalized, speed = 12f, range = 26f, power = dmg, enemy = true, arrow = true, enemySoundRank = soundRank, enemyTell = tell };
             m.fx = FxPool.Play("arrow", from, Quaternion.LookRotation(m.dir), 1.0f, 4f);
             Live.Add(m);
         }
@@ -559,6 +585,7 @@ namespace Gravemarch.Core
             Live.Add(m);
         }
         int enemySoundRank;
+        Battle.MarchTell? enemyTell;
         float enemyHome; string enemyHitKey, enemyTag; System.Action<Vector3> enemyOnHit;
 
         public static void TickAll(float dt) { for (int i = Live.Count - 1; i >= 0; i--) if (!Live[i].Tick(dt)) Live.RemoveAt(i); }
@@ -585,7 +612,10 @@ namespace Gravemarch.Core
                 if (enemyHome > 0f && h && !h.Dead) { Vector3 want = h.transform.position + Vector3.up * 1.1f - pos; want.y = 0; if (want.sqrMagnitude > 0.01f) { var d2 = Vector3.RotateTowards(new Vector3(dir.x, 0, dir.z), want.normalized, dt * enemyHome, 0f); dir = d2.normalized; } }
                 if (h && !h.Dead && (h.transform.position + Vector3.up - pos).sqrMagnitude < 0.8f)
                 {
-                    Hero.HitTag = enemyTag ?? (arrow ? "arrow" : "bolt"); h.TakeHit(power, null, enemySoundRank); Hero.HitTag = null;
+                    Hero.HitTag = enemyTag ?? (arrow ? "arrow" : "bolt");
+                    if (Battle.I) Battle.I.ApplyMarchProjectileHit(h, power, enemySoundRank, enemyTell, pos - dir);
+                    else h.TakeHit(power, null, enemySoundRank, pos - dir);
+                    Hero.HitTag = null;
                     if (enemyHitKey != null) FxPool.Play(enemyHitKey, pos, Quaternion.identity, 0.8f, 1.2f);
                     End(); enemyOnHit?.Invoke(pos); return false;
                 }

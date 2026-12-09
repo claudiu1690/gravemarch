@@ -9,6 +9,20 @@ public sealed class GMPickCardArt : ScriptableObject
 
     public Sprite leather, goldFrame, diamond, diamondBack, vignette, banner, rune, sweep, grain, scratches;
     public Sprite edgeLight;
+    public Sprite[] forkChains;
+    public const string ForkChainOne = "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Greeble_Chain_04.png";
+    public const string ForkChainTwo = "Assets/Synty/InterfaceDarkFantasyMenus/Sprites/DarkFantasyMenus/SPR_DarkFantasyMenus_Greeble_Chain_01_Section.png";
+    public const string ForkChainThree = "Assets/Synty/InterfaceDarkFantasyHUD/Sprites/DarkFantasy/SPR_DarkFantasy_Greeble_Chain_05.png";
+
+    internal Sprite ForkChain(int index)
+    {
+        if (forkChains != null && index < forkChains.Length && forkChains[index]) return forkChains[index];
+#if UNITY_EDITOR
+        return UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(index == 1 ? ForkChainTwo : index == 2 ? ForkChainThree : ForkChainOne);
+#else
+        return null;
+#endif
+    }
     internal Sprite EdgeLight => edgeLight;
     public Material grainMultiply;
     public GameObject knightSparks;

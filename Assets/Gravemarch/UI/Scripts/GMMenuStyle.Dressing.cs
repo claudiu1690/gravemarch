@@ -228,7 +228,7 @@ internal sealed partial class GMMenuStyle
         // The iron kit's neutral sprite grade is monochrome. Live neutral renders keep their RGB.
         if (finish != Finish.Neutral) raw.material = Dressing.MaterialFor(finish);
         raw.raycastTarget = false;
-        if (finish is Finish.Steel or Finish.Portrait) bay.Subject = raw;
+        if (finish is Finish.Weapon or Finish.Portrait) bay.Subject = raw;
         return raw;
     }
 

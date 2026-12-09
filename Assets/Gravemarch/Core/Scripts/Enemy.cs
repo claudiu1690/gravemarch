@@ -78,7 +78,8 @@ namespace Gravemarch.Core
                 id = "lord", name = string.IsNullOrEmpty(name) ? Lord.name : name, boss = true,
                 hp = Lord.hp, damage = Lord.damage, speed = Lord.speed, range = Lord.range, tell = Lord.tell, cooldown = Lord.cooldown, radius = Lord.radius,
                 scale = Lord.scale, xp = 0, poise = Lord.poise, attackClip = Lord.attackClip, behaviour = "lord",
-                models = new[] { d == Domain.Hex || d == Domain.Iron ? "LordHex" : d == Domain.Blood || d == Domain.Ash ? "LordBlood" : "Lord" },
+                models = new[] { VariantRoster.LordModel(name) ?? (d == Domain.Hex || d == Domain.Iron ? "LordHex" : d == Domain.Blood || d == Domain.Ash ? "LordBlood" : "Lord") },   // variants 2026-12-05: each Lord his own body
+                fallback = new[] { d == Domain.Hex || d == Domain.Iron ? "LordHex" : d == Domain.Blood || d == Domain.Ash ? "LordBlood" : "Lord" },
                 lordSpecial = d switch { Domain.Frost => "nova", Domain.Hex => "bolts", Domain.Blood => "blood", Domain.Ash => "blood", Domain.Iron => "iron", _ => "spikes" },
             };
             return k;
@@ -181,7 +182,7 @@ namespace Gravemarch.Core
     }
 
     /// One enemy. Ticked by Horde (no per-enemy Update). Chase, tell, strike, flinch, die, fall, fade.
-    public class Enemy : MonoBehaviour
+    public partial class Enemy : MonoBehaviour
     {
         public enum State { Rising, Chase, Tell, Recover, Flinch, Dead }
 #if GM_SANDBOX
@@ -221,6 +222,14 @@ namespace Gravemarch.Core
 
         internal Anim anim;
         internal R36AnimSet moves;
+        // review R3 (2026-12-09): ranged variants inherit the gait from their behaviour, regardless of body or rank.
+        internal bool Ranged => kind.behaviour is "archer" or "necro";
+        internal bool UsesGroundedGait => (kind.captain || kind.elite || Ranged && !ReviewFlags.OldGait) && moves?.glide != true;
+        internal bool HoldingRangedPose => Ranged && !ReviewFlags.OldGait && (anim.InAction || afterShot != null);
+        // Wraith gait (2026-12-09): Hoar Wraith (V_P12) shares the Wraith animation row.
+        internal bool UsesWraithWalk => moves?.id == "wraith" && UsesGroundedGait;
+        internal int wraithRangeMove; // -1 retreat, 0 hold, 1 approach
+        internal float wraithWalkSeconds;
         internal bool kneeling, shoutPending, shoutedEnrage, duelOpen, lockedRecovery;
         internal string pendingWindup, afterShot;
         internal float prepSeconds;
@@ -267,7 +276,9 @@ namespace Gravemarch.Core
                 }
             }
             // Start the rally as the entrance finishes; its recovery is interruptible by normal AI.
-            if (state == State.Rising && !hidden && timer <= .35f && shoutPending)
+            // review R1 (2026-12-09): a rift walk-out finishes its steps before the full-body rally starts.
+            if (state == State.Rising && !hidden && timer <= .35f && shoutPending &&
+                !(UsesGroundedGait && (riseStyle == 2 || riseStyle == 4)))
             { shoutPending = false; PlayGesture(moves.spawn); }
             if (state != State.Chase) return;
             if (shoutPending) { shoutPending = false; PlayGesture(moves.spawn); }
@@ -363,6 +374,7 @@ namespace Gravemarch.Core
             animationSeed = (uint)serial;
             swings = lordLeaps = 0; shoutPending = moves?.spawn != null; shoutedEnrage = duelOpen = lockedRecovery = false;
             pendingWindup = afterShot = null; lastHitFrom = Vector3.zero;
+            wraithRangeMove = 0; wraithWalkSeconds = 0f;
             maxHp = hp = k.hp * hpMul;
             dmgMult = dmgMul;
             state = State.Chase;
@@ -372,6 +384,7 @@ namespace Gravemarch.Core
             walkUntil = 0f;
             slowShare = slowUntil = 0f;
             chill = 0; chillUntil = frozenUntil = curseUntil = bleedUntil = staggerUntil = brittleUntil = 0; poiseDmg = 0;
+            RuneFirstHit = false;
 #if GM_SANDBOX
             sorcProofStation = false;
 #endif
@@ -381,9 +394,22 @@ namespace Gravemarch.Core
             slotAngleSeed = Random.Range(0, 360);
             cooldownUntil = Time.time + Random.Range(0.5f, 1.5f);
             specialAt = Time.time + 4f; special2At = Time.time + 7f; slamNextAt = Time.time + 3f + Random.value * 2f;
-            scaleMul = k.scale;
+            scaleMul = k.scale * VariantRoster.BodyScale(m != null ? m.key : null, serial);   // variants 2026-12-05: per-body height
             groundY = transform.position.y; nextGround = 0f; flashUntil = 0f; matFlash = false;
-            transform.localScale = Vector3.one * k.scale;
+            transform.localScale = Vector3.one * scaleMul;
+            // gait fix 2 (2026-12-09): fit cadence on this avatar after the pooled life has its new scale.
+            if (anim)
+            {
+                if (UsesGroundedGait)
+                {
+                    anim.stride = scaleMul / Mathf.Max(.01f, moves?.gaitReferenceScale ?? 1f);
+                    lastMove = 0f;
+                }
+                // 2026-12-05 review (archers gliding): the gait follows a body's scale relative to its kind.
+                else anim.stride = ReviewFlags.OldGait ? 1f : scaleMul / Mathf.Max(.01f, k.scale);
+                anim.ConfigureGroundedGait(transform, m != null ? m.key : gameObject.name, UsesGroundedGait, moves?.HasRun == true,
+                    UsesWraithWalk);
+            }
             if (moves != null && moves.glide && anim.transform != transform)
                 visualBob = anim.transform.parent.InverseTransformVector(Vector3.up * .06f);
             if (rends == null)
@@ -423,6 +449,7 @@ namespace Gravemarch.Core
             foreach (var r in props) if (r) r.enabled = true;
             ResetDissolve();
             if (!All.Contains(this)) All.Add(this);
+            AutoTestEnemyFootSlide.TrackGait(this);
         }
 
         public float dmgMult = 1f;
@@ -570,6 +597,9 @@ namespace Gravemarch.Core
             if (crust) { FxPool.Stop(crust, 0f); crust = null; }
         }
 
+        internal bool StoreBlocksDamage(float amount) =>
+            AutoPilot.StoreEnemiesUnkillable || (amount >= hp && AutoPilot.StoreKeepsEnemy(this));
+
         /// Damage from the hero. Returns true if it killed.
         public bool Hurt(float amount, Vector3 from, bool stagger, float knockback, bool crit = false, string source = null, float tideTravel = 0)
         {
@@ -599,9 +629,13 @@ namespace Gravemarch.Core
                 if (marked) Battle.Build.LogBonus(Domain.Hex, 3, "amplified a hit");
             }
             amount *= mult * Relics.FrozenTaken(this);   // round 19: Winter's Last Breath
-            hp -= amount;
-            Battle.ReportDamage(source, amount);
-            GameEvents.DamageNumber?.Invoke(Pos + Vector3.up * (1.9f * scaleMul), amount, crit);
+            if (!StoreBlocksDamage(amount))
+            {
+                hp -= amount;
+                RuneHooks.FoeHit(this, amount);
+                Battle.ReportDamage(source, amount);
+                GameEvents.DamageNumber?.Invoke(Pos + Vector3.up * (1.9f * scaleMul), amount, crit);
+            }
             flashUntil = Time.time + 0.06f;   // round 6: shorter, and the flash material is now a low cold white
             if (hp <= 0) { Die(from); return true; }
 
@@ -627,7 +661,13 @@ namespace Gravemarch.Core
                 bool canShowHit = state == State.Chase && moves != null && !moves.legacy && !moves.staggerOnly;
                 React(away, stagger, knockback);
                 // The poise/cancel rules still own gameplay. A cosmetic flinch or parry never interrupts a tell.
-                if (canShowHit && state == State.Chase) PlayGesture(Reaction(lastHitFrom, false));
+                // review R1 (2026-12-09): keep ordinary hit gestures from interrupting strides or chaining under sustained hits.
+                if (canShowHit && state == State.Chase && (!UsesGroundedGait ||
+                    lastMove < .3f && anim.CanStride && Time.time >= flinchFreeAt))
+                {
+                    PlayGesture(Reaction(lastHitFrom, false));
+                    if (UsesGroundedGait) flinchFreeAt = Time.time + HordeFlinchGap;
+                }
                 return false;
             }
             bool heavyKind = kind.elite || kind.boss || kind.captain;
@@ -731,6 +771,7 @@ namespace Gravemarch.Core
 
         public void Die(Vector3 from)
         {
+            if (AutoPilot.StoreEnemiesUnkillable || AutoPilot.StoreKeepsEnemy(this)) return;
             if (aimFx) { FxPool.Stop(aimFx, 0f); aimFx = null; }
             if (rankFx) { FxPool.Stop(rankFx, 0f); rankFx = null; }
             ClearTrims();

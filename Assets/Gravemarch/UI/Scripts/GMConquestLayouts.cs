@@ -188,11 +188,6 @@ public sealed partial class GMConquestUI
                 n <= points ? color : ghost ? Paper : Color.clear, relief: GMMapArt.Current.Sprite(GMMapArt.Ring)) : w.Arc(rt, (n - 1) * 40 + 2, 36, 8, n <= points ? color : ghost ? Paper : Hollow, ghost);
             arc.raycastTarget = true;
             if (ghost) ghosts.Add(arc);
-            if (n <= points && n > points - GMMapWords.RunePoints(d))
-            {
-                if (classic) w.Icon(pip, screen.dangerPips[0].sprite, 5, 5, 7, Bronze);
-                else w.Diamond(pip, 6, Bronze);
-            }
         }
         float iconSize = size * (classic ? .22f : .30f);
         if (classic)
@@ -354,9 +349,6 @@ public sealed partial class GMConquestUI
         var head = w.Style.Label(parent, $"{d} \u00b7 {points} points", 69, y + 10, width - 94, 60, 30, ink);
         Bind(head.rectTransform, "detail/" + d, () => GMMapWords.DomainTip(d), domain: d);
         y += 67;
-        var runes = w.Style.Label(parent, GMMapWords.RuneSource(d), 20, y, width - 40, 45, 24, Dim);
-        Bind(runes.rectTransform, "runes/" + d, () => GMMapWords.DomainText(d, "Socketed runes", $"{GMMapWords.RunePoints(d)} {d} points from runes."));
-        y += 53;
         var stats = Detail("Each point adds " + Stats.Each(d) + ".\n" + GMMapWords.Now(d), "details-stats/" + d,
             () => GMMapWords.DomainTip(d));
         y += stats + 10;

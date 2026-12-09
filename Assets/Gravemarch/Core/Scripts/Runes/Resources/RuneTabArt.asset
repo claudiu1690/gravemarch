@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62d3ad26e6264f7490da12157365d772, type: 3}
   m_Name: RuneTabArt
   m_EditorClassIdentifier: Assembly-CSharp::Gravemarch.Core.RuneTabArt
+  weaponFire: {fileID: 4792680382119220239, guid: d381137911a99034f822b715d9ff32d8, type: 3}
   oak: {fileID: 21300000, guid: 5852e28654331ee418bb3669891f8b83, type: 3}
   grain: {fileID: 21300000, guid: 0d86a0165ee31b84d843a2763028fb1f, type: 3}
   vignette: {fileID: 21300000, guid: 996836149db65b948b4d9369a92982a3, type: 3}
