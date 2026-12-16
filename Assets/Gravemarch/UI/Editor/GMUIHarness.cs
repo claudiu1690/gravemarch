@@ -72,22 +72,6 @@ public static class GMUIHarness
         Shot("03_credits", FlowState.Title, "Credits");
         root.CloseOverlays();
 
-        // ---- Create Hero
-        // flush the editor-only slider rebuild callbacks first: they would write the build-time slider values into the draft
-        root.Apply(FlowState.CreateHero); Canvas.ForceUpdateCanvases(); GMUIFake.Fill();
-        // the preview picture is Core's own hero-preview render from an earlier run, read from docs/shots/core2
-        string heroFile = "docs/shots/core2/02_preview_default.png";
-        if (File.Exists(heroFile))
-        {
-            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            tex.LoadImage(File.ReadAllBytes(heroFile));
-            var rt = new RenderTexture(tex.width, tex.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            Graphics.Blit(tex, rt);
-            GameState.HeroPreviewRT = rt;
-        }
-        Shot("04_create_hero", FlowState.CreateHero, "Create Hero (the preview is Core's hero-preview render from docs/shots/core2, standing in for the live HeroPreviewRT)");
-        GameState.HeroPreviewRT = null;
-
         // ---- Conquest map overlay
         Stage("wide_02_full_mid_5held_1selected.png");
         Shot("05_map_lord_two_sigils", FlowState.ConquestMap, "Map over World\u2019s wide still: a Lord province on the east side selected, panel on the right as always; danger 2, two Sigils (arrows)");
@@ -237,7 +221,6 @@ public static class GMUIHarness
         root.Apply(flow);
         if (root.battle.gameObject.activeInHierarchy) root.battle.Refresh();
         if (root.map.gameObject.activeInHierarchy) root.map.Refresh();
-        if (root.createHero.gameObject.activeInHierarchy) root.createHero.Load();
         if (root.pause.gameObject.activeInHierarchy) root.pause.Refresh();
         if (root.options.gameObject.activeInHierarchy) root.options.Load();
         for (int pass = 0; pass < 3; pass++)

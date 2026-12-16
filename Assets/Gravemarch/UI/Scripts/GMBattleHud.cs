@@ -53,6 +53,7 @@ public partial class GMBattleHud : MonoBehaviour
     public Image sigilCooldown, sigilReadyGlow, sigilCharge;
     public TMP_Text sigilState;
     public GameObject sigilKeyPlate;
+    TMP_Text sigilKeyLabel;
     public Image sigilIcon;
     public TMP_Text sigilName;
     public Image flaskFill;                      // progress to the next flask charge, drawn inside the flask
@@ -86,6 +87,7 @@ public partial class GMBattleHud : MonoBehaviour
     public RectTransform goalPlate;
     public TMP_Text goalCountLabel;   // Optional trailing count on the goal row
     string shownProvince;
+    bool shownStorm;
     int shownAct, shownWave;
     string shownCount;
     Goal shownGoal = (Goal)(-1);
@@ -139,11 +141,13 @@ public partial class GMBattleHud : MonoBehaviour
     void RefreshGoal()
     {
         int act = Mathf.Clamp(GameState.ActIndex, 1, 3);
-        if (shownProvince != GameState.ProvinceName || shownAct != act)
+        bool storm = MarchRun.Active && GM.I && GM.I.campaign?.Tier == 2;
+        if (shownProvince != GameState.ProvinceName || shownAct != act || shownStorm != storm)
         {
             shownProvince = GameState.ProvinceName;
             shownAct = act;
-            provinceLabel.text = Heading(shownProvince, act);
+            shownStorm = storm;
+            provinceLabel.text = Heading(shownProvince, act) + (storm ? " · Storm" : "");
         }
         var goal = CurrentGoal(out float progress);
         int wave = Mathf.Clamp(GameState.ArenaWave + (GameState.ArenaBreak ? 1 : 0), 1, Mathf.Max(1, GameState.ArenaWaves));
@@ -285,12 +289,25 @@ public partial class GMBattleHud : MonoBehaviour
         bool sReady = redPact ? pactReady : sigil && s01 >= 0.999f;
         if (sigilOwned && sigilOwned.activeSelf != sigil) sigilOwned.SetActive(sigil);
         if (sigilLocked && sigilLocked.activeSelf == sigil) sigilLocked.SetActive(!sigil);
-        if (sigilKeyPlate && sigilKeyPlate.activeSelf != sigil) sigilKeyPlate.SetActive(sigil);
         if (sigilCooldown) { sigilCooldown.enabled = sigil && !redPact && !sReady; sigilCooldown.fillAmount = 1f - s01; }
         if (sigilCharge) { sigilCharge.enabled = sigil; sigilCharge.fillAmount = s01; }
         if (sigilReadyGlow) sigilReadyGlow.enabled = sReady;
         // round 31 (lead): with no Sigil yet, the "LORD'S SIGIL / SLAY THE LORD" caption shows only in a battle that has a Lord
         bool caption = sigil || BattleHasLord;
+        bool showKey = caption;
+#if GM_SANDBOX
+        showKey &= !SandboxArena.Current;
+#endif
+        if (sigilKeyPlate)
+        {
+            if (sigilKeyPlate.activeSelf != showKey) sigilKeyPlate.SetActive(showKey);
+            if (showKey)
+            {
+                if (!sigilKeyLabel) sigilKeyLabel = sigilKeyPlate.GetComponentInChildren<TMP_Text>(true);
+                string binding = Hero.Manual ? "T" : "R / RMB";
+                if (sigilKeyLabel && sigilKeyLabel.text != binding) sigilKeyLabel.text = binding;
+            }
+        }
         if (sigilName && sigilName.gameObject.activeSelf != caption) sigilName.gameObject.SetActive(caption);
         if (sigilState && sigilState.gameObject.activeSelf != caption) sigilState.gameObject.SetActive(caption);
         if (sigilState)

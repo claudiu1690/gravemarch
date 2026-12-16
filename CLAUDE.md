@@ -37,3 +37,4 @@ lessons into the wiki, and add a line to `E:/Projects/Game-development-wiki/log.
   - Our own effects (hit flash, fade, freeze, tells) work through overlays or the shader's own properties, never by swapping materials.
   - If a pack can't be used as shipped, stop and ask the owner.
   - Every Synty character, Big Rig creatures included, is Humanoid.
+

@@ -16,9 +16,11 @@ internal sealed partial class GMMenuStyle
 
     internal Image Surface(RectTransform rect, bool window = false, Color? backing = null)
     {
-        var fill = Layer(rect, window ? Art.oak : Art.plateBack, backing ?? (window ? Iron : InsetIron),
+        var tint = backing ?? (window ? Iron : InsetIron);
+        var inside = FillArea(rect, window ? WindowInnerEdge : PanelInnerEdge, window ? OuterTrimScale : PanelTrimScale, tint);
+        var fill = Layer(inside, window ? Art.oak : Art.plateBack, tint,
             true, window ? 2 : PanelTrimScale);
-        Grain(rect, window ? 18 : 10);
+        Grain(inside, 0);
         Layer(rect, window ? Art.frame : Art.plate, IronTrim, true, window ? OuterTrimScale : PanelTrimScale);
         return fill;
     }
@@ -52,8 +54,8 @@ internal sealed partial class GMMenuStyle
         return height;
     }
 
-    internal static string StatValue(GMStatLine row) => string.IsNullOrEmpty(row.next) ? row.now :
-        (string.IsNullOrEmpty(row.now) ? "" : Ink(row.now, Muted) + "  →  ") + Ink(row.next, Positive);
+    internal static string StatValue(GMStatLine row, Color? muted = null, Color? positive = null) => string.IsNullOrEmpty(row.next) ? row.now :
+        (string.IsNullOrEmpty(row.now) ? "" : Ink(row.now, muted ?? Muted) + "  →  ") + Ink(row.next, positive ?? Positive);
 
     internal static void HideChildren(Transform parent)
     {

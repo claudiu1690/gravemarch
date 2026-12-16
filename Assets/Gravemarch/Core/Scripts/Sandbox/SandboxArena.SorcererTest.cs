@@ -530,7 +530,7 @@ namespace Gravemarch.Core
 
             for (int n = 0; n < 3; n++)
                 yield return Step($"bolt_{n}_runes.png", BoltRunes(n));
-            yield return Step("bolt_mastery_impact.png", BoltImpact());
+            yield return Step("bolt_heavy_impact.png", BoltImpact());
             foreach (var domain in new[] { Domain.Frost, Domain.Hex, Domain.Blood, Domain.Bone })
                 yield return Step("bolt_crowd_" + domain + ".png", BoltColourProof(capture, camera, folder, domain));
 
@@ -592,19 +592,19 @@ namespace Gravemarch.Core
                     for (int attempt = 0; attempt < 3; attempt++)
                     {
                         yield return Populate("bolt");
-                        if (!CastSpell(Battle.Build.attack)) throw new InvalidOperationException("Bolt mastery cast rejected");
+                        if (!CastSpell(Battle.Build.attack)) throw new InvalidOperationException("Staff Bolt cast rejected");
                         float until = Time.time + 1.4f;
                         while (!burst && Time.time < until) yield return end;
                         if (!burst) continue;
                         yield return new WaitForSeconds(.05f);
                         yield return end;
                         if (!hit || !burst) throw new InvalidOperationException("Bolt impact expired");
-                        WriteSkillFrame(capture, camera, Path.Combine(folder, "bolt_mastery_impact.png"),
+                        WriteSkillFrame(capture, camera, Path.Combine(folder, "bolt_heavy_impact.png"),
                             new List<Vector3> { hit.transform.position, burst.transform.position }, 1.2f, 12);
                         yield return new WaitForSeconds(.3f);
                         yield break;
                     }
-                    throw new InvalidOperationException("No Bursting Bolt impact in three casts");
+                    throw new InvalidOperationException("No heavy Staff Bolt impact in three casts");
                 }
                 finally { SorcererFx.Played -= Observe; }
             }
@@ -830,7 +830,7 @@ namespace Gravemarch.Core
                 float angle = sweep * i / 19f + Mathf.Sign(sweep) * Mathf.Lerp(-12, 12, i / 19f);
                 Vector3 aim = Yaw(left, angle);
                 points.Add(p + aim * travel);
-                StartCoroutine(Projectile(skill, p, aim, 8, false, false, .01f, rune));
+                StartCoroutine(BoltColourSample(skill, p, aim, rune));
             }
             yield return new WaitForSeconds(Mathf.Clamp(travel / 22, .18f, .5f));
             yield return new WaitForEndOfFrame();

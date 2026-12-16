@@ -24,7 +24,14 @@ namespace Gravemarch.Core
     public class RuneDef { public string id, name, line; public Form form; }
     public class EvolutionDef { public string id, name, skill, line; }
     public class KeystoneDef { public string id, name, line; }
-    public class DominionDef { public Domain domain; public int rank; public string name, line; }
+    public class DominionDef
+    {
+        public Domain domain;
+        public int rank;
+        public string name;
+        public string line => DomainRules.Effect(domain, rank,
+            GameState.Flow is FlowState.Title or FlowState.ChooseHero ? null : GameState.HeroId);
+    }
 
     public static class BuildData
     {
@@ -39,7 +46,7 @@ namespace Gravemarch.Core
             new SkillDef { id = "bulwark", hero = "", name = "Bulwark", noDomain = true, domain = Domain.Iron, form = Form.Ward, cooldown = 8f, power = 1.4f, icon = "fortify",
                 line = "A ward soaks one blow whole, then breaks in an iron burst." },
             new SkillDef { id = "lance", hero = "sorcerer", name = "Rime Lance", domain = Domain.Frost, form = Form.Projectile, cooldown = 2.5f, power = 1.6f, icon = "ice",
-                line = "An ice lance flies at your target, piercing foes and Chilling them.", evolution = "winterspear" },
+                line = "An ice lance flies at your target, piercing foes and Chilling them." },
             new SkillDef { id = "hoarfrost", hero = "sorcerer", name = "Hoarfrost Field", domain = Domain.Frost, form = Form.Zone, cooldown = 6f, power = 0.55f, icon = "cold",
                 line = "A field of frost damages and Chills enemies caught inside." },
             new SkillDef { id = "witchmark", hero = "sorcerer", name = "Witchmark", domain = Domain.Hex, form = Form.Projectile, cooldown = 3f, power = 1.5f, icon = "curse",
@@ -52,17 +59,17 @@ namespace Gravemarch.Core
                 line = "Healing past full life fills a blood shield; when full it bursts and foes Bleed." },
             // Bone without the raised dead (the owner dropped the Host): Bone makes foes Brittle, so they take more damage
             new SkillDef { id = "spikes", hero = "sorcerer", name = "Grave Spikes", domain = Domain.Bone, form = Form.Strike, cooldown = 5f, power = 1.5f, icon = "bones",
-                line = "Bone spikes erupt in a line at the thickest crowd, and on every roll. Foes hit turn Brittle." },
+                line = "Bone spikes erupt in a row at the thickest crowd, and on every roll. Foes hit turn Brittle." },
             new SkillDef { id = "shards", hero = "sorcerer", name = "Marrow Shards", domain = Domain.Bone, form = Form.Projectile, cooldown = 1f, power = 0.9f, icon = "dead",
                 line = "A bone shard flies at the nearest foe on any side, making it Brittle." },
-            new SkillDef { id = "bolt", hero = "sorcerer", name = "Staff Bolt", noDomain = true, domain = Domain.Iron, form = Form.Projectile, cooldown = 1f, power = 1.3f, icon = "curse",
-                line = "A bolt flies from your staff at the nearest foe and passes through it.", evolution = "boltstorm" },
+            new SkillDef { id = "bolt", hero = "sorcerer", name = "Staff Bolt", noDomain = true, domain = Domain.Iron, form = Form.Projectile, cooldown = .83f, power = 1.3f, icon = "curse",
+                line = "Fire one bolt, then two, then three. The first two casts pierce. The third can burst on impact." },
             new SkillDef { id = "rimesweep", hero = "knight", name = "Rime Sweep", domain = Domain.Frost, form = Form.Strike, cooldown = 4.5f, power = 1.9f, icon = "cold",
                 line = "When a foe is close, you sweep low and Chill everything you hit." },
             new SkillDef { id = "shatterblow", hero = "knight", name = "Shatterblow", domain = Domain.Frost, form = Form.Strike, cooldown = 7f, power = 3.0f, icon = "ice",
                 line = "An overhead blow. A frozen foe hit by it shatters and hurts those around it." },
             new SkillDef { id = "markingthrust", hero = "knight", name = "Marking Thrust", domain = Domain.Hex, form = Form.Strike, cooldown = 5f, power = 1.4f, icon = "curse",
-                line = "A long thrust through a line of foes. All of them are Cursed." },
+                line = "A long thrust through every foe in its path. All of them are Cursed." },
             new SkillDef { id = "headsmansleap", hero = "knight", name = "Headsman's Leap", domain = Domain.Hex, form = Form.Strike, cooldown = 10f, power = 1.6f, icon = "curse3",
                 line = "You leap at a foe ahead, aiming for the thickest group. Foes hit are Cursed." },
             new SkillDef { id = "rendingflurry", hero = "knight", name = "Rending Flurry", domain = Domain.Blood, form = Form.Strike, cooldown = 4.5f, power = 0.8f, icon = "bleed",
@@ -75,14 +82,14 @@ namespace Gravemarch.Core
             new SkillDef { id = "rimestomp", hero = "knight", name = "Rime Stomp", domain = Domain.Frost, form = Form.Strike, cooldown = 8f, power = 1.2f, icon = "cold",
                 line = "When a foe is close, you stamp the ground. Foes around you are Chilled and the nearest freeze." },
             new SkillDef { id = "doomingblow", hero = "knight", name = "Dooming Blow", domain = Domain.Hex, form = Form.Strike, cooldown = 6f, power = 2.2f, icon = "curse",
-                line = "A pommel blow to the strongest foe near you. It always crits and Curses." },
+                line = "A pommel blow to the strongest foe near you. It is always a critical hit, and it Curses the foe." },
             new SkillDef { id = "warcry", hero = "knight", name = "War Cry", domain = Domain.Blood, form = Form.Ward, cooldown = 14f, power = 0f, icon = "vampiric",
                 line = "When a foe is within 6 m, you roar. For a short time you attack faster and your hits heal you more." },
             // step 8: Onslaught (wave 2) left out: no owned clip passed Gate 0 (lead, 2026-11-28); parked for step 9
             new SkillDef { id = "glyph", hero = "sorcerer", name = "Withering Glyph", domain = Domain.Hex, form = Form.Zone, cooldown = 7f, power = 1.8f, icon = "curse3",
                 line = "A glyph on the ground. It goes off when stepped on, Cursing and slowing foes." },
             new SkillDef { id = "bloodray", hero = "sorcerer", name = "Blood Ray", domain = Domain.Blood, form = Form.Projectile, cooldown = 6f, power = 0.35f, icon = "bleed",
-                line = "A beam held on one line. Foes in it Bleed and you are healed a little." },
+                line = "A beam held in one direction. Foes in it Bleed and you are healed a little." },
             new SkillDef { id = "redtide", hero = "sorcerer", name = "Red Tide", domain = Domain.Blood, form = Form.Zone, cooldown = 10f, power = 1.6f, icon = "vampiric",
                 line = "A blast around you. Foes are thrown back and Bleed." },
         };
@@ -99,7 +106,7 @@ namespace Gravemarch.Core
             new RuneDef { id = "echo", name = "Echo", form = Form.Strike, line = "The strike repeats 0.4 s later at 60%." },
             new RuneDef { id = "sundering", name = "Sundering", form = Form.Strike, line = "The strike leaves a fissure that burns the ground for 2.5 s." },
             new RuneDef { id = "onslaught", name = "Onslaught", form = Form.Strike, line = "You lunge 4 m before the strike, cutting through everything on the way." },
-            new RuneDef { id = "fork", name = "Fork", form = Form.Projectile, line = "On its first kill the projectile splits into three." },
+            new RuneDef { id = "fork", name = "Split", form = Form.Projectile, line = "On its first kill the projectile splits into three." },
             new RuneDef { id = "volley", name = "Volley", form = Form.Projectile, line = "Fires three in a fan, each at 60%." },
             new RuneDef { id = "returning", name = "Returning", form = Form.Projectile, line = "At the end of its flight the projectile flies back to you, hitting again." },
             new RuneDef { id = "drifting", name = "Drifting", form = Form.Zone, line = "The zone is cast on you and follows you." },
@@ -110,11 +117,7 @@ namespace Gravemarch.Core
             new RuneDef { id = "rallying", name = "Rallying", form = Form.Ward, line = "Raising the ward refills your dodges and quickens you for 3 s." },
         };
 
-        public static readonly List<EvolutionDef> Evolutions = new()
-        {
-            new EvolutionDef { id = "boltstorm", name = "Bolt Storm", skill = "bolt", line = "Every bolt is a fan of three." },
-            new EvolutionDef { id = "winterspear", name = "Winter's Spear", skill = "lance", line = "The lance ends in a freezing nova that locks every foe nearby in ice." },
-        };
+        public static readonly List<EvolutionDef> Evolutions = new();
 
         public static readonly List<KeystoneDef> Keystones = new()
         {
@@ -124,18 +127,18 @@ namespace Gravemarch.Core
 
         public static readonly List<DominionDef> Dominions = new()
         {
-            new DominionDef { domain = Domain.Frost, rank = 3, name = "Deep Chill", line = DomainRules.Effect(Domain.Frost, 3) },
-            new DominionDef { domain = Domain.Frost, rank = 6, name = "Shatter", line = DomainRules.Effect(Domain.Frost, 6) },
-            new DominionDef { domain = Domain.Frost, rank = 9, name = "Long Winter", line = DomainRules.Effect(Domain.Frost, 9) },
-            new DominionDef { domain = Domain.Hex, rank = 3, name = "Marked Flesh", line = DomainRules.Effect(Domain.Hex, 3) },
-            new DominionDef { domain = Domain.Hex, rank = 6, name = "Contagion", line = DomainRules.Effect(Domain.Hex, 6) },
-            new DominionDef { domain = Domain.Hex, rank = 9, name = "Last Rite", line = DomainRules.Effect(Domain.Hex, 9) },
-            new DominionDef { domain = Domain.Blood, rank = 3, name = "Red Thirst", line = DomainRules.Effect(Domain.Blood, 3) },
-            new DominionDef { domain = Domain.Blood, rank = 6, name = "Open Veins", line = DomainRules.Effect(Domain.Blood, 6) },
-            new DominionDef { domain = Domain.Blood, rank = 9, name = "Bloodburst", line = DomainRules.Effect(Domain.Blood, 9) },
-            new DominionDef { domain = Domain.Bone, rank = 3, name = "Brittle Bones", line = DomainRules.Effect(Domain.Bone, 3) },
-            new DominionDef { domain = Domain.Bone, rank = 6, name = "Ossuary", line = DomainRules.Effect(Domain.Bone, 6) },
-            new DominionDef { domain = Domain.Bone, rank = 9, name = "Charnel Crown", line = DomainRules.Effect(Domain.Bone, 9) },
+            new DominionDef { domain = Domain.Frost, rank = 3, name = "Deep Chill" },
+            new DominionDef { domain = Domain.Frost, rank = 6, name = "Shatter" },
+            new DominionDef { domain = Domain.Frost, rank = 9, name = "Long Winter" },
+            new DominionDef { domain = Domain.Hex, rank = 3, name = "Marked Flesh" },
+            new DominionDef { domain = Domain.Hex, rank = 6, name = "Contagion" },
+            new DominionDef { domain = Domain.Hex, rank = 9, name = "Last Rite" },
+            new DominionDef { domain = Domain.Blood, rank = 3, name = "Red Thirst" },
+            new DominionDef { domain = Domain.Blood, rank = 6, name = "Open Veins" },
+            new DominionDef { domain = Domain.Blood, rank = 9, name = "Bloodburst" },
+            new DominionDef { domain = Domain.Bone, rank = 3, name = "Brittle Bones" },
+            new DominionDef { domain = Domain.Bone, rank = 6, name = "Ossuary" },
+            new DominionDef { domain = Domain.Bone, rank = 9, name = "Charnel Crown" },
         };
 
         static readonly SkillDef oldCleave = Skills.Find(s => s.id == "cleave").WithText("Marshal's Cleave",

@@ -11,7 +11,7 @@ namespace Gravemarch.CoreEditor
 {
     public static class GMSandboxBuild
     {
-        internal const string ProductSuffix = " Knight Sandbox";
+        internal const string ProductSuffix = " Sandbox";
 
         [MenuItem("Gravemarch/Core/Check Knight Technique Clips")]
         public static void CheckClips() => CheckClips(true);

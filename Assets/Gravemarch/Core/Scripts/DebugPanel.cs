@@ -68,7 +68,7 @@ namespace Gravemarch.Core
         }
 
         bool Allowed => GM.I && !GM.I.LoadingScene && !GM.QuickPlayActive &&
-            GameState.Flow is FlowState.Title or FlowState.ChooseHero or FlowState.CreateHero or FlowState.ConquestMap or FlowState.MarchRoute;
+            GameState.Flow is FlowState.Title or FlowState.ChooseHero or FlowState.ConquestMap or FlowState.MarchRoute;
 
         void LateUpdate()
         {
@@ -227,7 +227,7 @@ namespace Gravemarch.Core
 
             GUILayout.Space(20);
             GUILayout.BeginVertical();
-            GUILayout.Label($"Line {line}", label);
+            GUILayout.Label($"Row {line}", label);
             GUILayout.BeginHorizontal();
             for (int i = 1; i <= MarchRun.Steps; i++)
                 if (Btn(i.ToString(), i == line, GUILayout.Width(27), GUILayout.Height(30))) line = i;
@@ -334,14 +334,12 @@ namespace Gravemarch.Core
                 if (!Check(!open, "F10 closes on title")) yield break;
 
                 GameRequests.StartNewGame?.Invoke();
+                // The Muster Hall loads its own scene; F10 opens once it is ready.
+                yield return WaitFor(() => At(FlowState.ChooseHero) && GM.I.HeroPicker && GM.I.HeroPicker.Ready, 60f);
                 Toggle();
                 if (!Check(At(FlowState.ChooseHero) && open, "F10 opens on hero picker")) yield break;
                 Toggle();
                 GM.I.HeroPicker.Select(0, true);
-                Toggle();
-                if (!Check(At(FlowState.CreateHero) && open, "F10 opens on hero creator")) yield break;
-                Toggle();
-                GameRequests.ConfirmHero?.Invoke(GameState.HeroDraft ?? new HeroLook());
                 Toggle();
                 if (!Check(GameState.Flow == FlowState.MarchTravel && !open, "F10 is blocked during march travel")) yield break;
                 yield return WaitFor(() => At(FlowState.MarchRoute), 60f);

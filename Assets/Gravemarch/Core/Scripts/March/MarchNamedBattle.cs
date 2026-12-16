@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Gravemarch.FX;
 using UnityEngine;
 
 namespace Gravemarch.Core
@@ -14,6 +15,50 @@ namespace Gravemarch.Core
         internal bool NamedMarchWon { get; private set; }
         Vector3 namedFallPosition;
         bool namedEndingStarted;
+        const float EnrageInterval = 20f;
+        const int MaxEnrageSteps = 6;
+        internal const float StandardNamedEnrageDelay = 90f;
+        internal static float NamedEnrageDelay => AutoPilot.EnrageShots ? 10f : StandardNamedEnrageDelay;
+        Enemy namedFightFoe;
+        int namedFightSerial;
+        float namedFightSpawnAt;
+        NamedEnrageBurn namedBurn;
+
+        internal float NamedFightAge => time - namedFightSpawnAt;
+
+        void BeginNamedFight(Enemy foe)
+        {
+            namedFightFoe = foe;
+            namedFightSerial = foe.serial;
+            namedFightSpawnAt = time;
+            foe.MarchNamed = true;
+        }
+
+        void TickNamedEnrage()
+        {
+            var foe = namedFightFoe;
+            if (!foe || !foe.Alive || foe.serial != namedFightSerial ||
+                GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
+            float age = NamedFightAge;
+            while (foe.NamedEnrageSteps < MaxEnrageSteps &&
+                age >= NamedEnrageDelay + foe.NamedEnrageSteps * EnrageInterval)
+            {
+                foe.StepNamedEnrage();
+                if (foe.NamedEnrageSteps == 1)
+                {
+                    namedBurn = foe.gameObject.AddComponent<NamedEnrageBurn>();
+                    namedBurn.Begin(foe);
+                }
+                Debug.Log(FormattableString.Invariant(
+                    $"[Enrage] battle={MarchWaves.BattleNumber} foe={foe.kind.name} step={foe.NamedEnrageSteps} t={age:F2}"));
+            }
+        }
+
+        void StopNamedBurn()
+        {
+            if (namedBurn) namedBurn.Stop();
+            namedBurn = null;
+        }
 
         void PrepareNamedMarchBattle()
         {
@@ -40,6 +85,7 @@ namespace Gravemarch.Core
             namedMarchFoe = foe;
             namedMarchSerial = foe.serial;
             MarchNamedEnteredAt = time;
+            BeginNamedFight(foe);
             if (foe.kind.behaviour == "lord")
             {
                 lord = foe;
@@ -56,6 +102,13 @@ namespace Gravemarch.Core
 
         void RecordMarchFoeDeath(Enemy foe)
         {
+            if (foe == namedFightFoe && foe.serial == namedFightSerial)
+            {
+                Debug.Log(FormattableString.Invariant(
+                    $"[NamedFight] battle={MarchWaves.BattleNumber} foe={foe.kind.name} seconds={NamedFightAge:F2} enraged={foe.NamedEnrageSteps}"));
+                StopNamedBurn();
+                namedFightFoe = null;
+            }
             if (foe.kind.behaviour == "lord") CompleteLordProbe(foe);
             if (foe != namedMarchFoe || foe.serial != namedMarchSerial || NamedMarchWon) return;
 
@@ -66,11 +119,9 @@ namespace Gravemarch.Core
             EndMarchWave("named foe fell");
             waveCleared = true;
             CancelMarchMarks();
-            // The final budget belongs to this kill even when a skill would normally bank XP.
+            // CreditMarchWaveKill places the named reward in a shard at the point of death.
             foe.noXp = true;
-            GiveXp((int)Math.Min(int.MaxValue, marchWaveXp));
-            MarchRun.BankedPicks = pendingLevels + (ReviewFlags.WavePick ? 1 : 0);
-            pendingLevels = 0;
+            MarchRun.BankedPicks = ReviewFlags.WavePick ? 1 : 0;
         }
 
         void TickNamedMarchEnding()
@@ -92,7 +143,7 @@ namespace Gravemarch.Core
         void FinishNamedMarchEnding()
         {
             if (over || !Hero.I || Hero.I.Dead) return;
-            if (MarchRun.Current.Lord != null) LordFalls();
+            if (MarchRun.Current.Lord != null) FinishMarchWithPicks(LordFalls);
             else Win();
         }
     }

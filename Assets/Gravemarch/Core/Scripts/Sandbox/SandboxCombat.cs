@@ -1,8 +1,10 @@
 #if GM_SANDBOX
 using System;
+using System.Collections;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Gravemarch.Core
 {
@@ -10,6 +12,23 @@ namespace Gravemarch.Core
     {
         void StartForkSandbox()
         {
+            var args = Environment.GetCommandLineArgs();
+            // 11 Dec owner rule: the sandbox opens straight on the work under review (Sorcerer Paths) unless another mode is named.
+            string[] otherModes = { SandboxArena.RuneTestFlag, "-pathsaudition", "-sunderaudition", "-forkreview", "-forkplaytest" };
+            bool namedOther = args.Any(a => otherModes.Any(m => string.Equals(a, m, StringComparison.OrdinalIgnoreCase)));
+            if (args.Contains(SandboxArena.SorcererPathsFlag, StringComparer.OrdinalIgnoreCase) ||
+                args.Contains("-sorcpaths", StringComparer.OrdinalIgnoreCase) || !namedOther)
+            {
+                StartSorcererPathsSandbox();
+                return;
+            }
+            if (args.Contains(SandboxArena.RuneTestFlag, StringComparer.OrdinalIgnoreCase))
+            {
+                bool chill = args.Contains(SandboxArena.ChillTestFlag, StringComparer.OrdinalIgnoreCase);
+                StartCoroutine(SandboxArena.RunRuneTestSteps(StartRuneTestSandbox(args), "starting the sandbox", chill));
+                return;
+            }
+
             string output = null;
             string playtestOutput = null;
             string pathsOutput = null;
@@ -18,7 +37,6 @@ namespace Gravemarch.Core
             bool sunderingAudition = false;
             try
             {
-                var args = Environment.GetCommandLineArgs();
                 int paths = Array.IndexOf(args, "-pathsaudition");
                 pathsAudition = paths >= 0;
                 int audition = Array.IndexOf(args, "-sunderaudition");
@@ -49,10 +67,10 @@ namespace Gravemarch.Core
                 }
 
                 var ui = GMUIRoot.Instance;
-                if (!ui || !ui.levelUp) throw new InvalidOperationException("The fork sandbox needs the Boot UI.");
+                if (!ui || !ui.levelUp) throw new InvalidOperationException("The Path sandbox needs the Boot UI.");
                 const string field = "Battle_ColdHarrow";
                 if (!Application.CanStreamedLevelBeLoaded(field))
-                    throw new InvalidOperationException("The fork sandbox needs the Cold Harrow scene.");
+                    throw new InvalidOperationException("The Path sandbox needs the Cold Harrow scene.");
                 ui.enabled = false;
                 // Hide the campaign screens while leaving the canvas and event system available.
                 ui.Apply((FlowState)(-1));
@@ -99,6 +117,54 @@ namespace Gravemarch.Core
 
         void StartSandbox()
         {
+            PrepareTrainingSandbox();
+            StartCoroutine(Load("Battle_ColdHarrow", StartSandboxBattle));
+        }
+
+        void StartSorcererPathsSandbox()
+        {
+            if (GMUIRoot.Instance) GMUIRoot.Instance.gameObject.SetActive(false);
+            HeroKit.Configure(Array.Empty<string>());
+            HeroKit.Set("sorcerer");
+            Hero.LegacyAnim = Hero.Manual = false;
+            Hero.AutoAim = true;
+            Hero.RunVariant = "c";
+            campaign = new Campaign();
+            foreach (string id in SorcererCombat.PathSpellIds)
+                if (id != campaign.build.attack.def.id)
+                    campaign.build.skills.Add(new OwnedSkill { def = BuildData.Skill(id) });
+            Battle.Quiet = true;
+            Hero.ClipInvulnerable = true;
+            StartCoroutine(Load("Battle_ColdHarrow", () =>
+            {
+                StartBattle();
+                battle.gameObject.AddComponent<SandboxArena>().Begin(battle, sorcererPaths: true);
+            }));
+        }
+
+        IEnumerator StartRuneTestSandbox(string[] args)
+        {
+            bool chill = args.Contains(SandboxArena.ChillTestFlag, StringComparer.OrdinalIgnoreCase);
+            bool stillWinter = args.Contains("-stillwinter", StringComparer.OrdinalIgnoreCase);
+            bool snow = args.Contains(chill ? "-chilltest-snow" : "-stillwinter-snow", StringComparer.OrdinalIgnoreCase);
+            string scene = (chill || stillWinter) && snow
+                ? SandboxArena.StillWinterSnowScene : "Battle_ColdHarrow";
+            if (chill) Debug.Log($"[ChillTest] Starting Rime underfoot on {scene}.");
+            else Debug.Log($"[RuneTest] Starting {(stillWinter ? "Still Winter audition" : "layout audit")} on {scene}.");
+            if (!Application.CanStreamedLevelBeLoaded(scene))
+                throw new InvalidOperationException($"Scene {scene} is missing from this sandbox player.");
+
+            PrepareTrainingSandbox();
+            var load = Load(scene, null);
+            using var cleanup = load as IDisposable;
+            while (load.MoveNext()) yield return load.Current;
+            if (SceneManager.GetActiveScene().name != scene)
+                throw new InvalidOperationException($"Could not load {scene}.");
+            StartSandboxBattle();
+        }
+
+        void PrepareTrainingSandbox()
+        {
             // Boot still provides the normal camera, audio and combat resources.
             // The arena supplies its own HUD and never opens the campaign screens.
             if (GMUIRoot.Instance) GMUIRoot.Instance.gameObject.SetActive(false);
@@ -114,11 +180,12 @@ namespace Gravemarch.Core
             EquipSandboxWeapon(Weapons.KnightGreatswordItem);
             Battle.Quiet = true;
             Hero.ClipInvulnerable = true;
-            StartCoroutine(Load("Battle_ColdHarrow", () =>
-            {
-                StartBattle();
-                battle.gameObject.AddComponent<SandboxArena>().Begin(battle);
-            }));
+        }
+
+        void StartSandboxBattle()
+        {
+            StartBattle();
+            battle.gameObject.AddComponent<SandboxArena>().Begin(battle);
         }
 
         internal void EquipSandboxWeapon(string id)

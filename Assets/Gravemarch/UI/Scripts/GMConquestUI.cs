@@ -244,16 +244,8 @@ public sealed partial class GMConquestUI : MonoBehaviour
         var text = w.Style.Label(tipPanel, tip.body, margin, bodyTop, width - margin * 2, 60, 24);
         text.alignment = TextAlignmentOptions.TopLeft;
         float h = GMMenuStyle.TextHeight(text, width - margin * 2, 35);
-        string action = !target.IsInteractable() ? "" :
-            pinned != null ? (controllerHints ? "B: close" : "Esc: close") : target.action != null
-            ? (controllerHints ? "A: select" : "Click to select.") : (controllerHints ? "A: pin" : "Click to pin.");
-        float foot = bodyTop + h + 8;
-        if (action.Length > 0)
-        {
-            w.Style.Rule(tipPanel, margin, foot, width - 2 * margin);
-            w.Style.Label(tipPanel, action, margin, foot + 8, width - 2 * margin, 37, 24, Dim);
-        }
-        tipPanel.sizeDelta = new Vector2(width, foot + (action.Length > 0 ? 61 : 22));
+        // 2026-12-11 owner cleanup: omit the input legend below the tooltip copy.
+        tipPanel.sizeDelta = new Vector2(width, bodyTop + h + 30);
         PositionTip(target);
         if (focus && hovered == target && !target.focusRing)
         {

@@ -16,7 +16,7 @@ namespace Gravemarch.Core
             get
             {
                 var mouse = UnityEngine.InputSystem.Mouse.current;
-                if (!overlayShown || mouse == null) return false;
+                if (sorcererPaths || !overlayShown || mouse == null) return false;
                 Vector2 pos = mouse.position.ReadValue();
                 return new Rect(Screen.width - 252, 8, 244, 190).Contains(new Vector2(pos.x, Screen.height - pos.y));
             }
@@ -30,7 +30,7 @@ namespace Gravemarch.Core
             // and bone skills. Suppress the legacy automatic copies while here.
             ownsAbilityTick=true;
             Abilities.On=false;
-            if (!sorcTest && Array.IndexOf(Environment.GetCommandLineArgs(),"-sandboxpick")>=0)
+            if (!touring && !sorcTest && Array.IndexOf(Environment.GetCommandLineArgs(),"-sandboxpick")>=0)
                 OpenHeroPicker();
         }
         void OnDisable()
@@ -40,7 +40,7 @@ namespace Gravemarch.Core
         }
         internal void DriveSorcerer()
         {
-            if (!ownsAbilityTick || !IsSorcerer || sorcTest || picker || !Caster || Caster.Dead ||
+            if (touring || !ownsAbilityTick || !IsSorcerer || sorcTest || picker || !Caster || Caster.Dead ||
                 GameInput.Locked || GameState.Flow!=FlowState.Battle) return;
             if (!Auto && !PointerOverControls && GameInput.Held(Act.Attack) && Battle.Build.attack.cd<=0)
                 CastSpell(Battle.Build.attack);
@@ -155,6 +155,7 @@ namespace Gravemarch.Core
             if (scene.name!="Battle_ColdHarrow" || MarchRun.Active || !Battle.Quiet ||
                 !Hero.ClipInvulnerable || campaign==null || campaign==SorcererSlot("sorcerer")) return;
             var args=Environment.GetCommandLineArgs();
+            if (Array.Exists(args, a => a.Equals(SandboxArena.SorcererPathsFlag, StringComparison.OrdinalIgnoreCase))) return;
             if (!Array.Exists(args, a => a.StartsWith("-sandboxsorc", StringComparison.OrdinalIgnoreCase) ||
                 a.Equals("-sandboxpick", StringComparison.OrdinalIgnoreCase))) return;
             auditionTest=Array.Exists(args,a=>a.Equals("-sandboxsorctest",StringComparison.OrdinalIgnoreCase) ||
@@ -205,7 +206,6 @@ namespace Gravemarch.Core
             {
                 campaign.InheritKept(previous);
                 campaign.build.level = 15;
-                campaign.build.attack.mastery = true;
                 campaign.build.attack.Relevel();
             }
             foreach (var skill in SandboxArena.SpellIds)

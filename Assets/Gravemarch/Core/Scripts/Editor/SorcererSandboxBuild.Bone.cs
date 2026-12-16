@@ -119,6 +119,7 @@ namespace Gravemarch.CoreEditor
                 }
                 var mesh=pieces[part]=new Mesh{name="Fractured ice "+part};
                 mesh.SetVertices(baked);mesh.SetUVs(0,coords);mesh.SetTriangles(faces,0);mesh.RecalculateNormals();
+                mesh.RecalculateTangents();
                 void Tri((Vector3 p,Vector2 uv) a,(Vector3 p,Vector2 uv) b,(Vector3 p,Vector2 uv) c)
                 {
                     if(Vector3.Cross(b.p-a.p,c.p-a.p).sqrMagnitude<1e-14f) return;

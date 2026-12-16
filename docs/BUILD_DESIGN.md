@@ -23,6 +23,11 @@ _Revised 2026-12-07 with the owner's answers (section 10). Status: **approved by
 3. **Every level gives one card out of three** **[code]**. A card is a new skill, a shared upgrade for a skill you own,
    a fork side, a card from the side you took, or a passive. About 33 cards in a full march (was about 30; Lords gain
    one wave, section 5.3).
+   **[owner, 14 Dec]** Every hand holds at least one upgrade for a skill you own (when one is left to take); the other
+   cards stay random, and fork hands are unchanged. Skill cards show a one-line description plus up to four numbers:
+   Damage, Range (or Radius / Reach), Cooldown (or Attack Time / Attack Speed) and one number of the skill's own. A new
+   skill shows plain values; an upgrade shows what it changes as a **percentage** ("Cooldown −10%", "Damage +25%"),
+   counts as "+1", never old → new values.
 4. **Every skill forks once.** After four shared upgrades on a skill (usually battle 2 or 3), both sides of its fork are dealt together. You take
    one side. The skill changes at once (what it does and how it looks), the other side closes for this march, and the
    side's own three cards join your deck. Your main attack's side ends in one last, strongest card.
@@ -268,19 +273,17 @@ clips (left-hand direct, left-hand ground, the two-hand ray) and their effect pi
 **Staff and main attack: direction.** The owner dislikes the staff's look and how the main attack works. I do not have
 his exact words, so this is a direction to test, and question 5 in section 10 asks what bothered him.
 
-- **Main attack, agreed [owner, 7 Dec]: a three-cast rhythm, like the Knight's combo.** Today Staff Bolt is one small dart every
-  second at the nearest foe **[code]**: a metronome, with no weight and no crowd damage until its Mastery. Proposal:
-  two quick bolts from the staff hand, then a **heavy third cast** with both hands on the staff: a larger bolt that
-  bursts where it lands. The burst is today's Bursting Bolt Mastery made part of the base attack. The third cast uses
-  the two-hand cast clip freed by parking Blood Ray, so no new animation. The legs never stop, as today.
+- **Main attack [owner, 12 Dec].** Staff Bolt fires one homing bolt, then two, then three. Each cast spreads
+  its bolts across different foes where possible, anywhere within the bolt's full 14 m range (owner, 13 Dec: "Keep
+  full bolt range"; not the Knight's reach). The third cast bursts once on impact. The base release gaps are 0.581, 0.747 and
+  1.162 seconds. Bolt Storm adds one bolt per cast. Grave Bolt replaces the third cast with one slow orb.
 - **Why:** the Knight's third swing is his finisher and hits a group; the Sorcerer has 240 life and needs the same
   beat to clear the foes nearest him. It also gives the attack a rhythm you can hear.
 - **Staff [owner, 7 Dec]: today's staff is a bundle of sticks; it looks thick and odd.** Replace it with a single,
   slim shaft. **Proposal: a tall war-staff with a live flame in its head, no gem.** The two staff heads I know carry a
   red gem (red is reserved) and a soft glow sprite that reads as a dot from the battle camera. Proposal: a staff that
   stands higher than his head, and a small pale corpse-light flame held in the head (candidate: Dark Fortress
-  `FX_Fire_Blue_Small_01`; check it is not purple). The flame dips and flares on every cast, so every spell visibly
-  comes from the staff. The flame takes the colour of the socketed rune's Domain, as the gem glow does today.
+  `FX_Fire_Blue_Small_01`; check it is not purple). The flame stays lit and rises softly on a cast. Overlapping casts share that rise. The flame takes the colour of the socketed rune's Domain, as the gem glow does today.
 - **First job of the Sorcerer step:** one render of all ten owned staffs in his hand, in battle light, from the battle
   camera and close, with the flame. The owner picks from that sheet. He is not purple; outfit 7 stays **[owner]**.
 - **Staff skills reviewed:** Grave Spikes is the only kept spell where the staff touches the ground; check it with the
@@ -291,7 +294,7 @@ step, by the rules in 2.1. Looks are directions only.
 
 | Spell | Side A (today's Mastery) | Side B (new) | Side B's look, in words |
 |---|---|---|---|
-| **Staff Bolt** (after the rework) | **Forked Bolt**: "On its first kill a bolt splits into three." Last card **Bolt Storm**: "Every bolt is a fan of three." (today's Capstone and Evolution) | **Grave Bolt**: "The heavy third cast flies slowly through the whole crowd and bursts at the end of its flight." Last card: "Every cast is a heavy bolt." | One large slow teal orb with a dark core instead of a dart; small bursts along its path. |
+| **Staff Bolt** (after the rework) | **Forked Bolt**: "On its first kill a bolt splits into three." Last card **Bolt Storm**: "Every cast fires one more bolt." (today's Capstone and Evolution) | **Grave Bolt**: "The heavy third cast flies slowly through the whole crowd and bursts at the end of its flight." Last card: "Every cast is a heavy bolt." | One large slow teal orb with a dark core instead of a dart; small bursts along its path. |
 | **Hoarfrost Field** | **Deep Frost**: "The field Chills twice as hard: foes in it freeze within a second." | **Creeping Frost**: "The field is cast at your feet and follows you." | The same small ice crystals, growing in a patch that moves with him and melts behind him. |
 | **Glacier Heart** | **Deep Winter**: "When the orb bursts, the foes it reaches freeze." | **Still Heart**: "The orb stops in the thickest crowd and stays there, throwing ice until it ends." | The orb sinks to knee height and sits; its darts become full ice spears (the parked Rime Lance spear). |
 | **Witchmark** | **Second Mark**: "Each cast also fires a bolt at a second foe." | **Plague Mark**: "When a marked foe dies, the Curse jumps to every foe near it, not one." | The single hopping dart becomes a short burst of several small darts from the dead foe. |
@@ -321,6 +324,41 @@ in code today. What changes is that the game now says what you got.
 | Bone | +4% projectile damage, +1 projectile per 3 points | Brittle Bones | Ossuary | Charnel Crown |
 
 Points in a Domain also let that Domain's skills and passives appear on your cards **[code]**.
+
+### 3.1a The first bonus feeds your weapon [owner, 14 Dec]
+
+**Problem [code]:** Domain points come from the battles you win, not from your skills (`MarchRun.CreditMarchPoints`).
+A Knight with no Frost skills still earns Deep Chill and nothing on his side builds Chill stacks, so the bonus does
+nothing. The same holds for the first two bonuses of every Domain: they need Chill, Curse, Bleed or Brittle, which only
+some skills apply. Only Long Winter (Frost 9) and Charnel Crown (Bone 9) work on their own.
+
+**Rule:** each Domain's 3-point bonus also makes the hero's weapon apply that Domain's status: the Knight's sword hits,
+the Sorcerer's Staff Bolt hits. A small dose: skills stay the main source, the weapon keeps statuses topped up.
+If you reach 3 in several Domains, **every one applies**: one hit can Chill, Curse, Bleed and make Brittle. Spreading
+points is its own build (a bit of everything); the cost is that spread points rarely reach the strong 6 and 9 bonuses,
+so "wide or deep" is the choice (Hades works the same way: mixing gods gives Duo boons, one god goes deeper).
+Rejected: choosing one status for the weapon (an extra menu) and hits taking turns between statuses (hidden).
+
+The text is per hero **[owner, 14 Dec: "adapt the texts for Sorcerer too"]**: the game shows the line for the hero
+being played, everywhere the bonus appears (reward screen, DOMAINS page, Ledger, map). The Sorcerer's weapon is the
+Staff Bolt; each bolt that hits applies the dose (a three-bolt cast can apply it three times).
+
+| Bonus | Knight text | Sorcerer text | Weapon dose |
+|---|---|---|---|
+| Deep Chill (Frost 3) | Your sword hits Chill foes. Foes freeze at three Chill stacks instead of four. | Your Staff Bolts Chill the foes they hit. Foes freeze at three Chill stacks instead of four. | 1 Chill stack per hit |
+| Marked Flesh (Hex 3) | Your sword hits Curse foes. Cursed foes take 25% more damage, on top of the Curse. | Your Staff Bolts Curse the foes they hit. Cursed foes take 25% more damage, on top of the Curse. | Curse for 2 s |
+| Red Thirst (Blood 3) | Your sword hits make foes Bleed. Bleeding heals you for 4% of the damage it deals. | Your Staff Bolts make the foes they hit Bleed. Bleeding heals you for 4% of the damage it deals. | Bleed for 2 s at 20% of the hit per second |
+| Brittle Bones (Bone 3) | Your sword hits make foes Brittle. Brittle lasts twice as long and foes take 30% more damage instead of 20%. | Your Staff Bolts make the foes they hit Brittle. Brittle lasts twice as long and foes take 30% more damage instead of 20%. | Brittle for 2 s (4 s with the bonus) |
+
+Before a hero is chosen (no hero yet), the text says "Your weapon hits …".
+
+- **Curse and Brittle add, they do not multiply:** both raise damage taken; with both, a foe takes the sum of the two
+  bonuses. Today they multiply **[code]** (`Enemy.Hurt`): with both 3-point bonuses a foe takes ×1.30 × ×1.45 =
+  ×1.89; added it is ×1.75.
+- Doses are a first guess (inference): the balance sim checks weapon-only status uptime and that a mixed build does not
+  beat a deep one; tune the dose, not the rule.
+- The reward screen, the DOMAINS page and the Ledger show the new text (one shared sentence, `DomainRules.Effect`).
+- The foe shows its statuses as today; no new effect is needed for weapon-applied ones.
 
 ### 3.2 The reward screen
 
@@ -410,7 +448,7 @@ Not changed: the per-point stats, the thresholds, the twelve effects, the DOMAIN
 | Sockets | **2**, in the hero's weapon, as today. A third socket is not needed. |
 | Rarity | None. Every rune is as rare as its Lord. |
 | Who carries which | **Each of the 8 named Lords carries his own rune.** An elite battle gives one of the two runes of its land's Domain, chosen when the map is dealt and shown on the territory before you pick it. |
-| Kept between marches? | **Yes [owner, 7 Dec]**: the runes you win stay in your pouch, and the two you socketed are in your weapon when the next march starts, with their glow and their effects. |
+| Kept between marches? | **Yes [owner, 7 Dec]**: the runes you win stay in your pouch, and the two you socketed are in your weapon when the next march starts, with their glow and their effects. **[owner, 13 Dec]: kept when the hero dies; NEW GAME (Start Anew) empties the pouch and both sockets.** |
 | A rune you already own | An elite battle offers the Domain's other rune. If you own both, it gives +3 points of that Domain instead. A Lord whose rune you own still gives his points, his Sigil and a Lord win. The map shows this before you choose. |
 | Changing sockets | On the map only, as today **[code]**. Spare runes wait in the pouch. |
 | Weapon glow | The socketed runes still colour the sword's glow, or the staff's flame, by Domain, hilt and tip, as today. With no grades the glow has one strength. |
@@ -502,6 +540,11 @@ No battlefield rule modifiers.
 | **Ordinary** | 1, 2, 4, 5, 7 | 4 **[code]** | The last wave's kill count is met; the rest are wiped **[code]**. | +3 points of its Domain. | 4 |
 | **Elite** | one on 2 or 4, one on 5 or 7 | 4 | **The Captain dies.** | A rune (named on the map). No points. | 4 |
 | **Lord** | 3, 6, 8 | 3 (today 2 and a duel) | **The Lord dies.** | +3 points of his Domain (new) · his rune · his Sigil · one Lord win toward looks. | 3 |
+
+**Lords cast their Sigil [owner, 13 Dec].** Each Lord casts the Sigil he carries (the one you win from him), with the
+same effect and sound centred on himself, so the player sees what he is fighting for. First cast about 8 s into the fight,
+then every 20 s, after a 1.2 s cast with the Sigil's charge in his hand; damage about his heavy hit. He **keeps** his old
+Domain special as well (owner chose "Keep old special too"); the two never go off within 3 s of each other.
 | **The Pale Keep** | 9 | as today | The Regent falls (unchanged). | The march is won. First win opens the Storm tier. | about 4 |
 
 A Lord win gives **one** rune. Today it gives two (a graded Lord rune and a Greater march rune) **[code, derived]**;

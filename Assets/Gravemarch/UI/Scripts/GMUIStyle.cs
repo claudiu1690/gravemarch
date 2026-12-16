@@ -80,11 +80,11 @@ public static class GMUIStyle
     public static bool IsBoon(CardView c) { return c != null && c.kind == CardKind.Boon; }
 
 
-    public static readonly Color Gold = new Color32(0xF2, 0xC2, 0x5A, 255);
-    public static readonly Color Parchment = new Color32(0xF1, 0xE3, 0xC2, 255);
-    public static readonly Color Dim = new Color32(0xB9, 0xA8, 0x8C, 255);
-    public static readonly Color Green = new Color32(0x58, 0xE0, 0xA0, 255);
-    public static readonly Color Red = new Color32(0xE8, 0x3A, 0x3A, 255);
+    public static Color Gold => GMUITheme.Current.Gold;
+    public static Color Parchment => GMUITheme.Current.Body;
+    public static Color Dim => GMUITheme.Current.Muted;
+    public static Color Green => GMUITheme.Current.Positive;
+    public static Color Red => GMUITheme.Current.Negative;
 
     public static Color DomainColor(Domain d)
     {
@@ -153,11 +153,11 @@ public static class GMUIStyle
     {
         switch (k)
         {
-            case CardKind.NewSkill: return Green;
-            case CardKind.SkillLevel: return Parchment;
+            case CardKind.NewSkill: return H(0x58E0A0);
+            case CardKind.SkillLevel: return H(0xF1E3C2);
             case CardKind.Rune: return new Color32(0x6C, 0xD8, 0xFF, 255);
-            case CardKind.Evolution: return Gold;
-            case CardKind.Boon: return Green;
+            case CardKind.Evolution: return H(0xF2C25A);
+            case CardKind.Boon: return H(0x58E0A0);
             default: return new Color32(0xFF, 0x6A, 0x3C, 255);
         }
     }
@@ -168,18 +168,18 @@ public static class GMUIStyle
     {
         switch (tag)
         {
-            case "NEW SKILL": return Green;
-            case "UPGRADE": return Parchment;
-            case "MASTERY": return Gold;
+            case "NEW SKILL": return H(0x58E0A0);
+            case "UPGRADE": return H(0xF1E3C2);
+            case "MASTERY": return H(0xF2C25A);
             case "MODIFIER": return new Color32(0x6C, 0xD8, 0xFF, 255);
             case "PASSIVE": return new Color32(0xC9, 0xA0, 0xFF, 255);
-            case "EVOLUTION": return Gold;
-            case "BOON": return Green;
+            case "EVOLUTION": return H(0xF2C25A);
+            case "BOON": return H(0x58E0A0);
             case "GIFT": return new Color32(0x90, 0xD9, 0xC9, 255);
             case "PACT": return new Color32(0xFF, 0x6A, 0x5A, 255);
-            case "CHOICE": return Parchment;
+            case "CHOICE": return H(0xF1E3C2);
             case "CURSE": return new Color32(0xB8, 0xA0, 0xF0, 255);   // cold violet, as VFX's curse ring (not red)
-            case "REFUSE": return Parchment;
+            case "REFUSE": return H(0xF1E3C2);
             default: return new Color32(0xFF, 0x6A, 0x3C, 255);   // KEYSTONE
         }
     }

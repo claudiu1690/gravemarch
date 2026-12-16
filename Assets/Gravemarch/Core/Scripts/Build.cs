@@ -12,21 +12,78 @@ namespace Gravemarch.Core
         public List<RuneDef> runes = new();
         public bool evolved;
         // round 17: upgrades taken per track (SkillTracks: damage, area, speed, count, extra), the Mastery and the Capstone
-        public int[] up = new int[5]; public bool mastery, capstone;
+        // Carry copies this array on save and restore. Older saves have only the track entries.
+        const int PathReadyIndex = SkillTracks.Extra + 1;
+        public int[] up = new int[PathReadyIndex + 1]; public bool mastery, capstone;
         public ForkSide fork;
         internal bool forkFlashPlayed, forkCuePlayed;
+        internal int PathReadyOrder
+        {
+            get => up.Length > PathReadyIndex ? up[PathReadyIndex] : 0;
+            set
+            {
+                if (up.Length <= PathReadyIndex) Array.Resize(ref up, PathReadyIndex + 1);
+                up[PathReadyIndex] = value;
+            }
+        }
         public HashSet<string> side = new();
         public OwnedSkill CopyForBattle()
         {
             var copy = (OwnedSkill)MemberwiseClone();
-            copy.up = up == null ? new int[5] : (int[])up.Clone();
+            copy.up = up == null ? new int[PathReadyIndex + 1] : (int[])up.Clone();
             copy.runes = new List<RuneDef>(runes);
             copy.side = new HashSet<string>(side, side.Comparer);
             return copy;
         }
 
-        public int Upgrades { get { int n = 0; foreach (var u in up) n += u; return n; } }
-        /// HUD pips and effect tiers: 1 + upgrades, at most 5; the Mastery is at least tier 2.
+        public int Upgrades
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < Math.Min(up.Length, PathReadyIndex); i++) n += up[i];
+                return n;
+            }
+        }
+        static bool UsesLegacyLevels => !Abilities.On || Battle.OldThreat;
+
+        // A named Mastery track is counted in up[]. Only standalone Mastery and Capstone set these flags.
+        public int UpgradeCount => (UsesLegacyLevels ? Math.Max(Upgrades, level - 1) : Upgrades)
+            + (mastery ? 1 : 0) + (capstone ? 1 : 0) + (evolved ? 1 : 0)
+            + (fork != ForkSide.None ? 1 : 0) + side.Count;
+
+        public int UpgradeSlots(bool previewTrack = false)
+        {
+            bool canEvolve = !Forks.UsesForks(def.id) && def.evolution != null && BuildData.Evolution(def.evolution) != null;
+            if (UsesLegacyLevels) return Math.Max(UpgradeCount, 4 + (canEvolve ? 1 : 0));
+
+            var path = Forks.Get(def.id);
+            if (path != null)
+            {
+                static int PathCards(ForkSideDef branch) => (branch?.cards?.Length ?? 0) + (branch?.last != null ? 1 : 0);
+                int branchCards = fork == ForkSide.None ? Math.Max(PathCards(path.a), PathCards(path.b))
+                    : PathCards(fork == ForkSide.A ? path.a : path.b);
+                // Regular track offers can still appear after the gate. Keep room for the rest of the path.
+                int trackCards = Math.Max(Forks.Gate, Upgrades + (previewTrack ? 1 : 0));
+                return Math.Max(UpgradeCount, trackCards + 1 + branchCards);
+            }
+
+            var tracks = SkillTracks.Get(this);
+            if (tracks == null) return UpgradeCount;
+            int total = 0, small = 0;
+            foreach (var track in tracks.tracks)
+            {
+                total += track.cap;
+                if (!track.big && !track.afterMastery) small += track.cap;
+            }
+            // The dealer offers Mastery at three small picks and unlocks gated tracks with it.
+            if (small >= 3) total++;
+            if (tracks.capstone != null) total++;
+            if (canEvolve) total++;
+            return Math.Max(UpgradeCount, total);
+        }
+
+        /// Effect tiers: 1 + upgrades, at most 5; the Mastery is at least tier 2.
         public void Relevel() { level = Mathf.Clamp(1 + Upgrades, 1, 5); if (mastery && level < 2 && !Forks.UsesForks(def.id)) level = 2; }
         public float cd;            // seconds left
         public float lastCdTotal = 1f;
@@ -89,10 +146,10 @@ namespace Gravemarch.Core
         public int Rank(Domain d) => points.TryGetValue(d, out int n) ? n : 0;
         public bool Dominion(Domain d, int rank) => d is Domain.Frost or Domain.Hex or Domain.Blood or Domain.Bone
             && (rank == 3 || rank == 6 || rank == 9) && earned[(int)d] >= rank;
-        readonly Dictionary<(Domain, int), float> nextBonusLog = new();
+        readonly Dictionary<(Domain, int, bool), float> nextBonusLog = new();
         internal void LogBonus(Domain domain, int threshold, string effect, int count = -1)
         {
-            var key = (domain, threshold);
+            var key = (domain, threshold, effect == "weapon hit");
             float now = Time.unscaledTime;
             if (nextBonusLog.TryGetValue(key, out float due) && now < due) return;
             nextBonusLog[key] = now + 5f;
@@ -116,10 +173,21 @@ namespace Gravemarch.Core
         bool CanUpgrade(OwnedSkill skill) => skill == attack
             ? skill.def.id == HeroKit.Current.attackId : HeroKit.CanDeal(skill.def);
 
-        bool CanLearn(SkillDef skill) => HeroKit.CanDeal(skill) && skill.id != "cleave" && skill.id != "bolt" && skills.Count < MaxSlots && Owned(skill.id) == null &&
-            (skill.noDomain ||   // r37: Domain-free Marshal kit (Bulwark) needs no points; Cleave is the attack (Owned)
+        internal bool CanLearn(SkillDef skill, bool fromSpoils = false, bool ignoreSlotLimit = false) =>
+            HeroKit.CanDeal(skill) && skill.id != "cleave" && skill.id != "bolt" && (ignoreSlotLimit || skills.Count < MaxSlots) &&
+            Owned(skill.id) == null &&
+            (fromSpoils || skill.noDomain ||   // r37: Domain-free Marshal kit (Bulwark) needs no points; Cleave is the attack (Owned)
              // r37 lead default: attacked province's Domains also open new skills; owner may change (GM.AllowedDomains adds them).
              (AllowedDomains == null ? Stats.Pt(skill.domain) > 0 : Array.IndexOf(AllowedDomains, skill.domain) >= 0));
+
+        internal bool LearnSkill(SkillDef skill, bool fromSpoils = false)
+        {
+            if (!CanLearn(skill, fromSpoils)) return false;
+            skills.Add(new OwnedSkill { def = skill });
+            return true;
+        }
+
+        internal CardView NewSkillCard(SkillDef skill) => View(new Offer { kind = CardKind.NewSkill, skill = skill });
 
         public List<Offer> RollOffers(System.Random rng, int count = 3, CardKind? only = null)
         {
@@ -164,23 +232,38 @@ namespace Gravemarch.Core
             return picked;
         }
 
-        /// Round 17 (brief D): per owned skill one upgrade on a random open track (1.6), its Mastery after 3 upgrades (4), its
+        /// Per owned skill one upgrade on a random open track (1.6 + 0.8 per upgrade), its Mastery after 3 upgrades (4), its
         /// Capstone after 6 (3), its Evolution after the Mastery and 6 upgrades (6); new skills as before; the passives (1.0,
         /// a Domain passive needs a point in its Domain; at most one passive per hand until level 4). One card per skill per hand.
+        // 15 Dec (owner): a new skill passed on in a level-up hand stays out of the next 3 hands.
+        const int RestHands = 3;
+        readonly Dictionary<string, int> restUntilHand = new();
+        int handsDealt;
+        bool Resting(string id) => restUntilHand.TryGetValue(id, out int until) && handsDealt <= until;
+        internal void PassedOn(List<Offer> hand, Offer chosen)
+        {
+            if (hand == null) return;
+            foreach (var o in hand)
+                if (o != chosen && o.kind == CardKind.NewSkill && o.skill != null) restUntilHand[o.skill.id] = handsDealt + RestHands;
+        }
+
         List<Offer> RollOffers17(System.Random rng, int count, CardKind? only)
         {
+            if (!only.HasValue) handsDealt++;
             var pool = new List<(Offer o, float w)>();
+            OwnedSkill ready = null;
+            bool dealPaths = count >= 2 && (!only.HasValue || only == CardKind.Fork);
             foreach (var s in AllAbilities)
             {
                 if (!CanUpgrade(s)) continue;
                 var d = SkillTracks.Get(s); if (d == null) continue;
                 bool forkedSkill = Forks.UsesForks(s.def.id);
-                var fork = forkedSkill ? Forks.Get(s.def.id) : null;
                 var side = Forks.PickedSide(s);
                 if (forkedSkill)
                 {
-                    if (s.fork == ForkSide.None && ForkReady(fork) && s.Upgrades >= Forks.Gate && count >= 2)
-                        pool.Add((new Offer { kind = CardKind.Fork, skill = s.def, fork = ForkSide.A }, 4f));
+                    // A zero order marks readiness from an older save or a preview setup.
+                    if (dealPaths && Forks.Ready(s) && (ready == null || s.PathReadyOrder < ready.PathReadyOrder))
+                        ready = s;
                     if (side != null)
                     {
                         var untaken = side.cards.Where(c => !s.side.Contains(c.id)).ToList();
@@ -205,11 +288,13 @@ namespace Gravemarch.Core
                 var open = d.tracks.Where(t => !t.big && s.up[t.index] < t.cap &&
                     (!t.afterMastery || !forkedSkill && s.mastery) &&
                     side?.deadTracks?.Contains(t.index) != true).ToList();
-                if (open.Count > 0) pool.Add((new Offer { kind = CardKind.SkillLevel, skill = s.def, track = open[rng.Next(open.Count)].index }, 1.6f));
+                if (open.Count > 0)
+                    pool.Add((new Offer { kind = CardKind.SkillLevel, skill = s.def, track = open[rng.Next(open.Count)].index },
+                        1.6f + 0.8f * s.Upgrades));
             }
             if (skills.Count < MaxSlots)
                 foreach (var d in BuildData.Skills)
-                    if (CanLearn(d)) pool.Add((new Offer { kind = CardKind.NewSkill, skill = d }, skills.Count < 3 ? 1.5f : 0.8f));
+                    if (CanLearn(d) && !Resting(d.id)) pool.Add((new Offer { kind = CardKind.NewSkill, skill = d }, skills.Count < 3 ? 1.5f : 0.8f));
             foreach (var pa in SkillTracks.Passives)
             {
                 if (PassiveCount(pa.id) >= pa.times || !HeroKit.Current.AllowsPassive(pa.id)) continue;
@@ -222,49 +307,68 @@ namespace Gravemarch.Core
                 pool.Add((new Offer { kind = CardKind.Passive, passive = pa }, 1.0f));
             }
             if (only.HasValue) pool = pool.Where(p => p.o.kind == only.Value).ToList();
-            if (pool.Count == 0 && Abilities.On) pool.Add((new Offer { kind = CardKind.Boon, filler = true }, 1f));
             var picked = new List<Offer>();
-            var handPool = new List<(Offer o, float w)>(pool);
-            while (picked.Count < count && handPool.Count > 0)
+            bool forkHand = ready != null;
+            var upgrades = !forkHand && !only.HasValue ? pool.Where(p => IsOwnedUpgrade(p.o)).ToList() : null;
+            if (forkHand)
             {
-                var o = Draw(handPool, rng);
-                if (o.kind == CardKind.Fork)
+                picked.Add(new Offer { kind = CardKind.Fork, skill = ready.def, fork = ForkSide.A });
+                picked.Add(new Offer { kind = CardKind.Fork, skill = ready.def, fork = ForkSide.B });
+                if (count > 2)
                 {
-                    picked.Clear();
-                    picked.Add(o);
-                    picked.Add(new Offer { kind = CardKind.Fork, skill = o.skill, fork = ForkSide.B });
-                    if (count > 2)
-                    {
-                        pool.RemoveAll(p => p.o.skill == o.skill || p.o.kind == CardKind.Fork);
-                        picked.Add(pool.Count > 0 ? Draw(pool, rng) : new Offer { kind = CardKind.Boon, filler = true });
-                    }
-                    break;
+                    pool.RemoveAll(p => p.o.skill == ready.def);
+                    picked.Add(pool.Count > 0 ? Draw(pool, rng) : new Offer { kind = CardKind.Boon, filler = true });
                 }
-                picked.Add(o);
-                if (o.skill != null) handPool.RemoveAll(p => p.o.skill == o.skill);
-                else if (o.passive != null) handPool.RemoveAll(p => p.o.passive != null && (p.o.passive == o.passive || level < 4));
-                else handPool.RemoveAll(p => p.o.kind == o.kind && p.o.filler == o.filler);
             }
-            // round 19 (the start cut): the sword alone hits 2 foes, so until a crowd skill is owned (Grave Spikes, Hoarfrost
-            // Field, Grave Circle, Red Harvest) every hand up to level 5 offers one, from the allowed Domains. Bare map-1 seed 1
-            // drew none by level 7 and fell.
-            bool forkHand = picked.Count >= 2 && picked[0].kind == CardKind.Fork;
-            if (count > 0 && (!forkHand || picked.Count > 2) && !Stats.OldStart && !only.HasValue &&
-                level <= 5 && skills.Count < MaxSlots && !skills.Any(sk => Crowd.Contains(sk.def.id)) &&
-                !picked.Any(o => o.kind == CardKind.NewSkill && o.skill != null && Crowd.Contains(o.skill.id)))
+            else
             {
-                var c = BuildData.Skills.Where(d => Crowd.Contains(d.id) && CanLearn(d)).ToList();
-                if (c.Count > 0)
+                if (pool.Count == 0 && Abilities.On) pool.Add((new Offer { kind = CardKind.Boon, filler = true }, 1f));
+                while (picked.Count < count && pool.Count > 0)
                 {
-                    var o = new Offer { kind = CardKind.NewSkill, skill = c[rng.Next(c.Count)] };
-                    if (picked.Count >= count || forkHand) picked[picked.Count - 1] = o;
-                    else picked.Add(o);
+                    var o = Draw(pool, rng);
+                    picked.Add(o);
+                    if (o.skill != null) pool.RemoveAll(p => p.o.skill == o.skill);
+                    else if (o.passive != null) pool.RemoveAll(p => p.o.passive != null && (p.o.passive == o.passive || level < 4));
+                    else pool.RemoveAll(p => p.o.kind == o.kind && p.o.filler == o.filler);
+                }
+            }
+            // 15 Dec: the owner removed the round-19 rule that forced a crowd skill into every hand up to level 5
+            // (it dealt Grave Spikes in hand after hand). Crowd skills now come at their normal random odds.
+            // 15 Dec (owner): every hand carries one upgrade for an owned skill other than the weapon, favouring the
+            // least-upgraded skill. The weapon keeps its random cards; it fills this slot only when no skill can be upgraded.
+            bool IsSkillUpgrade(Offer o) => IsOwnedUpgrade(o) && o.skill != attack.def;
+            var skillUpgrades = upgrades?.Where(p => IsSkillUpgrade(p.o))
+                .Select(p => (p.o, 1f / (1f + (Owned(p.o.skill.id)?.Upgrades ?? 0)))).ToList();
+            if (skillUpgrades?.Count > 0 && !picked.Any(IsSkillUpgrade))
+            {
+                int slot = picked.FindIndex(o => o.kind == CardKind.Passive);
+                if (slot < 0) slot = picked.FindLastIndex(o => o.kind == CardKind.NewSkill);
+                if (slot < 0) slot = picked.FindLastIndex(o => !IsOwnedUpgrade(o));
+                if (slot < 0) slot = picked.Count - 1;
+                if (slot >= 0)
+                {
+                    picked[slot] = Draw(skillUpgrades, rng);
+                    Debug.Log($"[Cards] guaranteed skill upgrade skill={picked[slot].skill.id}");
+                }
+            }
+            else if (upgrades?.Count > 0 && !picked.Any(IsOwnedUpgrade))
+            {
+                int slot = picked.FindIndex(o => o.kind == CardKind.Passive);
+                if (slot < 0) slot = picked.FindLastIndex(o => o.kind == CardKind.NewSkill);
+                if (slot < 0) slot = picked.Count - 1;
+                if (slot >= 0)
+                {
+                    picked[slot] = Draw(upgrades, rng);
+                    Debug.Log($"[Cards] guaranteed upgrade skill={picked[slot].skill.id}");
                 }
             }
             foreach (var o in picked) o.view = View(o);
+            if (forkHand) Debug.Log($"[Paths] offered skill={ready.def.id}");
             return picked;
         }
-        static bool ForkReady(ForkDef fork) => fork?.a?.cards?.Length == 3 && fork.b?.cards?.Length == 3;
+
+        bool IsOwnedUpgrade(Offer offer) => offer.skill != null && Owned(offer.skill.id) != null &&
+            offer.kind is CardKind.SkillLevel or CardKind.Mastery or CardKind.Fork or CardKind.Side or CardKind.Evolution;
 
         static Offer Draw(List<(Offer o, float w)> pool, System.Random rng)
         {
@@ -289,7 +393,7 @@ namespace Gravemarch.Core
             switch (o.kind)
             {
                 case CardKind.NewSkill:
-                    v.title = o.skill.name; v.subtitle = $"Belt slot {skills.Count + 1} of {MaxSlots}";
+                    v.title = o.skill.name; v.subtitle = "New skill";
                     v.effect = o.skill.line; v.icon = Library.Icon(o.skill.icon);
                     v.footer = ""; break;   // round 15 (owner): no rank numbers or "at 3" teasers on cards
                 case CardKind.SkillLevel:
@@ -329,30 +433,25 @@ namespace Gravemarch.Core
             Domain dom = o.skill != null ? o.skill.domain : o.passive != null && o.passive.domain.HasValue ? o.passive.domain.Value : Domain.Iron;
             v.noDomain = o.skill?.noDomain == true; // r37 domains: shared and Marshal cards use the neutral frame.
             v.domain = dom; v.form = o.skill != null ? o.skill.form : Form.Ward;
-            List<StatRow> Top(List<StatRow> rows) => rows.Take(3).ToList();
             switch (o.kind)
             {
                 case CardKind.NewSkill:
                 {
                     var fresh = new OwnedSkill { def = o.skill };
-                    v.title = o.skill.name; v.subtitle = $"Belt slot {skills.Count + 1} of {MaxSlots}"; v.effect = o.skill.line; v.icon = Library.Icon(o.skill.icon);
-                    if (Techniques.Owns(o.skill.id) || Spells.Owns(o.skill.id)) v.subtitle = "New skill";
-                    v.stats = Top(SkillTracks.Rows(fresh, h)); v.rarity = 0;
+                    v.title = o.skill.name; v.subtitle = "New skill"; v.effect = o.skill.line; v.icon = Library.Icon(o.skill.icon);
+                    v.stats = SkillTracks.CardRows(null, fresh, h); v.rarity = 0;
                     break;
                 }
                 case CardKind.SkillLevel:
                 {
                     var s = Owned(o.skill.id);
                     var t = SkillTracks.Get(s).tracks.First(x => x.index == o.track);
-                    var after = SkillTracks.Clone(s); after.up[o.track]++; after.Relevel();
                     v.title = o.skill.name;
-                    v.subtitle = o.skill.id == "rimestomp" && o.track == SkillTracks.Area && Forks.B(s) ? "Frost Road Length" : t.sub;
-                    v.effect = t.line; v.icon = Library.Icon(o.skill.icon);
-                    if (string.IsNullOrEmpty(t.line))
-                    {
-                        v.stats = Top(SkillTracks.Changed(s, after, h));
-                        if (Spells.Owns(s.def.id)) v.effect = SorcererSkills.UpgradeLine(s.def.id, t.index);
-                    }
+                    bool frostRoadLength = o.skill.id == "rimestomp" && o.track == SkillTracks.Area && Forks.B(s);
+                    v.subtitle = frostRoadLength ? "Frost Road Length" : t.sub;
+                    v.effect = frostRoadLength ? "The road reaches further." : t.line; v.icon = Library.Icon(o.skill.icon);
+                    if (string.IsNullOrEmpty(v.effect) && Spells.Owns(s.def.id))
+                        v.effect = SorcererSkills.UpgradeLine(s.def.id, t.index);
                     v.rarity = !Forks.UsesForks(o.skill.id) && o.track == SkillTracks.Count ? 1 : 0;
                     break;
                 }
@@ -365,7 +464,7 @@ namespace Gravemarch.Core
                     v.closes = $"Closes {other.name}."; v.forkPair = true;
                     v.cardId = o.skill.id + (o.fork == ForkSide.A ? ".a" : ".b");
                     v.icon = SkillIcon(o.skill); v.rarity = 1;
-                    return v;
+                    break;
                 }
                 case CardKind.Side:
                 {
@@ -373,7 +472,7 @@ namespace Gravemarch.Core
                     v.title = o.skill.name; v.subtitle = side.name; v.effect = o.sideCard.line;
                     v.cardId = o.sideCard.id; v.rarity = o.sideCard == side.last ? 2 : 1;
                     v.icon = SkillIcon(o.skill);
-                    return v;
+                    break;
                 }
                 case CardKind.Mastery:
                 {
@@ -385,10 +484,8 @@ namespace Gravemarch.Core
                         v.icon = SkillIcon(s.def); v.rarity = 2;
                         break;
                     }
-                    var after = SkillTracks.Clone(s); if (o.capstone) after.capstone = true; else after.mastery = true; after.Relevel();
                     v.title = o.skill.name; v.subtitle = o.capstone ? d.capstone : d.mastery; v.effect = o.capstone ? d.capstoneLine : d.masteryLine;
                     v.icon = Library.Icon(o.skill.icon); v.rarity = 2;
-                    v.stats = Top(SkillTracks.Changed(s, after, h));
                     break;
                 }
                 case CardKind.Evolution:
@@ -415,9 +512,97 @@ namespace Gravemarch.Core
                     v.effect = "Restores 35% of Maximum Life and half a Flask Charge."; v.icon = Library.Icon("vampiric"); v.noDomain = true;
                     break;
             }
-            if (v.effect != null && v.effect.Length > 110) v.effect = v.effect.Substring(0, 107) + "...";
-            if (o.skill?.id == "bolt") v.title = "Weapon Attack";
+            if (IsOwnedUpgrade(o))
+            {
+                var before = Owned(o.skill.id);
+                var after = SkillTracks.Clone(before);
+                switch (o.kind)
+                {
+                    case CardKind.Fork: Forks.TakeSide(after, o.fork); break;
+                    case CardKind.Side: after.side.Add(o.sideCard.id); break;
+                    case CardKind.Evolution: after.evolved = true; break;
+                    default:
+                        if (o.track >= 0) after.up[o.track]++;
+                        else if (o.capstone) after.capstone = true;
+                        else after.mastery = true;
+                        after.Relevel();
+                        break;
+                }
+                v.stats = SkillTracks.CardRows(before, after, h);
+                if (string.IsNullOrWhiteSpace(v.effect))
+                    v.effect = UpgradeDescription(o.skill.name, v.stats.FirstOrDefault(), v.subtitle);
+            }
+            if (o.skill != null) v.effect = CardDescription(o, v);
             return v;
+        }
+
+        internal static string SkillDescription(SkillDef skill) => skill.id switch
+        {
+            "bolt" => "Fire one, then two, then three bolts that pierce foes.",
+            "bulwark" => "A ward blocks one hit, then bursts outward.",
+            "lance" => "An ice lance pierces foes and Chills them.",
+            "hoarfrost" => "A frost field hurts and Chills foes inside it.",
+            "witchmark" => "A seeking bolt Curses a foe. When it dies, the Curse jumps.",
+            "gravecircle" => "A ring at your feet hurts and Curses foes in it.",
+            "harvest" => "After enough kills you spin. Foes Bleed and each hit heals you.",
+            "aegis" => "Healing past full life builds a shield that bursts.",
+            "spikes" => "Bone spikes erupt in a row. Foes hit turn Brittle.",
+            "shards" => "A bone shard flies at the nearest foe and makes it Brittle.",
+            "rimesweep" => "A low sweep that Chills every foe it hits.",
+            "shatterblow" => "An overhead blow. Frozen foes it hits shatter and hurt others.",
+            "markingthrust" => "A long thrust that Curses every foe in its path.",
+            "headsmansleap" => "Leap into the thickest crowd and Curse the foes you land on.",
+            "rendingflurry" => "Three quick cuts ahead of you. Every foe cut Bleeds.",
+            "bonebreaker" => "A kick that throws foes back and makes them Brittle.",
+            "gravequake" => "Strike the ground. Nearby foes stagger and turn Brittle.",
+            "rimestomp" => "Stamp the ground. Nearby foes are Chilled, the closest freezes.",
+            "doomingblow" => "Hits the strongest foe nearby. Always a critical hit. Curses it.",
+            "warcry" => "Roar. For a while you attack faster and your hits heal you.",
+            "glyph" => "A glyph on the ground Curses and slows foes who step on it.",
+            "bloodray" => "A held beam. Foes in it Bleed and you heal a little.",
+            "redtide" => "A blast around you throws foes back and makes them Bleed.",
+            "glacierheart" => "An icy orb fires darts at foes, then bursts.",
+            "witchfall" => "Smite the strongest foe. Double damage if it is Cursed.",
+            "bloodstones" => "Stones circle you. Foes they hit Bleed and you heal.",
+            "charnelskull" => "A skull bounces between foes and makes them Brittle.",
+            _ => skill.line
+        };
+
+        static string UpgradeDescription(string skill, StatRow row, string subtitle)
+        {
+            string stat = (row?.label ?? subtitle ?? "").ToLowerInvariant();
+            if (stat.Contains("duration")) return skill + " lasts longer.";
+            if (stat.Contains("cooldown")) return skill + " is ready sooner.";
+            if (stat.Contains("radius") || stat.Contains("reach") || stat.Contains("length")) return skill + " reaches further.";
+            if (stat.Contains("damage")) return skill + " hits harder.";
+            if (row != null) return $"{skill} changes {stat} by {row.next}.";
+            return $"{skill} gains {subtitle}.";
+        }
+
+        static string CardDescription(Offer offer, CardView card)
+        {
+            if (offer.kind == CardKind.NewSkill)
+                return SkillDescription(offer.skill);
+            return card.cardId switch
+            {
+                "warcry.b" => "Trade your buffs for a faster roar that throws and staggers foes.",
+                "bonebreaker.b" => "Stagger foes in place and spray Brittle shards behind the first.",
+                "rimestomp.b" => "Send frost forward to stagger foes and freeze the first.",
+                "rimestomp.b.holdfast" => "The frost briefly freezes captains and Lords.",
+                "rimestomp.b.coldtrail" => "The trail lingers for 3 s and Chills foes.",
+                "markingthrust.a" => "The first foe takes 50% more damage and twice the Curse duration.",
+                "markingthrust.a.pinned" => "Stagger the first foe for longer.",
+                "bolt.b" => "Your third cast pierces the crowd and bursts at the end.",
+                "redtide.a" => "The returning tide gathers spoils and heals you per Bleeding foe.",
+                "spikes.a" => "Two rows of spikes erupt to either side.",
+                "spikes.a.third" => "A third row of spikes erupts straight ahead.",
+                "spikes.b" => "Three eruptions strike farther and farther ahead.",
+                "spikes.b.fourth" => "The spikes erupt a fourth time.",
+                "rendingflurry.a.openartery" => "The flurry deals all remaining Bleed damage at once.",
+                "cleave.a.last" => "Each cleave cracks the ground for a second hit.",
+                "rimesweep.b" => "Launch an ice crescent that damages and Chills foes.",
+                _ => card.effect
+            };
         }
 
         internal static Sprite SkillIcon(SkillDef skill)
@@ -431,21 +616,28 @@ namespace Gravemarch.Core
             switch (o.kind)
             {
                 case CardKind.NewSkill:
-                    if (CanLearn(o.skill)) skills.Add(new OwnedSkill { def = o.skill });
+                    LearnSkill(o.skill);
                     break;
                 case CardKind.SkillLevel:
                 {
                     var s = Owned(o.skill.id); if (s == null) break;
-                    if (o.track >= 0) { s.up[o.track]++; s.Relevel(); }   // round 17: a named upgrade
+                    if (o.track >= 0)
+                    {
+                        s.up[o.track]++;
+                        s.Relevel();
+                        if (s.Upgrades == Forks.Gate && Forks.Ready(s))
+                        {
+                            s.PathReadyOrder = AllAbilities.Max(skill => skill.PathReadyOrder) + 1;
+                            Debug.Log($"[Paths] ready skill={s.def.id} upgrades={s.Upgrades}");
+                        }
+                    }
                     else if (s.level < 5) s.level++;
                     break;
                 }
                 case CardKind.Fork:
                 {
                     var s = Owned(o.skill.id);
-                    var fork = Forks.Get(o.skill.id);
-                    if (s != null && s.fork == ForkSide.None && s.Upgrades >= Forks.Gate &&
-                        ForkReady(fork) && o.fork is ForkSide.A or ForkSide.B)
+                    if (Forks.Ready(s) && o.fork is ForkSide.A or ForkSide.B)
                         Forks.TakeSide(s, o.fork);
                     break;
                 }
@@ -510,6 +702,8 @@ namespace Gravemarch.Core
                 // Skills beyond the belt still have a view but have no belt binding.
                 v.key = i < Keys.Length ? (GameInput.UsingGamepad ? GameInput.Glyph(Act.Skill1 + i) : Keys[i]) : "";
                 v.domain = s.def.domain; v.form = s.def.form; v.level = s.level; v.evolved = s.evolved;
+                v.upgradeCount = s.UpgradeCount;
+                v.upgradeSlots = s.UpgradeSlots();
                 if (Abilities.On && (changed || refreshStats)) v.stats = SkillTracks.Rows(s, Hero.I);
                 var td = SkillTracks.Get(s);
                 v.mastery = !Forks.UsesForks(s.def.id) && s.mastery;

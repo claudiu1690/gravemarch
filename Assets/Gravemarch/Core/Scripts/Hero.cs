@@ -36,7 +36,7 @@ namespace Gravemarch.Core
         /// b = a at 4.3 m/s (Run01 nearer 1x); c = Sprint01 (forward arc) + the same guard layer, 4.8 m/s (0.84x).
         public static string RunVariant = "c";   // owner 2026-11-18: "walk C" (Sprint01 forward arc + guard layer)
         static AvatarMask upperMask;
-        static AvatarMask UpperMask()
+        internal static AvatarMask UpperMask()
         {
             if (upperMask) return upperMask;
             upperMask = new AvatarMask();
@@ -113,6 +113,7 @@ namespace Gravemarch.Core
             {
                 if (harvesting)
                 {
+                    if (anim.ContactPoseHeld && state != State.Dodge) return;
                     if (spinT < spinDur)
                     {
                         spinT = Mathf.Min(spinT + dt, spinDur);
@@ -212,7 +213,8 @@ namespace Gravemarch.Core
         // round 36 (owner note 3): steer at the existing attack cancel, after the 76% protection window.
         const float RollRecovery = 0.8f, RollFade = 0.18f;
         float dodgeExitSpeed, dodgeAgainAt;
-        float FreeSpeed => RunSpeed * (Time.time < speedBuffUntil ? 1.3f : 1f) * FloorZone.HeroSpeed(transform.position);   // 2026-12-05: Thornwald's briar
+        float chilledUntil;
+        float FreeSpeed => RunSpeed * (Time.time < chilledUntil ? .65f : 1f) * (Time.time < speedBuffUntil ? 1.3f : 1f) * FloorZone.HeroSpeed(transform.position);   // 2026-12-05: Thornwald's briar
         // round 17: +10% per hero level (was 6%): the new cards give damage only through the Damage track
         public float BaseDamage => 20f * (1f + Stats.DamagePerLevel * ((Battle.Build?.level ?? 1) - 1)) * Stats.Damage;   // round 12: Iron points; round 19: +7% a level (the start cut)
         public Enemy LockTarget => lockOn && lockOn.Alive ? lockOn : null;
@@ -299,12 +301,12 @@ namespace Gravemarch.Core
         /// Round 17 (pacing brief): life steal heals at most 3% of maximum health per second (the Blood route kept the
         /// Crimson Aegis full through it and made holds trivial).
         float lsWindow, lsUsed;
-        public void LifeSteal(float amount)
+        public void LifeSteal(float amount, bool directContact = false)
         {
-            if (Battle.OldThreat) { Heal(amount); return; }
+            if (Battle.OldThreat) { Heal(amount, directContact); return; }
             if (Time.time >= lsWindow + 1f) { lsWindow = Time.time; lsUsed = 0f; }
             float room = HpMax * 0.03f - lsUsed; if (room <= 0f) return;
-            float a = Mathf.Min(room, amount); lsUsed += a; Heal(a);
+            float a = Mathf.Min(room, amount); lsUsed += a; Heal(a, directContact);
             if (Techniques.CrySteal > 0f && Stats.LifeSteal > 0f) Techniques.CryHealed += a * Techniques.CrySteal / Stats.LifeSteal;   // step 8: War Cry's share
             AutoPilotStep8Knight.StealWindow(lsUsed / Mathf.Max(1f, HpMax));
         }
@@ -363,6 +365,8 @@ namespace Gravemarch.Core
 
         void Update()
         {
+            // XP from kills (2026-12-09)
+            if (Battle.I) Battle.I.TickMarchXp(this);
             if (Time.deltaTime <= 0 || anim == null) return;
             float dt = Time.deltaTime;
             if (AutoPilot.StoreHeroWaiting)
@@ -378,7 +382,7 @@ namespace Gravemarch.Core
             if (Stepping) { StepTick(); RuneHooks.Motion(this, true); Publish(); return; }
             if (!autopilot) ReadPlayer();
 #if GM_SANDBOX
-            bool allowAutomatic = MarchRun.Active || SandboxArena.Auto;
+            bool allowAutomatic = SandboxArena.Current?.Touring != true && (MarchRun.Active || SandboxArena.Auto);
 #elif GM_DEBUG
             bool allowAutomatic = !autopilot || !AutoPilot.I || !AutoPilot.I.PassiveForLoss;
             if (!allowAutomatic) intent.Clear();
@@ -416,7 +420,7 @@ namespace Gravemarch.Core
 
             // regen of dodge charges
             if (Dodges < DodgesMax) { dodgeRecharge += dt / (2.2f * Stats.RollRecharge); if (dodgeRecharge >= 1) { dodgeRecharge = 0; Dodges++; } }
-            if (healLeft > 0) { float h = Mathf.Min(healLeft, healRate * dt); healLeft -= h; Heal(h); }
+            if (healLeft > 0) { float h = Mathf.Min(healLeft, healRate * dt); healLeft -= h; Heal(h, shakeOnWardBurst: true); }
             float cooldownDt = dt * Forks.CooldownRate;
             if (SorcererCombat.IsSorcerer && b != null) b.attack.cd = Mathf.Max(0, b.attack.cd - cooldownDt);
             if (b != null) foreach (var s in b.skills) if (s.cd > 0) s.cd -= cooldownDt;
@@ -511,7 +515,18 @@ namespace Gravemarch.Core
             intent.flask = GameInput.Down(Act.Flask);
             intent.ult = false;
             intent.lockOn = GameInput.Down(Act.LockOn);
-            for (int i = 0; i < 6; i++) intent.skill[i] = !Abilities.On && GameInput.Down(Act.Skill1 + i);
+            for (int i = 0; i < 6; i++)
+            {
+                var action = Act.Skill1 + i;
+#if GM_SANDBOX
+                if (SandboxArena.Current?.SorcererPaths == true && action is Act.Skill5 or Act.Skill6)
+                {
+                    intent.skill[i] = !Abilities.On && GameInput.Down(action, readKeyboard: false);
+                    continue;
+                }
+#endif
+                intent.skill[i] = !Abilities.On && GameInput.Down(action);
+            }
         }
 
         /// Auto-fire: the sword swings at whatever stands in reach toward the aim; the skills cast in turn, each when its
@@ -735,74 +750,69 @@ namespace Gravemarch.Core
         {
             LastSigilRelease = Time.time;
             RuneHooks.SigilRelease(this, aim);
-            Vector3 o = transform.position;
-            switch (CarriedSigil)
+            string sigil = CarriedSigil;
+            float boneDamage = BaseDamage * 4f;
+            PlaySigil(sigil, transform, body ? body.rightHand : null, aim, (centre, radius, _, _) =>
             {
-                case "frost":
-                    GMAudio.Play("sigil.frost");
-                    FxPool.PlayRedesignedSigil("lord_frost", o, transform);
-                    for (int i = 0; i < 3; i++)
-                    {
-                        float radius = 4f + i * 2f;
-                        Battle.After(.10f + i * .30f, () =>
-                        {
-                            Vector3 c = transform.position;
-                            GMAudio.Play("sigil.frost.nova", c);
-                            // VFX redesign iteration 2: the breath's own fog and hoarfrost carry the read;
-                            // the generic freeze ring stamps would put a solid ring on every foe.
-                            FxPool.WithoutFrostImpact(() => Skills.Area(c, radius, BaseDamage * 3f, c, null, chill: 4));
-                        });
-                    }
-                    CameraRig.Shake(2, o, 40f); return;
-                case "hex":
-                    GMAudio.Play("sigil.hex");
-                    FxPool.PlayRedesignedSigil("lord_hex", o, transform, body ? body.rightHand : null);
-                    Battle.After(.15f, () =>
-                    {
-                        Vector3 c = transform.position;
-                        GMAudio.Play("sigil.area", c);
-                        VerdictHit(c);
-                    });
-                    CameraRig.Shake(2, o, 40f); return;
-                case "blood":
-                    GMAudio.Play("sigil.blood");
-                    FxPool.PlayRedesignedSigil("lord_blood", o, transform);
-                    Battle.After(.15f, () =>
-                    {
-                        Vector3 c = transform.position;
-                        GMAudio.Play("sigil.area", c);
-                        SigilHitEffects(c, 7f, "bleed_drip", int.MaxValue);
-                        Skills.Area(c, 7f, BaseDamage * 3f, c, null, knock: 1.5f, bleed: BaseDamage * 2f);
-                        float before = Hp;
-                        Heal(HpMax * .20f);
-                        if (Hp > before) FxPool.PlayRedesignedSigil("blood_return", c, transform);
-                    });
-                    CameraRig.Shake(2, o, 40f); return;
-                case "iron":
-                    GMAudio.Play("sigil.iron");
-                    FxPool.Play("iron_cast", o + Vector3.up * 1.3f, Quaternion.LookRotation(aim), 1f, 1.5f);
-                    FxPool.Play("burst_iron", o + Vector3.up * 0.5f, Quaternion.identity, 3f, 1.8f);
-                    FxPool.Play("crack", o, Quaternion.LookRotation(aim), 2.2f, 2f);
-                    Battle.After(0.15f, () => { Vector3 c = transform.position; GMAudio.Play("sigil.area", c); Skills.Area(c, 7f, BaseDamage * 5f, c, null, stagger: true, knock: 3f); });
-                    CameraRig.Shake(3, o, 40f); return;
-            }
-            GMAudio.Play("sigil.bone");
-            FxPool.PlayRedesignedSigil("lord_bone", o, transform);
-            float dmg = BaseDamage * 4f;
-            for (int i = 0; i < 4; i++)
-            {
-                float r = 3f + i * 2f;
-                int shake = i == 3 ? 2 : 1;
-                Battle.After(.10f + i * .35f, () =>
+                switch (sigil)
                 {
-                    Vector3 c = transform.position;
-                    GMAudio.Play("sigil.bone.pulse", c);
-                    SigilHitEffects(c, r, "bone_chips", 10);
-                    int hit = Skills.Area(c, r, dmg, c, null, stagger: true, knock: 2f);
-                    CameraRig.Shake(shake, c, 40f);
-                    Battle.ReportDamage("Lord's Sigil", dmg * hit);
+                    case "frost":
+                        FxPool.WithoutFrostImpact(() => Skills.Area(centre, radius, BaseDamage * 3f, centre, null, chill: 4));
+                        break;
+                    case "hex":
+                        VerdictHit(centre);
+                        break;
+                    case "blood":
+                        SigilHitEffects(centre, radius, "bleed_drip", int.MaxValue);
+                        Skills.Area(centre, radius, BaseDamage * 3f, centre, null, knock: 1.5f, bleed: BaseDamage * 2f);
+                        float before = Hp;
+                        Heal(HpMax * .20f, shakeOnWardBurst: true);
+                        if (Hp > before) FxPool.PlayRedesignedSigil("blood_return", centre, transform);
+                        break;
+                    case "iron":
+                        Skills.Area(centre, radius, BaseDamage * 5f, centre, null, stagger: true, knock: 3f);
+                        break;
+                    default:
+                        SigilHitEffects(centre, radius, "bone_chips", 10);
+                        int hit = Skills.Area(centre, radius, boneDamage, centre, null, stagger: true, knock: 2f);
+                        Battle.ReportDamage("Lord's Sigil", boneDamage * hit);
+                        break;
+                }
+            });
+        }
+
+        // Hero and Lord share the authored release, sounds, radii and pulse times.
+        internal static void PlaySigil(string sigil, Transform caster, Transform hand, Vector3 aim,
+            System.Action<Vector3, float, float, bool> onPulse, bool spatialSound = false)
+        {
+            Vector3 origin = caster.position;
+            if (sigil is not ("frost" or "hex" or "blood" or "iron")) sigil = "bone";
+            GMAudio.Play("sigil." + sigil, spatialSound ? origin : default);
+            if (sigil == "iron")
+            {
+                FxPool.Play("iron_cast", origin + Vector3.up * 1.3f, Quaternion.LookRotation(aim), 1f, 1.5f);
+                FxPool.Play("burst_iron", origin + Vector3.up * .5f, Quaternion.identity, 3f, 1.8f);
+                FxPool.Play("crack", origin, Quaternion.LookRotation(aim), 2.2f, 2f);
+            }
+            else FxPool.PlayRedesignedSigil("lord_" + sigil, origin, caster, sigil == "hex" ? hand : null);
+
+            int count = sigil == "bone" ? 4 : sigil == "frost" ? 3 : 1;
+            int remaining = count;
+            for (int i = 0; i < count; i++)
+            {
+                float radius = sigil switch { "bone" => 3f + 2f * i, "frost" => 4f + 2f * i, "hex" => 8f, _ => 7f };
+                float inner = i == 0 ? 0f : radius - 2f;
+                bool last = i == count - 1;
+                float delay = count == 1 ? .15f : .10f + i * (sigil == "bone" ? .35f : .30f);
+                Battle.After(delay, () =>
+                {
+                    Vector3 centre = caster ? caster.position : origin;
+                    GMAudio.Play(sigil == "bone" ? "sigil.bone.pulse" : sigil == "frost" ? "sigil.frost.nova" : "sigil.area", centre);
+                    onPulse(centre, radius, inner, --remaining == 0);
+                    if (sigil == "bone") CameraRig.Shake(last ? 2 : 1, centre, 40f);
                 });
             }
+            if (sigil != "bone") CameraRig.Shake(sigil == "iron" ? 3 : 2, origin, 40f);
         }
 
         void VerdictHit(Vector3 centre)
@@ -1066,9 +1076,10 @@ namespace Gravemarch.Core
                 {
                     if (TryStartAction()) return;
                 }
-                // moving after the swing returns control at once (the clip blends out, nothing freezes)
-                if (intent.move.sqrMagnitude > 0.04f && t >= curHitAt + 0.18f) { ToFree(0.18f); return; }
             }
+            // Moving out of the swing follows the same timing even during a visual contact hold.
+            if (intent.move.sqrMagnitude > 0.04f && ContactMovementTime(t) >= Mathf.Max(cancelAt, curHitAt + 0.18f))
+            { ToFree(0.18f); return; }
             if (!anim.InAction || t >= curClip.clip.length - 0.02f) ToFree(0.15f);
         }
 
@@ -1170,9 +1181,9 @@ namespace Gravemarch.Core
             }
             if (n > 0)
             {
-                anim.HitStop(heavy ? 0.06f : 0.035f);
+                if (!CameraRig.ReduceMotion) anim.HitStop(heavy ? 0.06f : 0.035f);
                 ultimate01 = Mathf.Min(1f, ultimate01 + 0.006f * n);
-                if (heavy) CameraRig.Shake(1, o + aim * 2f, 20f, LegacyAnim ? 1f : 0.9f);
+                if (heavy) CameraRig.ShakeAttack(1, o + aim * 2f, LegacyAnim ? 1f : 0.9f, aim);
             }
         }
 
@@ -1233,6 +1244,7 @@ namespace Gravemarch.Core
                 rarity = Weapons.Rarity, domain = Weapons.Domain, hits = n, hero = transform,
             };
             // Cleave enlarges this swing's trail. Preserve the weapon's own victims for its delayed hit-stop.
+            Vector3 impactAim = aim;
             var maceVictims = k.type == WeaponType.Mace && n > 0 && m.hitStop > 0f ? new List<Enemy>(Skills.Struck) : null;
             bool cleave = state == State.Attack && Abilities.OnSwing(this, o, aim);   // Cleave rides the combo
             bool drewSwing = cleave && (Abilities.On || HeroKit.Current == HeroKit.Knight && KnightFx.IsOwned("cleave.primary")) || (WeaponFx.Swing?.Invoke(call) ?? false);
@@ -1254,17 +1266,20 @@ namespace Gravemarch.Core
                     // freeze (hero and struck foes) and the shake land on the ground blow, not on the swing
                     Battle.After(0.07f, () =>
                     {
-                        if (anim != null) anim.HitStop(m.hitStop);
-                        if (maceVictims != null)
-                            foreach (var e in maceVictims) if (e && e.Alive && e.anim) e.anim.HitStop(m.hitStop + 0.03f);
-                        if (!cleave && m.shake > 0) CameraRig.Shake(m.shake, o + aim * 2f, 20f, m.shakeAmt * 0.9f);
+                        if (!CameraRig.ReduceMotion)
+                        {
+                            if (anim != null) anim.HitStop(m.hitStop);
+                            if (maceVictims != null)
+                                foreach (var e in maceVictims) if (e && e.Alive && e.anim) e.anim.HitStop(m.hitStop + 0.03f);
+                        }
+                        if (!cleave && m.shake > 0) CameraRig.ShakeAttack(m.shake, o + impactAim * 2f, m.shakeAmt * 0.9f, impactAim, slam: m.shake == 3);
                     });
                 }
                 else
                 {
-                    anim.HitStop(m.hitStop + (crit && k.type == WeaponType.Sword ? 0.02f : 0f));
-                    if (!cleave && m.shake > 0) CameraRig.Shake(m.shake, o + aim * 2f, 20f, m.shakeAmt * 0.9f);
-                    else if (!cleave && k.shakeOnThree > 0f && n >= 3) CameraRig.Shake(1, o + aim * 2f, 20f, k.shakeOnThree);
+                    if (!CameraRig.ReduceMotion) anim.HitStop(m.hitStop + (crit && k.type == WeaponType.Sword ? 0.02f : 0f));
+                    if (!cleave && m.shake > 0) CameraRig.ShakeAttack(m.shake, o + aim * 2f, m.shakeAmt * 0.9f, aim);
+                    else if (!cleave && k.shakeOnThree > 0f && n >= 3) CameraRig.ShakeAttack(1, o + aim * 2f, k.shakeOnThree, aim);
                 }
             }
         }
@@ -1504,6 +1519,16 @@ namespace Gravemarch.Core
             }
         }
 
+        internal bool TakeLordSigil(string sigil, float damage, Enemy lord, Vector3 centre)
+        {
+            if (Dead || Invulnerable || Hp <= 0f || AutoPilot.I && AutoPilot.I.StagingStoreShot) return false;
+            TakeHit(damage, lord);
+            if (sigil == "frost") chilledUntil = Time.time + 2f;
+            if (sigil == "iron" && !Dead && cc.enabled)
+                cc.Move(Flat(transform.position - centre, lord.transform.forward) * 2f);
+            return true;
+        }
+
         internal void PushFromRise(Vector3 spot, float radius, float dt)
         {
             if (AutoPilot.StoreHeroWaiting) return;
@@ -1592,23 +1617,24 @@ namespace Gravemarch.Core
             float before = Hp;
             Hp -= dmg;
             Techniques.WarCryLifeLost(this, before);
+            SorcererCombat.OnBloodstoneDamage(src);   // Blood Answer (Bloodstones side card), lane 3
             damageTaken += Mathf.RoundToInt(dmg);
             GMAudio.Play("hurt");
             LogHit(key, dmg, before);
             GameState.Hp = Mathf.Max(0f, Hp);   // round 21: the HUD reads the blow at once (enemies strike after Hero.Update published)
             body?.Flash();
-            CameraRig.Shake(1, src ? src.Pos : transform.position - transform.forward, 30f);
+            CameraRig.ShakeHurt(src ? src.Pos : attackerAt ?? transform.position - transform.forward);
             if (Hp <= 0) Die();
         }
 
         public static float HealMul = 1f;   // round 26: the Arena's "You heal half as much" wager
-        public void Heal(float amount)
+        public void Heal(float amount, bool shakeOnWardBurst = false)
         {
             if (Dead) return;
             amount *= HealMul * Forks.Healing;
             float over = Hp + amount - HpMax;
             Hp = Mathf.Min(HpMax, Hp + amount);
-            if (over > 0) Abilities.OnOverheal(this, over);
+            if (over > 0) Abilities.OnOverheal(this, over, shakeOnWardBurst);
         }
 
         void DrinkFlask()
@@ -1714,7 +1740,7 @@ namespace Gravemarch.Core
                 Vector3 o = transform.position;
                 FxPool.Play("crack", o, Quaternion.identity, 2.2f, 2f);
                 FxPool.Play(LegacyAnim ? "burst" : "burst_iron", o + Vector3.up * 0.5f, Quaternion.identity, 2.4f, 2f, BuildData.DomainColour(Domain.Iron));
-                CameraRig.Shake(3, o, 40f);
+                CameraRig.ShakeAttack(3, o, 1f, Vector3.zero, slam: true, skill: "Marshal's Muster", range: 40f);
                 Skills.Area(o, 7f, BaseDamage * 6f, o, null, stagger: true, knock: 3f);
                 Battle.ReportDamage("Marshal's Muster", 0);
             });

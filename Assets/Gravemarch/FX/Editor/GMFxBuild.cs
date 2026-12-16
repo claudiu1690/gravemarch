@@ -482,15 +482,10 @@ namespace Gravemarch.FXEditor
             ZoneSet("frost", frDark, RingL3, 10.0f, Tri2, 7.6f);
             Burst("burst_frost", RingL3, FrD, new Color(0.0f, 0.02f, 0.1f));
 
-            // frozen enemy: bound in two rime rings (origin at the feet)
-            g = NewRoot("frozen_snap");
-            var snap = Stamp("stamp", SM(RingL3), 1.2f, 0.35f, 120, 1.4f); snap.sizeCurve = C(0, 1.4f, 0.4f, 1, 1, 0.9f); snap.at = new Vector3(0, 1f, 0); Add(g, snap);
-            SavePrefab(g, D, "frozen_snap");
-            g = NewRoot("frozen_crust");
-            Add(g, new P { name = "bind_waist", mat = SM(RingM2, false, false, 1.5f), mode = Mode.Flat, burst = 1, duration = 30, life = Life30, size = V(1.15f), at = new Vector3(0, 1.0f, 0), spin = V(24),
-                sizeCurve = CS(30, 0, 1.9f, 0.14f, 1, 30, 1), col = Hold });
-            var feet = Held("bind_feet", SM(RingM2, true, false, 1.5f), 1.5f, -16, Hold); feet.height = 1.0f; Add(g, feet);
-            SavePrefab(g, D, "frozen_crust");
+            // The horde now batches ice_footing and freeze_chips. Retire the existing Sigil prefabs in place
+            // when rebuilding this set so serialized library references cannot bring the status rings back.
+            SavePrefab(NewRoot("frozen_snap"), D, "frozen_snap");
+            SavePrefab(NewRoot("frozen_crust"), D, "frozen_crust");
             // three strengths for the owner to pick from; the subtle one is the default (FrostSkin_Sigil)
             FrostSkin("FrostSkin_Sigil", new Color(0.93f, 0.97f, 1f, 0.9f), new Color(0.74f, 0.88f, 1f, 1f), 0.8f, 9f, 0.22f, 0f, new Color(0.8f, 0.93f, 1.05f, 0.75f), 0.88f, 0.03f, new Color(0.88f, 0.94f, 1f, 0.06f));
             FrostSkin("FrostSkin_Sigil_Medium", new Color(0.9f, 0.96f, 1f, 0.9f), new Color(0.66f, 0.85f, 1f, 1f), 0.72f, 9f, 0.25f, 0f, new Color(0.7f, 0.9f, 1.1f, 0.85f), 0.86f, 0.03f, new Color(0.7f, 0.86f, 1f, 0.13f));
@@ -635,9 +630,8 @@ namespace Gravemarch.FXEditor
             Add(g, Ground("runes", Iv(null, true, false, 1.0f, tRuneRing), 34f, 30, -1.5f, GS(L(30), GA(0, 0, 0.9f, 0, 1.3f, 0.7f, 30, 0.7f)), 4f));
             Add(g, Ground("flourish", Vi(null, true, false, 1.4f, tRing), 32.6f, 0.8f, 0, GA(0, 1, 0.7f, 1, 1, 0), 4f, 0, C(0, 0.05f, 1, 1)));
             SavePrefab(g, D, "duel_ring");
+            // The duel ends without drawing another ground ring.
             g = NewRoot("duel_ring_end");
-            Add(g, Ground("ring", Iv(RingL5, true, true, 1.1f), 39.4f, 0.7f, 40, GA(0, 1, 0.5f, 1, 1, 0), 4f, 0, C(0, 1, 1, 1.06f)));
-            Add(g, Ground("edge", Vi(null, true, false, 1.2f, tRing), 32.6f, 0.7f, 0, GA(0, 1, 1, 0), 4f, 0, C(0, 1, 1, 0.7f)));
             SavePrefab(g, D, "duel_ring_end");
 
             // 3. the Lord of Cold Harrow's Sigil in the player's hand: a bone storm, 9 m radius, about 1.7 s
@@ -670,10 +664,7 @@ namespace Gravemarch.FXEditor
 
             // 5. the lord dies and his Sigil passes to the hero: it rises from him, flies (Core moves it like a missile), is taken
             g = NewRoot("lord_sigil_drop");   // at the lord's feet
-            Add(g, Ground("ground", Iv(RingL5, true, true, 1.2f), 9f, 1.3f, 50, G(0, 1, 1, 0, 1, 0.25f, 1, 1, 1, 1, 0.7f, 1, 1, 1, 1, 1, 1, 1, 1, 0)));
-            Add(g, Ground("dark", DarkGround(new Color(0.07f, 0.03f, 0.12f)), 7f, 1.3f, 0, GA(0, 0, 0.15f, 1, 0.7f, 1, 1, 0)));
             Add(g, new P { name = "sigil", mat = Iv(Box6), burst = 1, life = V(1.2f), size = V(2.4f), at = new Vector3(0, 0.6f, 0), vel = new Vector3(0, 2.2f, 0), spin = V(70), sizeCurve = C(0, 0.2f, 0.25f, 1, 1, 0.7f), col = GA(0, 0, 0.15f, 1, 0.85f, 1, 1, 0) });
-            Add(g, new P { name = "halo", mat = Vi(RingL1), burst = 1, life = V(1.2f), size = V(3.4f), at = new Vector3(0, 0.6f, 0), vel = new Vector3(0, 2.2f, 0), spin = V(-50), sizeCurve = C(0, 0.2f, 0.25f, 1, 1, 0.7f), col = GA(0, 0, 0.15f, 1, 0.85f, 1, 1, 0) });
             SavePrefab(g, D, "lord_sigil_drop");
 
             g = NewRoot("lord_sigil_orb");    // travels; +Z forward
@@ -685,7 +676,6 @@ namespace Gravemarch.FXEditor
             g = NewRoot("lord_sigil_take");   // at the hero, chest height
             st = Stamp("sigil", Iv(Box6), 2.6f, 0.5f, 200); st.sizeCurve = C(0, 1, 0.6f, 0.5f, 1, 0.1f); Add(g, st);
             st = Stamp("halo", Vi(RingL1), 3.6f, 0.5f, -160); st.sizeCurve = C(0, 1, 0.6f, 0.5f, 1, 0.1f); Add(g, st);
-            Add(g, Pulse(Iv(null, true, false, 1.5f, tRing), 9f, 0.6f, 3f, -1.1f));
             SavePrefab(g, D, "lord_sigil_take");
             Ranks();
         }

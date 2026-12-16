@@ -15,7 +15,7 @@ internal sealed partial class GMMarchMap
         routeObstacles.Clear();
         routeObstacles.Add(MarchHeader);
         routeObstacles.Add(RoutePrompt);
-        if (locationMark) routeObstacles.Add(Bounds(locationMark));
+        if (marchBonuses) routeObstacles.Add(Bounds((RectTransform)marchBonuses.transform));
         foreach (var choice in choices)
         {
             // review R3 (2026-12-09): unavailable sockets have no route overlay.
@@ -25,6 +25,9 @@ internal sealed partial class GMMarchMap
             routeObstacles.Add(At(FocusSocket, choice.point));
             routeObstacles.Add(At(SpoilBadge, choice.point));
         }
+        if (locationMark) routeObstacles.Add(Bounds(locationMark));
+        foreach (var (mark, _, won) in pinned)
+            if (won) routeObstacles.Add(Bounds(mark));
         foreach (var choice in choices)
             if (choice != null) PlaceNameTag(choice);
 

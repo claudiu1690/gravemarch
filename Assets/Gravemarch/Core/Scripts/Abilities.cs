@@ -308,7 +308,7 @@ namespace Gravemarch.Core
             {
                 case "cleave": swings = SkillTracks.CleaveEvery(s) - 1; OnSwing(h, p, aim); break;
                 case "harvest": harvestKills = SkillTracks.HarvestNeed(s) - 1; OnKill(null); break;
-                case "aegis": AegisBurst(h, s, AegisCap(h, s)); break;
+                case "aegis": AegisBurst(h, s, AegisCap(h, s), shake: true); break;
                 case "bulwark": bulwarkCharges = 1; OnHit(h, 1f); break;
                 case "spikes": SpikeLine(h, s, p, aim, false); break;
                 case "hoarfrost": new ZoneFx(p, SkillTracks.Radius(s), SkillTracks.FrostLasts(s), Power(s, h), s, "hoarfrost", BuildData.DomainColour(Domain.Frost), null); break;
@@ -333,7 +333,7 @@ namespace Gravemarch.Core
             "gravecircle" => lv == 4 ? "The circle pulses outward every 5 s." : "The circle is wider and stronger.",
             "harvest" => "The spin comes after fewer kills, wider, healing more.",
             "aegis" => "A bigger shield and a wider burst.",
-            "spikes" => lv == 5 ? "Two lines in a V." : "Longer, wider lines, more often.",
+            "spikes" => lv == 5 ? "Two rows in a V." : "Longer, wider rows, more often.",
             "shards" => $"{lv} shards in a fan.",
             _ => LaneOwns(id) ? "" : "Stronger.",
         };

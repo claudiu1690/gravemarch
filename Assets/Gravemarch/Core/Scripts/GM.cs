@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 namespace Gravemarch.Core
 {
-    /// Gravemarch's game flow (Title -> CreateHero -> MarchRoute -> Battle), the
+    /// Gravemarch's game flow (Title -> Muster Hall -> MarchRoute -> Battle), the
     /// GameRequests the UI calls, and the in-memory campaign. Lives in the Boot scene and persists.
     public partial class GM : MonoBehaviour // round 35 (Ending): result and recovery bridge in RegentEndingFlow
     {
@@ -26,7 +26,6 @@ namespace Gravemarch.Core
         System.Random rng = new();
         /// Autotest -seed: card offers come from this generator.
         public void SeedOffers(int seed) { rng = new System.Random(seed); }
-        HeroPreview preview;
         Hero hero; Horde horde; Battle battle;
         string pendingSite; bool loading, startFreshOnTitle;
         Campaign.Province attacking;
@@ -42,7 +41,7 @@ namespace Gravemarch.Core
                 enabled = false; Application.Quit(2); return;
             }
 #else
-            bool autotest = AutoPilot.Requested();
+            bool autotest = AutoPilot.Requested() || GMTitleScreen.TestNewGame || LordSigilTest.Requested;
 #if GM_DEBUG
             if (DebugPanel.TestRequested && !autotest)
             {
@@ -51,6 +50,10 @@ namespace Gravemarch.Core
             }
 #endif
             if (autotest && !AutoPilot.OpenIsolatedSaveFolder())
+            {
+                enabled = false; Application.Quit(2); return;
+            }
+            if (LordSigilTest.Requested && !LordSigilTest.Configure())
             {
                 enabled = false; Application.Quit(2); return;
             }
@@ -83,7 +86,6 @@ namespace Gravemarch.Core
             Battle.SigilGranted = id => { if (campaign != null && !campaign.sigils.Contains(id)) campaign.sigils.Add(id); if (campaign != null && string.IsNullOrEmpty(campaign.carried)) campaign.carried = id; PublishMap(); };
             Battle.SigilCarry = id => { if (campaign == null || string.IsNullOrEmpty(id)) return; if (!campaign.sigils.Contains(id)) campaign.sigils.Add(id); campaign.carried = id; PublishMap(); };   // round 31: "Take <Sigil>"
             GameRequests.StartNewGame = StartNewGame;
-            GameRequests.ConfirmHero = ConfirmHero;
             GameRequests.AttackProvince = AttackProvince;
             GameRequests.Pause = Pause;
             GameRequests.Resume = Resume;
@@ -96,30 +98,31 @@ namespace Gravemarch.Core
             GameState.HasSave = false;
 #else
             if (!autotest) { var sa = Environment.GetCommandLineArgs(); int si = Array.FindIndex(sa, a => string.Equals(a, "-savedir", StringComparison.OrdinalIgnoreCase)); if (si >= 0 && si < sa.Length - 1) { System.IO.Directory.CreateDirectory(sa[si + 1]); Campaign.SavePathOverride = System.IO.Path.Combine(sa[si + 1], "gravemarch_save.json"); Gear.SavePathOverride = System.IO.Path.Combine(sa[si + 1], "gravemarch_gear.json"); Debug.Log("[GM] test save folder " + sa[si + 1]); } }
+#if GM_HALL_SANDBOX
+            // The Muster Hall sandbox keeps its saves beside the exe, never in the owner's save folder.
+            if (!autotest && Campaign.SavePathOverride == null)
+            {
+                string hallSaves = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), "SandboxSave");
+                System.IO.Directory.CreateDirectory(hallSaves);
+                Campaign.SavePathOverride = System.IO.Path.Combine(hallSaves, "gravemarch_save.json");
+                Gear.SavePathOverride = System.IO.Path.Combine(hallSaves, "gravemarch_gear.json");
+            }
+#endif
             bool testRun = AutoPilot.Requested() || ClipCapture.Requested();
-            if (!testRun || Campaign.SavePathOverride != null)
+            if (!LordSigilTest.Requested && (!testRun || Campaign.SavePathOverride != null))
                 startFreshOnTitle = Campaign.ArchiveOldSaves() && !testRun;
             GameState.HasSave = Campaign.HasSave;
 #endif
             GameState.GearLocked = true;
             // the UI's pause screen lists the march's keystones through this hook
             global::GMPauseScreen.Keystones = () => campaign?.build.keystones.Select(k => k.name).ToList() ?? new List<string>();
-            if (lib)
-            {
-                GameState.HeroLimits = new HeroLookLimits
-                {
-                    heads = 10, hairs = lib.hairs.Count + 1, beards = lib.beards.Count + 1,   // hair/beard 0 = none
-                    skinTones = HeroBody.SkinTones.Length, hairColours = HeroBody.HairColours.Length,
-                    skinToneSwatches = HeroBody.SkinTones, hairColourSwatches = HeroBody.HairColours,
-                };
-            }
-            GameState.HeroDraftChanged = () => { if (preview) preview.Rebuild(GameState.HeroDraft); };
             Battle.Finished = OnBattleFinished;
             MakeCamera();
             HasUI = FindAnyObjectByType<Canvas>(FindObjectsInactive.Include) != null;
             if (!HasUI) gameObject.AddComponent<FallbackUI>();
             if (AutoPilot.StoreShotsRequested) gameObject.AddComponent<AutoPilot>();
 #if !GM_SANDBOX
+            else if (AutoPilot.CaptainFxShotsRequested) gameObject.AddComponent<AutoPilot>().StartCaptainFxShots();
             else if (ClipCapture.Requested()) gameObject.AddComponent<ClipCapture>();
             else if (TerraceProof.Requested()) gameObject.AddComponent<TerraceProof>();   // round 26 (Core C): Keep Terrace proof (with -autotest, which keeps saves untouched)
             else if (AutoPilot.Requested()
@@ -127,6 +130,9 @@ namespace Gravemarch.Core
                 && !DebugPanel.TestRequested
 #endif
             ) gameObject.AddComponent<AutoPilot>();
+#endif
+#if GM_DEBUG
+            if (GMMusterHallProof.Requested) gameObject.AddComponent<GMMusterHallProof>();
 #endif
             if (HeroKit.Current.ranged && Environment.GetCommandLineArgs().Contains("-legacyanim")) Hero.LegacyAnim = true;
             // round 9: -manual = round-8 manual combat; -lordsigil = start with the Lord's Sigil (to try it on the horde)
@@ -139,11 +145,20 @@ namespace Gravemarch.Core
         }
 
         internal bool LoadingScene => loading;
+        // 2026-12-11 owner cleanup: the pause window uses the scene we paused from.
+        internal bool MarchPaused => GameState.Flow == FlowState.Paused && beforePause == FlowState.MarchRoute;
         void Start()
         {
             if (AutoPilot.StoreShotsRequested) { Title(); return; }
 #if !GM_SANDBOX
             if (GMUIRoot.Instance) marchMap = GMMarchMap.Install(GMUIRoot.Instance);
+            if (LordSigilTest.Requested)
+            {
+                HeroKit.Set("knight");
+                Hero.ClipInvulnerable = true;
+                StartMarch(new HeroLook { name = HeroKit.Knight.name });
+                return;
+            }
 #endif
 #if GM_LOOKS_PORT
             var args = Environment.GetCommandLineArgs();
@@ -192,14 +207,18 @@ namespace Gravemarch.Core
             fps = Mathf.Lerp(fps, 1f / Mathf.Max(Time.unscaledDeltaTime, 1e-4f), 0.05f);
             var f = GameState.Flow;
             bool stagingShot = AutoPilot.I && AutoPilot.I.StagingStoreShot;
-            GameInput.Locked = stagingShot || f != FlowState.Battle || GameState.SigilChoiceOpen;   // round 31: the Sigil choice owns input
+            GameInput.Locked = (AutoPilot.I && AutoPilot.IdleMarchRequested) || stagingShot ||
+                (GMUIRoot.Instance && GMUIRoot.Instance.HeroTravelCovered) ||
+                f != FlowState.Battle || GameState.SigilChoiceOpen;
             // round 9: the high camera aims with a visible cursor (confined to the window); third person locks it
             bool high = CameraRig.I && CameraRig.I.CursorAims && !(Hero.I && Hero.I.AutoAimOn);   // round 23 (Core B): the cursor aims only with -oldmouse   // auto-aim: the cursor stays free for the menus
             bool lockCursor = f == FlowState.Battle && !GameState.SigilChoiceOpen && Application.isFocused && !(AutoPilot.I) && !high;
 #if GM_SANDBOX
             if (SandboxArena.Current)
             {
-                lockCursor = false;
+                // 12 Dec owner: "the camera is stuck". The Sorcerer Paths sandbox plays like a real battle:
+                // the cursor locks so the mouse turns the camera. Other sandbox modes keep a free cursor for their panels.
+                if (!SandboxArena.Current.PlaysLikeBattle) lockCursor = false;
                 GameInput.Locked |= SandboxArena.Current.ForkReviewRunning;
             }
 #endif
@@ -367,7 +386,6 @@ namespace Gravemarch.Core
             campaign = null;
             GameState.HasSave = Campaign.HasSave;
             Battle.Build = null;
-            if (preview) Destroy(preview.gameObject);
             GameState.Skills.Clear(); GameState.Ranks = new Dictionary<Domain, int>(); GameState.Boss01 = -1;
             bool titleOk = !string.IsNullOrEmpty(titleScene) && Application.CanStreamedLevelBeLoaded(titleScene);
             StartCoroutine(Load(titleOk ? titleScene : MapSceneName(), () =>
@@ -386,69 +404,137 @@ namespace Gravemarch.Core
         void ShowTitle()
         {
             SetFlow(FlowState.Title);
-            if (!startFreshOnTitle) return;
+#if GM_HALL_SANDBOX
+            // The hall sandbox opens straight on the Muster Hall (once; BACK shows the title).
+            if (hallSandboxFirst && !AutoPilot.I) { hallSandboxFirst = false; startFreshOnTitle = false; StartNewGame(); return; }
+#endif
+            if (!startFreshOnTitle && !newGameRequested) return;
             startFreshOnTitle = false;
             StartNewGame();
         }
 
-        internal GMHeroSelectScreen HeroPicker { get; private set; }
-        Campaign previousHeroSlot;
-        int nextMarchTier = 1;
+        /// The Muster Hall (roadmap step 11): New Game opens the hall scene; the player picks a hero and a look on the dais.
+        internal GMMusterHall HeroPicker { get; private set; }
+        public const string MusterHallScene = "MusterHall";
+        Campaign hallKnight, hallSorcerer;
+#if GM_HALL_SANDBOX
+        bool hallSandboxFirst = true;
+#endif
 
         void CloseHeroPicker()
         {
+            if (!HeroPicker) return;
             HeroPicker.gameObject.SetActive(false);
             Destroy(HeroPicker.gameObject);
             HeroPicker = null;
         }
 
+        void LoadHeroSlots()
+        {
+            var current = Campaign.Load();
+            hallKnight = Campaign.LoadSlot("knight", current);
+            hallSorcerer = Campaign.LoadSlot("sorcerer", current);
+        }
+
+        bool newGameRequested;
+
         void StartNewGame()
         {
             if (GameState.Flow != FlowState.Title) return;
-            var current = Campaign.Load();
-            var knight = Campaign.LoadSlot("knight", current);
-            var sorcerer = Campaign.LoadSlot("sorcerer", current);
-            SetFlow(FlowState.ChooseHero);
-            HeroPicker = new GameObject("Choose your hero", typeof(RectTransform)).AddComponent<GMHeroSelectScreen>();
-            HeroPicker.Show(() => { CloseHeroPicker(); SetFlow(FlowState.Title); }, (id, fresh, tier) =>
+            if (loading) { newGameRequested = true; return; }
+            newGameRequested = false;
+            var ui = GMUIRoot.Instance;
+            if (ui && ui.HeroTravelCovered) return;
+            LoadHeroSlots();
+            StartCoroutine(TravelToHall(ui));
+        }
+
+        IEnumerator TravelToHall(GMUIRoot ui)
+        {
+            if (ui) ui.SetHeroTravelCover(true);
+            try
             {
-                CloseHeroPicker();
-                HeroKit.Set(id);
-                var slot = id == "knight" ? knight : sorcerer;
-                if (!fresh && slot?.CanContinue == true)
-                {
-                    campaign = slot;
-                    if (CanSaveCampaign) campaign.Save();
-                    GameState.Skills.Clear();
-                    if (slot.march != null) ContinueMarch(); else ToMap();
-                    return;
-                }
-                previousHeroSlot = slot;
-                nextMarchTier = tier;
-                if (id == "sorcerer")
-                {
-                    GameState.Skills.Clear();
-                    StartMarch(new HeroLook { name = HeroKit.Sorcerer.name }, slot, tier);
-                    previousHeroSlot = null;
-                }
-                else CreateKnight();
-            }, knight?.KnightLookIndex ?? 0, sorcerer?.KnightLookIndex ?? 0, knight, sorcerer,
+                if (ui) yield return ui.FadeHeroTravelCover(0, 1);
+                SetFlow(FlowState.ChooseHero);
+                yield return Load(MusterHallScene, OpenMusterHall);
+                if (ui) yield return ui.FadeHeroTravelCover(1, 0);
+            }
+            finally
+            {
+                if (ui) ui.SetHeroTravelCover(false);
+            }
+        }
+
+        void OpenMusterHall()
+        {
+            UseMapCamera(false);
+            rig.enabled = false;   // the hall drives the camera itself
+            HeroPicker = new GameObject("Muster Hall", typeof(RectTransform)).AddComponent<GMMusterHall>();
+            HeroPicker.Show(cam, () => { CloseHeroPicker(); rig.enabled = true; Title(); }, BeginHero, hallKnight, hallSorcerer,
+                HeroKit.Current == HeroKit.Sorcerer ? 1 : 0, GMMusterHall.MockWins,
                 onWear: slot => { if (CanSaveCampaign) slot.SaveWornLook(); });
+            Debug.Log("[Title] new game -> " + SceneManager.GetActiveScene().name);
         }
 
-        internal void StartKnightForTest()
+        /// BEGIN / CONTINUE / START ANEW from the hall, with the chosen difficulty (1 Night, 2 Storm) for a new campaign.
+        /// There is no create-hero step: heroes are titles only.
+        void BeginHero(string id, bool fresh, int lookIndex, int tier)
         {
-            StartNewGame();
-            HeroPicker.Select(0, true);
+            var ui = GMUIRoot.Instance;
+            if (HeroPicker && ui)
+            {
+                if (!ui.HeroTravelCovered) StartCoroutine(TravelFromHall(ui, id, fresh, lookIndex, tier));
+                return;
+            }
+            BeginHeroMarch(id, fresh, lookIndex, tier);
         }
 
-        void CreateKnight()
+        // 2026-12-11 owner cleanup: cover the hall before changing its camera and hold through the load callback.
+        IEnumerator TravelFromHall(GMUIRoot ui, string id, bool fresh, int lookIndex, int tier)
         {
-            GameState.HeroDraft ??= new HeroLook();
-            if (preview) { Destroy(preview.gameObject); preview = null; }
-            preview = HeroPreview.Create(GameState.HeroDraft);
-            if (preview.cam) preview.cam.enabled = true;
-            SetFlow(FlowState.CreateHero);
+            ui.SetHeroTravelCover(true);
+            try
+            {
+                yield return ui.FadeHeroTravelCover(0, 1);
+                yield return null;
+                BeginHeroMarch(id, fresh, lookIndex, tier);
+                while (loading) yield return null;
+                yield return null; // Let the destination camera and UI render once behind the cover.
+                yield return ui.FadeHeroTravelCover(1, 0);
+            }
+            finally
+            {
+                if (ui) ui.SetHeroTravelCover(false);
+            }
+        }
+
+        void BeginHeroMarch(string id, bool fresh, int lookIndex, int tier)
+        {
+            CloseHeroPicker();
+            rig.enabled = true;
+            HeroKit.Set(id);
+            var slot = id == "knight" ? hallKnight : hallSorcerer;
+            GameState.Skills.Clear();
+            if (!fresh && slot?.CanContinue == true)
+            {
+                campaign = slot;
+                campaign.ChooseLook(lookIndex);
+                if (CanSaveCampaign) campaign.Save();
+                if (slot.march != null) ContinueMarch(); else ToMap();
+                return;
+            }
+            if (AuditConquest && id == "knight") { StartConquestAudit(); return; }
+            StartMarch(new HeroLook { name = HeroKit.Current.name }, slot, tier, lookIndex, GMMusterHall.MockWins, keepRunes: !fresh);
+        }
+
+        /// Tests: the Knight-Marshal starts a fresh march from the title, as BEGIN in the hall does (no hall scene load).
+        internal void StartKnightForTest() => StartHeroForTest("knight");
+
+        internal void StartHeroForTest(string heroId)
+        {
+            if (GameState.Flow != FlowState.Title) return;
+            LoadHeroSlots();
+            BeginHero(heroId, true, -1, 1);
         }
 
         void ContinueGame()
@@ -463,14 +549,10 @@ namespace Gravemarch.Core
             else if (AuditConquest) ToMap();
         }
 
-        void ConfirmHero(HeroLook look)
+        /// The legacy UI audit's conquest fixture (debug players only).
+        void StartConquestAudit()
         {
-            if (GameState.Flow != FlowState.CreateHero) return;
-            var chosen = look ?? GameState.HeroDraft ?? new HeroLook();
-            if (preview) { Destroy(preview.gameObject); preview = null; }
-            GameState.Skills.Clear();
-            if (!AuditConquest) { StartMarch(chosen, previousHeroSlot, nextMarchTier); previousHeroSlot = null; return; }
-            campaign = new Campaign { look = chosen };
+            campaign = new Campaign { look = new HeroLook { name = HeroKit.Knight.name } };
             AutoPilot.I?.SeedKnightLook(campaign);
             if (AutoPilot.I && AutoPilot.Seed >= 0) campaign.mapSeed = AutoPilot.Seed;
             Stats.PublishPassives();   // r37 carry: a new campaign has a fresh build (passives live on it)
@@ -1237,7 +1319,10 @@ namespace Gravemarch.Core
 
         void Pause()
         {
-            if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
+            // 2026-12-11 owner cleanup: only the interactive route can open the PAUSED window.
+            if (loading || GameState.SigilChoiceOpen || (GMUIRoot.Instance && GMUIRoot.Instance.HeroTravelCovered)) return;
+            if (GameState.Flow != FlowState.Battle &&
+                (GameState.Flow != FlowState.MarchRoute || !marchMap || !marchMap.CanPause)) return;
             beforePause = GameState.Flow;
             campaign?.build.FillViews(GameState.Skills, true);
             SetFlow(FlowState.Paused);
@@ -1281,12 +1366,19 @@ namespace Gravemarch.Core
             afterCards = after;
             bankedLevelOffer = banked;
             GameState.Level = b.level; // The picker reads this synchronously, including the final banked choice.
+            if (only == null && battle)
+            {
+                int owed = battle.PendingLevelPicks;
+                if (battle.arena || battle.regent) GameState.ArenaQueuedPicks = owed;
+                PicksOffered++;
+                Debug.Log(FormattableString.Invariant(
+                    $"[Picks] offered at battle t={battle.time:F2} wave={battle.wave} level={b.level} owed={owed}"));
+            }
             if (GameState.Flow != FlowState.LevelUp)
             {
                 beforeCards = GameState.Flow;
                 SetFlow(FlowState.LevelUp);
             }
-            if (only == null && battle) { PicksOffered++; Debug.Log($"[Picks] offer #{PicksOffered} at level {b.level} (levels gained {Battle.LevelsGained})"); }
             GameEvents.LevelUpOffered?.Invoke(offers.Select(o => o.view).ToList());
             return true;
         }
@@ -1314,7 +1406,8 @@ namespace Gravemarch.Core
                 SetFlow(beforeCards); cp(i); return;
             }
             if (GameState.Flow != FlowState.LevelUp || offers == null || i < 0 || i >= offers.Count) return;
-            var o = offers[i]; offers = null;
+            var hand = offers; var o = offers[i]; offers = null;
+            campaign.build.PassedOn(hand, o);   // 15 Dec: new skills passed on rest for 3 hands
             campaign.build.Apply(o);
             if (MarchRun.Active) MarchRun.Picks++;
             PublishSkills();

@@ -77,6 +77,16 @@ public sealed class GMMenuDressingArt : ScriptableObject
         CardStatFrame,
         CardPlateBacking,
         CardRule,
+        HeaderGradient,
+        DetailFrame,
+        PathFrame,
+        PathCrest,
+        WeaponSocketRing,
+        WeaponSocketSigil,
+        PouchTrayFrame,
+        PouchRing,
+        PouchPlateFrame,
+        SectionCrest,
     }
 
     [SerializeField] Sprite[] sprites;
@@ -212,7 +222,7 @@ public sealed class GMMenuDressingArt : ScriptableObject
     /// Synty's red flask glass (HUD_DarkFantasy_Flask_01/02_Ortho, SPR_Flask_Glass colour).
     internal static readonly Color FlaskRed = new Color(0.5849056f, 0.00872973f, 0.0027589954f, 0.8f);
     /// The same red, lifted so the small charge pips read on the dark belt.
-    internal static readonly Color FlaskPipRed = new Color(0.86f, 0.12f, 0.08f, 1f);
+    internal static Color FlaskPipRed => GMUITheme.Current.FullGlass;
 
     internal void RestoreHudFlask(Image fill, Image[] pips)
     {
@@ -254,7 +264,7 @@ public sealed class GMMenuDressingArt : ScriptableObject
     internal Material MenusAdditive => menusAdditive;
     internal Material HudAdditive => hudAdditive;
     internal Material EffectMaterial(Piece piece) =>
-        piece == Piece.DomainSigilRing ? hudAdditive : menusAdditive;
+        piece is Piece.DomainSigilRing or Piece.WeaponSocketSigil ? hudAdditive : menusAdditive;
     [SerializeField] GameObject marchMist;
     internal GameObject MarchMist => marchMist;
     [System.Serializable]
@@ -384,6 +394,16 @@ public sealed class GMMenuDressingArt : ScriptableObject
         Hud + "DarkFantasy/SPR_DarkFantasy_Frame_Box_Medium_05_Variant_01.png",
         Hud + "DarkFantasy/SPR_DarkFantasy_Frame_Box_Medium_23_Background.png",
         Menus + "General/SPR_DarkFantasyMenus_Line_Horizontal_02.png",
+        Menus + "General/SPR_DarkFantasyMenus_Gradient_Vertical_01.png",
+        Menus + "General/SPR_DarkFantasyMenus_Frame_Box_Small_01.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Frame_Box_Medium_16.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Greeble_Tracery_09.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Ring_Medium_01.png",
+        Hud + "HUD/SPR_FX_DarkFantasy_Sigil_Ring_Medium_04.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Frame_Hotbar_02.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Ring_Small_09.png",
+        Menus + "DarkFantasyMenus/SPR_DarkFantasyMenus_Frame_Bar_Medium_06.png",
+        Hud + "DarkFantasy/SPR_DarkFantasy_Greeble_Tracery_13.png",
     };
 
     void Import()

@@ -17,7 +17,6 @@ public partial class GMUIRoot : MonoBehaviour
     public GameObject titlePlate, heroPlate;
     public GameObject dim;                 // dark veil behind LevelUp / Pause / Result
     public GMTitleScreen title;
-    public GMCreateHeroScreen createHero;
     public GMMapScreen map;
     public GMBattleHud battle;
     public GMLevelUpScreen levelUp;
@@ -43,7 +42,7 @@ public partial class GMUIRoot : MonoBehaviour
     [Header("Shared art")]
     public Sprite[] domainIcons = new Sprite[6];
     public Sprite[] kindIcons = new Sprite[5];      // Home, Lord, Treasure, Elite, Boss
-    [Tooltip("Esc pauses in battle, resumes when paused and closes Options / Credits. Turn off if Core handles Esc itself.")]
+    [Tooltip("Esc pauses in battle or on the march route and closes Options / Credits. Turn off if Core handles Esc itself.")]
     public bool handleEscape = true;
 
     FlowState shown = (FlowState)(-1);
@@ -89,7 +88,6 @@ public partial class GMUIRoot : MonoBehaviour
         if (title) { title.root = this; title.Wire(); }
         if (pause) { pause.root = this; pause.Wire(); }
         if (options) { options.root = this; options.Wire(); }
-        if (createHero) createHero.Wire();
         if (map) map.Wire();
         if (result) result.Wire();
         if (Application.isPlaying)
@@ -147,23 +145,24 @@ public partial class GMUIRoot : MonoBehaviour
             GMOptionsScreen.ToggleFullscreen();
             if (optionsOpen && options) options.Load();
         }
-        if (!handleEscape) return;
-        if (runesOpen && ((kb != null && kb.escapeKey.wasPressedThisFrame) ||
-            (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)))
+        if (!handleEscape || HeroTravelCovered) return;
+        bool escape = kb?.escapeKey.wasPressedThisFrame == true;
+        var pad = Gamepad.current;
+        bool back = escape || pad?.buttonEast.wasPressedThisFrame == true;
+        bool pausePressed = escape || pad?.startButton.wasPressedThisFrame == true;
+        if (runesOpen && back)
         {
             CloseOverlays();
             return;
         }
-        bool escape = kb?.escapeKey.wasPressedThisFrame == true;
-        var pad = Gamepad.current;
         if (GMSigilChoice.IsOpen)
         {
-            if (sigilChoice && (escape || pad?.buttonEast.wasPressedThisFrame == true)) sigilChoice.KeepFromCancel();
+            if (sigilChoice && back) sigilChoice.KeepFromCancel();
             return;
         }
         if (optionsOpen || creditsOpen)
         {
-            if (escape || pad?.buttonEast.wasPressedThisFrame == true) CloseOverlays();
+            if (back || (GM.I && GM.I.MarchPaused && pausePressed)) CloseOverlays();
             return;
         }
         if (escape && GMDomainLedger.Current)
@@ -171,7 +170,9 @@ public partial class GMUIRoot : MonoBehaviour
             if (!map || !map.conquest || !map.conquest.DismissLedgerPin()) GMDomainLedger.Current.Close();
             return;
         }
-        if (shown == FlowState.Battle && (escape || pad?.startButton.wasPressedThisFrame == true))
+        // 2026-12-11 owner cleanup: Start and Back open the route pause without taking over modal input.
+        if ((shown == FlowState.Battle && pausePressed) ||
+            (shown == FlowState.MarchRoute && !runesOpen && (pausePressed || back)))
             GameRequests.Pause?.Invoke();
     }
 
@@ -214,13 +215,13 @@ public partial class GMUIRoot : MonoBehaviour
         }
         shown = f;
         bool overlay = optionsOpen || creditsOpen || runesOpen;
-        bool inBattle = f == FlowState.Battle || f == FlowState.LevelUp || f == FlowState.Paused;
-        bool menuBack = f == FlowState.Title || f == FlowState.CreateHero && !Application.isPlaying;
+        bool marchPaused = f == FlowState.Paused && GM.I && GM.I.MarchPaused;
+        bool inBattle = f == FlowState.Battle || f == FlowState.LevelUp || (f == FlowState.Paused && !marchPaused);
+        bool menuBack = f == FlowState.Title;
         Set(menuBackdrop, menuBack);
         Set(titlePlate, f == FlowState.Title);
-        Set(heroPlate, f == FlowState.CreateHero && !Application.isPlaying);
+        Set(heroPlate, false);
         Set(title, f == FlowState.Title && !overlay);
-        Set(createHero, f == FlowState.CreateHero);
         Set(map, f == FlowState.ConquestMap && !runesOpen);
         if (Application.isPlaying) SetRegentMapNotice(f == FlowState.ConquestMap && !overlay);
         Set(battle, inBattle);
@@ -229,9 +230,11 @@ public partial class GMUIRoot : MonoBehaviour
         Set(dim, (f == FlowState.LevelUp && !Application.isPlaying) || f == FlowState.Result ||
             (overlay && f != FlowState.Title && f != FlowState.Paused));
         Set(levelUp, f == FlowState.LevelUp);
+        if (marchPaused && pause) pause.transform.SetAsLastSibling();
         Set(pause, f == FlowState.Paused && !runesOpen || f == FlowState.MarchRoute && pause && pause.RoadOpen);
         if (pause && f == FlowState.Paused) pause.Suspend(optionsOpen || creditsOpen);
         Set(result, f == FlowState.Result);
+        if (optionsOpen && options) options.transform.SetAsLastSibling();
         Set(options, optionsOpen);
         Set(credits, creditsOpen);
         Set(armoury, false);

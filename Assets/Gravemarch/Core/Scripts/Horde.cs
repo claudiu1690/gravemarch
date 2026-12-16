@@ -6,7 +6,7 @@ namespace Gravemarch.Core
 {
     /// Owns every enemy in a battle: pooling, one central tick (no per-enemy Update), a spatial grid for
     /// separation and area queries, and attack tokens so a surrounding crowd takes turns instead of all swinging.
-    public class Horde : MonoBehaviour
+    public partial class Horde : MonoBehaviour
     {
         public static Horde I;
         public static int tokens;
@@ -197,14 +197,19 @@ namespace Gravemarch.Core
         /// Round 18 (VFX): the specials' eyes follow the head bone after the animation has posed it.
         void LateUpdate()
         {
+            BeginChillFrame();
+            float now = Time.time;
+            int freezeAt = Enemy.FreezeThreshold;
             foreach (var e in Enemy.All)
             {
                 if (!e || !e.Alive) continue;
                 if (e.UsesGroundedGait) e.anim.ResolveGroundedFeet();
+                e.DrawChill(this, now, freezeAt);
                 if (!e.eyesFx) continue;
                 var off = EyeOffset(e.model != null ? e.model.key : "");
                 Gravemarch.FX.GMFxDrive.Eyes(e.eyesFx, e.headBone, e.transform.forward, e.scaleMul, off.x, off.y);
             }
+            SubmitChillFrame();
         }
         public static readonly Color RiftColour = new Color(1f, 0.42f, 0.12f);
         public int LiveTells { get { int n = 0; foreach (var e in Enemy.All) if (e.inTell && e.Alive) n++; return n; } }
@@ -506,11 +511,11 @@ namespace Gravemarch.Core
             {
                 float d = e.bleedDps * dt;
                 bool blocked = e.StoreBlocksDamage(d);
-                if (!blocked) e.hp -= d;
+                if (!blocked) e.SubtractHealth(d);
                 if (t >= e.nextDrip) { e.nextDrip = t + 0.5f; Gravemarch.FX.GMFxSwing.BleedTick(e.Pos); }   // round 20: the axe's drip (VFX)
                 if (!blocked)
                 {
-                    Battle.ReportDamage("Bleed", d);
+                    RuneHooks.ReportBleedDamage(e, d);
                     if (Battle.Build != null && Battle.Build.Dominion(Domain.Blood, 3) && hero)
                     {
                         hero.Heal(d * DomainRules.BleedHeal);
@@ -521,8 +526,7 @@ namespace Gravemarch.Core
             }
             // The body cue follows the actual wind-up. A hit takes priority and ice retains its own slot.
             int want = t < e.flashUntil ? 2 : e.HasSidekickBody && e.state == Enemy.State.Tell ? 1 : 0;
-            e.SetMat(want, e.Frozen);
-            if (e.Frozen) e.FrostAmount(Mathf.Clamp01((t - e.frozeAt) / 0.12f));
+            e.SetCombatMaterial(want);
             e.TickHeld();
             e.TellGlow(e.state == Enemy.State.Tell ? Mathf.Clamp01(e.timer / Mathf.Max(0.1f, e.hitTime)) : -1f);
             // round 31 (owner note 1: "the Regent doesn't have an arm when he walks"): in his walk the clip carries the sword low
@@ -669,7 +673,7 @@ namespace Gravemarch.Core
 
                 case Enemy.State.Chase:
                 {
-                    if (frozen || summoning) break;
+                    if (frozen || summoning || e.NamedEnrageShouting) break;
                     if (e.held) { Face(e, dir, 3f, dt); break; }   // round 27: the Regent on his dais, a warded Oath-bearer
                     // review R3 (2026-12-09): keep the feet planted through full-body casts and bow recovery.
                     if (e.HoldingRangedPose) { Face(e, dir, 5f, dt); break; }
@@ -740,7 +744,7 @@ namespace Gravemarch.Core
                         // A ward or Bulwark can kill the attacker inside TakeHit.
                         if (!e.Alive) return;
                         e.state = Enemy.State.Recover; e.timer = 0;
-                        e.anim.SetSpeed(1.05f);
+                        e.anim.SetSpeed(1.05f / e.NamedAttackTime);
                     }
                     break;
                 }
@@ -751,7 +755,7 @@ namespace Gravemarch.Core
                     {
                         e.ReleaseToken();
                         e.state = Enemy.State.Chase;
-                        e.cooldownUntil = Time.time + k.cooldown * Random.Range(0.8f, 1.25f);
+                        e.cooldownUntil = Time.time + k.cooldown * Random.Range(0.8f, 1.25f) * e.NamedAttackTime;
                         if (e.anim.InAction && e.afterShot == null) e.anim.Stop(0.2f);
                     }
                     break;
@@ -876,6 +880,7 @@ namespace Gravemarch.Core
         {
             var old = Library.Clip(clipKey) ?? Library.Clip("e_attack");
             if (old == null) return;
+            if (role != "l_sigil") tell *= e.NamedAttackTime;
             var set = e.moves;
             string key = clipKey;
             if (!set.legacy)
@@ -908,7 +913,7 @@ namespace Gravemarch.Core
             e.curAttack = clipKey; // damage dispatch always sees the original combat action
             float hit = R36AnimSet.Contact(c);
             e.hitTime = tell;
-            e.recoverTime = Mathf.Min((old.clip.length - R36AnimSet.Contact(old)) / 1.05f, .9f);
+            e.recoverTime = Mathf.Min((old.clip.length - R36AnimSet.Contact(old)) / 1.05f, .9f) * e.NamedAttackTime;
             e.lockedRecovery = !set.legacy && (c != old || e.kneeling);
             e.pendingWindup = e.afterShot = null;
             if (set.prep != null && (set.id == "hurler" || e.kneeling && role == "arrow"))
@@ -947,7 +952,7 @@ namespace Gravemarch.Core
                 FxPool.Play("slam", c, Quaternion.identity, 1.35f, 2f);
                 CameraRig.Shake(2, c, 25f);
                 Vector3 d = hp - c; d.y = 0;
-                if (d.magnitude <= 3.5f) h.TakeHit(h.HpMax * 0.20f, e);   // tuned (brief 30%)
+                if (d.magnitude <= 3.5f) h.TakeHit(h.HpMax * 0.20f * e.NamedEnrageDamage, e);   // tuned (brief 30%)
                 return;
             }
             if (e.curAttack == "rune_ring")
@@ -1163,13 +1168,31 @@ namespace Gravemarch.Core
         bool LordAct(Enemy e, float dist)
         {
             var h = Hero.I;
-            if (Time.time < e.cooldownUntil || !h || h.Dead) return false;
+            if (!h || h.Dead) return false;
+            const float sigilTell = 1.2f;
+            if (e.lordSigilDue < 0f) e.lordSigilDue = Time.time + 8f - sigilTell;
+            if (Time.time < e.cooldownUntil) return false;
+            if (Time.time >= e.lordSigilDue && Time.time >= e.lordSigilAllowed)
+            {
+                StartAttack(e, "l_cast", sigilTell, "l_sigil");
+                if (e.state != Enemy.State.Tell) return false;
+                e.curAttack = "l_sigil";
+                var hand = e.strikeHand ? e.strikeHand : e.transform;
+                FxPool.Play(Battle.SigilId(e.kind.lordDomain) + "_cast", hand.position, e.transform.rotation,
+                    1f, sigilTell, default, hand);
+                GMAudio.Play("sigil.charge", hand.position);
+                if (LordSigilTest.Requested) Battle.I.SigilTestTell();
+                if (Battle.I) Battle.I.RecordMarchTell(e);
+                return true;
+            }
             string pick = null; float tell;
             int step = e.lordStep;
             bool nearSpecial = e.kind.lordSpecial == "nova" || e.kind.lordSpecial == "blood" || e.kind.lordSpecial == "iron";   // specials round him
             if (dist > 6.5f && dist < 15f) pick = step % 2 == 0 || nearSpecial ? "l_leap" : "l_spikes";
             else if (dist <= 4f) pick = step % 4 == 3 ? "l_spikes" : step % 2 == 0 ? "l_cleave" : "l_sweep";
             if (pick == null) return false;
+            if ((pick is "l_leap" or "l_spikes") &&
+                (Time.time < e.lordSpecialAllowed || Time.time >= e.lordSigilDue)) return false;
             e.lordStep++;
             tell = pick == "l_leap" ? 0.8f : pick == "l_spikes" ? 0.65f : pick == "l_sweep" ? 0.95f : 0.85f;
             StartAttack(e, pick == "l_spikes" ? "l_cast" : pick, tell);
@@ -1199,8 +1222,19 @@ namespace Gravemarch.Core
         {
             var k = e.kind; float m = k.damage * e.dmgMult;
             Vector3 fwd = e.transform.forward; fwd.y = 0; fwd.Normalize();
+            if (e.curAttack is "l_spikes" or "l_leap")
+            {
+                // Bone lanes land after their animation contact.
+                float laneDelay = e.curAttack == "l_spikes" && k.lordSpecial == "spikes" ? .7f : 0f;
+                e.lordSigilAllowed = Time.time + laneDelay + 3f;
+                if (LordSigilTest.Requested) Battle.I.SigilTestSpecial();
+            }
             switch (e.curAttack)
             {
+                case "l_sigil":
+                    CastLordSigil(e, h, m * 1.3f);
+                    if (LordSigilTest.Requested) Battle.I.SigilTestRelease();
+                    break;
                 case "l_cleave":
                     BladeSlash(e);   // round 30b: the arc along his real blade (VFX), not Hovl's raised slash
                     if (h && !h.Dead && dist <= 4.3f && Vector3.Angle(fwd, dir) <= 70f) h.TakeHit(m * 1.1f, e);
@@ -1260,6 +1294,43 @@ namespace Gravemarch.Core
                     break;
                 }
             }
+        }
+
+        static void CastLordSigil(Enemy lord, Hero hero, float damage)
+        {
+            string sigil = Battle.SigilId(lord.kind.lordDomain);
+            string name = lord.kind.name;
+            int life = lord.serial;
+            float castTime = Battle.I.time;
+            bool hit = false;
+            lord.lordSigilDue = Time.time + 20f - 1.2f;
+            lord.lordSpecialAllowed = Time.time + 3f;
+            Hero.PlaySigil(sigil, lord.transform, lord.strikeHand, lord.transform.forward, (centre, radius, inner, last) =>
+            {
+                bool active = lord && lord.serial == life && lord.Alive;
+                if (active) lord.lordSpecialAllowed = Time.time + 3f;
+                if (active && !hit && hero && !hero.Dead)
+                {
+                    Vector3 pos = hero.transform.position;
+                    float distance = Flat(pos - centre).magnitude;
+                    if (distance <= radius && (inner == 0f || distance > inner))
+                    {
+                        hit = hero.TakeLordSigil(sigil, damage, lord, centre);
+                        if (hit && sigil == "bone") FxPool.Play("bone_chips", pos + Vector3.up, .65f, .55f);
+                        if (hit && sigil == "hex") FxPool.PlayRedesignedSigil("verdict_gravelight", pos, hero.transform);
+                        if (hit && sigil == "blood")
+                        {
+                            FxPool.Play("bleed_drip", pos, 1f, .55f);
+                            if (lord.Alive && lord.hp < lord.maxHp)
+                            {
+                                lord.hp = Mathf.Min(lord.maxHp, lord.hp + lord.maxHp * .03f);
+                                FxPool.PlayRedesignedSigil("blood_return", centre, lord.transform);
+                            }
+                        }
+                    }
+                }
+                if (last) Debug.Log($"[LordSigil] {name} {sigil} t={castTime:F2} hit={(hit ? "true" : "false")}");
+            }, spatialSound: true);
         }
 
         /// Round 27: the Pale Regent's specials (spec section 3): an 8 m lunge and a 6 m ring of grave runes round himself

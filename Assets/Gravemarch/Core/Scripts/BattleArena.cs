@@ -7,10 +7,10 @@ namespace Gravemarch.Core
 {
     /// Round 26 (step 5, round 2; spec r23_step5_spec section 3): the Arena, "The Gauntlet". No clock. 20 waves from the
     /// spec's table (both factions; stand-ins listed in docs/core_state_r26.md). A wave ends when everything on the field is
-    /// dead; the next comes 5 s after the break (Wager after waves 5, 10, 15, then the banked cards one picker after
+    /// dead; the next comes 5 s after the break (Wager after waves 5, 10, 15, then any owed cards one picker after
     /// another, then 5 s), or 45 s after the last wave started if the field is not clear by then. Waves 16-18 start 2 s
     /// apart with no break. Wave 20: the faction's Champion + 30 mixed. The entry build and conquest pick schedule set
-    /// the XP budget. Banked picks open in the breaks and at victory.
+    /// the XP budget. Level-up picks can open during waves and breaks.
     public partial class Battle
     {
         public bool arena;
@@ -110,7 +110,7 @@ namespace Gravemarch.Core
                     ? $"Clear {WaveCount} waves of guards, then defeat the Lord."
                     : MarchRun.Current.Elite ? "Four waves. The Captain leads the last."
                     : MarchRun.Current.Lord != null ? "Three waves. The Lord joins the last."
-                    : $"Clear {WaveCount} waves. Choose cards between waves.");
+                    : $"Clear {WaveCount} waves. Choose a card each time you level up.");
                 return;
             }
             // Legacy conquest audit.
@@ -361,6 +361,7 @@ namespace Gravemarch.Core
             if (duelPhase > 0) { DuelDirector(); return; }
             if (MarchRun.Active)
             {
+                if (LordSigilTest.Requested) { TickLordSigilTest(); return; }
                 if (wave == 0) StartWave(1);
                 else if (breakOn) TickMarchBreak(dt);
                 else TickMarchWave();
@@ -431,14 +432,14 @@ namespace Gravemarch.Core
                 if ((wave == 16 || wave == 17) && time - waveStart >= 2f) { StartWave(wave + 1); return; }
                 if (fieldClear)
                 {
-                    ArenaLog.Add($"wave {wave} cleared at {time:0.0} s ({time - waveStart:0.0} s), level {Build?.level ?? 1}, {pendingLevels} cards banked{(fled > 0 ? $", {fled} fled off the terrace" : "")}"); fled = 0;
+                    ArenaLog.Add($"wave {wave} cleared at {time:0.0} s ({time - waveStart:0.0} s), level {Build?.level ?? 1}, {pendingLevels} cards owed{(fled > 0 ? $", {fled} fled off the terrace" : "")}"); fled = 0;
                     if (warden && !warden.Alive) { warden = null; GameState.Boss01 = -1f; GameState.BossName = null; }
                     OpenBreak();
                     return;
                 }
                 if (wave < WaveCount && time - waveStart >= 45f)
                 {
-                    ArenaLog.Add($"wave {wave} not cleared after 45 s: wave {wave + 1} comes (cards stay banked)");
+                    ArenaLog.Add($"wave {wave} not cleared after 45 s: wave {wave + 1} comes");
                     // (UI lane's test: a Cinder Arena never saw the Wagers after waves 10 and 15, both followed on the timer)
                     // the Wager is still offered after waves 5, 10 and 15; then the next wave comes at once
                     if (WagerDue()) { int next = wave + 1; OfferWager(() => StartWave(next)); waveStart = float.MaxValue / 4f; return; }
@@ -446,10 +447,9 @@ namespace Gravemarch.Core
                 }
                 return;
             }
-            // the break: the Wager (after 5, 10, 15), then the banked cards one after another, then 5 s
-            GameState.ArenaQueuedPicks = Mathf.Max(0, pendingLevels);   // pickers still to come after the one on screen
-            if (cardsPhase && pendingLevels <= 0 && levelUpAt < 0 && GameState.Flow == FlowState.Battle && breakLeft < 0f)
-                breakLeft = 5f;
+            // Count down after the Wager (after waves 5, 10, 15) and any outstanding level picks.
+            if (!cardsPhase || pendingLevels > 0 || GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
+            if (breakLeft < 0f) breakLeft = 5f;
             if (float.IsPositiveInfinity(breakLeft)) return;
             if (breakLeft >= 0f)
             {

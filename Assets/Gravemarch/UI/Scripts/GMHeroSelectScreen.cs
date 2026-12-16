@@ -28,7 +28,7 @@ public class GMHeroSelectScreen : MonoBehaviour
     GMMenuStyle style;
     Sprite closedLock;
     RectTransform window, confirmation;
-    TMP_Text tooltip, controls;
+    TMP_Text tooltip;
     Canvas canvas;
     Action close;
     Action<string, bool, int> choose;
@@ -69,16 +69,8 @@ public class GMHeroSelectScreen : MonoBehaviour
         }
         style.Button(window, "BACK", 54, 904, 212, back);
         tooltip = style.Label(window, "", 314, 902, 720, 58, CaptionSize, Gold);
-        var badge = SorcererCatalogue.Current.cardIcons[5];
-        for (int i = 0; i < heroes.Length; i++)
-        {
-            float x = 1086 + 190 * i;
-            Picture(window, badge, x, 910, 46, 46, Bronze);
-            style.Label(window, (i + 1).ToString(), x, 910, 46, 46, CaptionSize, Parchment, true);
-            style.Label(window, i == 0 ? "Knight" : "Sorcerer", x + 56, 904, 130, 58, CaptionSize, Muted);
-        }
-        controls = style.Label(window, "", 1490, 897, 250, 71, CaptionSize, Parchment, true);
         brackets = style.SelectionMark(window, 855, 724, false);
+        focus = -1;
         SetFocus(HeroKit.Current == HeroKit.Knight ? 0 : 1);
     }
 
@@ -123,7 +115,7 @@ public class GMHeroSelectScreen : MonoBehaviour
         style.Label(card, hero.line, 30, 567, 795, 34, BodySize, Parchment);
         style.Label(card, "CAMPAIGN", 30, 603, 155, 38, CaptionSize, Muted);
         bool continuing = slot != null && (training || slot.CanContinue);
-        style.Label(card, !continuing ? "None yet." : $"Battle {Mathf.Clamp((slot.march?.cleared ?? slot.taken) + 1, 1, 9)} of 9 · Level {slot.build.level}", 195, 603, 600, 38, BodySize);
+        style.Label(card, !continuing ? "None yet." : $"{CampaignProgress(slot)} · Level {slot.build.level}", 195, 603, 600, 38, BodySize);
         if (training && i == 0)
         {
             style.Label(card, "Preview only in this training field", 30, 647, 795, 64, BodySize, Muted);
@@ -175,7 +167,7 @@ public class GMHeroSelectScreen : MonoBehaviour
         RefreshTier(i);
     }
 
-    bool OwnsLook(int i) => looks[i] <= KnightLooks.UnlockedIndex(slots[i]?.LordWins ?? 0);
+    bool OwnsLook(int i) => looks[i] == slots[i]?.KnightLookIndex || looks[i] <= KnightLooks.UnlockedIndex(slots[i]?.LordWins ?? 0);
 
     void RefreshLook(int i)
     {
@@ -189,7 +181,7 @@ public class GMHeroSelectScreen : MonoBehaviour
         lookLocks[i].enabled = !owned;
         GMBuildSheet.TL(lookLines[i].rectTransform, owned ? 376 : 414, 393, owned ? 448 : 410, 36);
         int wins = KnightLooks.WinsForIndex(looks[i]);
-        lookLines[i].text = owned ? worn ? "Worn." : "Enter to wear it." :
+        lookLines[i].text = owned ? worn ? "Worn." : "Wear this look." :
             $"Defeat {wins} {(wins == 1 ? "Lord" : "Lords")} ({slots[i]?.LordWins ?? 0} so far)";
     }
 
@@ -241,7 +233,7 @@ public class GMHeroSelectScreen : MonoBehaviour
         if (confirmation) return;
         bool changed = focus != index;
         focus = index;
-        if (changed || string.IsNullOrEmpty(controls.text)) SetControl(Control.Campaign);
+        if (changed) SetControl(Control.Campaign);
         if (brackets) brackets.Follow(cards[index]);
         for (int i = 0; i < 2; i++)
         {
@@ -254,22 +246,18 @@ public class GMHeroSelectScreen : MonoBehaviour
     void SetControl(Control value)
     {
         control = value;
-        controls.text = value switch
-        {
-            Control.Look => "← → Browse looks\n↑ ↓ Change row",
-            Control.Difficulty => "← → Difficulty\n↑ ↓ Change row",
-            _ => "Enter  Choose\n↑ ↓ Look or difficulty"
-        };
         for (int i = 0; i < lookButtons.Length; i++) lookButtons[i].SetPicked(i == focus && value == Control.Look);
     }
+
+    static string CampaignProgress(Campaign slot) =>
+        GMMapWords.BattleProgress(Mathf.Clamp((slot.march?.cleared ?? slot.taken) + 1, 1, MarchRun.Steps));
 
     void Confirm(int i)
     {
         var slot = slots[i];
-        int battle = Mathf.Clamp((slot.march?.cleared ?? slot.taken) + 1, 1, 9);
         int newTier = tiers[i];
         var dialog = style.Dialog(window, "START ANEW",
-            $"This ends the {heroes[i].name}’s campaign at battle {battle}. His runes and looks are kept.",
+            $"This ends {heroes[i].name}’s campaign at {CampaignProgress(slot)}. His looks are kept. His runes are lost.",
             out confirmation, slot.StormOpen ? 174 : 80);
         float footer = 314;
         if (slot.StormOpen)

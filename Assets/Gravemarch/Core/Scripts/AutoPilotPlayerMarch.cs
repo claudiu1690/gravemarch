@@ -279,8 +279,9 @@ namespace Gravemarch.Core
             var gm = GM.I;
             marchReview = true;
             Hero.AutoAim = true;
+            var args = Environment.GetCommandLineArgs();
             int step = 1;
-            if (Environment.GetCommandLineArgs().Contains("-autotestStep") &&
+            if (args.Contains("-autotestStep") &&
                 (!int.TryParse(Arg("-autotestStep"), out step) || step < 1 || step > MarchRun.Steps))
                 throw new ArgumentException($"-autotestStep must be between 1 and {MarchRun.Steps}.");
             if (ReviewFlags.PaceField != null && (ReviewFlags.PaceLine ?? step) is < 2 or > 4)
@@ -312,7 +313,7 @@ namespace Gravemarch.Core
                 }
                 if (played == 0 && !ReviewFlags.ColdStart && ReviewFlags.PaceField == null)
                 {
-                    if (!SorcererProof && (!RosterShots || StartKnightLookIndex.HasValue)) yield return CaptureArmour();
+                    if (!SorcererProof && HallHero == 0 && (!RosterShots || StartKnightLookIndex.HasValue)) yield return CaptureArmour();
                     if (fxShots.Count > 0) yield return CaptureKnightEffects();
                     if (RosterShots)
                     {
@@ -327,30 +328,37 @@ namespace Gravemarch.Core
                     }
                 }
 
-                yield return Fight();
-                FlushAimSecond();
-                float deadline = Time.realtimeSinceStartup + 90f;
-                var rewardPages = new HashSet<int>();
-                while (GameState.Flow == FlowState.MarchTravel && Time.realtimeSinceStartup < deadline)
-                {
-                    if (gm.MarchMapView && gm.MarchMapView.TakenVisible)
-                        yield return SubmitMarchReward(gm.MarchMapView.RewardScreen, rewardPages);
-                    yield return null;
-                }
-                if (GameState.Flow != FlowState.MarchRoute && GameState.Flow != FlowState.MarchResult)
-                    throw new InvalidOperationException($"March step {next + 1} ended in {GameState.Flow}.");
+                yield return FightAndReturnToMarch($"March step {next + 1}");
                 var result = gm.LastResult;
                 if (result == null) throw new InvalidOperationException("March battle did not produce a result.");
                 if (SorcererProof) sorcererBattles++;
                 battleStats.Add($"March battle {played + 1}, step {next + 1}: {(result.won ? "WON" : "LOST")} {result.provinceName}, {result.time:0.0} s, level {result.level}, kills {result.kills}, cards {MarchRun.Picks}");
-                // 2026-12-05 review: one card choice per level (levels still owed are paid at the next battle's start)
-                Debug.Log($"[Picks] after battle {played + 1}: levels gained {Battle.LevelsGained}, card offers {GM.PicksOffered}, cards taken {MarchRun.Picks}, owed {(Battle.I ? Battle.I.PendingLevelPicks : 0) + MarchRun.BankedPicks}");
+                // A win pays all level picks. The optional banked WavePick is a bonus.
+                int owed = (Battle.I ? Battle.I.PendingLevelPicks : 0) + (result.won ? 0 : MarchRun.BankedPicks);
+                Debug.Log($"[Picks] after battle {played + 1}: levels gained {Battle.LevelsGained}, card offers {GM.PicksOffered}, cards taken {MarchRun.Picks}, owed {owed}");
                 battleMs.Clear();
                 yield return new WaitForSecondsRealtime(.55f);
                 Shot($"08_result_{played + 1}");
                 yield return new WaitForEndOfFrame();
                 if (!result.won || GameState.Flow == FlowState.MarchResult) break;
             }
+        }
+
+        IEnumerator FightAndReturnToMarch(string label)
+        {
+            yield return Fight();
+            FlushAimSecond();
+            var gm = GM.I;
+            float deadline = Time.realtimeSinceStartup + 90f;
+            var rewardPages = new HashSet<int>();
+            while (GameState.Flow == FlowState.MarchTravel && Time.realtimeSinceStartup < deadline)
+            {
+                if (gm.MarchMapView && gm.MarchMapView.TakenVisible)
+                    yield return SubmitMarchReward(gm.MarchMapView.RewardScreen, rewardPages);
+                yield return null;
+            }
+            if (gm.LoadingScene || GameState.Flow is not (FlowState.MarchRoute or FlowState.MarchResult))
+                throw new InvalidOperationException($"{label} ended in {GameState.Flow}.");
         }
 
         /// Picks a territory of the next line on the map, as a player would: points at it (its socket lights), takes the
@@ -415,7 +423,11 @@ namespace Gravemarch.Core
     {
         internal void JumpToAutotestStep(int index)
         {
-            if (!AutoPilot.Requested() || !AutoPilot.I || loading || GameState.Flow != FlowState.MarchRoute || MarchRun.Stage != -1)
+            bool proof = AutoPilot.Requested() && AutoPilot.I;
+#if GM_DEBUG && !GM_SANDBOX
+            proof |= StormProof.Active;
+#endif
+            if (!proof || loading || GameState.Flow != FlowState.MarchRoute || MarchRun.Stage != -1)
                 throw new InvalidOperationException("A march step jump requires a fresh autotest route.");
             // -marchside 1 takes the second node of the jumped-to step (Scorchmoor, Cinder Seat).
             var args = Environment.GetCommandLineArgs();

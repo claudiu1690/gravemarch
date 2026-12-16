@@ -255,16 +255,9 @@ public sealed partial class GMMapShots
             Check40(expected.body.Contains("two more elites", StringComparison.OrdinalIgnoreCase) == two &&
                 expected.body.Contains(elitesAt) == two, "incorrect elite reinforcement");
         }
-        Check40(labels.Any(t => t.text == (controller ? "Close" : "Esc  Close")), "missing Close hint");
-        Check40(labels.Any(t => t.text == (controller ? "LB / RB  Domains" : "Next group")) == Before40, "navigation hint");
-        var action = labels.First(t => t.text == (id.StartsWith("risk/") ? "Toggle" : ui.hits[id].action == null ? "Pin" : "Open"));
-        if (!Before40)
-        {
-            Check40(!labels.Any(MissingText), "clipped tooltip text on " + id);
-            var close = labels.First(t => t.text == (controller ? "Close" : "Esc  Close"));
-            float gap = ui.MapRect(close.rectTransform).xMin - ui.MapRect(action.rectTransform).xMax - (controller ? 28 : 0);
-            Check40(gap > 0 && gap <= 13, $"unexpected gap between footer controls on {id}: {gap:F1}");
-        }
+        // 2026-12-11 owner cleanup: both input modes render only the tooltip title and body.
+        Check40(labels.Length == 2, "unexpected tooltip footer on " + id);
+        if (!Before40) Check40(!labels.Any(MissingText), "clipped tooltip text on " + id);
         yield return Capture(file, ui.TipPanel);
         ExitPointer();
     }

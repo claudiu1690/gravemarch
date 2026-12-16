@@ -194,8 +194,7 @@ public partial class GMLevelUpScreen : MonoBehaviour
             : "Call the guard for a harder last minute, or let them sleep.";
     }
 
-    /// Round 26: in an Arena the levels earned in a wave are paid in the break, one picker after another. While more
-    /// pickers wait after this one, a plain line beside the level diamond says how many ("2 more cards").
+    /// When more pickers are owed after this one, show how many beside the level ("2 more cards").
     void Queued()
     {
         int n = QueuedPicks();
@@ -319,7 +318,7 @@ public partial class GMLevelUpScreen : MonoBehaviour
         if (destination)
         {
             beltFocus.rectTransform.anchoredPosition = InPicker(destination);
-            beltFocus.color = GMMenuStyle.Gold;
+            beltFocus.color = GMCard.CardInk.Gold;
         }
 
         t += Time.unscaledDeltaTime;
@@ -503,10 +502,10 @@ internal sealed class GMPickBeltPulse : MonoBehaviour
         GMMenuStyle.Stretch(effect);
         effect.pivot = Vector2.one * .5f;
         var pulse = effect.gameObject.AddComponent<GMPickBeltPulse>();
-        pulse.ring = GMMenuStyle.Layer(effect, sprite, GMMenuStyle.Gold);
+        pulse.ring = GMMenuStyle.Layer(effect, sprite, GMCard.CardInk.Gold);
         pulse.ring.preserveAspect = true;
         pulse.ring.material = ringMaterial;
-        pulse.glint = GMMenuStyle.Layer(effect, glow, GMMenuStyle.Parchment);
+        pulse.glint = GMMenuStyle.Layer(effect, glow, GMCard.CardInk.Parchment);
         pulse.glint.material = additive;
         pulse.glint.rectTransform.pivot = Vector2.one * .5f;
         pulse.glint.rectTransform.localRotation = Quaternion.Euler(0, 0, 18);
@@ -525,8 +524,8 @@ internal sealed class GMPickBeltPulse : MonoBehaviour
     {
         float fade = (1 - k) * (1 - k);
         ring.rectTransform.localScale = Vector3.one * Mathf.Lerp(1, 1.4f, k);
-        ring.color = GMMenuStyle.WithAlpha(GMMenuStyle.Gold, .8f * fade);
+        ring.color = GMMenuStyle.WithAlpha(GMCard.CardInk.Gold, .8f * fade);
         glint.rectTransform.localScale = new Vector3(Mathf.Lerp(1, 1.45f, k), .25f, 1);
-        glint.color = GMMenuStyle.WithAlpha(GMMenuStyle.Parchment, fade);
+        glint.color = GMMenuStyle.WithAlpha(GMCard.CardInk.Parchment, fade);
     }
 }

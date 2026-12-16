@@ -22,6 +22,7 @@ namespace Gravemarch.Core
             if (!SceneManager.GetActiveScene().name.StartsWith("Battle_", StringComparison.Ordinal)) return;
             Battle.I.gameObject.AddComponent<BattleSky>();
             if (Gear.EnemyTier >= 2) Battle.I.gameObject.AddComponent<StormWeather>();
+            StormStrikes.Begin(Battle.I); // Storm strikes (2026-12-09)
         }
 
         Scene scene;

@@ -51,7 +51,7 @@ namespace Gravemarch.Core
         }
 
         internal static float BoneSprayReach(OwnedSkill s) =>
-            SprayReach * (Forks.Has("bonebreaker.b.longspray") ? 2f : 1f) + SprayReachPerCard * Up(s, SkillTracks.Extra);
+            SprayReach * (s.side.Contains("bonebreaker.b.longspray") ? 2f : 1f) + SprayReachPerCard * Up(s, SkillTracks.Extra);
 
         static bool ThreeAtOnce(OwnedSkill s) => Forks.A(s) && s.side.Contains("bonebreaker.a.threeatonce");
         internal static float BonebreakerArc(OwnedSkill s) => ThreeAtOnce(s) ? ThreeAtOnceArc : For(s).angle;
@@ -96,6 +96,8 @@ namespace Gravemarch.Core
                     flinchAt != e.flinchFreeAt || staggerAt != e.staggerFreeAt || Enemy.OldFlinch))
                     e.StartCoroutine(ScatterAtRest(b, e, start, bowling, first));
             }
+            if (b.DamagedFoes) ShakeContact(s, b.origin, b.aim);
+            b.Hold();
             if (!spray) KnightFxFork.BoneHits4(visualHits, b.origin, b.aim);
             if (spray && source) LaunchSpray(b, source, sourceWasBrittle, first);
 #if GM_SANDBOX
@@ -276,6 +278,8 @@ namespace Gravemarch.Core
 #if GM_SANDBOX
                 if (b.previewAt.HasValue) b.quakeAt = b.previewAt.Value;
 #endif
+                ShakeContact(s, b.quakeAt);
+                b.Hold();
                 b.quakeYaw = Quaternion.Euler(0f, KnightFx.RandomRange(0f, 360f), 0f);
                 if (garden)
                 {
@@ -297,6 +301,7 @@ namespace Gravemarch.Core
         {
             Sound("gravequake.after", b.origin, "shards.hit");
             var affected = QuakeHit(b, b.reach * radius, power, stagger, gather);
+            ShakeContact(b.skill, b.quakeAt, level: 2, amount: .6f, punch: false);
             var yaw = b.quakeYaw * Quaternion.Euler(0f, ShockTurn * echo, 0f);
             KnightFxFork.FurtherQuake4(b.quakeAt, yaw, radius);
             KnightFxFork.QuakeFringe4(b.quakeAt, b.hero.transform.position, yaw, affected, true);
@@ -449,6 +454,7 @@ namespace Gravemarch.Core
             var s = b.skill;
             var rule = For(s);
             Sound(s.def.id, b.origin, "harvest");
+            ShakeContact(s, b.origin);
             bool first = KnightFxFork.BeginCast4(b.hero, s, b.origin);
             if (Forks.B(s))
             {

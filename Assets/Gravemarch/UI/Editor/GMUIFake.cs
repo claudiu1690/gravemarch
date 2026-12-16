@@ -30,11 +30,6 @@ public static class GMUIFake
         GameState.ObjectiveText = "THE GAUNTLET"; GameState.Objective01 = 0.62f; GameState.Kills = 318;
         GameState.BossName = null; GameState.Boss01 = -1f;
         GameState.HeroDraft = new HeroLook { name = "Marshal", masculine01 = 0.8f, heavy01 = 0.4f, muscular01 = 0.6f, head = 2, hair = 4, beard = 1, skinTone = 2, hairColour = 5 };
-        GameState.HeroLimits = new HeroLookLimits
-        {
-            skinToneSwatches = new[] { C(0xF3D2B8), C(0xE2B48E), C(0xC68F65), C(0xA0683F), C(0x7A4A2B), C(0x4E2E1C) },
-            hairColourSwatches = new[] { C(0x17120F), C(0x3B2617), C(0x6B4423), C(0xA9742E), C(0xD9B36A), C(0x9C2F1B), C(0x8C8C8C), C(0xECE7DD) },
-        };
         // conquest map: World's 20 provinces (ids, names, factions, kinds and Domain pairs from World/README.md 5a).
         // Amounts, lord names and which provinces are held are placeholder test data. Positions are the banners in
         // World's still wide_02 (the harness has no map camera, so mapPosition is canvas x,z here).

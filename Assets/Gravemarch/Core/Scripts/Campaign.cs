@@ -40,6 +40,16 @@ namespace Gravemarch.Core
 
         public void OpenStorm() => StormOpen = true;
 
+        // Domain points polish (2026-12-09): use the rune ID as the Lord's stable save key.
+        readonly HashSet<string> stormMarks = new(System.StringComparer.OrdinalIgnoreCase);
+
+        internal bool HasStormMark(DomainRune lord) => stormMarks.Contains(lord.Id);
+
+        internal void RecordStormMark(string lord)
+        {
+            if (Tier == 2 && RuneBook.ForLord(lord) is DomainRune mark) stormMarks.Add(mark.Id);
+        }
+
         public void WearLook(int index)
         {
             if (index >= 0 && index <= KnightLooks.UnlockedIndex(LordWins))
@@ -54,6 +64,16 @@ namespace Gravemarch.Core
             KnightLookIndex = index;
         }
 
+        /// The Muster Hall's look row: wear any unlocked look (the index is saved as knightLookIndex, for both heroes).
+        internal void ChooseLook(int index)
+        {
+            if (index < 0) return;
+            KnightLookIndex = Mathf.Clamp(index, 0, KnightLooks.UnlockedIndex(LordWins));
+        }
+
+        /// The hall sandbox's mock progress (never in a normal run).
+        internal void MockLordWins(int wins) => LordWins = Mathf.Max(LordWins, wins);
+
         internal void InheritLooks(Campaign previous)
         {
             if (previous == null) return;
@@ -61,12 +81,13 @@ namespace Gravemarch.Core
             KnightLookIndex = previous.KnightLookIndex;
         }
 
-        internal void InheritKept(Campaign previous)
+        internal void InheritKept(Campaign previous, bool keepRunes = true)
         {
             if (previous?.HeroId != HeroId) return;
             InheritLooks(previous);
-            Runes.Restore(previous.Runes.SaveOwned(), previous.Runes.SaveSockets());
+            if (keepRunes) Runes.Restore(previous.Runes.SaveOwned(), previous.Runes.SaveSockets());
             StormOpen = previous.StormOpen;
+            stormMarks.UnionWith(previous.stormMarks);
         }
 
         public int RecordLordWin()
@@ -115,8 +136,11 @@ namespace Gravemarch.Core
 
         // ---------------------------------------------------------------- save (JSON in persistentDataPath)
 
-        public const int SaveVersion = 8;   // The march: elite battles, eight runes, Storm.
+        public const int SaveVersion = 11;
         const string PreMarchSuffix = ".old_before_march";
+        const string PreV9Suffix = ".old_before_replay";
+        const string PreV10Suffix = ".old_before_long_march";
+        const string PreV11Suffix = ".old_before_skill_spoils";
         internal const string OldSaveSuffix = ".old_before_fixed_gear";
 
         [System.Serializable] class SaveHeader { public int version; }
@@ -127,6 +151,7 @@ namespace Gravemarch.Core
             public int lordWins, knightLookIndex;
             public int tier = 1;
             public bool stormOpen;
+            public List<string> stormMarks;
             public bool isMarch;
             public MarchRun.Checkpoint march;
             public List<string> held = new(), claimedChests = new(), claimedReliquaries = new();
@@ -170,24 +195,25 @@ namespace Gravemarch.Core
             try
             {
                 string path = SavePath;
+                int version = File.Exists(path) ? CheckpointVersion(path) : SaveVersion;
+                ArchiveOldCheckpoint(path, keepHeroProgress: true);
+                archivedCampaign = version < SaveVersion;
                 string receipt = RegentEndingReceipt.FilePath;
-                bool oldCampaign = File.Exists(path) && CheckpointVersion(path) < SaveVersion;
-                // Also archive pre-v4 endings whose conquest checkpoint is missing.
-                if (oldCampaign || File.Exists(receipt) && CheckpointVersion(receipt) < SaveVersion)
+                try
                 {
-                    ArchiveOldFile(receipt + ".tmp", PreMarchSuffix);
-                    ArchiveOldFile(receipt, PreMarchSuffix);
+                    // Also archive pre-v4 endings whose conquest checkpoint is missing.
+                    if (archivedCampaign && version < 8)
+                    {
+                        ArchiveOldFile(receipt + ".tmp", PreMarchSuffix);
+                        ArchiveOldFile(receipt, PreMarchSuffix);
+                    }
+                    else ArchiveOldCheckpoint(receipt);
                 }
-                if (oldCampaign)
-                {
-                    ArchiveOldFile(path + ".tmp", PreMarchSuffix);
-                    ArchiveOldFile(path, PreMarchSuffix);
-                    archivedCampaign = true;
-                }
+                catch (System.Exception e) { Debug.LogWarning("[Campaign] old ending archive failed: " + e.Message); }
                 foreach (string hero in new[] { "knight", "sorcerer" })
                 {
                     string slot = SlotPath(hero);
-                    try { ArchiveOldCheckpoint(slot); }
+                    try { ArchiveOldCheckpoint(slot, keepHeroProgress: true); }
                     catch (System.Exception e) { Debug.LogWarning("[Campaign] old " + hero + " slot archive failed: " + e.Message); }
                 }
             }
@@ -197,20 +223,60 @@ namespace Gravemarch.Core
             return archivedCampaign;
         }
 
-        static void ArchiveOldCheckpoint(string path)
+        static void ArchiveOldCheckpoint(string path, bool keepHeroProgress = false)
         {
-            if (!File.Exists(path) || CheckpointVersion(path) >= SaveVersion) return;
-            ArchiveOldFile(path + ".tmp", PreMarchSuffix);
-            ArchiveOldFile(path, PreMarchSuffix);
+            // Preserve an interrupted write even if the primary file is missing.
+            if (!File.Exists(path))
+            {
+                ArchiveOldFile(path + ".tmp", PreV11Suffix);
+                return;
+            }
+            int version = CheckpointVersion(path);
+            if (version >= SaveVersion) return;
+            string suffix = version switch { 10 => PreV11Suffix, 9 => PreV10Suffix, 8 => PreV9Suffix, _ => PreMarchSuffix };
+            ArchiveOldFile(path + ".tmp", suffix);
+            if ((version is 9 or 10) && keepHeroProgress)
+            {
+                var previous = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
+                var current = previous.isMarch ? EndOldMarch(previous) : previous;
+                current.version = SaveVersion;
+                string temp = path + ".tmp";
+                File.WriteAllText(temp, JsonUtility.ToJson(current, true));
+                File.Replace(temp, path, NextArchivePath(path, suffix));
+            }
+            else ArchiveOldFile(path, suffix);
+        }
+
+        static SaveData EndOldMarch(SaveData previous)
+        {
+            string hero = HeroKit.Current.id;
+            try
+            {
+                HeroKit.Set(previous.hero);
+                return new SaveData
+                {
+                    hero = HeroKit.Current.id, look = previous.look,
+                    carry = Carry.Capture(Build.KnightMarshal()),
+                    lordWins = previous.lordWins, knightLookIndex = previous.knightLookIndex,
+                    tier = previous.tier, stormOpen = previous.stormOpen, stormMarks = previous.stormMarks,
+                    runesOwned = previous.runesOwned, runeSockets = previous.runeSockets,
+                };
+            }
+            finally { HeroKit.Set(hero); }
         }
 
         static void ArchiveOldFile(string path, string suffix = OldSaveSuffix)
         {
             if (!File.Exists(path)) return;
+            File.Move(path, NextArchivePath(path, suffix));
+        }
+
+        static string NextArchivePath(string path, string suffix)
+        {
             string archived = path + suffix;
             for (int copy = 2; File.Exists(archived); copy++)
                 archived = $"{path}.{copy}{suffix}";
-            File.Move(path, archived);
+            return archived;
         }
 
         internal static void WriteCheckpoint(string path, string json)
@@ -299,6 +365,7 @@ namespace Gravemarch.Core
                 d.claimedChests = provinces.Count > 0 ? provinces.Where(p => p.chestClaimed).Select(p => p.id).ToList() : pendingChests;
                 d.claimedReliquaries = provinces.Count > 0 ? provinces.Where(p => p.reliquaryClaimed).Select(p => p.id).ToList() : pendingReliquaries;
                 WriteRunes(d);
+                d.stormMarks = RuneBook.All.Where(HasStormMark).Select(lord => lord.Id).ToList();
                 d.earnedDomains = build.earned; // r37 domains: preserve bonuses across reloads.
                 d.skulls = provinces.Count == 0 ? pendingSkulls ?? new List<string>() : provinces.Where(p => p.skulls > 0).Select(p => $"{p.id}|{p.skulls}").ToList();
                 d.provincePlans = provinces.Count == 0 ? pendingPlans : provinces.Select(p =>
@@ -336,7 +403,7 @@ namespace Gravemarch.Core
             var state = saved.march;
             // UI redesign (2026-12-09): save slots use the same battle wording as the march map.
             return state.InBattle
-                ? $"{saved.look.name} · Retry Battle {state.path.Count} of {MarchRun.Steps}"
+                ? $"{saved.look.name} · Retry Battle {state.road.Count} of {MarchRun.Steps}"
                 : $"{saved.look.name} · Battle {state.cleared + 1} of {MarchRun.Steps}";
         }
         public static Campaign FromJson(string json) => ReadCampaign(json, null);
@@ -352,6 +419,7 @@ namespace Gravemarch.Core
                 c.LordWins = Mathf.Max(0, d.lordWins);
                 c.Tier = Mathf.Clamp(d.tier, 1, 2);
                 c.StormOpen = d.stormOpen;
+                if (d.stormMarks != null) c.stormMarks.UnionWith(d.stormMarks);
                 c.KnightLookIndex = Mathf.Clamp(d.knightLookIndex, 0, KnightLooks.LastIndex);
                 d.carry.Restore(c.build);
                 c.ReadRunes(d);

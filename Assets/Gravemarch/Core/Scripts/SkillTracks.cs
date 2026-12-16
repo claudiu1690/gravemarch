@@ -33,36 +33,30 @@ namespace Gravemarch.Core
                     T(Count, "+1 Target", 2, line: "Each swing hits one more foe.")
                 }
             },
-            ["bulwark"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3), T(Speed, "+12% Cooldown Reduction", 3) } },
-            ["lance"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+1 Pierce", 3) },
-                mastery = "Twin Lance", masteryLine = "Two lances fly at once." },
-            ["hoarfrost"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+0.5 s Duration", 3) },
-                mastery = "Deep Frost", masteryLine = "The field Chills twice as hard: foes in it freeze within a second." },
-            ["witchmark"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+1 Curse Jump", 2) },
-                mastery = "Second Mark", masteryLine = "Each cast also fires a bolt at a second foe." },
-            ["gravecircle"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3) } },
-            ["harvest"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3), T(Speed, "-2 Kills to Cast", 3), T(Count, "+0.3% Heal per Hit", 2) } },
-            ["aegis"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3), T(Count, "+5% Shield", 3) } },
-            ["spikes"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+1 Spike", 3) },
-                mastery = "Forked Grave", masteryLine = "The spikes erupt in two lines, a V." },
-            ["shards"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+1 Projectile", 4) },
-                mastery = "Bone Storm", masteryLine = "Every 3rd cast is a full ring of 8 shards." },
-        };
-
-        static readonly Dictionary<string, Def> sorcererShared = new()
-        {
-            ["bulwark"] = new Def { tracks = Defs["bulwark"].tracks,
-                mastery = "Second Ward", masteryLine = "The ward holds two charges." },
-            ["gravecircle"] = new Def { tracks = Defs["gravecircle"].tracks.Append(T(Speed, "Faster pulse", 2, afterMastery: true)).ToArray(),
-                mastery = "Grave Pulse", masteryLine = "Every 5 s the circle bursts outward and staggers everything it reaches." },
-            ["aegis"] = new Def { tracks = Defs["aegis"].tracks,
-                mastery = "Seeping Shield", masteryLine = "While the shield holds any blood, foes within 3 m Bleed each second." }
+            ["bulwark"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3, line: "The burst reaches further."), T(Speed, "+12% Cooldown Reduction", 3) } },
+            ["lance"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+1 Pierce", 3) } },
+            ["hoarfrost"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+0.5 s Duration", 3) } },
+            ["witchmark"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+1 Curse Jump", 2) } },
+            ["gravecircle"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3, line: "The ring grows wider.") } },
+            ["harvest"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3, line: "The spin reaches further."), T(Speed, "-2 Kills to Cast", 3, line: "Spin again after fewer kills."), T(Count, "+0.3% Heal per Hit", 2, line: "Each foe the spin hits heals you more.") } },
+            ["aegis"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3, line: "The burst reaches further."), T(Count, "+5% Shield", 3, line: "The shield holds more.") } },
+            ["spikes"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+1 Spike", 3) } },
+            ["shards"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Speed, "+10% Cooldown Reduction", 3), T(Count, "+1 Projectile", 4) } },
         };
 
         static readonly Def weaponAttack = Defs["cleave"];
         static readonly Def oldCleave = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Reach", 3), T(Extra, "Knockback", 2) },
                 mastery = "Shockwave", masteryLine = "Each cleave sends a shockwave 3.2 m ahead for 60% of its damage.",
                 capstone = "Relentless", capstoneLine = "Every 2nd swing cleaves." };
+        static readonly Dictionary<string, Def> oldKnightSpells = new()
+        {
+            ["hoarfrost"] = LegacySpell("hoarfrost", "Deep Frost", "The field Chills twice as hard: foes in it freeze within a second."),
+            ["witchmark"] = LegacySpell("witchmark", "Second Mark", "Each cast also fires a bolt at a second foe."),
+            ["spikes"] = LegacySpell("spikes", "Split Grave", "The spikes erupt in two rows forming a V.")
+        };
+
+        static Def LegacySpell(string id, string name, string line) =>
+            new() { tracks = Defs[id].tracks, mastery = name, masteryLine = line };
 
         static SkillTracks()
         {
@@ -75,7 +69,7 @@ namespace Gravemarch.Core
         {
             if (s == null) return null;
             string id = s.def.id;
-            if (HeroKit.Current == HeroKit.Sorcerer && sorcererShared.TryGetValue(id, out var mastery)) return mastery;
+            if (HeroKit.OldKnight && oldKnightSpells.TryGetValue(id, out var legacy)) return legacy;
             return Defs.TryGetValue(id, out var def) ? def : null;
         }
 
@@ -91,7 +85,7 @@ namespace Gravemarch.Core
         {
             "lance" => 2.5f * (1f - 0.1f * U(s, Speed)) * QH,
             "hoarfrost" => 6f * (1f - 0.1f * U(s, Speed)) * QH,
-            "witchmark" => 3f * (1f - 0.1f * U(s, Speed)) * QH,
+            "witchmark" => 2.5f * (1f - 0.1f * U(s, Speed)) * QH,   // 11 Dec design: 3 -> 2.5 s
             "spikes" => 5f * (1f - 0.1f * U(s, Speed)) * QH,
             "shards" => 1f * (1f - 0.1f * U(s, Speed)) * QH,
             "bulwark" => 8f * (1f - 0.12f * U(s, Speed)) * QH,
@@ -128,10 +122,10 @@ namespace Gravemarch.Core
         public static float ThrowMetres(float knock) { float v = knock / 0.18f; return v * v / 80f; }
         public static int CleaveEvery(OwnedSkill s) => (HeroKit.OldKnight ? s?.capstone == true :
             s?.side.Contains(Forks.B(s) ? "cleave.b.quickverdict" : "cleave.a.relentless") == true) ? 2 : 3;
-        public static int LanceCount(OwnedSkill s) => (s.mastery ? 2 : 1) + Stats.ExtraProjectiles;
+        public static int LanceCount(OwnedSkill s) => (HeroKit.OldKnight && s.mastery ? 2 : 1) + Stats.ExtraProjectiles;
         public static int LancePierce(OwnedSkill s) => 3 + U(s, Count);
         public static float FrostLasts(OwnedSkill s) => 4f + 0.5f * U(s, Count);
-        public static int FrostChill(OwnedSkill s) => s.mastery ? 2 : 1;
+        public static int FrostChill(OwnedSkill s) => (HeroKit.OldKnight ? s.mastery : Forks.A(s)) ? 2 : 1;
         public static int CurseJumps(OwnedSkill s) => 1 + U(s, Count);
         public static int HarvestNeed(OwnedSkill s) => 12 - 2 * U(s, Speed);
         public static float HarvestHeal(OwnedSkill s) => (0.012f + 0.003f * U(s, Count));
@@ -142,14 +136,32 @@ namespace Gravemarch.Core
 
         // ------------------------------------------------------------------ stat rows (cards, the pause list, socket hover)
 
-        static string N(float v) => v.ToString(v >= 100f ? "0" : "0.##", CultureInfo.InvariantCulture);
+        static string N(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
         static string Sec(float v) => N(v) + " s";
         static string M(float v) => N(v) + " m";
-        static string D(float v) => Mathf.RoundToInt(v).ToString(CultureInfo.InvariantCulture);
         static string Pct(float v) => N(v * 100f) + "%";
 
         /// All rows of what the skill does now, most important first. Damage is per hit; zones per second (they tick twice a second).
-        public static List<StatRow> Rows(OwnedSkill s, Hero h)
+        public static List<StatRow> Rows(OwnedSkill s, Hero h) => Shown(RowsExact(s, h));
+
+        // 14 Dec (lead): the rows keep exact numbers so card percentages are right; what the player sees is rounded:
+        // damage to whole numbers, other decimals to one place ("22.47" read badly on the cards).
+        static readonly System.Text.RegularExpressions.Regex shownNumber = new(@"\d+\.\d+");
+        internal static List<StatRow> Shown(List<StatRow> rows)
+        {
+            foreach (var row in rows)
+            {
+                bool damage = row.label != null && row.label.Contains("Damage") && !row.label.Contains("Reduction");
+                string Round(string text) => string.IsNullOrEmpty(text) || text.EndsWith("%") && text.StartsWith("+") || text.StartsWith("−") ? text
+                    : shownNumber.Replace(text, m => float.Parse(m.Value, CultureInfo.InvariantCulture)
+                        .ToString(damage ? "0" : "0.#", CultureInfo.InvariantCulture));
+                row.now = Round(row.now);
+                row.next = Round(row.next);
+            }
+            return rows;
+        }
+
+        static List<StatRow> RowsExact(OwnedSkill s, Hero h)
         {
             var r = new List<StatRow>();
             void Add(string label, string now) => r.Add(new StatRow { label = label, now = now, next = "" });
@@ -160,64 +172,127 @@ namespace Gravemarch.Core
                 {
                     if (!HeroKit.OldKnight)
                     {
-                        Add("Damage", Pct(1f + Stats.WeaponDamagePerCard * U(s, Dmg)));
+                        var move = Hero.UseTypes ? Weapons.Kind.combo[0] : null;
+                        Add("Damage", N(Skills.Base(h) * (move?.dmg ?? 1f) * (1f + Stats.WeaponDamagePerCard * U(s, Dmg))));
                         Add("Attack Speed", Pct(1f + Stats.SwingSpeedPerCard * U(s, Speed)));
-                        Add("Reach", "+" + M(Stats.SwingReachPerCard * U(s, Area)));
-                        Add("Targets", "+" + (Stats.SwingFoesPerCard * U(s, Count)).ToString());
+                        Add("Reach", M((move?.reach ?? (Stats.OldStart ? 2.6f : 2.3f)) + Stats.SwingReachPerCard * U(s, Area)));
+                        Add("Targets", Stats.OldStart || move?.foes == 0 ? "Unlimited" : ((move?.foes ?? 2) + Stats.SwingFoesPerCard * U(s, Count)).ToString());
                         if (Forks.B(s))
                         {
                             Add("Shockwave", $"Every {CleaveEvery(s)} swings");
-                            Add("Shockwave Damage", D(p * .6f * (s.side.Contains("cleave.b.last") ? .8f : 1f)));
+                            Add("Shockwave Damage", N(p * .6f * (s.side.Contains("cleave.b.last") ? .8f : 1f)));
                             Add("Shockwave Reach", M(s.side.Contains("cleave.b.longreach") ? 12f : 6f));
                         }
                         if (!HasCleave(s)) break;
                     }
                     CleaveForm(s, out float cr, out float ca, out float ck, out var ct);
-                    Add("Cleave Damage", D(p)); Add("Cleave", $"Every {(CleaveEvery(s) == 2 ? "2nd" : "3rd")} swing");
+                    Add("Cleave Damage", N(p)); Add("Cleave", $"Every {(CleaveEvery(s) == 2 ? "2nd" : "3rd")} swing");
                     if (ct == WeaponType.Mace) Add("Quake Radius", M(cr * area));
                     else { Add("Cleave Reach", M(cr * area)); Add("Arc", N(ca) + "°"); }
                     Add("Knockback", M(Mathf.Round(ThrowMetres(ck) * 10f) / 10f));   // round 21: real metres (was the knock number)
                     if (ct == WeaponType.Axe) Add("Bleed", "30% over 3 s");
-                    if (HasShockwave(s)) Add("Shockwave Damage", D(p * 0.6f));
+                    if (HasShockwave(s)) Add("Shockwave Damage", N(p * 0.6f));
                     break;
                 }
                 case "bulwark":
-                    Add("Damage", D(p * 1.2f)); Add("Cooldown", Sec(Every(s))); Add("Charges", BulwarkCharges(s).ToString());
+                    Add("Damage", N(p * 1.2f)); Add("Cooldown", Sec(Every(s))); Add("Charges", BulwarkCharges(s).ToString());
                     Add("Radius", M(Abilities.WardBurstRadius(s) * area));
                     break;
                 case "lance":
-                    Add("Damage", D(p * Stats.ProjectileDamage)); Add("Cooldown", Sec(Every(s))); Add("Projectiles", LanceCount(s).ToString());
+                    Add("Damage", N(p * Stats.ProjectileDamage)); Add("Cooldown", Sec(Every(s))); Add("Projectiles", LanceCount(s).ToString());
                     Add("Pierce", LancePierce(s).ToString());
                     break;
                 case "hoarfrost":
-                    Add("Damage", $"{D(p * 2f)} per second"); Add("Cooldown", Sec(Every(s))); Add("Radius", M(Radius(s) * area));
-                    Add("Duration", Sec(FrostLasts(s)));
+                    Add("Damage", $"{N(p * 2f)} per second"); Add("Cooldown", Sec(Every(s))); Add("Radius", M(Radius(s) * area * (Forks.B(s) ? .75f : 1f)));
+                    Add("Duration", s.side.Contains("hoarfrost.b.stay") ? "Until recast" : Sec(FrostLasts(s)));
                     break;
                 case "witchmark":
-                    Add("Damage", D(p * Stats.ProjectileDamage)); Add("Cooldown", Sec(Every(s))); Add("Curse Jumps", CurseJumps(s).ToString());
-                    if (s.mastery) Add("Projectiles", "2");
+                    Add("Damage", N(p * Stats.ProjectileDamage)); Add("Cooldown", Sec(Every(s))); Add("Curse Jumps", CurseJumps(s).ToString());
+                    if (HeroKit.OldKnight ? s.mastery : Forks.A(s)) Add("Projectiles", (2 + Stats.ExtraProjectiles + (s.side.Contains("witchmark.a.third") ? 1 : 0)).ToString());
                     break;
                 case "gravecircle":
-                    Add("Damage", $"{D(p * (Forks.B(s) ? 4f : 2f))} per second"); Add("Radius", M(Radius(s) * area));
-                    if (Abilities.CirclePulses(s)) { Add("Pulse Damage", D(p * 2f)); Add("Pulse Cooldown", Sec(Every(s))); }
+                    Add("Damage", $"{N(p * (Forks.B(s) ? 4f : 2f))} per second"); Add("Radius", M(Radius(s) * area));
+                    if (Abilities.CirclePulses(s)) { Add("Pulse Damage", N(p * 2f)); Add("Pulse Cooldown", Sec(Every(s))); }
                     break;
                 case "harvest":
-                    Add("Damage", D(p)); Add("Kills to Cast", HarvestNeed(s).ToString()); Add("Radius", M(Radius(s) * area));
+                    Add("Damage", N(p)); Add("Kills to Cast", HarvestNeed(s).ToString()); Add("Radius", M(Radius(s) * area));
                     Add("Heal per Hit", Pct(HarvestHeal(s)));
                     break;
                 case "aegis":
-                    Add("Damage", D(p)); Add("Shield", $"{Pct(Abilities.ShieldShare(s))} of Maximum Life"); Add("Radius", M(Radius(s) * area));
+                    Add("Damage", N(p)); Add("Shield", $"{Pct(Abilities.ShieldShare(s))} of Maximum Life"); Add("Radius", M(Radius(s) * area));
                     break;
                 case "spikes":
-                    Add("Damage", D(p * 0.7f)); Add("Spikes", Spikes(s).ToString()); Add("Cooldown", Sec(Every(s)));
-                    Add("Spike Radius", M(Radius(s) * area)); if (s.mastery) Add("Lines", "2");
+                    Add("Damage", N(p * (Forks.B(s) ? .6f : .7f))); Add("Spikes", (Spikes(s) - (Forks.B(s) ? 1 : 0)).ToString()); Add("Cooldown", Sec(Every(s)));
+                    Add("Spike Radius", M(Radius(s) * area));
+                    if (HeroKit.OldKnight ? s.mastery : Forks.A(s)) Add("Spike Rows", s.side.Contains("spikes.a.third") ? "3" : "2");
+                    if (Forks.B(s)) Add("Waves", s.side.Contains("spikes.b.fourth") ? "4" : "3");
                     break;
                 case "shards":
-                    Add("Damage", D(p * Stats.ProjectileDamage)); Add("Projectiles", ShardCount(s).ToString()); Add("Cooldown", Sec(Every(s)));
+                    Add("Damage", N(p * Stats.ProjectileDamage)); Add("Projectiles", ShardCount(s).ToString()); Add("Cooldown", Sec(Every(s)));
                     break;
-                default: return Techniques.Rows(s, h) ?? Spells.Rows(s, h) ?? r;
+                default: r = Techniques.Rows(s, h) ?? Spells.Rows(s, h) ?? r; break;
             }
+            if (Spells.Owns(s.def.id) && Spells.CastRange(s) is float range)
+                Add("Range", M(range));
             return r;
+        }
+
+        // Upgrades show deltas. A new skill introduces its core stats and one detail.
+        internal static List<StatRow> CardRows(OwnedSkill before, OwnedSkill after, Hero hero)
+        {
+            var rows = RowsExact(after, hero);
+            var card = new List<StatRow>();
+            if (before != null)
+            {
+                var prior = RowsExact(before, hero);
+                foreach (var row in rows)
+                {
+                    var old = prior.Find(p => p.label == row.label);
+                    if (old?.now == row.now) continue;
+                    // Some paths first expose a count that was implicitly one before the choice.
+                    string oldValue = old?.now ?? (row.label is "Projectiles" or "Spike Rows" or "Waves" ? "1" : "0");
+                    if (after.def.id == "bolt")
+                    {
+                        row.label = row.label.Replace("Heavy Bolt", "Third Bolt");
+                        if (Forks.B(after) && !Forks.B(before) && row.label is ("Projectiles" or "Damage per Bolt"))
+                        {
+                            row.label = row.label == "Projectiles" ? "Third Cast Projectiles" : "Third Bolt Damage";
+                            oldValue = oldValue.Split('/').Last().Trim();
+                            row.now = row.now.Split('/').Last().Trim();
+                        }
+                    }
+                    string delta = CardDelta(row.label, oldValue, row.now);
+                    if (delta != null) card.Add(new StatRow { label = row.label, now = "", next = delta });
+                }
+                return card;
+            }
+            void Select(params string[] labels)
+            {
+                var row = labels.Select(label => rows.Find(r => r.label == label)).FirstOrDefault(r => r != null);
+                if (row != null) card.Add(row);
+            }
+            Select("Damage", "Damage per Bolt", "Cleave Damage");
+            Select("Range", "Leap Reach", "Frost Road Length", "Radius", "Reach", "Width", "Spike Radius", "Cleave Reach", "Quake Radius");
+            Select("Cooldown", "Casting Speed", "Kills to Cast", "Pulse Cooldown", "Attack Speed");
+            var detail = rows.Where(r => !card.Contains(r)).OrderBy(r => r.label == "Arc").FirstOrDefault();
+            if (detail != null) card.Add(detail);
+            return Shown(card);
+        }
+
+        static readonly System.Text.RegularExpressions.Regex statNumber = new(@"[+-]?\d+(?:[.,]\d+)?");
+        static string CardDelta(string label, string before, string after)
+        {
+            var a = statNumber.Match(before);
+            var b = statNumber.Match(after);
+            if (!a.Success || !b.Success) return null;
+            decimal Number(string value) => decimal.Parse(value.Replace(',', '.'), CultureInfo.InvariantCulture);
+            decimal old = Number(a.Value), change = Number(b.Value) - old;
+            bool count = label is "Projectiles" or "Third Cast Projectiles" or "Bounces" or "Pierce" or "Quick Bolt Pierce" or "Split Bolt Pierce" or "Charges"
+                or "Spikes" or "Glyphs" or "Stones" or "Curse Jumps" or "Targets" or "Targets per Cut" or "Frozen Targets"
+                or "Cuts" or "Bonus Cuts" or "Spike Rows" or "Waves";
+            if (change == 0 || !count && old == 0) return null;
+            decimal amount = count ? change : decimal.Round(change * 100 / old, 0, System.MidpointRounding.AwayFromZero);
+            return (amount < 0 ? "−" : "+") + System.Math.Abs(amount).ToString(CultureInfo.InvariantCulture) + (count ? "" : "%");
         }
 
         /// The rows a choice changes, as old -> new.

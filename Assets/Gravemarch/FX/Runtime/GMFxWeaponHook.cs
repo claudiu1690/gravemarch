@@ -138,6 +138,74 @@ namespace Gravemarch.FX
         }
     }
 
+    // The Blood rune rig follows the fitted weapon, and the owned Pyre embers follow the chest.
+    [DefaultExecutionOrder(440)]
+    internal sealed class NamedEnrageBurn : MonoBehaviour
+    {
+        Enemy foe;
+        int serial;
+        Transform chest, weapon;
+        GameObject embers;
+        RuneBladeGlow.Blade blade;
+        FxPool.RuneLease sheath;
+        RuneWeaponRig rig;
+
+        internal void Begin(Enemy foe)
+        {
+            this.foe = foe;
+            serial = foe.serial;
+            var animator = foe.anim ? foe.anim.GetComponent<Animator>() : null;
+            if (animator && animator.isHuman)
+                chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+            var assets = VariantAssets.I;
+            if (assets && assets.pyreEmbersFx)
+            {
+                embers = UnityEngine.Object.Instantiate(assets.pyreEmbersFx, foe.transform);
+                embers.name = "Named enrage embers";
+                embers.transform.localScale *= .38f;
+                embers.transform.SetPositionAndRotation(ChestPosition, Quaternion.identity);
+            }
+
+            weapon = foe.WeaponT;
+            if (!weapon) return;
+            var hand = animator && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightHand) : foe.strikeHand;
+            if (!RuneBladeGlow.Blade.Measure(weapon.gameObject, hand ? hand.position : weapon.position, out blade)) return;
+            sheath = FxPool.HoldRedesignedWeapon();
+            if (sheath.Object) rig = sheath.Object.GetComponent<RuneWeaponRig>();
+        }
+
+        Vector3 ChestPosition => chest ? chest.position : Vector3.Lerp(foe.Pos, foe.MarkerPoint, .55f);
+
+        void LateUpdate()
+        {
+            if (!foe || !foe.Alive || foe.serial != serial) { Stop(); return; }
+            if (embers) embers.transform.SetPositionAndRotation(ChestPosition, Quaternion.identity);
+            if (!weapon || !rig || !sheath.Object) return;
+            var camera = GM.I && GM.I.cam ? GM.I.cam : Camera.main;
+            var start = weapon.TransformPoint(Vector3.Lerp(blade.pommel, blade.point, .30f));
+            var end = weapon.TransformPoint(blade.point);
+            var face = camera ? (camera.transform.position - (start + end) * .5f).normalized : foe.transform.forward;
+            float width = Mathf.Clamp(blade.width * weapon.TransformVector(Vector3.one).magnitude / Mathf.Sqrt(3f), .08f, .32f);
+            rig.Draw(start, end, width, face, Vector3.up, weapon.gameObject.layer, Domain.Blood, null,
+                false, false, false, 0f, 1f, RuneBladeGlow.Change.Preview, -1f, false);
+        }
+
+        internal void Stop()
+        {
+            enabled = false;
+            Destroy(this);
+        }
+
+        void OnDisable()
+        {
+            sheath.Stop();
+            if (!embers) return;
+            embers.SetActive(false);
+            Destroy(embers);
+            embers = null;
+        }
+    }
+
     // VFX redesign (2026-12-09)
     [DefaultExecutionOrder(440)]
     sealed class RuneBladeGlow : MonoBehaviour
@@ -201,7 +269,7 @@ namespace Gravemarch.FX
         Blade blade;
         bool measured, manual, staffModel, heldStaff, portraitStaff;
         DomainRune lastHilt, lastTip, displayHilt, displayTip;
-        float draughtGlow, changedAt, seconds, flashAt = -1f, pulseAt = -1f;
+        float draughtGlow, changedAt, seconds, flashAt = -1f;
         bool pendingPairFlash, burstShed;
         Change change;
         Camera portraitCamera;
@@ -289,7 +357,6 @@ namespace Gravemarch.FX
         }
 
         internal void SetDraught(float strength) => draughtGlow = strength;
-        internal void Pulse() => pulseAt = Time.time;
 
         void LateUpdate()
         {
@@ -382,7 +449,6 @@ namespace Gravemarch.FX
             float width = staffModel ? .065f : Mathf.Clamp(blade.width *
                 weapon.transform.TransformVector(Vector3.one).magnitude / Mathf.Sqrt(3f), .08f, .32f);
             float flash = flashAt >= 0f && now < flashAt + .35f ? (now - flashAt) / .35f : -1f;
-            if (staffModel && pulseAt >= 0 && Time.time < pulseAt + .08f) width *= 1.15f;
             rig.Draw(a, b, width, facing, picture && camera ? camera.transform.up : Vector3.up, weapon.layer,
                 first, second, staffModel, !heldStaff && manual || portraitStaff, picture, draughtGlow, progress, change, flash, burstShed);
             burstShed = false;

@@ -88,7 +88,10 @@ namespace Gravemarch.FX
 
             heat.enabled = heatAvailable && blood > 0 && !preview;
             if (heat.enabled)
-                heat.intensity = (blood == 2 ? 1.2f : .8f) * (1f + .15f * Mathf.Sin(now * 18f * Mathf.PI));
+            {
+                float variation = staff ? .04f * Mathf.Sin(now * Mathf.PI * 2f) : .15f * Mathf.Sin(now * 18f * Mathf.PI);
+                heat.intensity = (blood == 2 ? 1.2f : .8f) * (1f + variation);
+            }
         }
 
         void Configure(Domain? first, Domain? second, bool onStaff, bool inPreview, bool inPicture, int layer,
@@ -129,7 +132,7 @@ namespace Gravemarch.FX
             // Rune window (2026-12-09 it7): bone thinner and fainter so the steel reads through it;
             // frost wider and solid so the rime shows on bright steel.
             Domain.Bone => new(Art.Pale, (stronger ? 2.1f : 1.8f) * (picture ? .65f : 1f),
-                (stronger ? .62f : .52f) * (picture ? .42f : 1f) * (.9f + .1f * Mathf.Sin(now * Mathf.PI)), .25f, Color.white),
+                (stronger ? .62f : .52f) * (picture ? .42f : 1f) * (.9f + (staff ? .035f : .1f) * Mathf.Sin(now * Mathf.PI)), .25f, Color.white),
             Domain.Frost => new(Art.Rime, picture ? (stronger ? 2.8f : 2.4f) : stronger ? 2.0f : 1.7f,
                 picture ? 1f : stronger ? 1f : .85f, .15f, Color.white),
             _ => HexLight(stronger, draught)
@@ -272,7 +275,7 @@ namespace Gravemarch.FX
                 float tongue = upright || staff ? 0f : strip.tongue;
                 float first = segment > 0 ? .35f : 0f;
                 float last = segment < 0 ? .65f : 1f + tongue;
-                float phase = Mathf.Repeat(now * strip.speed, 1f);
+                float phase = Mathf.Repeat(now * strip.speed * (staff ? .4f : 1f), 1f);
                 float tiles = strip.art is Art.Lick ? 1.2f : 1f;
                 bool innerSeat = change is RuneBladeGlow.Change.SeatHilt or RuneBladeGlow.Change.RemoveHilt;
                 bool removing = change is RuneBladeGlow.Change.RemoveHilt or RuneBladeGlow.Change.RemoveTip;
@@ -284,7 +287,7 @@ namespace Gravemarch.FX
                     var centre = start + t * length + up * (strip.lift * width) + facing * (.010f + index * .005f);
                     float taper = tongue <= 0f ? Mathf.Lerp(1f, upright ? .06f : .75f, t) :
                         t <= 1f ? Mathf.Lerp(1f, .6f, t) : .6f * (1f - (t - 1f) / tongue);
-                    Vector3 edge = cross * (breadth * .5f * taper);
+                    Vector3 edge = cross * (breadth * (picture ? .22f : .5f) * taper);
                     float blend = segment == 0 ? 1f : segment < 0 ? Mathf.InverseLerp(.65f, .35f, t) : Mathf.InverseLerp(.35f, .65f, t);
                     if (animate && progress < 1f)
                     {
@@ -296,11 +299,12 @@ namespace Gravemarch.FX
                     // Soft ends: the sheath grows out of the guard and thins into air at the tip.
                     float along = Mathf.InverseLerp(first, last, t);
                     blend *= Mathf.SmoothStep(0f, 1f, along / .10f) * Mathf.SmoothStep(0f, 1f, (1f - along) / .14f);
-                    float sweep = flash < 0f ? 1f : 1f + .80f * Mathf.Clamp01(1f - Mathf.Abs(t - flash) * 4f);
+                    float sweep = flash < 0f ? 1f : 1f + (staff ? .06f : .80f) * Mathf.Clamp01(1f - Mathf.Abs(t - flash) * 4f);
                     var colour = strip.colour;
                     colour.a = Mathf.Clamp01(strip.alpha * blend * sweep);
                     colour.r *= sweep; colour.g *= sweep; colour.b *= sweep;
                     if (doubling && strip.art == Art.Flame) colour *= new Color(1.25f, 1.25f, 1.25f, 1f);
+                    if (picture) colour *= new Color(.55f, .55f, .55f, .28f);
                     int vertex = offset + i * 2;
                     points[vertex] = centre - edge - transform.position;
                     points[vertex + 1] = centre + edge - transform.position;
@@ -319,11 +323,11 @@ namespace Gravemarch.FX
             renderer.sharedMaterial = MaterialFor(Art.Seat);
             renderer.transform.SetPositionAndRotation(position + facing * (width * .20f + .025f),
                 Quaternion.LookRotation(facing, up));
-            renderer.transform.localScale = Vector3.one * (width * 1.5f);
+            renderer.transform.localScale = Vector3.one * (width * (picture ? .55f : 1.5f));
             block ??= new MaterialPropertyBlock();
             block.Clear();
             block.SetColor("_Color", RuneInk(domain));
-            block.SetFloat("_Alpha", .3f);
+            block.SetFloat("_Alpha", picture ? .08f : .3f);
             renderer.SetPropertyBlock(block);
         }
 

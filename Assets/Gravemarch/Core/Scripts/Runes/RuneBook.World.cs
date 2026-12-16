@@ -4,8 +4,9 @@ namespace Gravemarch.Core
 {
     public partial class GM
     {
-        internal HeroBody RuneMapBody => preview ? preview.body : null;
-        internal Camera RuneMapCamera => preview ? preview.cam : null;
+        // The create-hero preview is gone (step 11): the retired conquest map has no hero body of its own.
+        internal HeroBody RuneMapBody => null;
+        internal Camera RuneMapCamera => null;
     }
 
     public partial class HeroBody

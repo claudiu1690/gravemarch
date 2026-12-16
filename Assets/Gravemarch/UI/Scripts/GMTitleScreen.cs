@@ -14,6 +14,9 @@ public class GMTitleScreen : MonoBehaviour
     public GMUIRoot root;
     public float top = -230f, stepFive = 190f, stepFour = 215f;
     bool wired;
+    static bool testPressed;
+    internal static readonly bool TestNewGame = System.Array.Exists(System.Environment.GetCommandLineArgs(),
+        arg => string.Equals(arg, "-titlenewgame", System.StringComparison.OrdinalIgnoreCase));
     int shownState = -1;
     RectTransform ironPanel, quitShade, panelShadow;
     CanvasGroup menuInput;
@@ -21,7 +24,7 @@ public class GMTitleScreen : MonoBehaviour
     GMMenuButton[] main;
     GMMenuButton focused;
     GMSelectMark marker;
-    TMP_Text help, saveSummary;
+    TMP_Text saveSummary;
     int quitOpened;
     const float MainWidth = 392, ButtonLeft = (520 - MainWidth) / 2;
 
@@ -62,9 +65,7 @@ public class GMTitleScreen : MonoBehaviour
             CaptionSize, Muted, center: true, name: "Checkpoint summary");
         saveSummary.textWrappingMode = TextWrappingModes.NoWrap;
         marker = style.SelectionMark(ironPanel, MainWidth, 72, arrows: true);
-        var controls = Node(layout, "Controls plate", 94, 984, 574, 48);
-        style.Bar(controls, IronTrim);
-        help = style.Label(controls, "", 20, 0, 534, 48, CaptionSize, Muted, name: "Title controls");
+        // 2026-12-11 owner cleanup: title navigation uses focus without an input legend.
         var version = style.Label(layout, Application.version, 1510, 1018, 386, 38, CaptionSize, Muted);
         version.alignment = TextAlignmentOptions.MidlineRight;
         shownState = -1;
@@ -154,10 +155,33 @@ public class GMTitleScreen : MonoBehaviour
 
     void Update()
     {
+        if (root && root.HeroTravelCovered) return;
         Refresh();
+        if (TestNewGame && !testPressed && wired && GameState.Flow == FlowState.Title &&
+            GM.I && !GM.I.LoadingScene && GameState.HasSave && Campaign.SavePathOverride != null && newGame && newGame.IsInteractable())
+        {
+            testPressed = true;
+            Canvas.ForceUpdateCanvases();
+            var rect = (RectTransform)newGame.transform;
+            var canvas = newGame.GetComponentInParent<Canvas>().rootCanvas;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            var system = EventSystem.current;
+            if (system)
+            {
+                var pointer = new PointerEventData(system) {
+                    position = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center))
+                };
+                var hits = new System.Collections.Generic.List<RaycastResult>();
+                system.RaycastAll(pointer, hits);
+                if (hits.Count == 0 || hits[0].gameObject.GetComponentInParent<Button>() != newGame)
+                    Debug.LogError("[Title] New Game mouse hit: " + (hits.Count == 0 ? "none" : hits[0].gameObject.name));
+            }
+            else Debug.LogError("[Title] New Game has no EventSystem.");
+            newGame.onClick.Invoke();
+            return;
+        }
         if (marker && !quitShade.gameObject.activeSelf)
         {
-            help.text = GameInput.UsingGamepad ? "A: choose" : "Enter: choose     Up / Down: move";
             var system = EventSystem.current;
             var selection = system && system.currentSelectedGameObject ?
                 system.currentSelectedGameObject.GetComponent<GMMenuButton>() : null;
@@ -172,7 +196,7 @@ public class GMTitleScreen : MonoBehaviour
                 focused = selection;
                 focused.SetPicked(true);
             }
-            marker.Follow((RectTransform)focused.transform);
+            if (marker) marker.Follow((RectTransform)focused.transform);
         }
         if (quitShade && quitShade.gameObject.activeSelf && Time.frameCount > quitOpened &&
             (Keyboard.current?.escapeKey.wasPressedThisFrame == true || Gamepad.current?.buttonEast.wasPressedThisFrame == true))
@@ -193,7 +217,6 @@ public class GMTitleScreen : MonoBehaviour
             float panelHeight = state == 1 ? 652 : 554;
             ironPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight);
             panelShadow.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight + 24);
-            GMBuildSheet.TL((RectTransform)help.transform.parent, 94, 262 + panelHeight + TitleSkullOverhang + 26, 574, 48);
             var summary = state == 1 ? Campaign.TitleSaveSummary() : "";
             saveSummary.text = summary;
             saveSummary.gameObject.SetActive(summary.Length != 0);
@@ -211,7 +234,7 @@ public class GMTitleScreen : MonoBehaviour
             focused = main[state == 1 ? 0 : 1];
             focused.SetPicked(true);
             focused.Select();
-            marker.Follow((RectTransform)focused.transform);
+            if (marker) marker.Follow((RectTransform)focused.transform);
             return;
         }
         float step = state == 1 ? stepFive : stepFour;

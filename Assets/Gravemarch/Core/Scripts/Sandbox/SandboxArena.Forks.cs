@@ -315,7 +315,7 @@ namespace Gravemarch.Core
                 string folder = mode == ForkCrowd.Off ? output : Path.Combine(output, "standing");
                 Directory.CreateDirectory(folder);
                 log.WriteLine("Skeletons: " + mode.ToString().ToLowerInvariant());
-                foreach (var def in Forks.Defs)
+                foreach (var def in KnightSandboxPaths)
                 {
                     foreach (var side in new[] { ForkSide.None, ForkSide.A, ForkSide.B })
                     {
@@ -378,6 +378,8 @@ namespace Gravemarch.Core
             Application.Quit(2);
         }
 
+        static readonly ForkDef[] KnightSandboxPaths = Forks.Defs.Where(def => !PathSpellIds.Contains(def.skill)).ToArray();
+
         void BuildForkPanel()
         {
             forkStyle = new GMMenuStyle(ForkUI);
@@ -389,10 +391,10 @@ namespace Gravemarch.Core
             forkStyle.Label(forkPanel, "Knight Paths", 24, 13, 538, 45, 34, center: true);
             FitForkLabel(forkStyle.Label(forkPanel, "1 Pick a skill   2 Pick Base, Path A or Path B   3 Press F",
                 24, 57, 538, 33, 22, center: true));
-            forkSkills = new GMMenuButton[Forks.Defs.Length];
+            forkSkills = new GMMenuButton[KnightSandboxPaths.Length];
             for (int i = 0; i < forkSkills.Length; i++)
             {
-                string id = Forks.Defs[i].skill;
+                string id = KnightSandboxPaths[i].skill;
                 forkSkills[i] = ForkButton(BuildData.Skill(id).name, 24 + i % 2 * 272, 92 + i / 2 * 47, 266, () =>
                 {
                     forkSkill = id;
@@ -431,7 +433,7 @@ namespace Gravemarch.Core
             for (int i = 0; i < forkLines.Length; i++)
             {
                 int line = i + 1;
-                forkLines[i] = ForkButton("Line " + line, 24 + i * 182, 832, 174, () =>
+                forkLines[i] = ForkButton("Row " + line, 24 + i * 182, 832, 174, () =>
                 {
                     forkLine = line;
                     PaintForkPanel();
@@ -476,7 +478,7 @@ namespace Gravemarch.Core
 
         void PaintForkPanel()
         {
-            for (int i = 0; i < forkSkills.Length; i++) forkSkills[i].SetPicked(Forks.Defs[i].skill == forkSkill);
+            for (int i = 0; i < forkSkills.Length; i++) forkSkills[i].SetPicked(KnightSandboxPaths[i].skill == forkSkill);
             for (int i = 0; i < forkPicks.Length; i++) forkPicks[i].SetPicked(i == (int)SelectedForkSide);
             for (int i = 0; i < forkLines.Length; i++) forkLines[i].SetPicked(i + 1 == forkLine);
             forkSideLabel.text = ForkPathName();
@@ -526,7 +528,7 @@ namespace Gravemarch.Core
                 hand = dealt;
                 break;
             }
-            if (hand == null) throw new InvalidOperationException("Could not deal a three-card fork hand for " + id + ".");
+            if (hand == null) throw new InvalidOperationException("Could not deal a three-card Path hand for " + id + ".");
 
             if (forkPanel) forkPanel.gameObject.SetActive(false);
             if (forkClose) forkClose.gameObject.SetActive(true);

@@ -34,28 +34,31 @@ namespace Gravemarch.Core
     public static class Forks
     {
         public const int Gate = 4;
-        public static readonly ForkDef[] Defs = ForkData.Lane2.Concat(ForkData.Lane3).Concat(ForkData.Lane4).ToArray();
+        public static readonly ForkDef[] Defs = ForkData.Lane2.Concat(ForkData.Lane3).Concat(ForkData.Lane4)
+            .Concat(ForkData.Sorcerer1).Concat(ForkData.Sorcerer2).Concat(ForkData.Sorcerer3).ToArray();
 
-        public static ForkSide Side(OwnedSkill s) => HeroKit.Current == HeroKit.Knight ? s?.fork ?? ForkSide.None : ForkSide.None;
+        public static ForkSide Side(OwnedSkill s) => s?.fork ?? ForkSide.None;
         public static ForkSide Side(string skillId) => Side(Battle.Build?.Owned(skillId));
         public static bool A(OwnedSkill s) => Side(s) == ForkSide.A;
         public static bool B(OwnedSkill s) => Side(s) == ForkSide.B;
 
         public static bool Has(string cardId)
         {
-            if (HeroKit.Current != HeroKit.Knight) return false;
             int dot = cardId?.IndexOf('.') ?? -1;
             return dot > 0 && Battle.Build?.Owned(cardId.Substring(0, dot))?.side.Contains(cardId) == true;
         }
 
-        internal static bool UsesForks(string skillId) => HeroKit.Current == HeroKit.Knight && (skillId switch
-        {
-            "cleave" => !HeroKit.OldKnight,
-            "harvest" or "gravecircle" or "bulwark" or "aegis" => true,
-            _ => Techniques.Owns(skillId)
-        });
+        internal static bool UsesForks(string skillId) => Get(skillId) != null;
 
-        public static ForkDef Get(string skillId) => UsesForks(skillId) ? Array.Find(Defs, def => def.skill == skillId) : null;
+        public static ForkDef Get(string skillId) => HeroKit.OldKnight && skillId is ("cleave" or "hoarfrost" or "witchmark" or "spikes")
+            ? null : Array.Find(Defs, def => def.skill == skillId);
+
+        internal static bool Ready(OwnedSkill skill)
+        {
+            if (skill == null || skill.fork != ForkSide.None || skill.Upgrades < Gate) return false;
+            var def = Get(skill.def.id);
+            return def?.a?.cards?.Length == 3 && def.b?.cards?.Length == 3;
+        }
 
         internal static ForkSideDef PickedSide(OwnedSkill skill)
         {
@@ -74,7 +77,8 @@ namespace Gravemarch.Core
         public static void FirstCastLight(Hero hero, OwnedSkill skill)
         {
             if (!hero || skill == null) return;
-            Color color = skill.def.noDomain ? new Color(.86f, .92f, 1f) : skill.def.domain switch
+            Color color = skill.def.id == "bolt" ? new Color32(40, 199, 165, 255) :
+                skill.def.noDomain ? new Color(.86f, .92f, 1f) : skill.def.domain switch
             {
                 Domain.Frost => new Color(.76f, .89f, 1f),
                 Domain.Hex => new Color(1f, .69f, .31f),
@@ -111,7 +115,7 @@ namespace Gravemarch.Core
         public static void SideSound(OwnedSkill s, Vector3 at)
         {
             var side = Side(s);
-            if (side == ForkSide.None) return;
+            if (side == ForkSide.None || s.def.hero == "sorcerer") return;
             GMAudio.Play(s.def.id + SideSuffix(side), at);
             FirstCastSound(s, at);
         }
@@ -255,7 +259,7 @@ namespace Gravemarch.Core
             if (skill == null)
             {
                 var def = BuildData.Skill(skillId);
-                if (def == null) return;
+                if (def == null || !HeroKit.CanDeal(def)) return;
                 skill = new OwnedSkill { def = def };
                 b.skills.Add(skill);
             }

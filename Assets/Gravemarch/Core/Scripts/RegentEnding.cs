@@ -318,7 +318,7 @@ namespace Gravemarch.Core
                 if (!flash && t>=strike)
                 {
                     flash=true; mapStroke=Now;
-                    Log("forked strike / three surface-light pulses");
+                    Log("split strike / three surface-light pulses");
                 }
                 float strikeAge=(float)(Now-mapStroke);
                 float blink=Burst(strikeAge);

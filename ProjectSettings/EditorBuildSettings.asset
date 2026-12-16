@@ -9,6 +9,9 @@ EditorBuildSettings:
     path: Assets/Gravemarch/Core/Scenes/Boot.unity
     guid: a18cf6d19f0dcaf4f898093d72f2067f
   - enabled: 1
+    path: Assets/Gravemarch/UI/Scenes/MusterHall.unity
+    guid: 45c65dbbd7a14b741b4d9b0e2dc70c54
+  - enabled: 1
     path: Assets/Gravemarch/World/Scenes/Battle_Blackfen.unity
     guid: ce4fe91757c6b4f4aaaca42e2b72ede2
   - enabled: 1

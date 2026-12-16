@@ -75,7 +75,7 @@ internal sealed partial class GMMenuStyle
         Dress(crest, Piece.ShieldRim, .18f * size, .18f * size, .64f * size, .64f * size, Brass);
         float emblem = (defeated ? .3f : .28f) * size;
         Dress(crest, defeated ? Piece.SkullMark : Piece.Flag, (size - emblem) / 2, (size - emblem) / 2 - .02f * size,
-            emblem, emblem, defeated ? Bone : Gold);
+            emblem, emblem, defeated ? Bone : new Color32(242, 194, 90, 255));
     }
 
     internal void FrameOrnaments(RectTransform window, float size, float left, float top, float right, float bottom,
@@ -130,7 +130,7 @@ internal sealed partial class GMMenuStyle
     internal void PanelCap(RectTransform panel) =>
         Mark(Dress(panel, Piece.Cap, (panel.rect.width - 96) / 2, -12, 96, 24, IronTrim).rectTransform, GMMenuOrnament.Cap);
 
-    internal void BrassRule(RectTransform parent, float center, float y, float width, float maxHeight = 48)
+    internal void BrassRule(RectTransform parent, float center, float y, float width, float maxHeight = 48, Color? accent = null)
     {
         float h = Mathf.Min(maxHeight, width / 8);
         var rule = Node(parent, "Brass rule", center - width / 2, y - h / 2, width, h);
@@ -139,7 +139,7 @@ internal sealed partial class GMMenuStyle
         Dress(rule, Piece.Rule, 0, 0, width / 2, h, ink, stretch: true, flip: true);
         Dress(rule, Piece.Rule, width / 2, 0, width / 2, h, ink, stretch: true);
         float pip = Mathf.Min(h, 22);
-        Dress(rule, Piece.Pip, (width - pip) / 2, (h - pip) / 2, pip, pip, Gold);
+        Dress(rule, Piece.Pip, (width - pip) / 2, (h - pip) / 2, pip, pip, accent ?? Gold);
     }
 
     internal void CaptionPip(RectTransform parent, string text, float x, float y, float width)
@@ -181,11 +181,11 @@ internal sealed partial class GMMenuStyle
         return wash;
     }
 
-    internal GMSelectMark SelectionMark(RectTransform parent, float width, float height, bool arrows)
+    internal GMSelectMark SelectionMark(RectTransform parent, float width, float height, bool arrows, Color? accent = null)
     {
         var group = Node(parent, "GMSelectMark", 0, 0, width, height);
         if (!Mark(group, GMMenuOrnament.Selection)) return null;
-        var tint = WithAlpha(Gold, .9f);
+        var tint = WithAlpha(accent ?? Gold, .9f);
         Dress(group, Piece.TopBracket, width * .125f, -13, width * .75f, 14, tint, stretch: true);
         var bottom = Dress(group, Piece.BottomBracket, width * .125f, 0, width * .75f, 14, tint,
             stretch: true, flip: true).rectTransform;
@@ -201,13 +201,23 @@ internal sealed partial class GMMenuStyle
     }
 
     internal GMDisplayBay DisplayBay(RectTransform parent, string name, float x, float y, float w, float h,
-        Vector2 spotlight, Vector2 lightCenter, byte spotlightAlpha = 38)
+        Vector2 spotlight, Vector2 lightCenter, byte spotlightAlpha = 38, Color? plate = null, float edgeShade = .7f)
     {
         var bay = Node(parent, name, x, y, w, h);
         bay.gameObject.AddComponent<RectMask2D>();
-        Layer(bay, null, BayCloth);
-        Layer(bay, Dressing[Piece.Cloth], BayCloth, true, PanelTrimScale);
-        if (grain)
+        if (plate.HasValue)
+        {
+            // 16 Dec (owner: the weapon sat on an ugly black box): the textured stone plate the other panels use.
+            Layer(bay, null, plate.Value);
+            Layer(bay, Art.plateBack, plate.Value, true, PanelTrimScale);
+            Grain(bay, 0);
+        }
+        else
+        {
+            Layer(bay, null, BayCloth);
+            Layer(bay, Dressing[Piece.Cloth], BayCloth, true, PanelTrimScale);
+        }
+        if (grain && !plate.HasValue)
         {
             var weave = Layer(bay, grain, new Color32(95, 73, 52, 28));
             weave.type = Image.Type.Tiled;
@@ -215,7 +225,7 @@ internal sealed partial class GMMenuStyle
         }
         Dress(bay, Piece.Glow, lightCenter.x - spotlight.x / 2, lightCenter.y - spotlight.y / 2,
             spotlight.x, spotlight.y, new Color32(255, 190, 120, spotlightAlpha), stretch: true, finish: Finish.Additive);
-        Layer(bay, Dressing[Piece.EdgeShade], new Color(0, 0, 0, .7f));
+        Layer(bay, Dressing[Piece.EdgeShade], new Color(0, 0, 0, edgeShade));
         Layer(bay, Dressing[Piece.Frame], Brass, true, PanelTrimScale);
         return bay.gameObject.AddComponent<GMDisplayBay>();
     }

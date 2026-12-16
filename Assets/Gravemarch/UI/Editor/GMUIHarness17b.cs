@@ -199,7 +199,7 @@ public static class GMUIHarness17b
             case Domain.Iron: return C("MASTERY", 2, "Marshal’s Cleave", "Shockwave", "The cleave sends a shockwave ahead for 60% of its damage.", d, Form.Strike, false, new GMStatLine("Shockwave reach", "3.2 m"));
             case Domain.Frost: return C("MASTERY", 2, "Rime Lance", "Twin Lance", "Two lances fly at once.", d, Form.Projectile, false, new GMStatLine("Lances", "1", "2"));
             case Domain.Blood: return C("MASTERY", 2, "Red Harvest", "Blood Tide", "Foes near you are dragged in before the spin lands.", d, Form.Strike, false, new GMStatLine("Pull", "7 m"));
-            case Domain.Bone: return C("MASTERY", 2, "Grave Spikes", "Forked Grave", "The spikes erupt in two lines, in a V.", d, Form.Strike, false, new GMStatLine("Lines", "1", "2"));
+            case Domain.Bone: return C("MASTERY", 2, "Grave Spikes", "Split Grave", "The spikes erupt in two lines, in a V.", d, Form.Strike, false, new GMStatLine("Lines", "1", "2"));
             default: return Circle();
         }
     }

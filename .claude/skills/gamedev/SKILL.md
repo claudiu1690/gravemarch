@@ -1,6 +1,6 @@
 ---
 name: gamedev
-description: Entry point for designing and building the owner's games (Ground and Pound, Gym Wars, Irongate City, Ashwood, and any new game), mostly browser games. Use for game design, mechanics, game economy, monetization, balancing, analytics, game UI/UX, art direction, game audio, browser game tech, GDDs, prototyping, launch and live ops, or genre questions when no more specific gamedev-* skill fits. Routes into the game dev brain wiki. Not for marketing (game-marketing) or slot games (zeus-brain).
+description: Entry point for designing and building the owner's games (Ground and Pound, Gym Wars, Irongate City, Ashwood, Gravemarch, Graveyard Shift and any new game), browser games and Steam PC games in Unity. Use for game design, mechanics, game economy, monetization, balancing, analytics, game UI/UX, art direction, game audio, browser or Unity/Steam tech, new game ideas, build QA, GDDs, prototyping, launch and live ops, or genre questions when no more specific gamedev-* skill fits. Routes into the game dev brain wiki. Not for marketing (game-marketing) or slot games (zeus-brain).
 ---
 
 # Game dev (router)
@@ -18,8 +18,11 @@ The knowledge lives in the game dev brain at `E:/Projects/Game-development-wiki`
    - XP/difficulty curves, combat math, sims, spreadsheets, playtests, KPIs, A/B tests → `gamedev-balance`
    - HUD, menus, feedback, responsive/touch, accessibility, tooltips, UI animation → `gamedev-ui`
    - art direction, palettes, sprites, animation, atlases, AI art, icons, SFX/music, asset licences → `gamedev-art`
-   - engine choice, game loop, performance, loading, saves, netcode, anti-cheat, mobile browsers, portals → `gamedev-tech`
-   - scope, prototypes, vertical slice, launch checklist, live ops, postmortems → `wiki/production/`
+   - engine choice, game loop, performance, loading, saves, netcode, anti-cheat, mobile browsers, portals,
+     Unity project setup and profiling, desktop saves, Steamworks, Steam Deck → `gamedev-tech`
+   - checking a build, sandbox, mockup or design before it goes to the owner → `gamedev-qa`
+   - a new game idea, pitching concepts, "is this worth making" → `gamedev-concept`
+   - scope, prototypes, vertical slice, launch checklists (browser or Steam), live ops, postmortems → `wiki/production/`
 4. Plan first, naming the pages you apply. Work happens in the game repo. Cite the pages; label your
    own reasoning as inference.
 5. File decisions and results into the game hub, reusable lessons into the wiki pages, and add a line

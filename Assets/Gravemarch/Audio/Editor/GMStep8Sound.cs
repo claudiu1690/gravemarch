@@ -60,6 +60,9 @@ namespace Gravemarch.Core.Editor
             EditorUtility.SetDirty(bank);
             AssetDatabase.SaveAssetIfDirty(bank);
             Debug.Log($"[LookAudio] {Recordings.Length} recordings, {Recordings.Length*4} layers, 3 aliases, {cues.Count} bank cues");
+            // 14 Dec: the Sorcerer's own spell sounds win over the round 36 recordings and Sigil aliases above
+            // (this bind runs before every build and was putting the old bolt/redtide/witchfall/... cues back).
+            GMSorcererSound.Apply();
         }
 
         static float Measure(AudioClip clip)

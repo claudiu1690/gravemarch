@@ -486,7 +486,7 @@ namespace Gravemarch.Core
             while (Screen.width != ReviewWidth || Screen.height != ReviewHeight)
             {
                 if (Time.realtimeSinceStartupAsDouble >= deadline)
-                    throw new InvalidOperationException($"The fork review needs a 1920x1080 frame. Got {Screen.width}x{Screen.height}.");
+                    throw new InvalidOperationException($"The Path review needs a 1920x1080 frame. Got {Screen.width}x{Screen.height}.");
                 yield return null;
             }
         }
@@ -505,7 +505,7 @@ namespace Gravemarch.Core
             var oldCaptureDelta = Time.captureDeltaTime;
             using var log = new StreamWriter(Path.Combine(forkReviewOutput, "forkreview.log")) { AutoFlush = true };
             using var capture = new CameraCapture(ReviewWidth, ReviewHeight);
-            log.WriteLine($"Knight fork review | camera C style {CameraRig.Style} | chase zoom {ReviewChaseZoom:F2}");
+            log.WriteLine($"Knight Path review | camera C style {CameraRig.Style} | chase zoom {ReviewChaseZoom:F2}");
             log.WriteLine("1=contact, 2=effect in action, 3=follow-through, 4=close at contact. Off-contact flashes get a separate firstcast still.");
             log.WriteLine("Side-only loadouts except Flying Blades, which also takes Homecoming for the return still.");
             log.WriteLine("Damage includes Bleed; Bleed ticks do not count as direct hits. Frame times exclude screenshot encoding.");
@@ -522,7 +522,7 @@ namespace Gravemarch.Core
                 using (var resolution = WaitForReviewResolution())
                     while (resolution.MoveNext()) yield return resolution.Current;
 
-                foreach (var fork in Forks.Defs)
+                foreach (var fork in KnightSandboxPaths)
                 {
                     var completed = new int[ReviewSides.Length];
                     for (int row = 0; row < ReviewSides.Length; row++)
@@ -640,7 +640,7 @@ namespace Gravemarch.Core
                     yield return endOfFrame;
                     if (root.levelUp.cards.Length < 3 || !root.levelUp.cards[2].isActiveAndEnabled ||
                         !root.levelUp.cards[2].IsLanded)
-                        throw new InvalidOperationException($"Fork hand line {line} did not show a third card.");
+                        throw new InvalidOperationException($"Path hand line {line} did not show a third card.");
                     string name = "forkhand_line" + line;
                     ClipCapture.WriteStill(Path.Combine(forkReviewOutput, name + ".png"));
 
@@ -654,7 +654,7 @@ namespace Gravemarch.Core
                     yield return new WaitForSecondsRealtime(.2f);
                     yield return endOfFrame;
                     if (!card.CardHovered)
-                        throw new InvalidOperationException($"Fork hand line {line} did not receive hover.");
+                        throw new InvalidOperationException($"Path hand line {line} did not receive hover.");
                     ClipCapture.WriteStill(Path.Combine(forkReviewOutput, name + "_hover.png"));
                     log.WriteLine($"  {name} PASS third card and hover");
                     ExecuteEvents.Execute(card.gameObject, pointer, ExecuteEvents.pointerExitHandler);

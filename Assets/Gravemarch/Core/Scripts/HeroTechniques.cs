@@ -37,11 +37,37 @@ namespace Gravemarch.Core
         internal float TechniqueClipTime => anim.Time;
         internal string TechniqueClipKey => curClip.key;
         internal float TechniqueContactTime => curHitAt;
-        internal void HoldTechniqueContact(float seconds, IEnumerable<Enemy> foes)
+        float nextTechniqueHitStop, contactCast = float.NegativeInfinity, contactAt, contactSeconds, contactSpeed, contactElapsed;
+
+        internal void HoldTechniqueContact(float seconds, IEnumerable<Enemy> foes, bool holdHero = true)
         {
-            anim.HitStop(seconds);
-            foreach (var foe in foes) if (foe && foe.anim) foe.anim.HitStop(seconds);
+            if (CameraRig.ReduceMotion || Dead || seconds <= 0f || Time.unscaledTime < nextTechniqueHitStop) return;
+            seconds = Mathf.Min(seconds, CameraRig.ImpactTuning.MaxHitStop);
+            bool held = false;
+            foreach (var foe in foes)
+            {
+                if (!foe || !foe.anim) continue;
+                foe.anim.HoldContactPose(seconds, actionOnly: false);
+                held = true;
+            }
+            if (!held) return;
+            nextTechniqueHitStop = Time.unscaledTime + CameraRig.ImpactTuning.HitStopWindow;
+            if (!holdHero || !anim || state == State.Dodge) return;
+            if (TechniqueCast)
+            {
+                contactElapsed = contactCast == atkStart ? ContactMovementTime(0f) : 0f;
+                contactCast = atkStart;
+                contactAt = Time.unscaledTime;
+                contactSeconds = seconds;
+                contactSpeed = anim.Speed;
+            }
+            anim.HoldContactPose(seconds, actionOnly: true);
         }
+
+        // Movement exits use the action time that would have elapsed without the visual hold.
+        float ContactMovementTime(float clipTime) => contactCast == atkStart && TechniqueCast && !CameraRig.ReduceMotion
+            ? clipTime + contactElapsed + Mathf.Min(Time.unscaledTime - contactAt, contactSeconds) * contactSpeed
+            : clipTime;
 
         internal readonly struct WeaponContact
         {

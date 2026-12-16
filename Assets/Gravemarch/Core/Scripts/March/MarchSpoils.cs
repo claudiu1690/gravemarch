@@ -1,56 +1,112 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
 namespace Gravemarch.Core
 {
     internal sealed class MarchSpoils
     {
         internal enum Kind { Ordinary, Elite, Lord, Keep }
+        internal const int OrdinaryPoints = 1, LordPoints = 2;
+        internal const int StormNewRunePoints = 1, StormOwnedRunePoints = 2;
+        internal static readonly Domain[] OpeningSkillDomains = { Domain.Hex, Domain.Frost, Domain.Blood };
 
         internal Kind kind;
         internal int points;
-        internal Domain domain;
+        internal Domain domain, skillDomain;
+        bool taggedSkill;
         internal string runeId, captain, sigil;
 
-        internal static MarchSpoils For(MarchRun.Node node) => new()
+        // Domain points polish (2026-12-09)
+        internal static MarchSpoils For(MarchRun.Node node, Campaign campaign = null)
         {
-            kind = node.Keep ? Kind.Keep : node.Lord != null ? Kind.Lord : node.Elite ? Kind.Elite : Kind.Ordinary,
-            points = node.Points,
-            domain = node.Domain,
-            runeId = node.RuneId,
-            captain = node.Captain,
-            sigil = node.Lord != null ? Battle.SigilId(node.Domain) : null,
-        };
+            campaign ??= GM.I ? GM.I.campaign : null;
+            var kind = node.Keep ? Kind.Keep : node.Lord != null ? Kind.Lord : node.Elite ? Kind.Elite : Kind.Ordinary;
+            int points = kind switch
+            {
+                Kind.Keep => 0,
+                Kind.Lord => LordPoints,
+                Kind.Elite when campaign?.Tier == 2 =>
+                    string.IsNullOrEmpty(node.RuneId) || campaign.Runes.Owns(RuneBook.Find(node.RuneId))
+                        ? StormOwnedRunePoints : StormNewRunePoints,
+                Kind.Elite => 0,
+                _ => OrdinaryPoints,
+            };
+            return new MarchSpoils
+            {
+                kind = kind, points = points, domain = node.Domain, skillDomain = node.SpoilSkillDomain, runeId = node.RuneId,
+                taggedSkill = node.Line is 2 or 4,
+                captain = node.Captain, sigil = kind == Kind.Lord ? Battle.SigilId(node.Domain) : null,
+            };
+        }
+
+        internal static bool IsSkillDomain(Domain domain) => domain is Domain.Hex or Domain.Frost or Domain.Blood or Domain.Bone;
+        internal static bool HasSkillOffer(MarchRun.Node node) => node.Line is 1 or 2 or 4;
+
+        internal static Domain[] TagDomains(int row, bool sorcerer) => row == 4 && sorcerer
+            ? new[] { Domain.Bone, Domain.Frost, Domain.Blood } : OpeningSkillDomains;
+
+        static IEnumerable<SkillDef> LearnableSkills(Build build, Domain domain, bool ignoreSlotLimit = false) =>
+            BuildData.Skills.Where(skill => !skill.noDomain && skill.domain == domain &&
+                (build.attack.def.id != HeroKit.Sorcerer.attackId || SorcererCombat.PathSpellIds.Contains(skill.id)) &&
+                build.CanLearn(skill, fromSpoils: true, ignoreSlotLimit: ignoreSlotLimit));
+
+        internal static SkillDef[] SkillOffers(MarchRun.Node node, Build build, int seed)
+        {
+            if (!HasSkillOffer(node) || build.skills.Count >= Build.MaxSlots) return Array.Empty<SkillDef>();
+            if (node.Line != 1 && !IsSkillDomain(node.SpoilSkillDomain)) return Array.Empty<SkillDef>();
+
+            // A checkpoint can reopen the same offer. Keep these draws independent of card hands and the road deal.
+            var rng = new Random(unchecked((seed * 397 ^ node.Line) * 397 ^ node.Slot));
+            return node.Line == 1
+                ? OpeningSkillDomains.SelectMany(domain => LearnableSkills(build, domain).OrderBy(_ => rng.Next()).Take(1)).ToArray()
+                : LearnableSkills(build, node.SpoilSkillDomain).OrderBy(_ => rng.Next()).Take(3).ToArray();
+        }
+
+        internal static void LogEmptySkillOffer(MarchRun.Node node, Build build, int battle)
+        {
+            bool opening = node.Line == 1;
+            bool tagged = IsSkillDomain(node.SpoilSkillDomain);
+            int learnable = opening ? OpeningSkillDomains.Sum(domain => LearnableSkills(build, domain, ignoreSlotLimit: true).Count()) :
+                tagged ? LearnableSkills(build, node.SpoilSkillDomain, ignoreSlotLimit: true).Count() : 0;
+            string domain = opening ? string.Join("/", OpeningSkillDomains) : tagged ? node.SpoilSkillDomain.ToString() : "none";
+            string reason = !opening && !tagged ? "missing_domain" :
+                build.skills.Count >= Build.MaxSlots ? "slots_full" : "no_learnable_skills";
+            UnityEngine.Debug.Log($"[SpoilSkill] offered= picked=skip battle={battle} row={node.Line} " +
+                $"slots={build.skills.Count}/{Build.MaxSlots} domain={domain} learnable={learnable} reason={reason}");
+        }
+
+        internal string SkillTag(Build build)
+        {
+            if (!taggedSkill || !IsSkillDomain(skillDomain)) return null;
+            if (build.skills.Count >= Build.MaxSlots) return "No free slot";
+            return LearnableSkills(build, skillDomain).Any() ? $"{skillDomain} skill" : $"No {skillDomain} skill available";
+        }
 
         internal static string Tag(MarchRun.Node node) => node.Elite ? "ELITE BATTLE" : "";
-        internal static string BattleLine(MarchRun.Node node)
+        internal static string BattleLine(MarchRun.Node node, int battle)
         {
             if (node.Keep) return "The last battle";
             if (node.Lord != null) return ReviewFlags.LordDuel ? "2 waves, then a duel" : "3 waves. He joins the last.";
             if (node.Elite) return "4 waves. Ends when the Captain falls.";
-            return Gear.EnemyTier >= 2 ? "4 waves. A captain leads the last." : "4 waves";
+            return MarchWaves.Storm && battle >= MarchWaves.StormSpecialDebut ? "4 waves. A captain leads the last." : "4 waves";
         }
 
-        internal static string[] SpoilsLines(MarchRun.Node node)
+        internal string MainSpoils()
         {
-            if (node.Keep)
-                return new[] { GM.I && GM.I.campaign?.StormOpen == true ? "The march is won" : "The Storm opens" };
-            var spoils = For(node);
-            var rune = RuneBook.Owns(spoils.runeId) ? null : RuneBook.Find(spoils.runeId);
-            string points = $"+{spoils.points} {spoils.domain}";
-            if (spoils.kind == Kind.Lord)
-            {
-                string first = points + " · " + Battle.SigilName(spoils.sigil);
-                return rune == null ? new[] { first } : new[] { first, rune.Name };
-            }
-            if (spoils.kind == Kind.Elite && spoils.runeId != null)
-                return new[] { rune?.Name ?? RuneBook.Find(spoils.runeId)?.Name ?? "" };
-            return new[] { points };
+            if (kind == Kind.Keep)
+                return GM.I && GM.I.campaign?.StormOpen == true ? "The march is won" : "The Storm opens";
+            if (points == 0) return null;
+            string gain = $"+{points} {domain}";
+            return kind == Kind.Lord ? gain + " · " + Battle.SigilName(sigil) : gain;
         }
 
-        internal static string DetailLine(MarchRun.Node node)
+        internal string RuneDetail()
         {
-            if (node.Elite && string.IsNullOrEmpty(node.RuneId)) return $"You carry both {node.Domain} runes.";
-            if (RuneBook.Owns(node.RuneId))
-                return node.Lord != null ? "You already carry his rune." : "You already carry this rune.";
-            return RuneBook.Find(node.RuneId)?.Line ?? "";
+            if (kind == Kind.Elite && string.IsNullOrEmpty(runeId)) return $"You own both {domain} runes.";
+            if (RuneBook.Owns(runeId))
+                return kind == Kind.Lord ? "You already own his rune." : "You already own this rune.";
+            return RuneBook.Find(runeId)?.Line;
         }
     }
 }

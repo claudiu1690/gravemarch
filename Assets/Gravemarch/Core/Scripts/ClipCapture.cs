@@ -58,9 +58,6 @@ namespace Gravemarch.Core
             yield return WaitFlow(FlowState.Title);
             yield return new WaitForSecondsRealtime(1f);
             GM.I.StartKnightForTest();
-            yield return WaitFlow(FlowState.CreateHero);
-            var look = GameState.HeroDraft; look.hair = 3; look.beard = 2; look.skinTone = 1; look.hairColour = 1;
-            GameRequests.ConfirmHero?.Invoke(look);
             yield return WaitFlow(FlowState.ConquestMap);
             yield return new WaitForSecondsRealtime(1f);
             // round 18: -clipprovince <id> (opened for the clip if not attackable)

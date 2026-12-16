@@ -62,6 +62,12 @@ namespace Gravemarch.Core
         }
         readonly Dictionary<string, Row> byId = new();
         readonly List<Row> rows = new();
+        internal const string SorcererPathsFlag = "-sandboxsorcpaths";
+        bool sorcererPaths;
+        internal bool SorcererPaths => sorcererPaths;
+        bool touring;
+        internal bool Touring => touring;
+        internal bool PlaysLikeBattle => sorcererPaths && !touring;
         bool sorcTest;
         protected override bool Training => true;
         protected override bool ShakeEnabled => SkillShake != ShakeMode.None;
@@ -77,16 +83,23 @@ namespace Gravemarch.Core
         float flushAt;
         internal static SandboxArena Current { get; private set; }
 
-        internal void Begin(Battle owner)
+        internal void Begin(Battle owner, bool sorcererPaths = false)
         {
             battle = owner;
-            Auto = false;
+            this.sorcererPaths = sorcererPaths;
+            Auto = false;   // 12 Dec owner: "put the auto attack off" in the sandbox
+            var args = Environment.GetCommandLineArgs();
+            bool Requested(string flag) => Array.Exists(args, arg => string.Equals(arg, flag, StringComparison.OrdinalIgnoreCase));
+            touring = sorcererPaths && Requested(SorcPathsTourFlag);
+            runeTest = Requested(RuneTestFlag);
+            chillTest = runeTest && Requested(ChillTestFlag);
             if (IsSorcerer)
             {
-                for (int i = 0; i < SpellIds.Length; i++)
+                var ids = sorcererPaths ? PathSpellIds : SpellIds;
+                for (int i = 0; i < ids.Length; i++)
                 {
-                    var skill = i == 0 ? Battle.Build.attack : Battle.Build.Owned(SpellIds[i]);
-                    Add(SpellIds[i], i == 0 ? "LMB" : "F" + i, i == 0 ? "Staff Bolt" : skill.def.name, skill);
+                    var skill = Battle.Build.Owned(ids[i]);
+                    if (skill != null) Add(ids[i], i == 0 ? "LMB" : sorcererPaths ? i.ToString() : "F" + i, skill.def.name, skill);
                 }
             }
             else
@@ -103,7 +116,9 @@ namespace Gravemarch.Core
             Current = this;
             try
             {
-                log = new StreamWriter(Path.Combine(SaveFolder, "sandbox_casts.log"), true);
+                var folder = SaveFolder;
+                Directory.CreateDirectory(folder);
+                log = new StreamWriter(Path.Combine(folder, "sandbox_casts.log"), true);
                 log.WriteLine("# " + HeroKit.Current.name + " sandbox " + DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
                 log.WriteLine("# game_seconds\tweapon\tskill\tevent\treason");
                 log.Flush();
@@ -111,26 +126,33 @@ namespace Gravemarch.Core
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { LogFailed(e); }
             GameEvents.SkillFired += OnAbilityFired;
             battle.PrepareSandbox();
-            var args = Environment.GetCommandLineArgs();
-            bool Requested(string flag) => Array.Exists(args, arg => string.Equals(arg, flag, StringComparison.OrdinalIgnoreCase));
             bool testFx = Requested("-sandboxfxtest");
             bool validFx = KnightFx.Begin(testFx);
+            if (runeTest)
+            {
+                StartCoroutine(RunRuneTestSteps(RunRuneTest(args), "running the rune test", chillTest));
+                return;
+            }
             if (IsSorcerer)
             {
                 Bind(owner);
                 ShowSorcLook(Mathf.Max(GM.I.SandboxLook("sorcerer"), GM.I.campaign.KnightLookIndex));
+                if (touring)
+                {
+                    if (Caster)
+                    {
+                        Caster.autopilot = true;
+                        Caster.intent.Clear();
+                    }
+                    StartSorcPathsTour(args);
+                    return;
+                }
                 Respawn();
-                if (Requested("-sandboxsorctest") || Requested("-sandboxsorclooktest"))
+                if (!sorcererPaths && (Requested("-sandboxsorctest") || Requested("-sandboxsorclooktest")))
                 {
                     sorcTest = true;
                     StartCoroutine(SorcererTest(Requested("-sandboxsorclooktest")));
                 }
-                return;
-            }
-            if (Requested("-sandboxrunetest"))
-            {
-                runeTest = true;
-                StartCoroutine(RunRuneTest());
                 return;
             }
             if (Requested("-sandboxlooktest"))
@@ -275,7 +297,8 @@ namespace Gravemarch.Core
         void LogFailed(Exception e)
         {
             logError = "Cast log unavailable";
-            Debug.LogError(logError + ": " + e.Message);
+            if (runeTest) ReportRuneTestError("writing the sandbox cast log", e);
+            else Debug.LogError(logError + ": " + e.Message);
             CloseLog();
         }
 
@@ -306,13 +329,13 @@ namespace Gravemarch.Core
         void Update()
         {
             if (forkArena) { TickForkArena(); return; }
-            if (!battle) return;
+            if (!battle || touring) return;
             if (log != null && Time.unscaledTime >= flushAt)
             {
                 flushAt = Time.unscaledTime + .5f;
                 try { log.Flush(); } catch (IOException e) { LogFailed(e); }
             }
-            if (picker || sorcTest || runeTest || UpdateRuneControls()) return;
+            if (picker || sorcTest || runeTest || !sorcererPaths && UpdateRuneControls()) return;
             var hero = Hero.I;
             if (!hero || GameState.Flow != FlowState.Battle) return;
             if (fxTest != null) { fxTest.Tick(hero); return; }
@@ -333,8 +356,8 @@ namespace Gravemarch.Core
             }
             if (IsSorcerer)
             {
-                if (kb.pKey.wasPressedThisFrame) { OpenHeroPicker(); return; }
-                if (kb.bKey.wasPressedThisFrame) hangingTree = !hangingTree;
+                if (!sorcererPaths && kb.pKey.wasPressedThisFrame) { OpenHeroPicker(); return; }
+                if (!sorcererPaths && kb.bKey.wasPressedThisFrame) hangingTree = !hangingTree;
                 if (kb.kKey.wasPressedThisFrame) ShowSorcLook((sorcLook + 1) % 4);
                 if (kb.nKey.wasPressedThisFrame) CycleSocket(0);
                 if (kb.mKey.wasPressedThisFrame) CycleSocket(1);
@@ -363,8 +386,14 @@ namespace Gravemarch.Core
             if (kb.backspaceKey.wasPressedThisFrame) { battle.ClearSandboxFoes(); status = "Field cleared"; }
             if (IsSorcerer)
             {
+                if (sorcererPaths)
+                {
+                    ReadSorcererPathsKeys(kb);
+                    return;
+                }
                 for (int i = 1; i < SpellIds.Length; i++)
-                    if (kb[Key.F1 + i - 1].wasPressedThisFrame) CastSpell(byId[SpellIds[i]].skill);
+                    if (kb[Key.F1 + i - 1].wasPressedThisFrame && byId.TryGetValue(SpellIds[i], out var row))
+                        CastSpell(row.skill);
                 return;
             }
             for (int i = 0; i < Hotbar.Length; i++)
@@ -372,11 +401,37 @@ namespace Gravemarch.Core
                     hero.SandboxFire(row.skill);
         }
 
+        void ReadSorcererPathsKeys(Keyboard keyboard)
+        {
+            bool cycle = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
+            for (int i = cycle ? 0 : 1; i < PathSpellIds.Length; i++)
+            {
+                if (!SorcererPathDigitPressed(keyboard, i) || !byId.TryGetValue(PathSpellIds[i], out var row))
+                    continue;
+                if (!cycle)
+                {
+                    CastSpell(row.skill);
+                    continue;
+                }
+                var side = (ForkSide)(((int)Forks.Side(row.skill) + 1) % 3);
+                Forks.TakeSide(row.skill, side);
+                row.skill.Relevel();
+                if (row.id == "bloodstones") stonesActive = false;
+            }
+        }
+
+        static bool SorcererPathDigitPressed(Keyboard keyboard, int index) =>
+            index == 0 ? keyboard.digit0Key.wasPressedThisFrame || keyboard.numpad0Key.wasPressedThisFrame :
+                keyboard[Key.Digit1 + index - 1].wasPressedThisFrame ||
+                keyboard[Key.Numpad1 + index - 1].wasPressedThisFrame;
+
         protected override void LateUpdate()
         {
             if (IsSorcerer) base.LateUpdate();
             hordeTest?.Tick();
             if (!Hero.I) return;
+            if (chillTest) TickChillTest(Hero.I);
+            TickStillWinterAudition(Hero.I);
             if (knightLookMode) CloseKnightLeftHand(Hero.I);
         }
 
@@ -394,7 +449,8 @@ namespace Gravemarch.Core
         void OnGUI()
         {
             if (forkArena) return;
-            if (IsSorcerer && overlayShown && !picker && !sorcTest && !runeTest && !sandboxRuneRoot && battle && GameState.Flow == FlowState.Battle)
+            if (chillTest) { DrawChillTest(); return; }
+            if (!sorcererPaths && IsSorcerer && overlayShown && !picker && !sorcTest && !runeTest && !sandboxRuneRoot && battle && GameState.Flow == FlowState.Battle)
                 DrawModeControls();
             if (picker || sorcTest || !overlayShown || runeTest || sandboxRuneRoot || RunningFxTest || animTest != null || lookTest || !battle || !Hero.I ||
                 Event.current.type != EventType.Repaint) return;
@@ -433,6 +489,16 @@ namespace Gravemarch.Core
                 foreach (var row in rows)
                 {
                     if (row.id == "weapon") continue;
+                    if (sorcererPaths)
+                    {
+                        // 12 Dec owner: "ADD NUMBER NEAR THE SKILLS": the digit that casts it (Ctrl + same digit switches its Path).
+                        int slot = System.Array.IndexOf(PathSpellIds, row.id);
+                        Cell(7, 30, slot == 0 ? "LMB" : slot > 0 ? slot.ToString() : "", label);
+                        Cell(40, 120, row.shortName, label);
+                        Cell(165, 165, Forks.PickedSide(row.skill)?.name ?? "Base", muted);
+                        y += rowHeight;
+                        continue;
+                    }
                     Cell(7, 30, row.key, muted);
                     Cell(36, 115, row.shortName, label);
                     float remaining = Abilities.Cooldown01(row.skill);
@@ -442,6 +508,7 @@ namespace Gravemarch.Core
                     y += rowHeight;
                 }
                 if (notice.Length > 0) Cell(7, width - 14, notice, muted);
+                if (sorcererPaths) return;
 
                 string help = IsSorcerer ? "WASD Move  Space Roll  LMB Staff Bolt  F1-F12 Cast  Wheel Zoom  Tab HUD  H Horde  [ ] Size  R Respawn  C Captain  G Invincible  J Grant rune  U Runes  Esc Quit" : "Tab HUD  |  WASD Move  Space Dodge  L/RMB Attack  F1–F8 Cast  K Look  H Horde  [ ] Size  " +
                     "Backspace Clear  R Respawn  C Captain  T Auto  V Shake  G Invincible  J Grant rune  U Runes  +/− Level  Wheel Zoom  Esc Quit";

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.IO;
 using System.Linq;
 using Gravemarch.FX;
 using UnityEngine;
@@ -11,6 +12,113 @@ namespace Gravemarch.Core
 {
     public partial class AutoPilot
     {
+        internal static readonly bool EnrageShots = HasArg("-enrageshots") && Arg("-autotest") != null;
+
+        IEnumerator CaptureEnrageShots()
+        {
+            Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
+            bool oldManual = Hero.Manual, oldInvulnerable = Hero.ClipInvulnerable, oldAbilities = Abilities.On;
+            int oldRate = Time.captureFramerate;
+            CameraRig cameraRig = null;
+            Camera camera = null;
+            Vector3 oldPosition = default;
+            Quaternion oldRotation = default;
+            float oldFov = 0f;
+            try
+            {
+                Hero.Manual = Hero.ClipInvulnerable = true;
+                Abilities.On = false;
+                yield return EnterVfxBattle(false, step: 3);
+                var battle = Battle.I;
+                var hero = Hero.I;
+                hero.autopilot = true;
+                hero.intent.Clear();
+                Time.captureFramerate = 60;
+
+                float deadline = Time.realtimeSinceStartup + 180f;
+                while (battle && !battle.over && !battle.Named && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                if (!battle || battle.over || !battle.Named || battle.Named.kind.behaviour != "lord")
+                    throw new InvalidOperationException("The enrage capture did not reach a live Lord.");
+                var lord = battle.Named;
+
+                camera = GM.I.cam;
+                oldPosition = camera.transform.position;
+                oldRotation = camera.transform.rotation;
+                oldFov = camera.fieldOfView;
+                cameraRig = CameraRig.I;
+                if (cameraRig) cameraRig.enabled = false;
+
+                float onset = -1f;
+                bool before = false, during = false;
+                var rendered = new WaitForEndOfFrame();
+                deadline = Time.realtimeSinceStartup + 45f;
+                while (battle && !battle.over && lord && lord.Alive && Time.realtimeSinceStartup < deadline)
+                {
+                    var target = lord.Pos + Vector3.up * (lord.MarkerPoint.y - lord.Pos.y) * .46f;
+                    var offset = Quaternion.AngleAxis(45f, Vector3.up) * lord.transform.forward * 6f + Vector3.up * 2.2f;
+                    float distance = offset.magnitude;
+                    if (Physics.SphereCast(target, .16f, offset.normalized, out var obstruction, distance,
+                        CameraRig.CameraMask, QueryTriggerInteraction.Ignore))
+                        distance = Mathf.Max(.3f, obstruction.distance - .12f);
+                    camera.transform.SetPositionAndRotation(target + offset.normalized * distance, Quaternion.LookRotation(-offset));
+                    camera.fieldOfView = Mathf.Clamp(2f * Mathf.Atan(2.15f / distance) * Mathf.Rad2Deg, 38f, 80f);
+                    float age = battle.NamedFightAge;
+                    if (lord.NamedEnrageSteps == 0 && !before && age >= Battle.NamedEnrageDelay - .12f)
+                    {
+                        yield return rendered;
+                        SaveEnrageFrame("enrage_01_before", age);
+                        before = true;
+                    }
+                    else if (lord.NamedEnrageSteps > 0)
+                    {
+                        if (onset < 0f) onset = age;
+                        // Let the authored shout get into its pose if this Lord has a shout clip.
+                        if (!during && age >= onset + (lord.moves?.enrage != null ? .18f : 0f))
+                        {
+                            yield return rendered;
+                            SaveEnrageFrame("enrage_02_onset", age);
+                            during = true;
+                        }
+                        else if (before && during && age >= onset + 5f)
+                        {
+                            yield return rendered;
+                            SaveEnrageFrame("enrage_03_after_5s", age);
+                            yield break;
+                        }
+                    }
+                    yield return null;
+                }
+                throw new InvalidOperationException("The Lord enrage capture ended before all three frames were saved.");
+            }
+            finally
+            {
+                if (camera)
+                {
+                    camera.transform.SetPositionAndRotation(oldPosition, oldRotation);
+                    camera.fieldOfView = oldFov;
+                }
+                if (cameraRig) cameraRig.enabled = true;
+                Hero.Manual = oldManual;
+                Hero.ClipInvulnerable = oldInvulnerable;
+                Abilities.On = oldAbilities;
+                Time.captureFramerate = oldRate;
+            }
+        }
+
+        void SaveEnrageFrame(string name, float age)
+        {
+            var frame = ScreenCapture.CaptureScreenshotAsTexture();
+            try
+            {
+                if (!frame || frame.width != 1920 || frame.height != 1080)
+                    throw new InvalidOperationException("Enrage captures require a 1920x1080 game framebuffer.");
+                File.WriteAllBytes(Path.Combine(dir, name + ".png"), frame.EncodeToPNG());
+                Note(FormattableString.Invariant($"[EnrageShot] {name} t={age:F2}"));
+            }
+            finally { if (frame) Destroy(frame); }
+        }
+
         // VFX redesign (2026-12-09)
         static bool VfxShotsRequested => HasArg("-vfxshots");
 
@@ -66,21 +174,17 @@ namespace Gravemarch.Core
             }
         }
 
-        IEnumerator EnterVfxBattle(bool staff)
+        IEnumerator EnterVfxBattle(bool staff, int step = 0)
         {
             GameRequests.StartNewGame?.Invoke();
             yield return WaitFlow(FlowState.ChooseHero);
             RequireFlow(FlowState.ChooseHero);
+            yield return WaitHall();
             GM.I.HeroPicker.Select(staff ? 1 : 0, true);
-            if (!staff)
-            {
-                yield return WaitFlow(FlowState.CreateHero);
-                RequireFlow(FlowState.CreateHero);
-                GameRequests.ConfirmHero?.Invoke(GameState.HeroDraft);
-            }
             yield return WaitFlow(FlowState.MarchRoute, 90f);
             RequireFlow(FlowState.MarchRoute);
-            if (int.TryParse(Arg("-autotestStep"), out int step) && step > 1 && step <= MarchRun.Steps)
+            if (step == 0) int.TryParse(Arg("-autotestStep"), out step);
+            if (step > 1 && step <= MarchRun.Steps)
                 GM.I.JumpToAutotestStep(step - 1);
             else
                 yield return PickTerritory(0);

@@ -102,7 +102,7 @@ namespace Gravemarch.Core
         internal static Color StoneInk(Domain domain) => domain switch
         {
             Domain.Frost => new Color32(143, 215, 255, 255),
-            Domain.Hex => new Color32(189, 145, 66, 255),
+            Domain.Hex => new Color32(177, 141, 247, 255),   // 2026-12-10 owner: Hex runes are violet (was brass)
             Domain.Blood => new Color32(117, 41, 58, 255),
             Domain.Bone => new Color32(242, 230, 196, 255),
             _ => Color.white

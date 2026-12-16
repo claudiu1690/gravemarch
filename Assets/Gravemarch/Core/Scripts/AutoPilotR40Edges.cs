@@ -117,9 +117,7 @@ namespace Gravemarch.Core
             while (!titleLoaded) yield return null;
             Require(GameState.Flow == FlowState.Title && GM.I.QuickReady,"expected the loaded title");
             GM.I.StartKnightForTest();
-            Require(GameState.Flow == FlowState.CreateHero && GameState.HeroDraft != null,"hero creation did not open");
             stage = "campaign map load";
-            GameRequests.ConfirmHero(GameState.HeroDraft);
             while (GameState.Flow != FlowState.ConquestMap || !GM.I.QuickReady) yield return null;
             string province = "cold_harrow";
             var campaign = GM.I.campaign;

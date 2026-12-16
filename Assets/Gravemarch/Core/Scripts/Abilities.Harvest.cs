@@ -110,13 +110,17 @@ namespace Gravemarch.Core
                 foreach (var (foe, life) in pulled)
                 {
                     if (!foe || !foe.Alive || foe.serial != life) continue;
-                    Vector3 toward = Flat(h.transform.position - foe.Pos);
-                    float distance = toward.magnitude;
-                    if (distance > HarvestPullStop)
-                        foe.transform.position += toward / distance * ((distance - HarvestPullStop) * fraction);
+                    foe.transform.position += PullToward(foe.Pos, h.transform.position, HarvestPullStop, fraction);
                 }
             }
             if (cast.Live) HarvestContact(cast);
+        }
+
+        internal static Vector3 PullToward(Vector3 from, Vector3 to, float stop, float fraction)
+        {
+            Vector3 toward = Flat(to - from);
+            float distance = toward.magnitude;
+            return distance > stop ? toward / distance * ((distance - stop) * fraction) : Vector3.zero;
         }
 
         static void HarvestContact(HarvestCast cast)
@@ -152,18 +156,22 @@ namespace Gravemarch.Core
             float power = cast.power * (second ? SecondTurnPower : 1f);
             var foes = new List<Enemy>();
             var struck = new List<Enemy>();
+            var held = new List<Enemy>();
             Horde.I.Query(p, SkillTracks.Radius(s) * Stats.Area, foes);
             ForkCombatLane2.AttributedHit(h, () =>
             {
                 foreach (var foe in foes)
                 {
                     if (!foe || !foe.Alive) continue;
+                    float hp = foe.hp;
                     if (Skills.HitOne(foe, p, power, s, false, HarvestKnock, cast.power * HarvestBleed, 0, 0f) && cast.glut)
                         harvestKills++;
                     struck.Add(foe);
+                    if (foe.hp < hp) held.Add(foe);
                 }
             });
             h.HarvestForkSpin(cast.second && !second ? SecondTurnDelay : 0f);
+            h.HoldTechniqueContact(CameraRig.ImpactTuning.For(s.def.id).Hold, held);
             if (h.TryKnightBlade(out _, out var tip) && Flat(tip - p).sqrMagnitude > .04f)
                 aim = Flat(tip - p).normalized;
             h.Heal(h.HpMax * Mathf.Min(HarvestSpinHealCap, SkillTracks.HarvestHeal(s) * struck.Count));

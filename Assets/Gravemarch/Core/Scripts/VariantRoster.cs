@@ -22,28 +22,28 @@ namespace Gravemarch.Core
         static readonly Dictionary<string, E[]> pools = new()
         {
             // ---------------- Pale Court
-            // P-fix 1 / B.2 grunt weights. Bone: bare 25, P1 20, P3 20, P6 15, P2 10, the rest 10. Frost: P2 20, P4 20, P5 15,
-            // FantasySkeletons_03-05 30, bare 15. The Keep draws the Frost garrison.
+            // Enemy variety polish (2026-12-09)
+            // Three bare Soldier bodies and one Runner body on the first field. The ragged levy is a late look.
             ["SkeletonSpecies_01"] = new[]
             {
-                X("SkeletonSpecies_01", 25, "Bone"), X("V_P1", 20, "Bone"), X("V_P3", 20, "Bone"), X("V_P6", 15, "Bone"), X("V_P2", 10, "Bone"),
-                X("V_P4", 2, "Bone"), X("V_P5", 2, "Bone"), X("FantasySkeletons_03", 2, "Bone"), X("V_FS04", 2, "Bone"), X("V_FS05", 2, "Bone"),
-                X("V_P2", 20, "Frost"), X("V_P4", 20, "Frost"), X("V_P5", 15, "Frost"), X("FantasySkeletons_03", 10, "Frost"),
-                X("V_FS04", 10, "Frost"), X("V_FS05", 10, "Frost"), X("SkeletonSpecies_01", 15, "Frost"),
-                X("V_P2", 20, "Keep"), X("V_P4", 20, "Keep"), X("V_P5", 15, "Keep"), X("FantasySkeletons_03", 10, "Keep"),
-                X("V_FS04", 10, "Keep"), X("V_FS05", 10, "Keep"), X("SkeletonSpecies_01", 15, "Keep"),
+                X("SkeletonSpecies_01", 60), X("SkeletonSpecies_02", 25), X("SkeletonSpecies_03", 15),
+                X("V_P6", 15, "Bone", 3), X("V_P1", 20, "Bone", 6), X("V_P3", 20, "Bone", 6),
+                X("SkeletonSpecies_04", 20, "Frost", 3), X("SkeletonSpecies_05", 15, "Frost", 3),
+                X("SkeletonSpecies_04", 20, "Keep"), X("SkeletonSpecies_05", 15, "Keep"),
             },
-            ["PaleRunner"] = new[] { X("PaleRunner", 60, "Bone"), X("V_P7", 40, "Bone"), X("PaleRunner", 60, "Frost"), X("V_P8", 40, "Frost", 6), X("PaleRunner", 100, "Keep") },
-            ["SkeletonArcherRanger"] = new[] { X("SkeletonArcherRanger", 60), X("SkeletonArcherP9", 40, "Frost", 5) },
+            ["PaleRunner"] = new[] { X("PaleRunner", 60), X("V_P7", 40, "Bone", 2), X("V_P8", 40, "Frost", 6) },
+            // SkeletonArcher is the FantasySkeletons_03 body built with its recurve bow.
+            ["SkeletonArcherRanger"] = new[] { X("SkeletonArcherRanger", 60), X("SkeletonArcher", 25), X("SkeletonArcherP9", 40, "Frost", 5) },
             ["GraveGuard"] = new[]
             {
-                X("GraveGuard", 50), X("V_P10a", 15, "Frost", 5), X("V_P10b", 15, "Frost", 5), X("V_P11a", 12, "Frost", 6), X("V_P11b", 12, "Frost", 6),
+                X("GraveGuard", 50), X("V_P2", 10, "Bone", 4), X("V_P4", 10, "Frost", 4), X("V_P5", 10, "Frost", 4), X("V_FS04", 15, "*", 5),
+                X("V_P10a", 15, "Frost", 5), X("V_P10b", 15, "Frost", 5), X("V_P11a", 12, "Frost", 6), X("V_P11b", 12, "Frost", 6),
                 X("V_P10a", 15, "Keep"), X("V_P11a", 15, "Keep"),
             },
             ["Wraith"] = new[] { X("Wraith", 60), X("V_P12", 40, "Frost", 5) },
             ["Behemoth"] = new[] { X("V_Behemoth", 65), X("V_P13", 35, "Frost", 6) },
             ["TombBearer"] = new[] { X("V_TombBearer", 50), X("V_P14", 25, "Bone"), X("V_P14", 50, "VesperAbbey"), X("V_P15", 25, "Bone", 4) },
-            ["BoneCaptain"] = new[] { X("V_BoneCaptain", 60) },
+            ["BoneCaptain"] = new[] { X("V_BoneCaptain", 60), X("V_FS05", 20, "*", 6) },
             ["NecromancerStaff"] = new[] { X("V_Necro", 65), X("V_P17", 35, "Frost", 7) },
             // ---------------- Cinder Host: the Coven on Hex, the Tithe on Blood (B.3, owner yes)
             ["CH_Thrall_A"] = new[]
@@ -92,7 +92,10 @@ namespace Gravemarch.Core
             ["SkeletonArcherP9"] = 0.80f, ["V_P11a"] = 0.93f, ["V_P11b"] = 0.93f, ["V_P16"] = 0.93f,
             ["V_H8"] = 0.83f, ["V_H9"] = 0.83f, ["V_H10"] = 0.84f, ["V_H19"] = 0.80f, ["V_H20"] = 0.875f, ["V_H21"] = 0.85f,
         };
-        static readonly HashSet<string> risen = new() { "SkeletonSpecies_01", "V_P1", "V_P2", "V_P3", "V_P4", "V_P5", "V_P6", "FantasySkeletons_03", "V_FS04", "V_FS05" };
+        static readonly HashSet<string> risen = new()
+        {
+            "SkeletonSpecies_01", "SkeletonSpecies_02", "SkeletonSpecies_03", "SkeletonSpecies_04", "SkeletonSpecies_05", "V_P1", "V_P3", "V_P6"
+        };
 
         /// Per-body scale factor; the Risen Soldier bodies get 0.94-1.06 at random (P-fix 1).
         public static float BodyScale(string key, int serial)

@@ -321,6 +321,9 @@ namespace Gravemarch.Core
         }
 
         /// Lays `clip` over everything on the body parts in `mask`, at `weight` while running (round 6 run variants).
+        /// Hero select (the Muster Hall): the upper-body idle also plays while the hero stands, not only on the run.
+        internal bool UpperWhenStanding;
+
         public void SetUpperLayer(AnimationClip clip, AvatarMask mask, float weight)
         {
             if (!graph.IsValid() || !clip || mask == null) return;
@@ -415,6 +418,7 @@ namespace Gravemarch.Core
         public void Play(AnimationClip clip, float fade = 0.1f, float playSpeed = 1f, float start = 0f, bool hold = false)
         {
             if (!clip || !graph.IsValid()) return;
+            if (contactActionOnly) contactUntil = 0f;
             var s = GetSlot(clip);
             s.p.SetTime(start); s.p.SetTime(start);   // twice: clears the previous-time so no events/blends jump
             s.p.SetDone(false);
@@ -443,12 +447,27 @@ namespace Gravemarch.Core
 
         /// Per-character hit-stop: the pose slows almost to a stop for `seconds` of real time.
         public void HitStop(float seconds) { freezeUntil = Mathf.Max(freezeUntil, UnityEngine.Time.unscaledTime + seconds); ApplySpeed(); }
+        float contactUntil;
+        bool contactActionOnly;
+        internal bool ContactPoseHeld => !CameraRig.ReduceMotion && UnityEngine.Time.unscaledTime < contactUntil;
+        internal void HoldContactPose(float seconds, bool actionOnly)
+        {
+            contactUntil = UnityEngine.Time.unscaledTime + seconds;
+            contactActionOnly = actionOnly;
+            ApplySpeed();
+        }
+
         bool Frozen => UnityEngine.Time.unscaledTime < freezeUntil;
 
         void ApplySpeed()
         {
-            float k = Frozen ? 0.04f : 1f;
-            if (current != null) { current.p.SetSpeed(speed * k); if (current.up.IsValid()) current.up.SetSpeed(speed * k); }
+            float k = ContactPoseHeld && !contactActionOnly ? 0f : Frozen ? 0.04f : 1f;
+            if (current != null)
+            {
+                float actionSpeed = ContactPoseHeld ? 0f : speed * k;
+                current.p.SetSpeed(actionSpeed);
+                if (current.up.IsValid()) current.up.SetSpeed(actionSpeed);
+            }
             if (directional) return;
             for (int i = 0; i < 3; i++)
                 if (locoP[i].IsValid() && (!matchGroundSpeed || i == 0)) locoP[i].SetSpeed(LocoClipSpeed(i) * k);
@@ -792,7 +811,7 @@ namespace Gravemarch.Core
             float dt = UnityEngine.Time.deltaTime;
             ApplySpeed();
 
-            if (directional) DirectionalWeights(Frozen ? 0.04f : 1f);
+            if (directional) DirectionalWeights(ContactPoseHeld && !contactActionOnly ? 0f : Frozen ? 0.04f : 1f);
             else if (!matchGroundSpeed) {
             // locomotion blend by speed
             float w1 = 0, w2 = 0;
@@ -820,7 +839,7 @@ namespace Gravemarch.Core
             // round 15: with split, the actions' share goes to the legs' locomotion and the action plays on the upper body
             split = Mathf.MoveTowards(split, splitTarget, dt * 10f);
             ApplyActionWeights(total);
-            if (upperP.IsValid()) layers.SetInputWeight(1, upperW * runAmt * (locoW / total));
+            if (upperP.IsValid()) layers.SetInputWeight(1, upperW * (UpperWhenStanding ? 1f : runAmt) * (locoW / total));
             if (flickP.IsValid())
             {
                 float w = 0f;

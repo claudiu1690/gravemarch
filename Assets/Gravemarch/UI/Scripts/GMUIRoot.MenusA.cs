@@ -1,7 +1,9 @@
 using System;
+using System.Collections;
 using Gravemarch.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using static GMMenuDressingArt;
 using static GMMenuStyle;
@@ -10,6 +12,40 @@ public partial class GMUIRoot
 {
     internal RectTransform LoadingMenu { get; private set; }
     internal RectTransform RegentMapNotice { get; private set; }
+    Image heroTravelCover;
+    internal bool HeroTravelCovered => heroTravelCover && heroTravelCover.gameObject.activeSelf;
+
+    // 2026-12-11 owner cleanup: this opaque cover lives on the persistent UI above the Muster Hall canvas.
+    internal void SetHeroTravelCover(bool showing)
+    {
+        if (!heroTravelCover && showing)
+        {
+            var layer = Node(canvas.transform, "Hero travel cover", 0, 0, 0, 0);
+            Stretch(layer);
+            var overlay = layer.gameObject.AddComponent<Canvas>();
+            overlay.overrideSorting = true;
+            overlay.sortingOrder = 400;
+            layer.gameObject.AddComponent<GraphicRaycaster>();
+            heroTravelCover = layer.gameObject.AddComponent<Image>();
+        }
+        if (!heroTravelCover) return;
+        heroTravelCover.color = Color.clear;
+        heroTravelCover.gameObject.SetActive(showing);
+        if (showing && EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
+    }
+
+    internal IEnumerator FadeHeroTravelCover(float from, float to)
+    {
+        const float duration = .2f;
+        float start = Time.unscaledTime;
+        while (true)
+        {
+            float t = Mathf.Clamp01((Time.unscaledTime - start) / duration);
+            heroTravelCover.color = new Color(0, 0, 0, Mathf.Lerp(from, to, t));
+            if (t >= 1f) yield break;
+            yield return null;
+        }
+    }
 
     void BuildIronCredits()
     {
@@ -58,6 +94,7 @@ public partial class GMUIRoot
 
     internal void SetLoadingMenu(bool showing)
     {
+        if (showing && HeroTravelCovered) return;
         if (!LoadingMenu && showing)
         {
             var style = new GMMenuStyle(this);

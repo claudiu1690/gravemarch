@@ -110,6 +110,21 @@ namespace Gravemarch.Core.Editor
                 foreach (var f in typeof(Gravemarch.Core.VariantAssets).GetFields())
                     if (f.FieldType == typeof(UnityEngine.AudioClip) && f.GetValue(variantAssets) is UnityEngine.AudioClip vc && vc)
                         deferredWavs.Add(UnityEditor.AssetDatabase.GetAssetPath(vc));
+            if (ids.Contains("bloodstones.hit"))
+            {
+                // Storm binds its sound directly on the build copy of each battle scene.
+                ValidateClip(AssetDatabase.LoadAssetAtPath<AudioClip>(
+                    AudioRoot + "/Clips/Skills/electric_lightning_blast_05.wav"), "Storm strike", clips, spatial: true);
+
+                // Keep the displaced round-36 originals alongside the legacy bank tooling.
+                foreach (string cue in new[] { "bolt", "bolt.hit", "bolt.burst", "redtide", "redtide.undertow",
+                    "hoarfrost", "spikes", "witchmark" })
+                    foreach (string part in new[] { "body", "impact_a", "impact_b", "tail" })
+                    {
+                        if (cue == "hoarfrost" && part == "tail") continue; // Also used by a Knight fork.
+                        deferredWavs.Add($"{AudioRoot}/Clips/SpellLayers/r36_{cue}_{part}.wav");
+                    }
+            }
             foreach (string path in Directory.GetFiles(AudioRoot, "*.wav", SearchOption.AllDirectories))
             {
                 string asset = path.Replace('\\', '/');

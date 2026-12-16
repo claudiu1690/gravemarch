@@ -8,7 +8,18 @@ namespace Gravemarch.Core
     [DefaultExecutionOrder(110)]
     public sealed class StormWeather : MonoBehaviour
     {
+        // Storm precipitation tuning
+        // 2026-12-11 owner: rain too distracting
+        const float RainStreaksPerSecond = 1050f;
+        const int RainParticleCap = 630;
+        const float RainMinWidth = .012f, RainMaxWidth = .024f;
+        const float RainMinAlpha = .22f, RainMaxAlpha = .36f;
+        const float RainMaxScreenSize = .024f;
+        const int RainSortingOrder = -1;
         const float SplashRadius = 15f;
+        const float SplashInterval = .04f;
+        const int SplashSitesPerTick = 2, SplashParticlesPerSite = 2, SplashParticleCap = 72;
+
         const float FlashDuration = .22f;
         const float KeyScale = .58f;
         readonly System.Random weatherRandom = new();
@@ -118,22 +129,24 @@ namespace Gravemarch.Core
         {
             var main = ps.main;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            // Start the march at the same density as the rest of the battle.
+            main.prewarm = true;
             main.startLifetime = new ParticleSystem.MinMaxCurve(.38f, .66f);
             main.startSpeed = 0f;
             main.startSize3D = true;
-            main.startSizeX = new ParticleSystem.MinMaxCurve(.019f, .036f);
+            main.startSizeX = new ParticleSystem.MinMaxCurve(RainMinWidth, RainMaxWidth);
             main.startSizeY = new ParticleSystem.MinMaxCurve(.37f, .59f);
             main.startSizeZ = 1f;
             main.startRotation = new ParticleSystem.MinMaxCurve(.14f, .23f);
             main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(.51f, .69f, .92f, .43f), new Color(.72f, .85f, 1f, .72f));
-            main.maxParticles = 1400;
+                new Color(.51f, .69f, .92f, RainMinAlpha), new Color(.72f, .85f, 1f, RainMaxAlpha));
+            main.maxParticles = RainParticleCap;
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
             shape.position = shape.rotation = Vector3.zero;
             shape.scale = new Vector3(27f, 12f, 24f);
             var emission = ps.emission;
-            emission.rateOverTime = 2300f;
+            emission.rateOverTime = RainStreaksPerSecond;
             var velocity = ps.velocityOverLifetime;
             velocity.enabled = true;
             velocity.x = 6f;
@@ -158,7 +171,8 @@ namespace Gravemarch.Core
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.alignment = ParticleSystemRenderSpace.View;
-            renderer.maxParticleSize = .032f;
+            renderer.maxParticleSize = RainMaxScreenSize;
+            renderer.sortingOrder = RainSortingOrder;
         }
 
         void DarkenGradient(string property, bool upper)
@@ -196,7 +210,7 @@ namespace Gravemarch.Core
                 var main = ps.main;
                 main.loop = true;
                 main.simulationSpace = worldSpace ? ParticleSystemSimulationSpace.World : ParticleSystemSimulationSpace.Local;
-                main.maxParticles = worldSpace ? 180 : 1;
+                main.maxParticles = worldSpace ? SplashParticleCap : 1;
                 if (worldSpace)
                 {
                     main.startSize = new ParticleSystem.MinMaxCurve(.04f, .085f);
@@ -243,8 +257,8 @@ namespace Gravemarch.Core
             if (now >= nextFlash) Flash(now);
             if (Hero.I && splashSystems != null && now >= nextSplash)
             {
-                nextSplash = now + .04f;
-                for (int i = 0; i < 5; i++) Splash(Hero.I.transform.position);
+                nextSplash = now + SplashInterval;
+                for (int i = 0; i < SplashSitesPerTick; i++) Splash(Hero.I.transform.position);
             }
         }
 
@@ -306,7 +320,7 @@ namespace Gravemarch.Core
             if (float.IsNegativeInfinity(floor)) return;
             at.y = floor + .018f;
             foreach (var ps in splashSystems)
-                ps.Emit(new ParticleSystem.EmitParams { position = at }, 2);
+                ps.Emit(new ParticleSystem.EmitParams { position = at }, SplashParticlesPerSite);
         }
 
         void Flow(FlowState flow)

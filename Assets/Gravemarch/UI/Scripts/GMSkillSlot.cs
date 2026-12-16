@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -51,7 +52,8 @@ public class GMSkillSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
     public Image backdrop;          // slot background, tinted with a dark shade of the Domain colour
     public TMP_Text keyLabel, levelLabel;
     public Image[] runeSockets = new Image[0];
-    public Image[] levelPips = new Image[0];   // one small diamond per level
+    public Image[] levelPips = new Image[0];   // authored diamond row
+    GMSkillPipRow upgradePips;
     public Image fireFlash;                    // flares for a moment when the ability fires
     float lastCd, flashAt = -9f;
     public CanvasGroup group;
@@ -75,19 +77,19 @@ public class GMSkillSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         if (has && cdNow > lastCd + 0.25f && Application.isPlaying) flashAt = Time.unscaledTime;
         lastCd = cdNow;
         if (fireFlash && !highlighted) SetFlash(Application.isPlaying ? Time.unscaledTime - flashAt : 9f);
-        for (int p = 0; p < levelPips.Length; p++)
+        upgradePips ??= new GMSkillPipRow(levelPips);
+        int pipCount = upgradePips.SetCount(has ? s.upgradeCount : 0);
+        if (pipCount > 0)
         {
-            if (!levelPips[p]) continue;
-            levelPips[p].enabled = has;
-            levelPips[p].color = has && p < s.level ? (s.evolved ? new Color32(0xFF, 0x8A, 0x2E, 255) : GMUIStyle.Gold) : new Color(0.03f, 0.02f, 0.06f, 0.85f);
+            Color filled = GMSkillPipRow.Filled(s.evolved, GMUIStyle.Gold);
+            for (int p = 0; p < pipCount; p++) upgradePips[p].color = filled;
         }
-        // the key comes only from Core's SkillView.key; an empty slot shows no key at all
+        // 2026-12-11 owner cleanup: legacy slots can still have a serialized key plate.
         if (keyLabel)
         {
-            bool showKey = showKeys && has && !string.IsNullOrEmpty(s.key);
-            keyLabel.text = showKey ? s.key : "";
+            keyLabel.text = "";
             var plate = keyLabel.transform.parent.gameObject;
-            if (plate != gameObject && plate.activeSelf != showKey) plate.SetActive(showKey);
+            if (plate != gameObject && plate.activeSelf) plate.SetActive(false);
         }
         if (icon)
         {
@@ -118,4 +120,104 @@ public class GMSkillSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
         }
         if (group) group.alpha = has ? 1f : 0.6f;
     }
+}
+
+/// Reuses the authored diamond images and adds copies as upgrades are earned.
+internal sealed class GMSkillPipRow
+{
+    readonly List<Image> images = new();
+    readonly RectTransform parent;
+    readonly Vector2 start;
+    readonly Vector3 scale;
+    readonly float anchorX, size, preferredStep, minStep;
+    readonly bool centered;
+    int visible = -1;
+    float lastWidth = -1f;
+
+    internal GMSkillPipRow(Image[] authored, bool centered = false)
+    {
+        foreach (var image in authored) if (image) images.Add(image);
+        if (images.Count == 0) return;
+        var first = images[0].rectTransform;
+        var last = images[images.Count - 1].rectTransform;
+        parent = (RectTransform)first.parent;
+        start = first.anchoredPosition;
+        scale = first.localScale;
+        size = first.rect.width * scale.x;
+        anchorX = first.anchorMin.x;
+        float authoredStep = images.Count > 1 ? (last.anchoredPosition.x - start.x) / (images.Count - 1) : size;
+        // The HUD diamond and its underlay have transparent margins, so their rects can overlap.
+        minStep = size * .625f;
+        preferredStep = Mathf.Max(minStep, authoredStep - size * .15f);
+        this.centered = centered || anchorX == .5f;
+    }
+
+    internal Image this[int index] => images[index];
+    internal float BottomFromFirstCenter { get; private set; }
+
+    internal int SetCount(int count)
+    {
+        if (images.Count == 0) return 0;
+        float parentWidth = parent.rect.width;
+        float left = centered ? -parentWidth * anchorX : start.x - size / 2f;
+        float width = parentWidth * (1f - anchorX) - left;
+        if (count == visible && width == lastWidth) return count;
+        visible = count;
+        lastWidth = width;
+        while (images.Count < count)
+            images.Add(Object.Instantiate(images[0], parent, false));
+
+        var layout = new GMSkillPipLayout(count, width, size, preferredStep, minStep);
+        BottomFromFirstCenter = count > 0 ? layout.CenterYOffset(count - 1) + layout.Size / 2f : 0f;
+        for (int i = 0; i < images.Count; i++)
+        {
+            var image = images[i];
+            image.gameObject.SetActive(i < count);
+            if (i >= count) continue;
+            var rt = image.rectTransform;
+            rt.anchoredPosition = new Vector2(left + layout.CenterX(i, centered), start.y - layout.CenterYOffset(i));
+            rt.localScale = scale * layout.Scale;
+        }
+        return count;
+    }
+
+    internal static Color Filled(bool evolved, Color gold) => evolved ? new Color32(0xFF, 0x8A, 0x2E, 255) : gold;
+}
+
+internal readonly struct GMSkillPipLayout
+{
+    const float MinScale = .7f, RowGap = 2f;
+    readonly int count, columns;
+    readonly float width, step;
+    internal readonly float Size, Scale;
+
+    internal GMSkillPipLayout(int count, float width, float size, float preferredStep, float minStep)
+    {
+        this.count = count;
+        this.width = width;
+        int gaps = Mathf.Max(0, count - 1);
+        step = gaps > 0 ? Mathf.Clamp((width - size) / gaps, minStep, preferredStep) : preferredStep;
+        Scale = Mathf.Clamp(width / (size + gaps * step), MinScale, 1f);
+        Size = size * Scale;
+        step *= Scale;
+        columns = Mathf.Max(1, count);
+        if (count > 1 && Size + gaps * step > width + .001f)
+        {
+            int capacity = Mathf.Max(1, 1 + Mathf.FloorToInt((width - Size + .001f) / step));
+            int rows = (count + capacity - 1) / capacity;
+            columns = Mathf.Max(1, (count + rows - 1) / rows);
+            if (columns > 1) step = Mathf.Min(preferredStep * Scale, (width - Size) / (columns - 1));
+        }
+    }
+
+    internal float CenterX(int index, bool centered = true)
+    {
+        int rowStart = index / columns * columns;
+        int inRow = Mathf.Min(columns, count - rowStart);
+        float rowWidth = Size + (inRow - 1) * step;
+        float span = centered ? width : Size + (Mathf.Min(count, columns) - 1) * step;
+        return (span - rowWidth + Size) / 2f + (index - rowStart) * step;
+    }
+
+    internal float CenterYOffset(int index) => index / columns * (Size + RowGap);
 }

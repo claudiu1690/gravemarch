@@ -11,7 +11,7 @@ using Unity.Profiling.LowLevel.Unsafe;
 namespace Gravemarch.Core
 {
     /// Player autotest: `Gravemarch.exe -autotest <dir> -savedir <dir> [-knightlook N] [-autotestStep 1] [-battles 1] [-fxshots all] [-rostershots]`.
-    /// Plays Title -> create hero -> march route -> battle, picks cards, writes report.txt (fps, kills, level,
+    /// Plays Title -> Muster Hall (hero select) -> march route -> battle, picks cards, writes report.txt (fps, kills, level,
     /// level-up timing, errors) and screenshots into <dir>, then quits. A weak player on purpose: it tests systems.
     public partial class AutoPilot : MonoBehaviour
     {
@@ -147,6 +147,7 @@ namespace Gravemarch.Core
 
         void Start()
         {
+            if (IdleMarchRequested) { StartCoroutine(RunWithReport(PlayIdleMarch())); return; }
             if (StoreShotsRequested) { StartCoroutine(RunWithReport(RunStoreShots())); return; }
 #if GM_SANDBOX
             if (MarchRun.TestRequested)
@@ -171,12 +172,29 @@ namespace Gravemarch.Core
             if (GameState.Flow != f || GM.I.LoadingScene) Note($"TIMEOUT waiting for {f} (flow is {GameState.Flow})");
         }
 
+        /// -hallhero 1: the bot picks the Sorcerer in the Muster Hall (the plain march bot, not the Sorcerer proof).
+        static int HallHero => Arg("-hallhero") == "1" ? 1 : 0;
+
+        IEnumerator WaitHall(float timeout = 60f)
+        {
+            float end = Time.realtimeSinceStartup + timeout;
+            while (!(GM.I.HeroPicker && GM.I.HeroPicker.Ready) && Time.realtimeSinceStartup < end) yield return null;
+            if (!(GM.I.HeroPicker && GM.I.HeroPicker.Ready)) Note("TIMEOUT waiting for the Muster Hall");
+            Debug.Log("[AutoPilot] Muster Hall ready: " + (GM.I.HeroPicker ? GM.I.HeroPicker.Describe() : "missing"));
+        }
+
         IEnumerator Run()
         {
             ReadKnightLook();
             ReadFxShots();
             yield return WaitFlow(FlowState.Title);
             RequireFlow(FlowState.Title);
+            if (EnrageShots)
+            {
+                yield return CaptureEnrageShots();
+                FinishPlayerTest();
+                yield break;
+            }
             // VFX redesign (2026-12-09)
             if (VfxShotsRequested)
             {
@@ -190,29 +208,23 @@ namespace Gravemarch.Core
             GameRequests.StartNewGame?.Invoke();
             yield return WaitFlow(FlowState.ChooseHero);
             RequireFlow(FlowState.ChooseHero);
+            // The Muster Hall (no create-hero step): wait for the dais and the look row, then BEGIN.
+            yield return WaitHall();
             if (SorcererProof)
             {
                 yield return PlaySorcererProof();
                 FinishPlayerTest();
                 yield break;
             }
-            GM.I.HeroPicker.Select(0, true);
-            yield return WaitFlow(FlowState.CreateHero);
-            RequireFlow(FlowState.CreateHero);
+            if (HallHero == 1) GM.I.HeroPicker.Choose(1);
             yield return new WaitForSecondsRealtime(1.0f);
-            Shot("02_create_default");
-            SaveRT("02_preview_default");
-            var look = GameState.HeroDraft;
-            look.masculine01 = 1f; look.heavy01 = 0.45f; look.muscular01 = 0.7f; look.head = 1; look.hair = 3; look.beard = 2; look.skinTone = 2; look.hairColour = 1; look.name = "Autopilot";
-            GameState.HeroDraftChanged?.Invoke();
-            yield return new WaitForSecondsRealtime(1.0f);
-            Shot("02_create_edited");
-            SaveRT("02_preview_edited");
+            GM.I.HeroPicker.VerifyTextFit();
+            Shot(HallHero == 1 ? "02_hall_sorcerer" : "02_hall_knight");
             if (QuickSaveProof) Gear.ForcePersist = true;
 #if (GM_DEBUG || DEBUG) && !UNITY_EDITOR && !GM_SANDBOX
             if (wantProvince != null) GM.I.AuditConquest = true;
 #endif
-            GameRequests.ConfirmHero?.Invoke(look);
+            GM.I.HeroPicker.Select(HallHero, true);
             if (!GM.I.AuditConquest)
             {
                 yield return PlayPlayerMarch();
@@ -749,7 +761,7 @@ namespace Gravemarch.Core
                 int learn = cards.FindIndex(c => c.kind == CardKind.NewSkill && Spells.Owns(c.skillId));
                 if (learn >= 0) best = learn;
             }
-            cardLog.Add($"L{GameState.Level}: {string.Join(" | ", cards.Select(c => c.kind + ":" + c.title))} -> {cards[best].title}");
+            cardLog.Add($"L{GameState.Level}: {string.Join(" | ", cards.Select(c => (c.kind == CardKind.Fork ? "Path" : c.kind.ToString()) + ":" + c.title))} -> {cards[best].title}");
 #if GM_DEBUG
             if (waitForLossCard && Battle.Build.level > lossEntry)
                 lossCard = cards[best].title;
@@ -761,7 +773,7 @@ namespace Gravemarch.Core
                 int opened = Battle.Build.AllAbilities.Count(s => s.fork != ForkSide.None);
                 int finished = Battle.Build.AllAbilities.Count(s => Forks.PickedSide(s) is ForkSideDef side &&
                     side.cards.All(card => s.side.Contains(card.id)) && (side.last == null || s.side.Contains(side.last.id)));
-                cardLog.Add($"  {cards[best].cardId} | forks opened: {opened} | sides finished: {finished}");
+                cardLog.Add($"  {cards[best].cardId} | Paths opened: {opened} | sides finished: {finished}");
             }
             if (SorcererProof)
             {
@@ -1127,18 +1139,6 @@ namespace Gravemarch.Core
             foreach (var cv in hud) if (cv) cv.enabled = true;
             cam.fieldOfView = keepFov; cam.transform.localPosition = keepPos; cam.transform.localRotation = keepRot;
             if (rig) rig.enabled = rigOn;
-        }
-
-        void SaveRT(string name)
-        {
-            var rt = GameState.HeroPreviewRT; if (!rt) { Note("no HeroPreviewRT"); return; }
-            var prev = RenderTexture.active; RenderTexture.active = rt;
-            var t = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
-            t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); t.Apply();
-            RenderTexture.active = prev;
-            File.WriteAllBytes(Path.Combine(dir, name + ".png"), t.EncodeToPNG());
-            Note($"shot {name}");
-            Destroy(t);
         }
 
         // One row per battle second containing an aim decision while the Regent can take damage.

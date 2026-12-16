@@ -24,7 +24,7 @@ internal sealed partial class GMMarchMap : MonoBehaviour
     static readonly Color EmberGold = new Color32(255, 180, 90, 255),
         EmberFlare = new Color32(255, 232, 173, 255),
         WordInk = new(0.93f, 0.8f, 0.55f, 0.72f),
-        // review fixes (owner 2026-12-05): past lines stay on the map, the territory taken green, the others grey
+        // Past territories stay on the map, with green where the player won.
         TakenBack = new Color32(47, 122, 69, 255), PassedBack = new Color32(61, 64, 71, 255);
 
     sealed class Choice
@@ -36,20 +36,21 @@ internal sealed partial class GMMarchMap : MonoBehaviour
         internal TMP_Text nameLabel;
         internal CanvasGroup nodeFade, detailFade;
         internal Vector2 point;
-        internal int index, order;
+        internal int index;
     }
 
     GMMenuStyle style;
     GMUIRoot root;
     Canvas canvas;
     RectTransform page, routeUi, locationMark, locationPlate;
+    ScrollRect marchBonuses;
     Image curtain;
     Coroutine reveal;
     MarchLand land;
     RuneTabArt art;
     Choice[] choices;
     // Fixed marks and Domain words are re-projected every frame.
-    readonly List<(RectTransform mark, Vector3 world)> pinned = new();
+    readonly List<(RectTransform mark, Vector3 world, bool won)> pinned = new();
     int[] choiceOrder;
     int focus = -1, detailIndex = -1, pointerIndex = -1, uiHover = -1, openedFrame;
     int focusedButton = -1, hoveredButton = -1, pressedButton = -1;
@@ -59,13 +60,19 @@ internal sealed partial class GMMarchMap : MonoBehaviour
     // UI redesign (2026-12-09): the capture bots can find a reward attached to the live route.
     internal GMRewardScreen RewardScreen => page ? page.GetComponentInChildren<GMRewardScreen>() : null;
     internal bool TakenVisible => RewardScreen && RewardScreen.isActiveAndEnabled;
+    // 2026-12-11 owner cleanup: the road build and spoils windows keep their own Back handling.
+    internal bool CanPause => choices != null && routeUi && routeUi.gameObject.activeInHierarchy &&
+        pressedButton < 0 && !TakenVisible && root.pause && !root.pause.RoadOpen;
 
     // UI fix 1 (2026-12-09): suspend the route UI under the modal while the 3D map stays live.
     internal RectTransform RewardHost(RectTransform route) => route == routeUi ? page : route;
 
     internal void SetRewardOverlay(RectTransform route, bool shown)
     {
-        if (route == page && routeUi) routeUi.gameObject.SetActive(!shown);
+        if (route != page || !routeUi) return;
+        bool reopening = !shown && !routeUi.gameObject.activeSelf;
+        routeUi.gameObject.SetActive(!shown);
+        if (reopening) RefreshMarchBonuses();
     }
 
     internal int ChoiceCount => choices == null ? 0 : choiceOrder.Length;
@@ -98,6 +105,7 @@ internal sealed partial class GMMarchMap : MonoBehaviour
     {
         if (root.pause) root.pause.CloseRoad();
         routeUi = null;
+        marchBonuses = null;
         locationMark = locationPlate = null;
         detailTick = null;
         choices = null;
@@ -152,6 +160,13 @@ internal sealed partial class GMMarchMap : MonoBehaviour
     {
         if (!curtain) return;
         if (reveal != null) StopCoroutine(reveal);
+        // 2026-12-11 owner cleanup: the hall transition already owns the reveal.
+        if (root.HeroTravelCovered)
+        {
+            reveal = null;
+            curtain.color = Color.clear;
+            return;
+        }
         curtain.transform.parent.SetAsLastSibling();
         reveal = StartCoroutine(Fade(1, 0));
     }
@@ -176,6 +191,7 @@ internal sealed partial class GMMarchMap : MonoBehaviour
         page.localScale = Vector3.one * Scale(canvas);
         if (GM.I.LoadingScene) return;
         FitLens();
+        if (root.HeroTravelCovered) return;
         if (routeUi && !routeUi.gameObject.activeSelf) return;
         if (root.pause && root.pause.RoadOpen) return;
         var kb = Keyboard.current;
@@ -187,12 +203,20 @@ internal sealed partial class GMMarchMap : MonoBehaviour
         }
         if (GameState.Flow != FlowState.MarchRoute || choices == null || openedFrame == Time.frameCount || pressedButton >= 0) return;
         var pad = Gamepad.current;
+        if (marchBonuses && marchBonuses.verticalScrollbar)
+        {
+            float travel = marchBonuses.content.rect.height - marchBonuses.viewport.rect.height;
+            float scroll = pad?.rightStick.ReadValue().y ?? 0;
+            if (travel > 0 && Mathf.Abs(scroll) > .15f)
+                marchBonuses.verticalNormalizedPosition = Mathf.Clamp01(marchBonuses.verticalNormalizedPosition +
+                    scroll * Time.unscaledDeltaTime * 420 / travel);
+        }
         // UI redesign (2026-12-09): spatial navigation uses display order; game rules and bots keep territory slots.
         if (kb != null && (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame)) PickNumber(0);
         else if (kb != null && (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame)) PickNumber(1);
         else if (kb != null && (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame)) PickNumber(2);
         else if (kb?.gKey.wasPressedThisFrame == true || pad?.buttonNorth.wasPressedThisFrame == true) PressRouteButton(0);
-        else if (kb?.tabKey.wasPressedThisFrame == true || pad?.startButton.wasPressedThisFrame == true) PressRouteButton(1);
+        else if (kb?.tabKey.wasPressedThisFrame == true) PressRouteButton(1);
         else if (kb?.upArrowKey.wasPressedThisFrame == true || pad?.dpad.up.wasPressedThisFrame == true)
             FocusRouteButton(focusedButton < 0 && hoveredButton < 0 ? 0 : 1);
         else if (kb?.downArrowKey.wasPressedThisFrame == true || pad?.dpad.down.wasPressedThisFrame == true)
@@ -211,19 +235,19 @@ internal sealed partial class GMMarchMap : MonoBehaviour
         }
     }
 
-    void PickNumber(int order)
+    internal void PickNumber(int order)
     {
-        if (order < choiceOrder.Length) Pick(choiceOrder[order]);
+        if (choiceOrder != null && order >= 0 && order < choiceOrder.Length) Pick(choiceOrder[order]);
     }
 
     void MoveFocus(int direction)
     {
         int button = hoveredButton >= 0 ? hoveredButton : focusedButton;
         if (button >= 0) FocusRouteButton(Mathf.Clamp(button + direction, 0, 1));
-        else FocusChoice(choiceOrder[Mathf.Clamp(choices[focus].order + direction, 0, choiceOrder.Length - 1)]);
+        else FocusChoice(choiceOrder[Mathf.Clamp(Array.IndexOf(choiceOrder, focus) + direction, 0, choiceOrder.Length - 1)]);
     }
 
-    /// Chooses a territory of the next line (the bot uses this too, as a click would).
+    /// Chooses a territory offered for the next battle (the bot uses this too, as a click would).
     internal void Pick(int index)
     {
         if (GameState.Flow != FlowState.MarchRoute || choices == null || index < 0 || index >= choices.Length ||
@@ -314,16 +338,14 @@ internal sealed partial class GMMarchMap : MonoBehaviour
 
     /// Dresses the land for this moment of the run: every territory's dealt field, the choices lit, your land
     /// inside the gold border, your standards on the territories you fought for.
-    void DressLand(int next, int current = -1)
+    void DressLand(int nextRow, ISet<int> available = null, int current = -1)
     {
         land = FindAnyObjectByType<MarchLand>();
         if (!land) return;
         var fields = MarchRun.Deal.Select(t => (MarchLand.Field)t.field).ToList();
-        // review R3 (2026-12-09): dim exhausted territory sockets while preserving their map slots.
-        var available = next > 0 ? new HashSet<int>(Enumerable.Range(0, MarchRun.Choices(next - 1))
-            .Where(slot => MarchRun.Offered(next - 1, slot)).Select(slot => MarchLand.Index(next, slot))) : null;
-        int litLine = available != null && available.Count < MarchRun.Choices(next - 1) ? 0 : next;
-        land.Apply(fields, MarchRun.Path, litLine, GM.I.campaign.march.cleared, available, current);
+        // Keep unavailable territories dim even while their neighbours are offered.
+        int litRow = available != null && available.Count < MarchLand.Count[nextRow] ? 0 : nextRow;
+        land.Apply(fields, MarchRun.Path.Visits, litRow, GM.I.campaign.march.cleared, available, current);
         FitLens();
     }
 
@@ -331,7 +353,7 @@ internal sealed partial class GMMarchMap : MonoBehaviour
     {
         if (!page || !page.gameObject.activeSelf || GM.I.LoadingScene) return;
         if (routeUi && !routeUi.gameObject.activeSelf) return;
-        if (GameState.Flow == FlowState.MarchRoute && choices != null && openedFrame != Time.frameCount)
+        if (GameState.Flow == FlowState.MarchRoute && !root.HeroTravelCovered && choices != null && openedFrame != Time.frameCount)
         {
             TrackPointer();
             if (GameState.Flow == FlowState.MarchRoute) AnimateMarkers();
@@ -342,7 +364,7 @@ internal sealed partial class GMMarchMap : MonoBehaviour
     void Pin()
     {
         if (land && GM.I.cam)
-            foreach (var (mark, world) in pinned)
+            foreach (var (mark, world, _) in pinned)
                 if (mark) { var p = ToPage(world); mark.anchoredPosition = new Vector2(p.x - 960, 540 - p.y); }
         if (choices != null) PlaceRouteOverlays();
     }
@@ -360,42 +382,42 @@ internal sealed partial class GMMarchMap : MonoBehaviour
         BeginPage();
         routeUi = Node(page, "March map UI", 0, 0, 1920, 1080);
         int next = MarchRun.Stage + 1;
-        int current = next == 0 ? 0 : MarchLand.Index(next, MarchRun.Path[next - 1]);
-        DressLand(next + 1, current);
+        int row = MarchRun.RowAt(next);
+        var visits = MarchRun.Path.Visits;
+        var position = visits.Count == 0 ? default : visits[visits.Count - 1];
+        int current = MarchLand.Index(position.row, position.slot);
+        int count = MarchRun.Choices(next);
+        var offered = Enumerable.Range(0, count).Where(slot => MarchRun.Offered(next, slot)).ToArray();
+        var available = new HashSet<int>(offered.Select(slot => MarchLand.Index(row, slot)));
+        DressLand(row, available, current);
         Words(routeUi);
         // UI redesign (2026-12-09): attach the choice UI to the land's real territory sockets.
-        RouteHeader(next);
-        PastMarks(routeUi, next, current);
+        RouteHeader(next, offered.Length);
+        RefreshMarchBonuses();
+        PastMarks(routeUi, row, current);
         if (land)
         {
             locationMark = Node(routeUi, "Current position", 0, 0, 54, 54);
             Glow(locationMark, -28, -28, 110, 110, WithAlpha(Positive, .45f));
             Diamond(locationMark, 0, 0, 54, TakenBack, flagIcon, Parchment);
             Centre(locationMark);
-            pinned.Add((locationMark, land.spots[current].socket));
+            pinned.Add((locationMark, land.spots[current].socket, false));
             locationPlate = MapPlate(routeUi, "Current position plate", 0, 0, 156, 38, Slate, out _, 14f, 3f);
             RouteLabel(locationPlate, "You are here", 8, 0, 140, 38, 19, Parchment, center: true);
         }
-        int count = MarchRun.Choices(next);
         choices = new Choice[count];
-        for (int i = 0; i < count; i++)
+        foreach (int i in offered)
         {
-            if (!MarchRun.Offered(next, i)) continue;
             var field = MarchRun.NodeAt(next, i);
-            int index = MarchLand.Index(next + 1, i);
+            int index = MarchLand.Index(row, i);
             choices[i] = new Choice
             {
                 field = field, index = index, kind = MarchSpoils.For(field).kind,
                 point = land ? ToPage(land.spots[index].socket) : new Vector2(700 + 240 * i, 570),
             };
         }
-        choiceOrder = Enumerable.Range(0, count).Where(i => choices[i] != null).OrderBy(i => choices[i].point.x).ToArray();
-        for (int number = 0; number < choiceOrder.Length; number++)
-        {
-            int slot = choiceOrder[number];
-            choices[slot].order = number;
-            BuildChoice(choices[slot], slot);
-        }
+        choiceOrder = offered.OrderBy(i => choices[i].point.x).ToArray();
+        foreach (int slot in choiceOrder) BuildChoice(choices[slot], slot, next + 1);
         detailTick = Node(routeUi, "Detail connector", 0, 0, 40, 8).gameObject.AddComponent<Image>();
         detailTick.color = Gold;
         detailTick.raycastTarget = false;
@@ -406,28 +428,106 @@ internal sealed partial class GMMarchMap : MonoBehaviour
         Pin();
     }
 
-    /// The lines already marched (steps 0 .. upTo-1): the territory fought on keeps a green mark, the territories
-    /// passed by a grey one. Same diamond art as the choices, smaller, no numbers.
-    void PastMarks(RectTransform parent, int upTo, int current = -1)
+    void RefreshMarchBonuses()
     {
-        if (!land || MarchRun.Path == null) return;
-        int cleared = GM.I.campaign.march.cleared;
-        for (int step = 0; step < upTo && step < MarchRun.Path.Count; step++)
+        if (marchBonuses)
         {
-            bool won = step < cleared;
-            for (int slot = 0; slot < MarchRun.Choices(step); slot++)
+            marchBonuses.gameObject.SetActive(false);
+            Destroy(marchBonuses.gameObject);
+            marchBonuses = null;
+        }
+
+        var campaign = GM.I.campaign;
+        var bonuses = new List<(string name, string effect)>();
+        foreach (var bonus in BuildData.Dominions)
+            if (campaign.build.Dominion(bonus.domain, bonus.rank))
+                bonuses.Add((bonus.name, GMMapWords.BonusLine(bonus)));
+        if (!string.IsNullOrEmpty(campaign.carried))
+            bonuses.Add(($"Lord’s Sigil · {Battle.SigilName(campaign.carried)}", Battle.SigilLine(campaign.carried)));
+        foreach (var visit in campaign.march.road.Take(campaign.march.cleared))
+        {
+            var territory = MarchRun.TerritoryAt(campaign.march, visit);
+            if (!string.IsNullOrEmpty(territory.wonRuneId) && RuneBook.Find(territory.wonRuneId) is DomainRune rune)
+                bonuses.Add((rune.Name, rune.Line));
+            // 15 Dec: the owner wants no skills in THIS MARCH; won skills live on the Your Build Skills tab.
+        }
+        foreach (var domain in Domains)
+            if (campaign.marchPoints.TryGetValue(domain, out int points) && points > 0)
+                bonuses.Add(($"{domain} points", Stats.Describe(domain, points)));
+        if (bonuses.Count == 0) return;
+
+        const float width = 420, maxListHeight = 296, listTop = 67, listWidth = 362, bottomInset = 20;
+        // The left margin below the map buttons stays clear of the camp-to-Keep route.
+        var panel = Plate(routeUi, "This march bonuses", MarchHeader.x, MarchHeader.yMax + 18, width, maxListHeight + listTop + bottomInset);
+        RouteLabel(panel, "THIS MARCH", 16, 10, width - 32, 50, 27, Gold, heading: true).margin = new Vector4(6, 0, 6, 0);   // 16 Dec: room for the blackletter glyphs on every side, same place on screen
+        MapImage(panel, SpriteFor(RouteArt.Rule), 22, 54, width - 44, 8, Bronze, preserveAspect: false);
+
+        marchBonuses = Scroll(panel, 19, listTop, listWidth, maxListHeight);
+        var content = marchBonuses.content;
+        float y = 0;
+        foreach (var (name, effect) in bonuses)
+        {
+            AddCopy(name, 19, Gold);   // 16 Dec: owner found 23/20 too big
+            AddCopy(effect, 17, Parchment);
+            y += 14;
+        }
+
+        float contentHeight = y - 10;
+        float listHeight = Mathf.Min(contentHeight, maxListHeight);
+        content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, contentHeight);
+        marchBonuses.viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, listHeight);
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, listTop + listHeight + bottomInset);
+        if (contentHeight > listHeight)
+        {
+            var rail = Node(panel, "Bonus scroll bar", 390, listTop, 12, listHeight);
+            Fill(rail, style.Art.plateBack, Iron, true).raycastTarget = true;
+            var handle = Node(rail, "Scroll thumb", 0, 0, 12, 0);
+            var thumb = Fill(handle, SpriteFor(RouteArt.VerticalTick), Gold);
+            thumb.raycastTarget = true;
+            var bar = rail.gameObject.AddComponent<Scrollbar>();
+            bar.handleRect = handle;
+            bar.targetGraphic = thumb;
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.navigation = new Navigation { mode = Navigation.Mode.None };
+            marchBonuses.verticalScrollbar = bar;
+            marchBonuses.verticalNormalizedPosition = 1;
+        }
+
+        void AddCopy(string copy, float fontSize, Color ink)
+        {
+            const float inset = 4, textWidth = listWidth - 2 * inset;
+            var label = RouteLabel(content, copy, inset, y, textWidth, 0, fontSize, ink, wrap: true);
+            label.alignment = TextAlignmentOptions.TopLeft;
+            label.enableAutoSizing = false;
+            float height = Mathf.Ceil(label.GetPreferredValues(copy, textWidth - 2, Mathf.Infinity).y) + 4;
+            label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            y += height;
+        }
+    }
+
+    /// Won territories keep their flags. Draw passed marks only after moving beyond the row.
+    void PastMarks(RectTransform parent, int nextRow, int current = -1)
+    {
+        if (!land || MarchRun.Path is not { Count: > 0 } path) return;
+        var visits = path.Visits;
+        int cleared = GM.I.campaign.march.cleared;
+        var wonSpots = new HashSet<int>(visits.Take(cleared).Select(visit => MarchLand.Index(visit.row, visit.slot)));
+        var last = visits[visits.Count - 1];
+        int lastSpot = MarchLand.Index(last.row, last.slot);
+        for (int row = 1; row <= last.row; row++)
+        {
+            for (int slot = 0; slot < MarchLand.Count[row]; slot++)
             {
-                int index = MarchLand.Index(step + 1, slot);
-                if (index < 0 || index >= land.spots.Length || index == current || !MarchRun.Offered(step, slot)) continue;
-                bool taken = slot == MarchRun.Path[step];
+                int index = MarchLand.Index(row, slot);
+                bool won = wonSpots.Contains(index);
+                if (index == current || (!won && (row == nextRow || MarchRun.Deal[index].closed))) continue;
+                bool taken = won || index == lastSpot;
                 float size = taken ? 44 : 34;
-                // UI redesign (2026-12-09): won territories carry the flag glyph inside their green diamond.
-                var mark = Node(parent, (taken ? "Taken_" : "Passed_") + (step + 1) + "_" + (slot + 1), 0, 0, size, size);
-                var frame = Diamond(mark, 0, 0, size, taken && won ? TakenBack : PassedBack,
-                    taken && won ? flagIcon : null, Parchment);
+                var mark = Node(parent, (taken ? "Taken_" : "Passed_") + row + "_" + (slot + 1), 0, 0, size, size);
+                var frame = Diamond(mark, 0, 0, size, won ? TakenBack : PassedBack, won ? flagIcon : null, Parchment);
                 frame.color = taken ? Color.white : WithAlpha(Color.white, .7f);
                 Centre(mark);
-                pinned.Add((mark, land.spots[index].socket));
+                pinned.Add((mark, land.spots[index].socket, won));
             }
         }
     }
@@ -443,7 +543,7 @@ internal sealed partial class GMMarchMap : MonoBehaviour
             lt.characterSpacing = 24; lt.enableAutoSizing = false; lt.overflowMode = TextOverflowModes.Overflow;
             Centre(lt.rectTransform);
             lt.rectTransform.localRotation = Quaternion.Euler(0, 0, ang);
-            pinned.Add((lt.rectTransform, land.wordPos[i]));
+            pinned.Add((lt.rectTransform, land.wordPos[i], false));
         }
     }
 
@@ -584,14 +684,14 @@ internal sealed partial class GMMarchMap : MonoBehaviour
         BeginPage();
         DressLand(0);
         Words(page);
-        PastMarks(page, MarchRun.Path.Count);
+        PastMarks(page, 0);
         var field = MarchRun.Current;
         var panel = Plate(page, "March result", Verdict.x, Verdict.y, Verdict.width, Verdict.height);
         style.PanelCap(panel);
         string title = result.won ? "THE PALE KEEP HAS FALLEN" : "YOU FELL AT " + field.Name.ToUpperInvariant();
         Text(panel, title, 44, 44, 762, 62, WindowTitleSize, result.won ? Gold : Parchment, heading: true, center: true);
         // UI redesign (2026-12-09): use battle wording in the march summary.
-        string progress = $"Battle {MarchRun.Stage + 1} of {MarchRun.Steps}";
+        string progress = GMMapWords.BattleProgress(MarchRun.Stage + 1);
         if (result.won) progress += "  ·  March time " + GMUIStyle.Clock(MarchRun.BattleSeconds);
         else
         {

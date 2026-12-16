@@ -28,6 +28,7 @@ public class GMSkillTile : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     public SkillView Skill { get; private set; }
     bool legendary, hovered, neutral;
+    GMSkillPipRow upgradePips;
     Color accent, edge;
     float t;
 
@@ -74,12 +75,6 @@ public class GMSkillTile : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
             }
         }
         if (glow) glow.gameObject.SetActive(legendary);
-        // pips: upgrades taken (the skill's level), as on the War Belt
-        for (int i = 0; i < pipFills.Length; i++)
-        {
-            if (pipFills[i]) pipFills[i].color = i < s.level ? accent : edge;
-            if (pipSockets[i]) pipSockets[i].color = i < s.level ? C(0x050305) : A(accent, 0.4f);
-        }
         if (nameLabel) { nameLabel.text = s.name; nameLabel.color = legendary ? C(0xFFE6A8) : C(0xFFF6E4); }
         if (masteryLabel)
         {
@@ -114,6 +109,24 @@ public class GMSkillTile : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
             }
         }
         Layout(mode, rows.Count);
+        upgradePips ??= new GMSkillPipRow(pipSockets, centered: true);
+        int pipCount = upgradePips.SetCount(s.upgradeCount);
+        if (pipCount > 0 && mode != WideB && pipRow && foot)
+        {
+            // Leave room for a wrapped row above the tile's footer.
+            float firstCenter = -pipRow.anchoredPosition.y + pipRow.rect.height / 2f;
+            float bottom = firstCenter + upgradePips.BottomFromFirstCenter;
+            float footTop = -foot.anchoredPosition.y;
+            pipRow.anchoredPosition += Vector2.up * Mathf.Max(0f, bottom - footTop + 2f);
+        }
+        Color filled = GMSkillPipRow.Filled(s.evolved, GMUIStyle.Gold);
+        for (int i = 0; i < pipCount; i++)
+        {
+            var socket = upgradePips[i];
+            var fill = i < pipFills.Length ? pipFills[i] : socket.transform.GetChild(0).GetComponent<Image>();
+            if (fill) fill.color = filled;
+            socket.color = C(0x050305);
+        }
         Runes(s);
         SetHover(false);
     }

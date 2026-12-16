@@ -38,26 +38,26 @@ internal static class GMMapWords
         Domain.Blood => new Color32(220, 159, 106, 255),
         _ => GMMenuStyle.DomainInk(domain)
     };
-    internal static string BonusLine(DominionDef bonus) => (bonus.domain, bonus.rank) switch
-    {
-        (Domain.Frost, 3) => "Foes freeze sooner: after three Chills, not four.",
-        (Domain.Frost, 6) => "Frozen foes shatter when they die and Chill the foes around them.",
-        (Domain.Frost, 9) => "Every 8 seconds a freezing blast bursts from you.",
-        (Domain.Hex, 3) => $"Cursed foes take {Mathf.RoundToInt(DomainRules.MarkedDamage * 100)}% more damage.",
-        (Domain.Hex, 6) => "When a Cursed foe dies, its Curse jumps to another foe.",
-        (Domain.Hex, 9) => "Cursed foes burst when they die and hurt the foes around them.",
-        (Domain.Blood, 3) => "Bleeding foes heal you.",
-        (Domain.Blood, 6) => "Killing a Bleeding foe makes all your skills ready sooner.",
-        (Domain.Blood, 9) => "Bleeding foes burst when they die. The foes around them Bleed three times as hard.",
-        (Domain.Bone, 3) => "Brittle lasts twice as long, and Brittle foes take 30% more damage instead of 20%.",
-        (Domain.Bone, 6) => "A Brittle foe that dies throws a bone shard at the nearest foe.",
-        (Domain.Bone, 9) => "Every 15th kill, grave spikes burst around you.",
-        _ => bonus.line
-    };
+    internal static string BonusLine(DominionDef bonus) => bonus.line;
     internal static IEnumerable<DominionDef> Unlocks(Domain d, int gain) => Bonuses(d)
         .Where(b => !GMDomainLedger.On(d, b.rank) && Points(d) + gain >= b.rank);
     internal static string Change(Domain d, int gain) => $"{d} {Points(d)} -> {Points(d) + gain}";
     internal static DominionDef Next(Domain d, int after) => Bonuses(d).FirstOrDefault(b => !GMDomainLedger.On(d, b.rank) && b.rank > after);
+    // Domain points polish (2026-12-09)
+    internal static string BattleProgress(int battle) => $"Battle {battle} of {MarchRun.Steps}";
+    internal static string MorePoints(Domain d, int more) => $"{more} more {d} point{(more == 1 ? "" : "s")}";
+    internal static string ToNextBonus(Domain d, int after)
+    {
+        var next = Next(d, after);
+        return next == null ? null : $"{MorePoints(d, next.rank - after)} to {next.name}.";
+    }
+
+    internal static string SpoilsProgress(Domain d, int gain)
+    {
+        var bonus = Unlocks(d, gain).FirstOrDefault();
+        return bonus != null ? $"Unlocks {bonus.name}." : ToNextBonus(d, Points(d) + gain);
+    }
+
     internal static string Now(Domain d) => Points(d) == 0 ?
         $"Win a {d} battle that lists points as spoils." :
         $"You have now: {Stats.Describe(d, Points(d))}.\nNew {d} skills and cards can be offered in battle.";

@@ -54,7 +54,9 @@ namespace Gravemarch.Core
             var rule = For(s);
             Sound(s.def.id, b.origin, "lance");
             bool first = KnightFxFork.BeginLane2Cast(b.hero, s, b.origin);
-            Skills.Arc(b.origin, b.aim, Reach(s), rule.angle, b.power, s, false, rule.knock, chill: rule.chillStacks);
+            Skills.Arc(b.origin, b.aim, Reach(s), rule.angle, b.power, s, false, rule.knock, chill: rule.chillStacks,
+                onDamage: b.RecordHold);
+            b.Hold(minFoes: 3);
             foreach (var e in Skills.Struck) b.Count(e);
             var visualHits = Skills.Struck.ToArray();
             b.hero.AtWeaponContact(pose =>
@@ -246,17 +248,22 @@ namespace Gravemarch.Core
             var contacts = Contacts(b.origin, b.reach, b.aim, rule.angle, meleePadding: rule.meleePadding);
             var visualHits = new List<Enemy>();
             var shards = new List<(Enemy foe, Vector3 pos)>();
+            Vector3? shatterImpact = null;
             foreach (var foe in contacts.OrderByDescending(e => CanShatter(e, giantsBane)).Take(rule.limit))
             {
                 bool frozen = CanShatter(foe, giantsBane);
+                float hp = foe.hp;
                 if (!Hit(b, foe, b.origin, b.power * (frozen ? rule.shatter.frozenMultiplier : 1f), stagger: true)) continue;
                 visualHits.Add(foe);
                 if (frozen)
                 {
+                    if (foe.hp < hp) shatterImpact ??= foe.Pos;
                     shards.Add((foe, foe.Pos));
                     ConsumeShatter(foe);
                 }
             }
+            if (shatterImpact.HasValue) ShakeContact(s, shatterImpact.Value, b.aim, level: 3, amount: .8f);
+            else if (b.DamagedFoes) ShakeContact(s, b.origin, b.aim);
             if (!avalanche) KnightFx.Hits(KnightFx.Shatter, visualHits, b.origin, b.aim);
             if (shards.Count == 0 && Forks.A(s))
             {
@@ -280,6 +287,7 @@ namespace Gravemarch.Core
             }
             foreach (var (foe, at) in shards)
                 ShatterBurst(b, foe, at);
+            b.Hold();
 #if GM_SANDBOX
             if (b.previewAt is Vector3 shatterAt)
             {
@@ -400,12 +408,12 @@ namespace Gravemarch.Core
             var s = b.skill;
             var rule = For(s);
             Sound(s.def.id, b.origin, "hit.heavy");
-            // review R1 (2026-12-09): shake once at the hop's landing, before Frost Road branches into its ground effects.
-            ShakeContact(b.origin, Forks.A(s) || Forks.B(s) ? 3 : 2);
+            ShakeContact(s, b.origin, level: Forks.A(s) || Forks.B(s) ? 3 : null);
             bool first = KnightFxFork.BeginLane2Cast(b.hero, s, b.origin);
             if (Forks.B(s))
             {
                 StompRoads(b, first);
+                b.Hold();
                 return;
             }
 
@@ -447,6 +455,7 @@ namespace Gravemarch.Core
                 if (deep) KnightFxFork.DeepFreezePillar(stompAt, b.origin, b.aim, first);
             }
 #endif
+            b.Hold();
             AutoPilotStep8Knight.StompFroze(frozen.Count);
         }
 

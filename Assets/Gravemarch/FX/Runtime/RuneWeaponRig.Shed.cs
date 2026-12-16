@@ -176,7 +176,7 @@ namespace Gravemarch.FX
             renderer.sharedMaterial = MaterialFor(art);
             // No rune particle may grow into a screen wash near the camera. Souls keep their old cap
             // (their size never changes); everything else stays a small fleck.
-            renderer.maxParticleSize = kind == Shed.Skull ? .25f : .06f;
+            renderer.maxParticleSize = picture ? .045f : kind == Shed.Skull ? .25f : .06f;
             streams.Clear();
             streams.Add(ParticleSystemVertexStream.Position);
             streams.Add(ParticleSystemVertexStream.Color);

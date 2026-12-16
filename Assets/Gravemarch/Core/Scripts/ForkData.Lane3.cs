@@ -7,8 +7,8 @@
             new ForkDef
             {
                 skill = "markingthrust",
-                a = Side3("Deep Mark", "The first foe in the line takes half again as much damage and stays Cursed twice as long.",
-                    Card3("markingthrust.a.pinned", "Pinned", "The first foe in the line is staggered for longer."),
+                a = Side3("Deep Mark", "The first foe the thrust hits takes half again as much damage and stays Cursed twice as long.",
+                    Card3("markingthrust.a.pinned", "Pinned", "The first foe the thrust hits is staggered for longer."),
                     Card3("markingthrust.a.surekill", "Sure Kill", "If the first foe dies while Cursed, the thrust is ready again at once."),
                     Card3("markingthrust.a.openguard", "Open Guard", "Your Weapon Attack always crits the foe you marked.")),
                 b = Side3("Black Lane", "The thrust leaves a lane of soot for 4 s that Curses foes standing in it.",

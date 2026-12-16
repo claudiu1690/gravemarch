@@ -115,39 +115,39 @@ namespace Gravemarch.Core
             public (float curseStep, float spreadRadius, float spreadCurse) doom;
             public (float seconds, float step, float speed, float stronger, float steal, float perKill, float maxExtra) cry;
             public Rule(float trigger, float reach, float grow, float angle, int limit, float knock,
-                int track, string small, int cap)
+                int track, string small, int cap, string line = null)
             {
                 this.trigger = trigger; this.reach = reach; this.grow = grow;
                 this.angle = angle; this.limit = limit; this.knock = knock;
-                tracks = new[] { Card(SkillTracks.Dmg, "+25% Damage", 4), Card(SkillTracks.Speed, "+10% Cooldown Reduction", 3), Card(track, small, cap) };
+                tracks = new[] { Card(SkillTracks.Dmg, "+25% Damage", 4), Card(SkillTracks.Speed, "+10% Cooldown Reduction", 3), Card(track, small, cap, line) };
             }
-            internal static SkillTracks.Track Card(int index, string sub, int cap) => new() { index = index, sub = sub, cap = cap };
+            internal static SkillTracks.Track Card(int index, string sub, int cap, string line = null) => new() { index = index, sub = sub, cap = cap, line = line };
         }
         public static readonly Dictionary<string, SkillTracks.Def> Tracks = new()
         {
-            ["rimesweep"] = new Rule(3.5f, 3.4f, .3f, 200, 0, .8f, SkillTracks.Area, "Reach", 3)
+            ["rimesweep"] = new Rule(3.5f, 3.4f, .3f, 200, 0, .8f, SkillTracks.Area, "Reach", 3, "The sweep reaches further.")
                 { chillStacks = 2, wake = (2, 3, .5f, .3f, 1) },
-            ["shatterblow"] = new Rule(3, 2.8f, 0, 70, 3, 0, SkillTracks.Area, "Shatter Radius", 3)
+            ["shatterblow"] = new Rule(3, 2.8f, 0, 70, 3, 0, SkillTracks.Area, "Shatter Radius", 3, "The shatter hits foes further away.")
                 { shatter = (3, .4f, 1.5f, 1, 2, 1.5f, 2) },
-            ["markingthrust"] = new Rule(5, 4.5f, .6f, 0, 0, .6f, SkillTracks.Area, "Reach", 3)
+            ["markingthrust"] = new Rule(5, 4.5f, .6f, 0, 0, .6f, SkillTracks.Area, "Reach", 3, "The thrust reaches further.")
                 { lineWidth = 1, curseSeconds = 6, deepMark = (1.5f, 2) },
-            ["headsmansleap"] = new Rule(9, 3.2f, .35f, 360, 0, 1.2f, SkillTracks.Area, "Radius", 3)
+            ["headsmansleap"] = new Rule(9, 3.2f, .35f, 360, 0, 1.2f, SkillTracks.Area, "Radius", 3, "The landing hits a wider area.")
                 { curseSeconds = 6, staggerSeconds = .4f, leap = (3.5f, 60, .35f, 1.5f) },
-            ["rendingflurry"] = new Rule(2.6f, 2.6f, 0, 90, 3, 0, SkillTracks.Count, "+1 Cut", 2)
+            ["rendingflurry"] = new Rule(2.6f, 2.6f, 0, 90, 3, 0, SkillTracks.Count, "+1 Cut", 2, "One more cut.")
                 { meleePadding = .3f, flurry = (3, .12f, .4f, 3, 6) },
-            ["bonebreaker"] = new Rule(2.4f, 2.4f, 0, 60, 3, 2.6f, SkillTracks.Extra, "Knockback", 2)
+            ["bonebreaker"] = new Rule(2.4f, 2.4f, 0, 60, 3, 2.6f, SkillTracks.Extra, "Knockback", 2, "Foes are thrown further back.")
                 { meleePadding = .3f, brittleSeconds = 5, plant = .3f, kick = (.6f, 1.5f) },
-            ["gravequake"] = new Rule(4f, 3.5f, .35f, 360, 0, 0, SkillTracks.Area, "Radius", 3)
+            ["gravequake"] = new Rule(4f, 3.5f, .35f, 360, 0, 0, SkillTracks.Area, "Radius", 3, "The quake reaches further.")
                 { brittleSeconds = 5, staggerSeconds = .5f, aftershock = (.4f, 1.5f, .6f) },
             // Wave 2 (brief 3.5). Onslaught is left out (no owned clip passed Gate 0; lead's ruling).
-            ["rimestomp"] = new Rule(3, 3, .3f, 360, 0, 0, SkillTracks.Area, "Radius", 3)
+            ["rimestomp"] = new Rule(3, 3, .3f, 360, 0, 0, SkillTracks.Area, "Radius", 3, "The stomp reaches further.")
                 { chillStacks = 2, staggerSeconds = .3f, plant = .3f, stomp = (3, 1.5f, 5, 2.2f, 3) },
-            ["doomingblow"] = new Rule(2.4f, 2.4f, 0, 360, 1, 0, SkillTracks.Extra, "+2 s Curse Duration", 2)
+            ["doomingblow"] = new Rule(2.4f, 2.4f, 0, 360, 1, 0, SkillTracks.Extra, "+2 s Curse Duration", 2, "The Curse lasts longer.")
                 { curseSeconds = 8, staggerSeconds = .6f, doom = (2, 3, 6) },
             ["warcry"] = new Rule(6, 4, 0, 360, 0, 0, SkillTracks.Extra, "+5% Attack Speed", 2)
                 {
                     staggerSeconds = .3f, cry = (5, 1, .25f, .05f, .02f, .3f, 4),
-                    tracks = new[] { Rule.Card(SkillTracks.Area, "+1 s Duration", 3), Rule.Card(SkillTracks.Speed, "+10% Cooldown Reduction", 3), Rule.Card(SkillTracks.Extra, "+5% Attack Speed", 2) }
+                    tracks = new[] { Rule.Card(SkillTracks.Area, "+1 s Duration", 3, "The roar lasts longer."), Rule.Card(SkillTracks.Speed, "+10% Cooldown Reduction", 3), Rule.Card(SkillTracks.Extra, "+5% Attack Speed", 2, "You attack even faster while it lasts.") }
                 }
         };
         internal static Rule For(OwnedSkill s) => (Rule)Tracks[s.def.id];
@@ -176,12 +176,13 @@ namespace Gravemarch.Core
                     Add("Stagger", $"{CommandingRoarStagger(s):0.##} s");
                     return rows;
                 }
+                Add("Range", $"{For(s).trigger:0.##} m");
                 Add("Duration", $"{CrySeconds(s):0.##} s");
                 Add("Attack Speed", $"+{CryBoost(s) * 100:0}%");
                 Add("Life Steal", $"+{For(s).cry.steal * 100:0}%");
                 return rows;
             }
-            Add("Damage", Mathf.RoundToInt(SkillTracks.Power(s, h)).ToString());
+            Add("Damage", SkillTracks.Power(s, h).ToString("0.##"));
             float cooldown = s.def.id == "headsmansleap" ? LeapCooldown(s) : Every(s) ?? 0f;
             Add("Cooldown", $"{cooldown:0.##} s");
             if (s.def.id == "rimestomp" && Forks.B(s))
@@ -233,7 +234,10 @@ namespace Gravemarch.Core
                         Add("Garden Duration", $"{(s.side.Contains("gravequake.b.deeproots") ? DeepRootsSeconds : GardenSeconds):0.##} s");
                     }
                     break;
-                case "rimestomp": Add("Freeze", $"{FreezeCount(s)} foes, {FreezeSeconds(s):0.#} s"); break;
+                case "rimestomp":
+                    Add("Frozen Targets", FreezeCount(s).ToString());
+                    Add("Freeze Duration", $"{FreezeSeconds(s):0.#} s");
+                    break;
                 case "doomingblow":
                     bool sentence = Forks.B(s);
                     Add("Curse Duration", sentence && s.side.Contains("doomingblow.b.noreprieve") ? "Until death" : $"{DoomCurse(s):0.##} s");
@@ -447,14 +451,14 @@ namespace Gravemarch.Core
             GMAudio.Play(soundKeys.Contains(id) ? id : fallback, at);
         }
         const int MaxHitFlashes = 3;
-        internal static void ShakeContact(Vector3 at, int heavy = 0)
+        internal static void ShakeContact(OwnedSkill skill, Vector3 at, Vector3 direction = default,
+            int? level = null, float? amount = null, bool punch = true,
+            [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
         {
 #if GM_SANDBOX
             if (SandboxArena.SkillShake == SandboxArena.ShakeMode.None) return;
-            if (heavy == 0 && SandboxArena.SkillShake == SandboxArena.ShakeMode.EverySkill)
-                CameraRig.Shake(1, at, 25f, .45f);
 #endif
-            if (heavy > 0) CameraRig.Shake(heavy, at, 25f, .85f);
+            CameraRig.ShakeSkill(skill.def.id, skill.def.name, at, direction, level, amount, punch, caller);
         }
 
         sealed class Blow
@@ -464,17 +468,39 @@ namespace Gravemarch.Core
             internal Vector3 origin, aim;
             internal float power, reach;
             internal readonly HashSet<Enemy> foes;
-            internal HashSet<Enemy> heldFoes;
+            HashSet<Enemy> heldFoes;
+            bool trackHold;
+            internal bool DirectContact { get; set; } = true;
+            internal bool DamagedFoes => heldFoes?.Count > 0;
+            Enemy firstHeldFoe;
             internal Vector3 quakeAt;
             internal Quaternion quakeYaw;
             internal HashSet<Enemy> flurryVisualFoes;
 #if GM_SANDBOX
             internal readonly Vector3? previewAt;
 #endif
-            internal void Hold(float seconds)
+            internal void TrackHold()
             {
-                if (heldFoes == null || heldFoes.Count == 0) return;
-                hero.HoldTechniqueContact(seconds, heldFoes);
+                if (CameraRig.ReduceMotion) return;
+                heldFoes ??= new HashSet<Enemy>();
+                heldFoes.Clear();
+                firstHeldFoe = null;
+                trackHold = true;
+            }
+            internal void RecordHold(Enemy foe)
+            {
+                if (!trackHold || !heldFoes.Add(foe)) return;
+                if (!firstHeldFoe) firstHeldFoe = foe;
+            }
+            internal void Hold(int minFoes = 1, bool firstOnly = false)
+            {
+                if (!trackHold) return;
+                trackHold = false;
+                if (heldFoes.Count >= minFoes)
+                    hero.HoldTechniqueContact(CameraRig.ImpactTuning.For(skill.def.id).Hold,
+                        firstOnly ? new[] { firstHeldFoe } : heldFoes);
+                heldFoes.Clear();
+                firstHeldFoe = null;
             }
             internal Blow(Hero h, OwnedSkill s, Vector3 o, Vector3 a)
             {
@@ -503,6 +529,7 @@ namespace Gravemarch.Core
         {
             if (!IsEquipped(s)) { SandboxCastTrace.Skip(s?.def?.id, "Skill no longer held", "Resolve/contact"); return; }
             var b = new Blow(h, s, o, aim);
+            if (s.def.id != "rendingflurry" && CameraRig.ImpactTuning.For(s.def.id).Hold > 0f) b.TrackHold();
             using var impact = FxPool.SuppressKnightImpact();
             SandboxCastTrace.FxTiming(s.def.id, "contact", h.TechniqueClipKey, h.TechniqueClipTime, h.TechniqueContactTime, h.TechniqueSpeedAfter);
             SandboxCastTrace.Cast(s.def.id);
@@ -523,6 +550,7 @@ namespace Gravemarch.Core
                 case "doomingblow": Doom(b); break;
                 case "warcry": Cry(b); break;
             }
+            b.DirectContact = false;
 #if GM_SANDBOX
             float sourceContact = h.TechniqueContactTime, speed = h.TechniqueSpeedAfter;
             string clip = h.TechniqueClipKey;
@@ -559,7 +587,7 @@ namespace Gravemarch.Core
             if (!Targetable(e)) return false;
             var was = e.state;
             float hp = e.hp;
-            Skills.HitOne(e, from, power, b.skill, stagger, knock, 0, chill, curse);
+            Skills.HitOne(e, from, power, b.skill, stagger, knock, 0, chill, curse, directContact: b.DirectContact);
             // Hurt owns poise and immunity. Set the length only for a newly accepted reaction.
             if (stop > 0 && was != Enemy.State.Flinch && e.state == Enemy.State.Flinch)
             {
@@ -567,7 +595,7 @@ namespace Gravemarch.Core
                 e.StartCoroutine(EndStagger(e, e.staggerUntil));
             }
             b.Count(e);
-            if (e.hp < hp) b.heldFoes?.Add(e);
+            if (e.hp < hp) b.RecordHold(e);
             return true;
         }
         // A real stagger has already entered Flinch and applied its knock. Release

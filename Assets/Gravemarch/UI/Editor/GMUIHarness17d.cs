@@ -58,17 +58,6 @@ public static class GMUIHarness17d
         root.OpenOptions(); Shot("title_options", FlowState.Title, "Options from the title"); root.CloseOverlays();
         root.OpenCredits(); Shot("credits", FlowState.Title, "Credits"); root.CloseOverlays();
 
-        root.Apply(FlowState.CreateHero); Canvas.ForceUpdateCanvases(); GMUIFake.Fill();
-        string heroFile = "docs/shots/core2/02_preview_default.png";
-        if (File.Exists(heroFile))
-        {
-            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); tex.LoadImage(File.ReadAllBytes(heroFile));
-            var rt = new RenderTexture(tex.width, tex.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); Graphics.Blit(tex, rt);
-            GameState.HeroPreviewRT = rt;
-        }
-        Shot("create_hero", FlowState.CreateHero, "Create Hero (the preview is Core's render from docs/shots/core2)");
-        GameState.HeroPreviewRT = null;
-
         Stage("wide_02_full_mid_5held_1selected.png");
         Shot("map_selected", FlowState.ConquestMap, "Conquest map, a Lord province selected: the left column, the legend, the province panel with its pickers");
         GameState.SelectedProvinceId = null;
@@ -103,7 +92,6 @@ public static class GMUIHarness17d
         root.Apply(flow);
         if (root.battle.gameObject.activeInHierarchy) root.battle.Refresh();
         if (root.map.gameObject.activeInHierarchy) root.map.Refresh();
-        if (root.createHero.gameObject.activeInHierarchy) root.createHero.Load();
         if (root.pause.gameObject.activeInHierarchy) root.pause.Refresh();
         if (root.options.gameObject.activeInHierarchy) root.options.Load();
         for (int pass = 0; pass < 3; pass++)

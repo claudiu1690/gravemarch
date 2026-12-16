@@ -30,12 +30,15 @@ internal sealed partial class GMRewardScreen
         Sprite badge = style.Dressing[lord ? Piece.Elite : IsNamedReward ? Piece.Kills : Piece.Flag];
         OpenPage(1, "Battle spoils", SpoilsSize);
         TitlePlate(title.ToUpperInvariant(), 44, 34, 700, 68, 42, badge, IsNamedReward ? ThreatInk : Gold);
-        Copy(page, $"{reward.territory.Name} · Battle {reward.territory.Line} of {MarchRun.Steps}", 770, 34, 420, 68, 22, Muted);
+        Copy(page, $"{reward.territory.Name} · {GMMapWords.BattleProgress(MarchRun.Stage + 1)}", 770, 34, 420, 68, 22, Muted);
         Copy(page, "BATTLE SPOILS", 1260, 34, 316, 68, 20, Bronze,
             alignment: TextAlignmentOptions.MidlineRight).characterSpacing = 3;
         Divider(page, 44, 112, 1532, 16, Bronze);
         GMDomainBanner.Create(style, page, reward.domain, showedSpoils ? reward.pointsAfter : reward.pointsBefore,
             reward.pointsAfter, 49);
+        // Domain points polish (2026-12-09)
+        if (reward.pointsAfter > reward.pointsBefore && GMMapWords.ToNextBonus(reward.domain, reward.pointsAfter) is string next)
+            Copy(page, next, 84, 520, 172, 50, 18, Parchment, alignment: TextAlignmentOptions.Center, wrap: true);
 
         statTiles.Clear();
         spoilRows.Clear();
@@ -46,15 +49,19 @@ internal sealed partial class GMRewardScreen
         BuildBattleStats();
 
         bool choosing = reward.sigilChoiceNeeded && reward.resolveSigil != null;
-        int sigilAction = BuildSpoils(choosing);
-        Divider(page, 44, 698, 1532, 12, FootRule);
+        int sigilAction = BuildSpoils(choosing, out float spoilsEnd);
+        float extra = Mathf.Max(0, spoilsEnd - 698);
+        var size = SpoilsSize + Vector2.up * extra;
+        page.sizeDelta = window.sizeDelta = size;
+        window.localScale = Vector3.one * Mathf.Min(1, 1010 / size.y);
+        Divider(page, 44, 698 + extra, 1532, 12, FootRule);
         if (reward.bankedCards > 0)
         {
-            Picture(page, Sprite(Art.Notification), 53, 733, 26, 26, Gold);
-            Copy(page, $"Cards waiting: {reward.bankedCards}", 88, 726, 300, 40, 22, Parchment);
+            Picture(page, Sprite(Art.Notification), 53, 733 + extra, 26, 26, Gold);
+            Copy(page, $"Cards waiting: {reward.bankedCards}", 88, 726 + extra, 300, 40, 22, Parchment);
         }
 
-        int continueAction = Choice("Continue", page, 1240, 716, 330, 62, 26, 2, Continue, enabled: !choosing);
+        int continueAction = Choice("Continue", page, 1240, 716 + extra, 330, 62, 26, 2, Continue, enabled: !choosing);
         if (!choosing) cancel = () => Submit(continueAction);
         SetFocus(choosing ? sigilAction : continueAction);
     }
@@ -72,7 +79,7 @@ internal sealed partial class GMRewardScreen
         Section("TOP DAMAGE", 330, 514, 560, Bronze);
         var panel = style.Panel(page, "Damage sources", 330, 548, 560, 150, Slate);
         // UI fix 1 (2026-12-09): keep all three columns inside the frame and inset each fill in its track.
-        const float padding = 24, trackX = 262, trackWidth = 196, trackInset = 2;
+        const float padding = 40, trackX = 252, trackWidth = 180, trackInset = 2, pctX = 444;   // 16 Dec: text clear of the frame edges
         var sources = result.damageShare.Where(source => source.share > 0).Take(3).ToArray();
         if (sources.Length == 0)
         {
@@ -83,10 +90,10 @@ internal sealed partial class GMRewardScreen
         for (int i = 0; i < sources.Length; i++)
         {
             var (name, share) = sources[i];
-            float y = 18 + i * 40;
+            float y = 24 + i * 34;   // 15-16 Dec: three rows stay clear of the frame (owner saw them overlap)
             Color ink = i == 0 ? Gold : Parchment;
-            Copy(panel, name, padding, y, trackX - padding - 12, 30, 23, ink);
-            Copy(panel, Mathf.RoundToInt(share * 100) + "%", 470, y, 560 - padding - 470, 30, 23, ink,
+            Copy(panel, name, padding, y, trackX - padding - 12, 30, 21, ink);
+            Copy(panel, Mathf.RoundToInt(share * 100) + "%", pctX, y, 560 - padding - pctX, 30, 21, ink,
                 alignment: TextAlignmentOptions.MidlineRight);
             var track = Node(panel, name + " damage track", trackX, y + 8, trackWidth, 14);
             Layer(track, null, new Color32(10, 12, 15, 255));
@@ -136,7 +143,7 @@ internal sealed partial class GMRewardScreen
         if (skip || elapsed >= 1f) counting = false;
     }
 
-    int BuildSpoils(bool choosing)
+    int BuildSpoils(bool choosing, out float end)
     {
         Section("SPOILS", 930, 146, 640, Gold);
         int gain = reward.pointsAfter - reward.pointsBefore;
@@ -148,46 +155,82 @@ internal sealed partial class GMRewardScreen
             ? string.Join(", ", skills.Where(s => build.Owned(s.id) == null).Select(s => s.name))
             : "";
         string missing = reward.bonusCrossed != null ? MissingStatus(reward.bonusCrossed, skills, build) : null;
-        float pointsExtra = cards.Length > 0 ? 44 : 0;
-        float bonusExtra = missing != null ? 40 : 0;
-        float height = (gain > 0 ? 120 + pointsExtra : 0) +
-            (reward.bonusCrossed != null ? 120 + bonusExtra : 0) +
-            (hasSigil ? choosing ? 158 : 96 : 0) + (hasRune ? 126 : 0);
-        bool compact = height > 522;
         float y = 184;
+        // The nine-slice has transparent margins and a wider rail at the sides.
+        const float left = 96, sideInset = 52, padding = 42, width = 640 - left - sideInset;
+        RectTransform row = null;
+        float cursor = 0;
+
+        void Begin(string title, Sprite icon, Color ink)
+        {
+            row = style.Panel(page, title, 930, y, 640, 100, RewardLeather);
+            Socket(row, 24, 28, 54, icon, ink);
+            var fade = row.gameObject.AddComponent<CanvasGroup>();
+            fade.alpha = counting ? 0 : 1;
+            spoilRows.Add(fade);
+            cursor = padding;
+            AddLine(title, 25, Gold);
+        }
+
+        TMP_Text AddLine(string text, float size, Color ink, float lineWidth = width)
+        {
+            var label = style.Label(row, text, left, cursor, lineWidth, 32, size, ink);
+            label.fontSize = size;
+            label.enableAutoSizing = false;
+            float height = Mathf.Ceil(label.GetPreferredValues(text, lineWidth, Mathf.Infinity).y) + 4;
+            label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            cursor += height + 4;
+            return label;
+        }
+
+        void End()
+        {
+            float height = Mathf.Max(100, cursor - 4 + padding);
+            row.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            y += height + 8;
+        }
 
         if (gain > 0)
         {
-            var row = RewardRow($"+{gain} {reward.domain}", y, (compact ? 88 : 112) + pointsExtra,
-                DomainGlyph(reward.domain), RewardInk(reward.domain), compact);
-            WriteStats(row, compact);
+            Begin($"+{gain} {reward.domain}", DomainGlyph(reward.domain), RewardInk(reward.domain));
+            foreach (string change in PointChanges(reward.domain, reward.pointsBefore, reward.pointsAfter))
+                AddLine(change, 21, Parchment);
             if (cards.Length > 0)
-            {
-                float hintY = (compact ? 86 : 105);
-                Copy(row, $"{reward.domain} skills can now appear on your cards: {cards}", 88, hintY, 528, 39, 21, Parchment,
-                    alignment: TextAlignmentOptions.TopLeft, wrap: true);
-            }
-            y += row.rect.height + 8;
+                AddLine($"{reward.domain} skills can now appear on your cards: {cards}", 20, Parchment);
+            End();
         }
 
         if (reward.bonusCrossed != null)
         {
             var bonus = reward.bonusCrossed;
-            var row = RewardRow("Unlocked · " + bonus.name, y, (compact ? 84 : 112) + bonusExtra,
-                Sprite(Art.Unlock), Gold, compact);
-            Copy(row, GMMapWords.BonusLine(bonus), 88, compact ? 33 : 44, 528, compact ? 28 : 34, 22, Parchment, wrap: true);
-            Copy(row, "It lasts for the rest of this march.", 88, compact ? 61 : 78, 528, 24, 21, Parchment);
-            if (missing != null)
-                Copy(row, missing, 88, compact ? 84 : 106, 528, 36, 21, Parchment,
-                    alignment: TextAlignmentOptions.TopLeft, wrap: true);
-            y += row.rect.height + 8;
+            Begin("Unlocked · " + bonus.name, Sprite(Art.Unlock), Gold);
+            AddLine(GMMapWords.BonusLine(bonus), 21, Parchment);
+            AddLine("It lasts for the rest of this march.", 20, Parchment);
+            if (missing != null) AddLine(missing, 20, Parchment);
+            End();
         }
 
         int sigilAction = -1;
         if (hasSigil)
         {
-            var row = BuildSigil(y, choosing, compact, out sigilAction);
-            y += row.rect.height + 8;
+            string name = Battle.SigilName(reward.sigil);
+            Begin(choosing ? "CHOOSE YOUR SIGIL" : $"Sigil taken · {name}", style.Dressing[Piece.Sigil], Gold);
+            string earned = Battle.SigilLine(reward.sigil);
+            var line = AddLine(earned, 21, Parchment);
+            if (choosing)
+            {
+                string current = GM.I.campaign.carried;
+                string kept = Battle.SigilLine(current);
+                float height = Mathf.Max(line.rectTransform.rect.height,
+                    Mathf.Ceil(line.GetPreferredValues(kept, width, Mathf.Infinity).y) + 4);
+                cursor += height - line.rectTransform.rect.height + 6;
+                line.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+                sigilAction = Choice("Take " + name, row, sideInset, cursor, 260, 48, 19, 0, () => Resolve(true));
+                int keep = Choice("Keep " + Battle.SigilName(current), row, 328, cursor, 260, 48, 19, 0, () => Resolve(false));
+                onFocus = index => line.text = index == keep ? kept : earned;
+                cursor += 52;
+            }
+            End();
         }
 
         if (hasRune)
@@ -195,27 +238,33 @@ internal sealed partial class GMRewardScreen
             var visibleRune = rune ?? RuneBook.Find(reward.territory.RuneId);
             string title = visibleRune != null ? "Rune taken · " + visibleRune.Name : "Rune taken";
             if (reward.runeAlreadyOwned && visibleRune != null) title = visibleRune.Name;
-            var row = RewardRow(title, y, compact ? 100 : 118, RuneIcon(style, visibleRune),
-                RewardInk(visibleRune?.Domain ?? reward.domain), compact);
+            Begin(title, RuneIcon(style, visibleRune), RewardInk(visibleRune?.Domain ?? reward.domain));
             string copy = reward.runeAlreadyOwned ? reward.kind == MarchSpoils.Kind.Lord
-                ? "You already carry his rune." : "You already carry this rune." : visibleRune?.Line;
-            if (!string.IsNullOrEmpty(copy))
-                Copy(row, copy, 88, compact ? 34 : 44, runePending ? 312 : 528, compact ? 56 : 62, 22, Parchment,
-                    alignment: TextAlignmentOptions.TopLeft, wrap: true);
-            if (runePending) Choice("Choose a socket", row, 408, compact ? 34 : 38, 212, 44, 21, 1, ShowRune);
+                ? "You already own his rune." : "You already own this rune." : visibleRune?.Line;
+            float actionY = cursor;
+            if (!string.IsNullOrEmpty(copy)) AddLine(copy, 20, Parchment, runePending ? 264 : width);
+            if (runePending)
+            {
+                Choice("Choose a socket", row, 376, actionY, 212, 44, 21, 1, ShowRune);
+                cursor = Mathf.Max(cursor, actionY + 48);
+            }
+            End();
         }
-        return sigilAction;
-    }
+        else if (reward.kind == MarchSpoils.Kind.Elite && string.IsNullOrEmpty(reward.territory.RuneId))
+        {
+            Begin($"You own both {reward.domain} runes", DomainGlyph(reward.domain), RewardInk(reward.domain));
+            End();
+        }
 
-    RectTransform RewardRow(string title, float y, float height, Sprite icon, Color ink, bool compact)
-    {
-        var row = style.Panel(page, title, 930, y, 640, height, RewardLeather);
-        Socket(row, 16, compact ? 9 : 14, 60, icon, ink);
-        Copy(row, title, 88, compact ? 4 : 10, 530, compact ? 30 : 34, 27, Gold);
-        var fade = row.gameObject.AddComponent<CanvasGroup>();
-        fade.alpha = counting ? 0 : 1;
-        spoilRows.Add(fade);
-        return row;
+        end = y;
+        return sigilAction;
+
+        void Resolve(bool swap)
+        {
+            reward.resolveSigil(swap);
+            reward.sigilChoiceNeeded = false;
+            ShowDomain();
+        }
     }
 
     static Sprite DomainGlyph(Domain domain) => Sprite(domain switch
@@ -228,58 +277,25 @@ internal sealed partial class GMRewardScreen
 
     static Color RewardInk(Domain domain) => domain == Domain.Blood ? new Color32(220, 159, 106, 255) : DomainInk(domain);
 
-    void WriteStats(RectTransform row, bool compact)
+    static IEnumerable<string> PointChanges(Domain domain, int before, int after)
     {
-        var captions = reward.domain switch
+        string[] captions = domain switch
         {
             Domain.Frost => new[] { "Area", "Slow strength" },
             Domain.Hex => new[] { "Critical hit chance", "Damage to Cursed foes" },
             Domain.Blood => new[] { "Life stolen", "Attack speed" },
-            _ => new[] { "Projectile damage", "Extra projectiles" }
+            Domain.Bone => new[] { "Projectile damage" },
+            _ => Array.Empty<string>()
         };
-        var before = PointValues(reward.domain, reward.pointsBefore);
-        var after = PointValues(reward.domain, reward.pointsAfter);
-        for (int i = 0; i < captions.Length; i++)
-        {
-            float y = (compact ? 34 : 44) + i * (compact ? 23 : 27);
-            Copy(row, captions[i], 88, y, 340, 26, 22, Parchment);
-            Copy(row, $"{before[i]} → {Ink(after[i], Gold)}", 440, y, 180, 26, 22, Parchment,
-                alignment: TextAlignmentOptions.MidlineRight);
-        }
-    }
+        // Stats.Describe owns the per-point percentages. Counts cross thresholds on the total.
+        var gains = Regex.Matches(Stats.Describe(domain, after - before), @"\d+%");
+        for (int i = 0; i < Mathf.Min(captions.Length, gains.Count); i++)
+            if (gains[i].Value != "0%")
+                yield return captions[i] + " " + Ink("+" + gains[i].Value, Gold);
 
-    RectTransform BuildSigil(float y, bool choosing, bool compact, out int firstAction)
-    {
-        string name = Battle.SigilName(reward.sigil);
-        float height = choosing ? compact ? 122 : 150 : compact ? 76 : 88;
-        var row = RewardRow(choosing ? "CHOOSE YOUR SIGIL" : $"Sigil taken · {name}", y, height,
-            style.Dressing[Piece.Sigil], Gold, compact);
-        var line = Copy(row, Battle.SigilLine(reward.sigil), 88, compact ? 34 : 44, 528, choosing && compact ? 30 : 38,
-            22, Parchment, wrap: true);
-        firstAction = -1;
-        if (!choosing) return row;
-
-        string current = GM.I.campaign.carried;
-        firstAction = Choice("Take " + name, row, 32, height - 57, 280, 48, 19, 0, () => Resolve(true));
-        int keepAction = Choice("Keep " + Battle.SigilName(current), row, 328, height - 57, 280, 48, 19, 0, () => Resolve(false));
-        onFocus = index => FitCopy(line, Battle.SigilLine(index == keepAction ? current : reward.sigil), 22, 528,
-            line.rectTransform.rect.height, true);
-        return row;
-
-        void Resolve(bool swap)
-        {
-            reward.resolveSigil(swap);
-            reward.sigilChoiceNeeded = false;
-            ShowDomain();
-        }
-    }
-
-    // Stats owns the per-point numbers and exposes the two totals in display order.
-    static string[] PointValues(Domain domain, int points)
-    {
-        var percentages = Regex.Matches(Stats.Describe(domain, points), @"\d+%");
-        string Value(int slot) => slot < percentages.Count ? percentages[slot].Value : "0%";
-        return new[] { Value(0), domain == Domain.Bone ? (points / Stats.ProjectileInterval).ToString() : Value(1) };
+        int extra = after / Stats.ProjectileInterval - before / Stats.ProjectileInterval;
+        if (domain == Domain.Bone && extra > 0)
+            yield return "Extra projectiles " + Ink("+" + extra, Gold);
     }
 
     static string MissingStatus(DominionDef bonus, SkillDef[] skills, Build build)

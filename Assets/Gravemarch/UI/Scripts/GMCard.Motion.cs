@@ -1,4 +1,4 @@
-﻿using Gravemarch.Core;
+using Gravemarch.Core;
 using UnityEngine;
 using UnityEngine.UI;
 using static GMMenuDressingArt;
@@ -19,8 +19,8 @@ public partial class GMCard
     float exitAlpha;
     Vector2 exitStart;
     internal bool IsLanded => landed;
-    Color tierMetal => rarity == 2 ? GMMenuStyle.Gold : rarity == 1 ? GMMenuStyle.Brass : GMMenuStyle.IronTrim;
-    internal Color BurstInk => Color.Lerp(tierMetal, GMMenuStyle.Parchment, .25f);
+    Color tierMetal => rarity == 2 ? CardInk.Gold : rarity == 1 ? GMMenuStyle.Brass : CardInk.IronTrim;
+    internal Color BurstInk => Color.Lerp(tierMetal, CardInk.Parchment, .25f);
     internal bool IsExiting => face.anchoredPosition.y < exitStart.y && faceGroup.alpha < exitAlpha;
     internal bool BurstVisible => burstGlow.enabled && burstGlow.sprite && burstGlow.color.a > .4f &&
         edgeGlow.enabled && edgeGlow.sprite && edgeGlow.color.a > .4f;
@@ -31,7 +31,7 @@ public partial class GMCard
         clip.gameObject.AddComponent<RectMask2D>();
         clip.SetSiblingIndex(titleLabel.transform.GetSiblingIndex());
         activeSweepLayer = clip.GetSiblingIndex();
-        faceSweep = BuildSweep(clip, GMMenuStyle.Parchment, .16f, sweepHalves);
+        faceSweep = BuildSweep(clip, CardInk.Parchment, .16f, sweepHalves);
         motes = new GMMenuMotes(ironStyle, face, FaceWidth, FaceHeight, edges: true);
         legendaryGlow = ironStyle.Dress(face, Piece.Glow, 0, 0, FaceWidth, FaceHeight, Color.clear,
             stretch: true, finish: Finish.Additive);
@@ -96,7 +96,7 @@ public partial class GMCard
         legendaryFoil.transform.SetSiblingIndex(field.GetSiblingIndex() + 1);
         legendaryFoil.raycastTarget = false;
         legendaryFoil.texture = art.LeatherTexture;
-        legendaryFoil.color = A(GMMenuStyle.Gold, .20f);
+        legendaryFoil.color = A(CardInk.Gold, .20f);
         foilMaterial = new Material(ironStyle.Dressing.MaterialFor(Finish.Foil)) { hideFlags = HideFlags.HideAndDontSave };
         legendaryFoil.material = foilMaterial;
     }
@@ -118,7 +118,7 @@ public partial class GMCard
         legendaryFoil.enabled = false;
         burstGlow.enabled = legendaryGlow.enabled = edgeGlow.enabled = false;
         icon.enabled = true;
-        foreach (var half in sweepHalves) half.color = A(GMMenuStyle.Parchment, .16f);
+        foreach (var half in sweepHalves) half.color = A(CardInk.Parchment, .16f);
         if (focusMark) focusMark.gameObject.SetActive(false);
     }
 
@@ -139,19 +139,19 @@ public partial class GMCard
         faceGroup.alpha = appear;
         face.anchoredPosition = Vector2.up * ((passiveFace ? 0f : 12 * focusAmount) - 40 * (1 - rise));
         face.localScale = Vector3.one * (passiveFace ? 1f : 1 + .04f * focusAmount);
-        frameLight.color = A(GMMenuStyle.Gold, .37f * focusAmount);
+        frameLight.color = A(CardInk.Gold, .37f * focusAmount);
         // UI redesign (2026-12-09): focus lights the passive frame and keeps the stat plate still.
         if (passiveFace)
         {
-            frame.color = Color.Lerp(tierMetal, GMMenuStyle.Gold, focusAmount);
-            passiveGlow.color = A(GMMenuStyle.Gold, .40f * focusAmount);
+            frame.color = Color.Lerp(tierMetal, CardInk.Gold, focusAmount);
+            passiveGlow.color = A(CardInk.Gold, .40f * focusAmount);
         }
         float iconLand = Mathf.Clamp01((t - LandingTime - .05f) / .15f);
         float bump = Mathf.Sin(Mathf.Clamp01((t - focusAt) / .25f) * Mathf.PI);
         socket.localScale = Vector3.one * Mathf.Min(1.08f, Mathf.Lerp(.8f, 1, iconLand) + (passiveFace ? 0f : .08f * bump));
         if (runeCircle.gameObject.activeSelf) runeCircle.rectTransform.localRotation = Quaternion.Euler(0, 0, t * 6);
         if (previewPip >= 0)
-            facePips[previewPip].color = A(GMMenuStyle.Gold, .75f + .25f * Mathf.Sin(t * (2 * Mathf.PI / 1.2f)));
+            facePips[previewPip].color = A(CardInk.Gold, .75f + .25f * Mathf.Sin(t * (2 * Mathf.PI / 1.2f)));
         float stagger = index * .42f;
         float wave = Mathf.Sin((t + stagger) * (2 * Mathf.PI / 3f));
         float glow = (rarity == 2 ? .55f : rarity == 1 ? .40f : .25f) * (1 + .08f * wave) * (1 + focusAmount);
@@ -197,11 +197,11 @@ public partial class GMCard
             frameLight.color = Color.clear;
             float flare = Mathf.Clamp01(1 - t / .22f);
             edgeGlow.enabled = flare > 0;
-            edgeGlow.color = A(t < .08f ? GMMenuStyle.Parchment : BurstInk, flare);
+            edgeGlow.color = A(t < .08f ? CardInk.Parchment : BurstInk, flare);
             foreach (var half in sweepHalves) half.color = A(BurstInk, .82f);
             DrawSweep(faceSweep, t / .175f);
             DrawFlash(burstGlow, BurstInk, t, 1.6f, 1f);
-            if (rarity == 2) DrawFlash(legendaryGlow, GMMenuStyle.Gold, t, 2.2f, .6f);
+            if (rarity == 2) DrawFlash(legendaryGlow, CardInk.Gold, t, 2.2f, .6f);
         }
         else
         {

@@ -19,6 +19,13 @@ namespace Gravemarch.Core
 
         IEnumerator PlaySorcererProof()
         {
+            if (SorcererMarchRequested)
+            {
+                yield return PlaySorcererMarch();
+                yield break;
+            }
+            GM.I.HeroPicker.Choose(1);
+            yield return new WaitForSecondsRealtime(1.2f);
             yield return PickerShot(1280, 720);
             yield return PickerShot(1920, 1080);
             GM.I.HeroPicker.Select(1, true);

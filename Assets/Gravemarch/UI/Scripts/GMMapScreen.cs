@@ -157,7 +157,7 @@ public class GMMapScreen : MonoBehaviour
         if (armouryButton)
         {
             var label = armouryButton.GetComponentInChildren<TMP_Text>(true);
-            if (label) label.text = "Runes (G)";
+            if (label) label.text = "Runes"; // 2026-12-11 owner cleanup: override the legacy prefab caption.
             armouryButton.onClick.AddListener(() => GMUIRoot.Instance?.OpenRunes());
         }
     }

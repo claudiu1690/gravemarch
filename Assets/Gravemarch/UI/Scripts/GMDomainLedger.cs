@@ -134,7 +134,10 @@ public class GMDomainLedger : MonoBehaviour
                     active ? accent : new Color(Bronze.r, Bronze.g, Bronze.b, .82f), active ? $"On · {rank} points" : $"At {rank} {domain} points");
                 Label(Rect(cell, "Name", .032f, .45f, .98f, .70f), font, 53,
                     active ? accent : ink, bonus.name);
-                Label(Rect(cell, "Effect", .032f, .015f, .98f, .45f), font, 35, ink, GMMapWords.BonusLine(bonus));
+                var effect = Label(Rect(cell, "Effect", .032f, .015f, .98f, .45f), font, 35, ink, GMMapWords.BonusLine(bonus));
+                effect.enableAutoSizing = true;
+                effect.fontSizeMin = 18;
+                effect.fontSizeMax = 35;
             }
         }
         close.Select();

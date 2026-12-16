@@ -1,7 +1,7 @@
 {
  "title": "Gravemarch: road to Early Access",
- "updated": "2026-12-09",
- "now": "March step built (8 Dec): elite battles, Lords in the horde, 8 runes, look rewards, Storm and enemy weapons are in the test build Builds\\MarchPlay (own save folder). Bot marches: Night 9/9 won, 0 errors, Lords die in 49-74 s; Storm reached line 6. Your part: play it (an elite battle, a Lord, the rune choice, a look reward, then Storm) and judge the Lord test. Store: art done; Steamworks, fee, price, AI disclosure are yours.",
+ "updated": "2026-12-11",
+ "now": "Review fixes built (11 Dec), in Build/ (old build in Build_previous/), not committed. On top of the 14-battle march: Rune of the Still Winter redone as a frozen pond that spreads while you stand still and melts when you move; skill impact pass (Grave Quake and the other heavy skills shake, punch the zoom and freeze briefly on the hit; fast skills don't shake; one shake budget); a skill in the spoils (after battle 1 pick a Hex, Frost or Blood skill or leave it; battles 2, 3, 6, 7 show a Domain skill on the map tag; No free slot when 6 skills); Storm rain about half as dense and fainter. Save version 11 (a march in progress ends; heroes and unlocks kept). Checked: Grave Quake shake and Still Winter seen in the sandbox; skill picker and map tags screenshotted; bot logs shakes. Frozen rings replaced (owner chose the fallback): Chilled foes get a crumbly frost patch that grows per stack, Frozen foes turn to ice with ice at their feet, no rings. Open: shake sizes to tune by eye; slots can fill by battle 2 so later skill offers may be blocked; Training and removing the three-Domain cut not done (owner: no / not yet). Later on 11 Dec, also in Build/: hero select merged; the battle summary's dead 'Choose a skill' row removed; Skills tab icons in Domain colours; no key caps or key hint lines anywhere (title, buttons, Your Build, map, HUD skill slots; flask/dodge labels kept); one fade from hero select to the map; Esc on the map opens Pause. Next: step 6 Sorcerer, plan in docs/SORCERER_PLAN.md, waiting for your go.",
  "steps": [
   {
    "n": 0,
@@ -988,6 +988,10 @@
     [
      "done",
      "4 more Sorcerer spells to match the Knight (your note, 28 Nov)  [replaced: 8 spells (7 Dec design)]"
+    ],
+    [
+     "done",
+     "Muster Hall hero select merged into the game (11 Dec): armoury hall, fixed wide camera, small UI, hero strip ready for more heroes, Night/Storm difficulty row; Sorcerer in the charcoal robe with white beard and a fire in his hand; in Build/, not committed"
     ]
    ]
   },
@@ -1947,6 +1951,66 @@
    "4",
    "Lord test (you judge after playing): if he is easy to spot, dies in 45-90 s and beats the duel, the duel code is deleted; otherwise Lords keep the duel and only elite battles use the new rule",
    "open"
+  ],
+  [
+   "5",
+   "No outside test with friends; a Polish step takes its place (you, 9 Dec)",
+   "decided"
+  ],
+  [
+   "5",
+   "Polish answers (you, 9 Dec): levels not fixed (XP from kills), replay without the two-per-march cap, Storm gets lightning strikes too; the rest as Fable proposed; sound lane removed",
+   "decided"
+  ],
+  [
+   "5",
+   "Replay removed (you, 10 Dec): none of the six genre games checked lets you re-fight a cleared stage in a run, so the march stays forward-only",
+   "decided"
+  ],
+  [
+   "5",
+   "XP shards keep dropping in Captain/Lord waves; hidden enrage 90 s after a Captain or Lord appears, stronger every 20 s, no timer shown (you, 10 Dec)",
+   "decided"
+  ],
+  [
+   "5",
+   "Level-up cards open right after each level-up, also mid-wave (you, 10 Dec)",
+   "decided"
+  ],
+  [
+   "5",
+   "Rune sockets are two equal sockets, no Hilt/Tip names; runes panel always shows what each socketed rune does (you, 10 Dec)",
+   "decided"
+  ],
+  [
+   "5",
+   "Skill diamonds count every upgrade card, path cards included; only filled diamonds show (you, 10 Dec)",
+   "decided"
+  ],
+  [
+   "5",
+   "March grows from 9 to 14 battles: two fights in map rows 2-6, Lords in pairs (4-5, 10-11) plus battle 13, Keep last; design docs/briefs/long_march_design_2026-12-10.md (you, 10 Dec)",
+   "decided"
+  ],
+  [
+   "5",
+   "Lords give +2 Domain points (was +3); looks at 1 / 8 / 20 Lord wins; end level about 42 (you, 10 Dec)",
+   "decided"
+  ],
+  [
+   "5",
+   "Path fix: Path pair in the next hand once a skill has 4 upgrades; upgraded skills come up more often (you, 10 Dec)",
+   "decided"
+  ],
+  [
+   "5",
+   "Storm stays a separate fresh-start mode; will unlock characters after Early Access; STORM marker on the map (you, 10 Dec)",
+   "decided"
+  ],
+  [
+   "11",
+   "Hero select is the armoury hall (Direction 1, variant D): wide fixed camera, small UI; Sorcerer robe charcoal (Knights 02 sheet), beard kept white; fire in his hand in the hall only (you, 5 Dec); Night/Storm difficulty row in the hall panel kept (you, 11 Dec)",
+   "decided"
   ]
  ],
  "removed": [
@@ -1961,7 +2025,8 @@
   "Per-weapon skill moves and the shield: the shield had no owned stance or locomotion (30 Nov)",
   "Hold battles, Purge field clearing and the old road-march battle type; step 9 'Purge becomes the horde' (arena only, 3 Dec)",
   "The four Knight looks as starting choices (cut by owner, 6 Dec)",
-  "Old build rounds 8 to 17 (6 Dec): their open items moved into the 8 Early Access steps, Noticed or After launch; replaced ones marked"
+  "Old build rounds 8 to 17 (6 Dec): their open items moved into the 8 Early Access steps, Noticed or After launch; replaced ones marked",
+  "Step 5 'First outside test' (2 or 3 outside players): no testers available (you, 9 Dec); replaced by a Polish step"
  ],
  "scope": {
   "note": "Decided 6 Dec (owner, after Fable's review). Ship is in work order: finish one step fully before the next. Freeze rule (ON since 7 Dec, design doc approved): new ideas go to 'Noticed, to sort' and are sorted with three questions: broken or confusing (fix now), would a player refund or quit in the first 30 minutes (before launch), otherwise (after launch). Release month: set after the design doc, estimated from how long our rounds actually take.",
@@ -2012,7 +2077,7 @@
    ],
    [
     "3. Store",
-    "Steam paperwork, Steam Direct fee ($100) and your price decision (moved from round 10 and step 1)"
+    "Steam paperwork: Steamworks account and $100 fee paid (9 Dec), waiting on tax confirmation; price decision still yours"
    ],
    [
     "4. March",
@@ -2047,40 +2112,60 @@
     "Blood runes (Red Pact, Open Wound) make your weapon burn along the blade instead of a glow; Hex runes keep the violet glow (you, 8 Dec)"
    ],
    [
-    "5. First outside test",
-    "2 or 3 outside players play a full march, using a first-30-minutes script built around one question: would you refund?"
+    "5. Polish",
+    "Difficulty: today you can idle and still clear after the first battle; retune from measured idle tests"
+   ],
+   [
+    "5. Polish",
+    "Enemy variety: the first battle shows nearly every enemy type; each battle gets its own set"
+   ],
+   [
+    "5. Polish",
+    "Runes panel: always clear which rune is selected and whether it fits the socket"
+   ],
+   [
+    "5. Polish",
+    "Sound: fast music, slashes and hits: removed from this build on your word (9 Dec); pack links sent; waits for your purchase"
+   ],
+   [
+    "5. Polish",
+    "Storm: list what differs from Night today; Fable proposes what makes it play differently, not just rain"
+   ],
+   [
+    "5. Polish",
+    "Domain rewards: too easy (3 Bone points after the first battle); Fable redesigns how points are earned"
    ],
    [
     "6. Sorcerer",
     "Slim staff replaces today's bundle of sticks (picked from a render of the owned staffs); main attack becomes two quick bolts then a heavy bursting third; 8 spells with forks (Rime Lance, Withering Glyph, Blood Ray, Marrow Shards parked); hero-select screen, no character creator"
    ],
    [
-    "7. Polish from testers",
+    "7. Final polish",
     "Fix what testers flagged; no sweep over all arenas and looks"
    ],
    [
-    "7. Polish from testers",
+    "7. Final polish",
     "Sigil effects: one round of swapping in other owned effects, then ship"
    ],
    [
-    "7. Polish from testers",
+    "7. Final polish",
     "Elite and captain models: only the ones the fork battles use"
    ],
    [
-    "7. Polish from testers",
+    "7. Final polish",
     "UI pass (you): skill icons on cards, settings screen, frame cap, reward and rune screens; owned Synty art, no text overflow; in-game text never says 'pays' (Spoils, Win, Carries)"
    ],
    [
-    "7. Polish from testers",
+    "7. Final polish",
     "Sound pack (Listed, about $59, your yes first); your round-35 picks: does the music suit, the sword sound (moved from round 14)"
    ],
    [
-    "7. Polish from testers",
+    "7. Final polish",
     "Performance with big crowds, crash reporting, save safety (moved from round 15)"
    ],
    [
     "8. Release",
-    "Trailer; demo = the first three lines of the march in the same build; 5+ outside players; balance, performance, crash and save safety; release build without Debug"
+    "Trailer; demo = the first three lines of the march in the same build; balance, performance, crash and save safety; release build without Debug"
    ],
    [
     "8. Release",
@@ -2161,19 +2246,19 @@
     "n": 3,
     "name": "Store page",
     "state": "doing",
-    "goal": "Capsules, library art, 6 screenshots and store text are made (8 Dec). Waiting on you: Steamworks account, $100 fee, price, AI disclosure; then upload and submit 7+ business days ahead"
+    "goal": "Capsules, library art, 6 screenshots and store text are made (8 Dec). Steamworks account and $100 fee paid (9 Dec), waiting on tax confirmation. Still yours: price, AI disclosure; then upload and submit 7+ business days ahead"
    },
    {
     "n": 4,
     "name": "March",
-    "state": "doing",
-    "goal": "Built 8 Dec and in the test build Builds\\MarchPlay. Waiting on your play and the Lord test (spot him at once, dies in 45-90 s, better than the duel); then fixes and the final build in Build/"
+    "state": "done",
+    "goal": "Done 9 Dec: march map, spoils on the map, rune window, Lords in the horde, elite battles, runes, Storm, new Sigil and rune effects; in Build/"
    },
    {
     "n": 5,
-    "name": "First outside test",
-    "state": "todo",
-    "goal": "2 or 3 outside players have played a full march and answered: would you refund?"
+    "name": "Polish",
+    "state": "doing",
+    "goal": "The game is harder, each battle has its own enemies, the runes panel is clear, sound and music fit a fast game, Storm plays differently, Domain points are earned"
    },
    {
     "n": 6,
@@ -2183,9 +2268,9 @@
    },
    {
     "n": 7,
-    "name": "Polish from testers",
+    "name": "Final polish",
     "state": "todo",
-    "goal": "What testers flagged is fixed; UI pass done"
+    "goal": "UI pass, sound, performance, crash reporting and save safety done"
    },
    {
     "n": 8,
@@ -2202,12 +2287,12 @@
    "Camera C locked meanwhile; Steam paperwo": "todo",
    "Skill forks for all 15 Knight skills, wi": "done",
    "Coming Soon page with screenshots once t": "doing",
-   "Fork choices on the map: an elite battle": "doing",
-   "Lords and elite captains join the horde ": "doing",
-   "Armour looks at 1, 5 and 12 Lord wins, s": "doing",
-   "Storm tier after beating the Regent: tou": "doing",
-   "Runes polished (you): built from the des": "doing",
-   "Enemy weapons (you): more weapons on ene": "doing",
+   "Fork choices on the map: an elite battle": "done",
+   "Lords and elite captains join the horde ": "done",
+   "Armour looks at 1, 5 and 12 Lord wins, s": "done",
+   "Storm tier after beating the Regent: tou": "done",
+   "Runes polished (you): built from the des": "done",
+   "Enemy weapons (you): more weapons on ene": "done",
    "2 or 3 outside players play a full march": "todo",
    "Slim staff replaces today's bundle of st": "todo",
    "Fix what testers flagged; no sweep over ": "todo",
@@ -2220,9 +2305,17 @@
    "Plan (docs/KNIGHT_PLAN.md), about 2 to 4": "done",
    "B: four Codex lanes at once: the fork sy": "done",
    "C: one proof pass, you play all 15 forks": "done",
-   "Retune battles 2 to 4 for the march; Red": "doing",
-   "Blood runes (Red Pact, Open Wound) make ": "doing",
-   "Steam paperwork, Steam Direct fee ($100)": "blocked"
+   "Retune battles 2 to 4 for the march; Red": "done",
+   "Blood runes (Red Pact, Open Wound) make ": "done",
+   "Steam paperwork, Steam Direct fee ($100)": "blocked",
+   "Steam paperwork: Steamworks account and ": "doing",
+   "Difficulty: today you can idle and still": "done",
+   "Enemy variety: the first battle shows ne": "done",
+   "Runes panel: always clear which rune is ": "done",
+   "Sound: fast-paced music, slashes and hit": "todo",
+   "Storm: list what differs from Night toda": "done",
+   "Domain rewards: too easy (3 Bone points ": "done",
+   "Sound: fast music, slashes and hits: rem": "todo"
   }
  }
 }

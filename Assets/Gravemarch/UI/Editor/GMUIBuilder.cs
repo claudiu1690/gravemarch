@@ -60,7 +60,6 @@ public static partial class GMUIBuilder
 
         BuildBackdrop(root, t);
         BuildTitle(root, t);
-        BuildCreateHero(root, t);
         BuildMap(root, t);
         BuildBattle(root, t);
         BuildPickupNotice(root, t);

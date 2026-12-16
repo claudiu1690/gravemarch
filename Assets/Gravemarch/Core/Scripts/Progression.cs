@@ -23,8 +23,9 @@ namespace Gravemarch.Core
         public static float ArenaHealth(int held, float waveProgress) => (1f + .065f * (ExpectedLevel(held) - 1)) * (1f + waveProgress);
         public static float ArenaBlows(int held, float waveProgress) => (1.4f + .045f * (ExpectedLevel(held) - 1)) * (1f + .5f * waveProgress);
         public static float ArenaBodies(int held) => 1f + .0025f * (ExpectedLevel(held) - 1);
-        public static float TierHp(int tier) => tier switch { 2 => 1.6f, 3 => 2.4f, 4 => 3.4f, _ => 1f };
-        public static float TierDamage(int tier) => tier switch { 2 => 1.3f, 3 => 1.7f, 4 => 2.2f, _ => 1f };
+        // Difficulty polish (2026-12-09)
+        public static float TierHp(int tier) => tier switch { 2 => MarchWaves.StormHealth, 3 => 2.4f, 4 => 3.4f, _ => 1f };
+        public static float TierDamage(int tier) => tier switch { 2 => MarchWaves.StormDamage, 3 => 1.7f, 4 => 2.2f, _ => 1f };
         public static int ArenaPicksDue(int held, int wave, int waves) => Picks(held) * wave / waves;
     }
 }

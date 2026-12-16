@@ -7,19 +7,21 @@ namespace Gravemarch.Core
 {
     public sealed class DomainRune
     {
-        internal DomainRune(string id, Domain domain, string name, string line, string lord)
+        internal DomainRune(string id, Domain domain, string name, string line, string lord, string sorcererLine = null)
         {
             Id = id;
             Domain = domain;
             Name = name;
-            Line = line;
+            this.line = line;
+            this.sorcererLine = sorcererLine;
             Lord = lord;
         }
 
         public string Id { get; }
         public Domain Domain { get; }
         public string Name { get; }
-        public string Line { get; }
+        readonly string line, sorcererLine;
+        public string Line => HeroKit.Current == HeroKit.Sorcerer ? sorcererLine ?? line : line;
         public string Lord { get; }
         public Sprite Icon => RuneCatalogue.Find(Id)?.icon;
         internal string ShortName => Name.Substring(Name.StartsWith("Rune of the ", StringComparison.Ordinal) ? 12 : 8);
@@ -31,22 +33,23 @@ namespace Gravemarch.Core
         public static IReadOnlyList<DomainRune> All { get; } = Array.AsReadOnly(new DomainRune[]
         {
             new(RuneHooks.StillWinter, Domain.Frost, "Rune of the Still Winter",
-                "Stand still and frost spreads from your feet: foes near you are Chilled every second. It stops when you move.", "Hrimgar the Pale Warden"),
+                "Stand still for half a second: frost spreads from 2.5 m to 5 m over 2 seconds. Foes inside gain 1 Chill each second.", "Hrimgar the Pale Warden"),
             new(RuneHooks.BreakingIce, Domain.Frost, "Rune of Breaking Ice",
-                "Your roll Chills the foes you pass through, and shatters those already frozen.", "Isolde Rimeheart"),
+                "Your roll gives 2 Chill to foes within 1.4 m. Already Frozen foes shatter for 3x your damage instead.", "Isolde Rimeheart"),
             new(RuneHooks.FirstBlow, Domain.Hex, "Rune of the First Blow",
-                "Your first hit on any foe Curses it.", "Ysolde of the Black Verdict"),
-            // review R2 (2026-12-09): The flask empowers subsequent hits for six seconds.
+                "Your first hit on each foe Curses it for 6 seconds.", "Ysolde of the Black Verdict"),
             new(RuneHooks.BlackDraught, Domain.Hex, "Rune of the Black Draught",
-                "After you drink a flask, your hits Curse foes for 6 seconds.", "Malachar Gravecant"),
+                "For 6 seconds after drinking a flask, your hits Curse foes for 6 seconds.", "Malachar Gravecant"),
             new(RuneHooks.RedPact, Domain.Blood, "Rune of the Red Pact",
-                "Your Sigil has no cooldown. Each use costs a quarter of your life.", "Sanguis the Tithe-Taker"),
+                "Your Sigil has no cooldown. Each use costs 25% of your full life.", "Sanguis the Tithe-Taker",
+                "Your Sigil has no cooldown. Each use costs 25% of your full life. Blood flame trails your Staff Bolts."),
             new(RuneHooks.OpenWound, Domain.Blood, "Rune of the Open Wound",
-                "While you are below half your life, every hit you land makes the foe Bleed.", "Brand the Reeve"),
+                "Below half life, your hits apply Bleed for 4 seconds, dealing 25% of your damage per second.", "Brand the Reeve",
+                "Below half life, your hits apply Bleed for 4 seconds, dealing 25% of your damage per second. Blood flame trails your Staff Bolts."),
             new(RuneHooks.MarrowCrown, Domain.Bone, "Rune of the Marrow Crown",
-                "When a foe hits you, bone spikes burst around you and turn foes Brittle.", "Vael Marrowcrown"),
+                "When a foe hits you, spikes deal 1x your damage within 3 m and leave foes Brittle for 4 seconds. At most once every 1.5 seconds.", "Vael Marrowcrown"),
             new(RuneHooks.Ossuary, Domain.Bone, "Rune of the Ossuary",
-                "Foes that die near you throw a bone shard at the nearest foe.", "Osric the Ossuary King"),
+                "Each XP shard you pick up throws a bone shard at the nearest foe within 10 m for 60% of your damage.", "Osric the Ossuary King"),
         });
 
         static Campaign Current => GM.I ? GM.I.campaign : null;

@@ -69,7 +69,6 @@ namespace Gravemarch.Core
                 StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("The audit save override is inactive.");
             GM.I.StartKnightForTest();
-            GameRequests.ConfirmHero(new HeroLook { name = "Aldren" });
             while (GameState.Flow != FlowState.MarchRoute || GM.I.LoadingScene) yield return null;
             GM.I.ChooseMarchNode(0);
             while (GameState.Flow != FlowState.Battle || GM.I.LoadingScene || !Battle.I || !Hero.I) yield return null;

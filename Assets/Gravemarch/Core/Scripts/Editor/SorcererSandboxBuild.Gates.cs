@@ -6,6 +6,7 @@ using Gravemarch.Core;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Drawing=System.Drawing;
 using Object=UnityEngine.Object;
 
@@ -13,11 +14,172 @@ namespace Gravemarch.CoreEditor
 {
     public sealed partial class SorcererSandboxBuild
     {
+        static string MainParticleTextureSlot(Material material)
+        {
+            if (!material || !material.shader) return null;
+            var shader = material.shader;
+            for (int i = 0; i < shader.GetPropertyCount(); i++)
+                if (shader.GetPropertyType(i) == ShaderPropertyType.Texture &&
+                    (shader.GetPropertyFlags(i) & ShaderPropertyFlags.MainTexture) != 0)
+                    return shader.GetPropertyName(i);
+            return PathTextureSlots.FirstOrDefault(material.HasTexture);
+        }
+
+        static void ValidateParticleTextures(IEnumerable<KnightFxSources.Source> sources)
+        {
+            var errors = new List<string>();
+            var masks = new Dictionary<Texture, (bool alpha, bool redMask, bool rgbMask, bool rgbVariation)>();
+            foreach (var source in sources)
+            {
+                var prefab = source.prefab;
+                string path = AssetDatabase.GetAssetPath(prefab);
+                foreach (var renderer in prefab.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (!renderer.enabled || !ActiveInPrefab(renderer.transform, prefab.transform)) continue;
+                    if (renderer is ParticleSystemRenderer particle)
+                    {
+                        if (particle.renderMode != ParticleSystemRenderMode.None)
+                            Check(particle.sharedMaterial, "particle", HasVolumetricParticleMeshes(particle));
+                        if (particle.GetComponent<ParticleSystem>().trails.enabled)
+                            Check(particle.trailMaterial, "particle trail");
+                    }
+                    else if (renderer is TrailRenderer or LineRenderer)
+                    {
+                        var materials = renderer.sharedMaterials;
+                        if (materials.Length == 0) Check(null, "ribbon");
+                        for (int i = 0; i < materials.Length; i++) Check(materials[i], $"ribbon slot {i}");
+                    }
+
+                    void Check(Material material, string layer, bool volumetric = false)
+                    {
+                        string property = MainParticleTextureSlot(material);
+                        var texture = property == null ? null : material.GetTexture(property);
+                        if (IsParticleTexture(texture))
+                        {
+                            if (volumetric) return;
+                            var mask = Inspect(texture);
+                            // These shaders use the red channel or RGB to cut their silhouette,
+                            // even when the file stores an opaque alpha channel.
+                            bool redMask = material.shader.name is "Gravemarch/FX/Sprite" or "Gravemarch/FX/Ground";
+                            bool toolkit = material.HasFloat("_ShapeAlphaWeight");
+                            bool additive = material.HasFloat("_DstBlend") && material.GetFloat("_DstBlend") == (float)BlendMode.One ||
+                                toolkit && material.HasFloat("_DstMode") && material.GetFloat("_DstMode") == (float)BlendMode.One;
+                            bool premultiplied = toolkit && material.IsKeywordEnabled("PREMULTIPLYCOLOR_ON");
+                            // Polar UVs remap the quad border into the texture interior.
+                            bool polarMask = premultiplied && material.IsKeywordEnabled("POLARUV_ON") && mask.rgbVariation;
+                            bool separateMask = toolkit && material.IsKeywordEnabled("MASK_ON") && material.HasTexture("_MaskTex");
+                            if (mask.alpha || redMask && mask.redMask || (additive || premultiplied) && mask.rgbMask || polarMask)
+                                return;
+                            if (separateMask)
+                            {
+                                var coverage = material.GetTexture("_MaskTex");
+                                if (IsParticleTexture(coverage))
+                                {
+                                    var cutout = Inspect(coverage);
+                                    if (cutout.alpha || cutout.redMask) return;
+                                }
+                            }
+                        }
+                        string rendererPath = AnimationUtility.CalculateTransformPath(renderer.transform, prefab.transform);
+                        string name = material ? $"{material.name} ({material.shader?.name})" : "no material";
+                        string binding = texture ? texture.name : "unbound";
+                        errors.Add($"{path} [{source.key}] / {prefab.name}/{rendererPath} " +
+                            $"({layer}, {name}, {property ?? "no main texture property"}: {binding})");
+                    }
+
+                    (bool alpha, bool redMask, bool rgbMask, bool rgbVariation) Inspect(Texture texture)
+                    {
+                        if (!masks.TryGetValue(texture, out var mask)) masks[texture] = mask = ReadParticleMask(texture);
+                        return mask;
+                    }
+                }
+            }
+            if (errors.Count != 0)
+                throw new BuildFailedException("Sorcerer FX needs a bound, non-default main texture and a non-opaque silhouette on each flat particle or ribbon layer.\n" +
+                    string.Join("\n", errors));
+        }
+
+        static bool HasVolumetricParticleMeshes(ParticleSystemRenderer renderer)
+        {
+            if (renderer.renderMode != ParticleSystemRenderMode.Mesh || renderer.meshCount == 0) return false;
+            var meshes = new Mesh[renderer.meshCount];
+            renderer.GetMeshes(meshes);
+            return meshes.All(mesh =>
+            {
+                if (!mesh) return false;
+                var size = mesh.bounds.size;
+                return Mathf.Min(size.x, size.y, size.z) > .001f * Mathf.Max(size.x, size.y, size.z);
+            });
+        }
+
+        static (bool alpha, bool redMask, bool rgbMask, bool rgbVariation) ReadParticleMask(Texture texture)
+        {
+            string path = AssetDatabase.GetAssetPath(texture);
+            Color32[] pixels;
+            int width = texture.width, height = texture.height;
+            if (texture is Texture2D image && image.isReadable)
+                pixels = image.GetPixels32();
+            else if (Path.GetExtension(path).Equals(".png", StringComparison.OrdinalIgnoreCase))
+                pixels = ReadPathSurface(path, out width, out height);
+            else
+            {
+                var copy = ReadTexture(texture);
+                try { pixels = copy.GetPixels32(); }
+                finally { Object.DestroyImmediate(copy); }
+            }
+
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            bool grayscaleAlpha = importer && importer.alphaSource == TextureImporterAlphaSource.FromGrayScale;
+            bool useAlpha = !importer || importer.alphaSource != TextureImporterAlphaSource.None;
+            bool alpha = false, redEnds = true, redSides = true, rgbEnds = true, rgbSides = true;
+            bool visibleRed = false, visibleRgb = false;
+            int darkPixels = 0;
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    var pixel = pixels[x + y * width];
+                    byte rgb = Math.Max(pixel.r, Math.Max(pixel.g, pixel.b));
+                    alpha |= useAlpha && (grayscaleAlpha ? rgb : pixel.a) < 250;
+                    visibleRed |= pixel.r > 32;
+                    visibleRgb |= rgb > 32;
+                    if (rgb < 16) darkPixels++;
+                    if (y == 0 || y == height - 1)
+                    {
+                        redEnds &= pixel.r < 16;
+                        rgbEnds &= rgb < 16;
+                    }
+                    if (x == 0 || x == width - 1)
+                    {
+                        redSides &= pixel.r < 16;
+                        rgbSides &= rgb < 16;
+                    }
+                }
+            return (alpha, (redEnds || redSides) && visibleRed, (rgbEnds || rgbSides) && visibleRgb,
+                visibleRgb && darkPixels > pixels.Length / 20);
+        }
+
+        static bool ActiveInPrefab(Transform child, Transform root)
+        {
+            for (var node = child; node != root; node = node.parent)
+                if (!node.gameObject.activeSelf) return false;
+            return true;
+        }
+
+        static bool IsParticleTexture(Texture texture)
+        {
+            if (!texture || texture.width <= 1 && texture.height <= 1 || texture == Texture2D.whiteTexture ||
+                texture == Texture2D.blackTexture || texture == Texture2D.grayTexture || texture.name == "Default-Particle")
+                return false;
+            string path = AssetDatabase.GetAssetPath(texture);
+            return !path.StartsWith("Resources/unity_builtin_extra", StringComparison.OrdinalIgnoreCase) &&
+                !path.StartsWith("Library/unity default resources", StringComparison.OrdinalIgnoreCase);
+        }
+
         static void Gate(Action<Transform,Camera,SorcererCatalogue> render)
         {
             WithField((stage,camera)=>{
                 var cat=stage.gameObject.AddComponent<SorcererCatalogue>();
-                InstallArt(cat,new HashSet<string>());
+                InstallArt(cat,new Dictionary<string,string>());
                 cat.PreviewSources();
                 render(stage,camera,cat);
             });

@@ -44,8 +44,6 @@ namespace Gravemarch.Core
             if (phase == "fresh")
             {
                 GM.I.StartKnightForTest();
-                yield return WaitFlow(FlowState.CreateHero);
-                GameRequests.ConfirmHero(GameState.HeroDraft);
             }
             else GameRequests.ContinueGame();
             yield return WaitFlow(FlowState.ConquestMap, 90);

@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 
 namespace Gravemarch.Core
 {
-    internal static class SorcererFx
+    internal static partial class SorcererFx
     {
         internal readonly struct Ink
         {
@@ -15,13 +15,15 @@ namespace Gravemarch.Core
         }
         internal static Color RGB(uint n) => new Color32((byte)(n >> 16), (byte)(n >> 8), (byte)n, 255);
         static readonly Ink Spell = new(0x7B4FD6, 0xD9CCFF, 0x2E1A5C);
+        static readonly Ink Teal = new(0x28C7A5, 0xD9FFF5, 0x0B3A32);
         static readonly Ink Ice = new(0x4A90C4, 0xCFEFFF, 0x1E4E7A);
         static readonly Ink Blood = new(0x8A2A40, 0xF0D9DE, 0x4A1022);
         internal static Ink Palette(DomainRune rune) => rune?.Domain switch
         {
             Domain.Frost => Ice, Domain.Blood => Blood,
             Domain.Bone => new(0xD8CDB4, 0xF4EAD2, 0x6B6255),
-            _ => Spell
+            Domain.Hex => Spell,
+            _ => Teal
         };
         static readonly List<(string skill, Vector3 contact, float until)> flashes = new();
         static readonly HashSet<string> cutsLogged = new();
@@ -33,7 +35,7 @@ namespace Gravemarch.Core
         static readonly Dictionary<string, int> failures = new();
         internal static event Action<string, GameObject> Played;
         internal static void Signal(string key, GameObject go) => Played?.Invoke(key, go);
-        internal static void Reset() { shown.Clear(); failures.Clear(); castMist.Clear(); mistBySkill.Clear(); cutsLogged.Clear(); flashes.Clear(); }
+        internal static void Reset() { shown.Clear(); failures.Clear(); castMist.Clear(); mistBySkill.Clear(); cutsLogged.Clear(); flashes.Clear(); ClearPathParticles(); }
         internal static (int layers, int missing) Counts(string skill) =>
             (shown.TryGetValue(skill, out var set) ? set.Count : 0, failures.TryGetValue(skill, out int n) ? n : 0);
         internal static Quaternion Face(Vector3 aim) => aim.sqrMagnitude > .00001f ? Quaternion.LookRotation(aim) : Quaternion.identity;
@@ -79,7 +81,7 @@ namespace Gravemarch.Core
                 var emission = ps.emission;
                 // Moving trails author their spacing per metre. Removing that channel
                 // leaves little or nothing to emit on short projectile flights.
-                if (key is not ("bolt.tail" or "lance.spear" or "lance.evolved" or "shards.wakechips" or "witchmark.wake" or "charnelskull.trail" or "glacierheart.dart"))
+                if (key is not ("bolt.tail" or "lance.spear" or "lance.evolved" or "shards.wakechips" or "witchmark.wake" or "glacierheart.dart"))
                     emission.rateOverDistance = 0;
                 var lights = ps.lights;
                 lights.enabled = false;
@@ -176,20 +178,11 @@ namespace Gravemarch.Core
                     Ink ink = skill switch {
                         "lance" or "glacierheart" or "hoarfrost" or "shards" => Ice,
                         "bloodray" or "redtide" or "bloodstones" => Blood,
-                        "bolt" when key=="bolt.dart" => Spell,
                         "bolt" or "staff" => Palette(rune), _ => Spell
                     };
                     bool homemade = source.path.StartsWith("Assets/Gravemarch/",StringComparison.Ordinal);
                     Tune(r, ps, ink, skill is "charnelskull" or "spikes", mist, low, flash, homemade, go,key);
-                    if (key == "bloodstones.drip" && r.name == "drops")
-                    {
-                        var pigment = new MaterialPropertyBlock();
-                        r.GetPropertyBlock(pigment,0);
-                        pigment.SetVector("_ColorMid",Blood.body.linear);
-                        pigment.SetVector("_ColorCore",Blood.body.linear);
-                        pigment.SetVector("_ColorEdge",Blood.deep.linear);
-                        r.SetPropertyBlock(pigment,0);
-                    }
+                    if (skill == "bloodstones") TintBloodRenderer(key, r);
                     if (key == "bolt.dart" && r.name == "core")
                     {
                         // This Sigil mask was painted with a nearly black centre.
@@ -205,20 +198,7 @@ namespace Gravemarch.Core
                         emission.rateOverTimeMultiplier *= .5f;
                     }
                 }
-                if (key == "bloodstones.stone" && r.name == "shields")
-                {
-                    var gem = new GameObject("Orbit blood crystal").transform;
-                    gem.SetParent(go.transform,false);
-                    gem.localRotation = Quaternion.Euler(12,30,8);
-                    gem.gameObject.AddComponent<MeshFilter>().sharedMesh = cat.socketMesh;
-                    var surface = gem.gameObject.AddComponent<MeshRenderer>();
-                    surface.sharedMaterial = cat.bloodCrystal;
-                    // This project mesh is two units across each axis. Keep the stone
-                    // broad in depth too, so it reads head-on through the whole orbit.
-                    gem.localScale = new Vector3(.24f,.28f,.22f) / go.transform.lossyScale.x;
-                    r.enabled = false;
-                    r = surface;
-                }
+                if (skill == "bloodstones") r = FinishBloodRenderer(key, r, go, cat);
                 if (low && ps && Application.isPlaying) cat.TrackFloorDust(ps);
                 SourceLayer?.Invoke(skill,layer,r);
                 if (mist && ps)
@@ -229,46 +209,58 @@ namespace Gravemarch.Core
                 if (flash) flashes.Add((skill,pos,Time.time+.12f));
                 played.Add(layer);
             }
+            if (key == "bolt.burst" && (head ?? shaft) != null)
+                TintBolt(go, key, Palette(head ?? shaft));
             go.SetActive(true);
             PlayAuthored(systems);
-            if (key is "witchmark.dart" or "witchmark.chip" or "witchmark.wake")
-            {
-                var ps = go.GetComponent<ParticleSystem>();
-                ps.Play(false);
-                ps.Emit(1);
-                if (key == "witchmark.dart")
-                {
-                    // Two sizes of the pack's soft glow mask give a dense centre and a halo.
-                    ps.Emit(new ParticleSystem.EmitParams { startSize = .82f,
-                        startColor = Color.Lerp(Spell.body,Spell.edge,.45f) },1);
-                }
-            }
-            if (key == "witchfall.strike")
-            {
-                // Start the two authored t=0 bolts now. Legacy prefabs can import
-                // their old burst probability as zero. Preserve the burst count.
-                var strike=go.GetComponent<ParticleSystem>();
-                if (strike && strike.emission.burstCount > 0)
-                {
-                    strike.Simulate(1f/120,false,true,false);
-                    if (strike.particleCount==0) strike.Emit(Mathf.RoundToInt(strike.emission.GetBurst(0).count.Evaluate(0)));
-                    strike.Play(false);
-                }
-            }
+            if (skill is "witchmark" or "witchfall") StartHex(key, go);
             if (life > 0) Object.Destroy(go, life);
-            if (key == "glacierheart.orb")
-            {
-                var roll = SorcererProps.Boulder(go.transform, cat);
-                string layer = key + "/0/" + renderers[0].name;
-                played.Add(layer);
-                SourceLayer?.Invoke(skill,layer,roll.GetChild(0).GetComponent<Renderer>());
-            }
-            if (key == "glacierheart.steam") ShedIce(go.transform, cat);
-            if (key == "glacierheart.dart") SorcererProps.Icicle(go.transform, cat, 0, Vector3.forward, 1.12f, 1.35f);
-            if (key == "charnelskull.skull") SorcererProps.Skull(go.transform, cat);
+            if (skill == "glacierheart") FinishFrost(key, go, cat, renderers, played, skill);
+            if (skill == "charnelskull") FinishBone(key, go, cat);
             AddDetail(cat,key,go,life,head,shaft);
             Played?.Invoke(key, go);
             return go;
+        }
+
+        static readonly string[] BoltColorProperties = {
+            "_BaseColor", "_Color", "_EmissionColor", "_GlowColor", "_RimColor",
+            "_ColorCore", "_ColorMid", "_ColorEdge"
+        };
+
+        static void TintBolt(GameObject effect, string key, Ink ink)
+        {
+            // Blood's pale edge is rose. Keep the red pigment dominant in its highlight.
+            Color glow = ink.body == Blood.body
+                ? Color.Lerp(ink.body / ink.body.maxColorComponent, ink.edge, .06f)
+                : Color.Lerp(ink.body / ink.body.maxColorComponent, ink.edge, .35f);
+            bool bright = key is "bolt.comet" or "bolt.b.orb" or "bolt.a.split" or "bolt.b.end";
+            var block = new MaterialPropertyBlock();
+            foreach (var renderer in effect.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!renderer.enabled) continue;
+                var materials = renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var mat = materials[i];
+                    if (!mat) continue;
+                    renderer.GetPropertyBlock(block, i);
+                    foreach (var field in BoltColorProperties)
+                    {
+                        if (!mat.HasColor(field)) continue;
+                        var source = mat.GetColor(field);
+                        Color tone = field == "_ColorEdge" ? ink.deep :
+                            bright || field is "_ColorCore" or "_GlowColor" or "_RimColor" ? glow : ink.body;
+                        var color = tone * (source.maxColorComponent / tone.maxColorComponent);
+                        color.a = source.a;
+                        block.SetColor(field, color);
+                    }
+                    renderer.SetPropertyBlock(block, i);
+                }
+                // The splinter ribbon multiplies its material by a second, teal vertex gradient.
+                if (renderer is TrailRenderer trail)
+                    trail.colorGradient = Map(new ParticleSystem.MinMaxGradient(trail.colorGradient),
+                        c => new Color(c.maxColorComponent, c.maxColorComponent, c.maxColorComponent, c.a)).gradient;
+            }
         }
 
         // A single stationary card samples an original mask inside the existing
@@ -322,7 +314,7 @@ namespace Gravemarch.Core
             switch (key)
             {
                 case "bolt.dart":
-                    var point = new GameObject("Violet bolt").transform;
+                    var point = new GameObject("Staff bolt facet").transform;
                     point.SetParent(root,false);
                     point.localScale = new Vector3(.10f,.10f,.39f);
                     point.gameObject.AddComponent<MeshFilter>().sharedMesh = cat.socketMesh;
@@ -338,40 +330,22 @@ namespace Gravemarch.Core
                     tint.SetColor("_ColorCore",ink.body==Blood.body?ink.body:ink.edge);
                     tint.SetColor("_ColorEdge",ink.deep);
                     lamp.SetPropertyBlock(tint);
-                    Play("bolt.contact",root.position,root.forward,.28f,head:head,shaft:shaft);
                     break;
-                case "witchmark.dart":
-                    var orbit = new GameObject("Seeker orbit").transform;
-                    orbit.SetParent(root,false);
-                    orbit.localRotation = Quaternion.Euler(28,0,0);
-                    for (int i=0;i<3;i++)
-                    {
-                        float angle=i*2*Mathf.PI/3;
-                        var seat = new Vector3(.54f*Mathf.Cos(angle),.47f*Mathf.Sin(angle),-.08f);
-                        Play("witchmark.chip",orbit.TransformPoint(seat),root.forward,parent:orbit);
-                    }
-                    Play("witchmark.wake",root.position-root.forward*.18f,root.forward,parent:root);
-                    break;
+                case "witchmark.dart": AddHexDetail(root); break;
                 case "lance.spear":
                 case "lance.evolved":
                     Play("lance.streak",root.position,root.forward,parent:root);
-                    Play("lance.fracture",root.position,-root.forward,parent:root);
+                    if (cat.byKey.ContainsKey("lance.fracture")) Play("lance.fracture",root.position,-root.forward,parent:root);
                     break;
                 case "shards.hit":
                     Play("shards.splinters",root.position,-root.forward,.32f);
                     break;
                 case "lance.hit":
-                    Play("lance.fracture",root.position,-root.forward,.28f);
+                    if (cat.byKey.ContainsKey("lance.fracture")) Play("lance.fracture",root.position,-root.forward,.28f);
                     Detail(root,cat.frostSplinters,Vector3.zero,new Vector2(1.05f,.9f),.24f,rotation:32);
                     break;
-                case "hoarfrost.crust":
-                    Detail(root,cat.fieldIce,Vector3.up*.03f,new Vector2(.92f,.72f),30,true,root.eulerAngles.y,.76f);
-                    break;
-                case "bloodstones.cut":
-                    var slash = Detail(root,cat.stoneTrail,Vector3.zero,new Vector2(1.15f,.32f),
-                        .18f,true,root.eulerAngles.y);
-                    RecordDetail(key+"/cut",slash);
-                    break;
+                case "hoarfrost.crust": AddFrostDetail(cat, root); break;
+                case "bloodstones.cut": AddBloodDetail(key, cat, root); break;
                 case "shards.needle":
                     Play("shards.wakechips",root.position,-root.forward,parent:root);
                     // Each individual trail ends along the distance already flown by the needle.
@@ -384,10 +358,7 @@ namespace Gravemarch.Core
                     wake.autodestruct=false;
                     break;
                 case "charnelskull.break":
-                case "charnelskull.bounce":
-                    Play("charnelskull.fragments",root.position,Vector3.up,.32f);
-                    Detail(root,cat.skullDebris,Vector3.zero,Vector2.one*(key=="charnelskull.bounce"?.7f:1.05f),Mathf.Min(.24f,life),rotation:39);
-                    break;
+                case "charnelskull.bounce": AddBoneDetail(key, cat, root, life); break;
                 case "bloodray.splat":
                 case "redtide.splat":
                     // These Synty demo splats bind Unity's built-in particle material.
@@ -444,36 +415,6 @@ namespace Gravemarch.Core
             return value;
         }
 
-        static void ShedIce(Transform trail, SorcererCatalogue cat)
-        {
-            var chips = new GameObject("Shedding ice").transform;
-            chips.SetParent(trail, false);
-            chips.position += Vector3.up * .32f;
-            var ps = chips.gameObject.AddComponent<ParticleSystem>();
-            ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.scalingMode = ParticleSystemScalingMode.Shape;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(.25f,.42f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(.25f,.8f);
-            main.gravityModifier = .65f;
-            main.startRotation3D = true;
-            main.startRotationZ = new ParticleSystem.MinMaxCurve(0, 2*Mathf.PI);
-            var mesh = cat.crustParticle;
-            float span = Mathf.Max(mesh.bounds.size.x, Mathf.Max(mesh.bounds.size.y, mesh.bounds.size.z));
-            main.startSize = new ParticleSystem.MinMaxCurve(.09f/span,.18f/span);
-            main.maxParticles = 12;
-            var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = .4f;
-            var emission = ps.emission;
-            emission.rateOverTime = 18;
-            var renderer = ps.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Mesh;
-            renderer.mesh = mesh;
-            renderer.sharedMaterial = cat.iceFinish;
-            ps.Play(false);
-        }
 
         // Spatial ceilings from the approved spell. Preserve the variation of each
         // source curve even when the demo prefab was authored for a much larger stage.
@@ -488,56 +429,7 @@ namespace Gravemarch.Core
                 main.simulationSpace = ParticleSystemSimulationSpace.Local;
                 main.scalingMode = ParticleSystemScalingMode.Hierarchy;
             }
-            if (key is "witchmark.dart" or "witchmark.chip" or "witchmark.wake")
-            {
-                // Emit once at the seat. The impact and debris prefabs otherwise
-                // shrink, scatter and fade their particles during the approach.
-                main.simulationSpace = ParticleSystemSimulationSpace.Local;
-                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-                main.startSpeed = 0;
-                main.gravityModifier = 0;
-                main.maxParticles = key == "witchmark.dart" ? 2 : 1;
-                main.startLifetime = key == "witchmark.wake" ? 2f : float.PositiveInfinity;
-                main.startDelay = 0;
-                main.startSize3D = false;
-                main.startSize = 1.5f;
-                main.startColor = Spell.body;
-                var emission = ps.emission; emission.enabled = false;
-                var growth = ps.sizeOverLifetime; growth.enabled = false;
-                var colour = ps.colorOverLifetime; colour.enabled = false;
-                var noise = ps.noise; noise.enabled = false;
-                var collision = ps.collision; collision.enabled = false;
-                var shape = ps.shape; shape.enabled = false;
-                var velocity = ps.velocityOverLifetime; velocity.enabled = false;
-                var events = ps.subEmitters; events.enabled = false;
-                if (key == "witchmark.chip" && r && r.mesh)
-                {
-                    var span = r.mesh.bounds.size;
-                    main.startSize = .24f / Mathf.Max(.001f,Mathf.Max(span.x,Mathf.Max(span.y,span.z)));
-                    main.startColor = Spell.edge;
-                    var rotation = ps.rotationOverLifetime; rotation.enabled = false;
-                }
-                if (key == "witchmark.wake")
-                {
-                    var trails = ps.trails;
-                    trails.worldSpace = true;
-                    trails.minVertexDistance = .04f;
-                    trails.sizeAffectsWidth = trails.sizeAffectsLifetime = false;
-                    trails.widthOverTrail = new ParticleSystem.MinMaxCurve(1f,AnimationCurve.Linear(0,.15f,1,.015f));
-                    trails.lifetime = .045f;
-                    trails.inheritParticleColor = true;
-                    trails.colorOverTrail = trails.colorOverLifetime = Color.white;
-                }
-            }
-            if (key == "witchmark.hit" && ps.name == "splat")
-            {
-                main.simulationSpace = ParticleSystemSimulationSpace.Local;
-                main.startLifetime = float.PositiveInfinity;
-                main.startSize = 1.25f; // 0.44 m on the hit prefab's 0.35 scale
-                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-                var growth = ps.sizeOverLifetime; growth.enabled = false;
-                var fade = ps.colorOverLifetime; fade.enabled = false;
-            }
+            if (key.StartsWith("witchmark.", StringComparison.Ordinal)) FitHex(key, ps, r, main);
             if (key == "lance.fracture")
             {
                 main.simulationSpace = ParticleSystemSimulationSpace.Local;
@@ -563,77 +455,23 @@ namespace Gravemarch.Core
                 main.startLifetime = Cap(main.startLifetime,.85f);
                 CapSize(main,.45f);
             }
-            if (key == "hoarfrost.flurry")
-            {
-                // The pack's snowfall normally spawns over the entire scene.
-                var shape = ps.shape;
-                shape.shapeType = ParticleSystemShapeType.Circle;
-                shape.rotation = new Vector3(90,0,0);
-                shape.radius = 1;
-                shape.scale = Vector3.one;
-                shape.position = Vector3.zero;
-                main.startLifetime = Cap(main.startLifetime,.6f);
-                main.startSpeed = Cap(main.startSpeed,.4f);
-                main.maxParticles = Mathf.Min(main.maxParticles,72);
-                CapSize(main,.10f);
-                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-            }
+            if (key == "hoarfrost.flurry") FitFrost(key, ps, main);
             if (key is "bolt.contact" or "glyph.splinters" or "spikes.debris" or "shards.splinters" or
-                "charnelskull.fragments" or "redtide.drops" or "witchfall.fork")
+                "charnelskull.fragments" or "witchfall.fork")
             {
                 main.startLifetime = Cap(main.startLifetime,.36f);
                 main.startSpeed = Cap(main.startSpeed,4f);
                 if (key == "spikes.debris") CapSize(main,.34f);
                 if (key == "witchfall.fork") CapSize(main,.9f);
             }
-            if (key == "witchfall.strike" && ps.name == "FX_LightningStrike_01" && r)
-            {
-                r.renderMode = ParticleSystemRenderMode.VerticalBillboard;
-                r.pivot = new Vector3(0,.5f,0);
-                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-            }
+            if (key == "witchfall.strike") FitHex(key, ps, r, main);
             float size = key switch
             {
-                "redtide.splash" when ps.name == "SplashStreak" => .54f,
-                "redtide.splash" when ps.name == "Drops" => .16f,
-                "redtide.skid" => .30f, "charnelskull.trail" => .29f, "staff.motes" => .018f,
+                "redtide.skid" => .30f, "staff.motes" => .018f,
                 "bloodray.splat" or "redtide.splat" or "bloodstones.cut" => .20f,
                 _ => 0
             };
             if (size > 0) CapSize(main, size);
-            if (key == "redtide.splash")
-            {
-                main.simulationSpace = ParticleSystemSimulationSpace.Local;
-                if (ps.name == "Drops") main.startSpeed = Cap(main.startSpeed,4);
-                if (ps.name is "MainSplash" or "Splash" or "DarkBackWater")
-                {
-                    // A low tangential sheet, carried by TidePlume. Keep the pack
-                    // flipbook, custom data streams and material on each renderer.
-                    bool backing = ps.name == "DarkBackWater";
-                    main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-                    main.startSize3D = true;
-                    main.startSizeX = ps.name == "Splash" ? .74f : 1f;
-                    main.startSizeY = backing ? .82f : ps.name == "Splash" ? .52f : .93f;
-                    main.startSizeZ = 1;
-                    main.startRotation3D = false;
-                    main.startRotation = main.startSpeed = main.startDelay = 0;
-                    main.startLifetime = .32f;
-                    main.startColor = backing ? Blood.deep : Blood.body;
-                    var shape = ps.shape; shape.enabled = false;
-                    var growth = ps.sizeOverLifetime; growth.enabled = false;
-                    var fade = ps.colorOverLifetime; fade.enabled = true;
-                    var gradient = new Gradient();
-                    gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},
-                        new[]{new GradientAlphaKey(1,0),new GradientAlphaKey(1,.63f),new GradientAlphaKey(0,1)});
-                    fade.color = gradient;
-                    var emission = ps.emission;
-                    emission.rateOverTime = 0;
-                    emission.SetBursts(new[]{new ParticleSystem.Burst(0,1)});
-                    r.renderMode = backing ? ParticleSystemRenderMode.HorizontalBillboard : ParticleSystemRenderMode.Billboard;
-                    r.alignment = ParticleSystemRenderSpace.Local;
-                    r.pivot = backing ? Vector3.zero : Vector3.up*.25f;
-                }
-            }
             if (key == "bloodray.splat" || key == "redtide.splat" || key == "bloodstones.cut")
             {
                 main.startSpeed = Cap(main.startSpeed,2.4f);

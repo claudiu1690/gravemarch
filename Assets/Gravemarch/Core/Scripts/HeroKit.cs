@@ -65,8 +65,9 @@ namespace Gravemarch.Core
             SkillTracks.SelectKnightTracks(OldKnight);
         }
 
-        public static bool CanDeal(SkillDef skill) => skill != null && (OldKnight
-            ? skill.id is "lance" or "hoarfrost" or "witchmark" or "spikes" or "shards" or "harvest" or "gravecircle" or "bulwark" or "aegis"
+        public static bool CanDeal(SkillDef skill) => skill != null &&
+            skill.id is not ("lance" or "glyph" or "bloodray" or "shards") && (OldKnight
+            ? skill.id is "hoarfrost" or "witchmark" or "spikes" or "harvest" or "gravecircle" or "bulwark" or "aegis"
             : skill.hero == "" || skill.hero == Current.id);
     }
 }

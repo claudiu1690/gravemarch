@@ -35,13 +35,13 @@ namespace Gravemarch.Core
             aegisSoakedSinceBreak = 0f;
         }
 
-        static bool KnightForkWards => HeroKit.Current == HeroKit.Knight && !HeroKit.OldKnight;
-        static bool SecondWard(OwnedSkill s) => KnightForkWards && Forks.A(s);
-        static bool BreakingWard(OwnedSkill s) => KnightForkWards && Forks.B(s);
-        static bool SeepingShield(OwnedSkill s) => KnightForkWards && Forks.A(s);
-        static bool BloodDebt(OwnedSkill s) => KnightForkWards && Forks.B(s);
+        static bool PathWards => !HeroKit.OldKnight;
+        static bool SecondWard(OwnedSkill s) => PathWards && Forks.A(s);
+        static bool BreakingWard(OwnedSkill s) => PathWards && Forks.B(s);
+        static bool SeepingShield(OwnedSkill s) => PathWards && Forks.A(s);
+        static bool BloodDebt(OwnedSkill s) => PathWards && Forks.B(s);
 
-        internal static int WardChargeLimit(OwnedSkill s) => KnightForkWards
+        internal static int WardChargeLimit(OwnedSkill s) => PathWards
             ? !Forks.A(s) ? 1 : s.side.Contains("bulwark.a.thirdward") ? 3 : 2
             : LegacyWardMastered(s) ? 2 : 1;
 
@@ -168,7 +168,7 @@ namespace Gravemarch.Core
                 if (seep && Forks.Has("aegis.a.fed")) Forks.Mend("fed", 1.25f, .25f);
                 if (debt && aegisFill >= cap && Forks.Has("aegis.b.sworn")) Forks.Fury("sworn", 1.15f, .25f);
                 // This Mastery is still dealt to the Sorcerer.
-                if ((seep || !KnightForkWards && LegacyWardMastered(aeg)) && Time.time >= seepAt)
+                if ((seep || !PathWards && LegacyWardMastered(aeg)) && Time.time >= seepAt)
                 {
                     seepAt = Time.time + 1f;
                     if (seep) KnightFxFork.AegisDrip4(p, KnightFx.Flat(h.transform.forward).normalized, first);
@@ -238,12 +238,12 @@ namespace Gravemarch.Core
                 else
                 {
                     FxPool.Play("ward_iron_end", origin + Vector3.up * 0.1f, Quaternion.identity, 1f, 2f);
-                    if (KnightForkWards) KnightFxFork.BaseWardBreak4(origin, r);
+                    if (PathWards) KnightFxFork.BaseWardBreak4(origin, r);
                     else FxPool.PlayKnightPart("burst_iron", origin + Vector3.up * 0.5f, Quaternion.identity, r / 1.5f, 1.5f);
                 }
                 Skills.Area(origin, r, power, origin, bul, stagger: true, knock: 2f);
             }
-            CameraRig.Shake(1, origin, 30f);
+            Techniques.ShakeContact(bul, origin);
         }
 
         static void BreakingWardHit(OwnedSkill bul, Vector3 origin, float radius, float power)
@@ -269,7 +269,7 @@ namespace Gravemarch.Core
 
         static void ForkWardKill(Enemy e)
         {
-            if (!KnightForkWards) return;
+            if (!PathWards) return;
             var bul = S("bulwark");
             if (SecondWard(bul) && bulwarkCharges < WardChargeLimit(bul) && bulwarkAt > Time.time && Forks.Has("bulwark.a.fedbythefallen"))
                 bulwarkAt = Mathf.Max(Time.time, bulwarkAt - FallenRecharge);
@@ -278,7 +278,7 @@ namespace Gravemarch.Core
             var h = Hero.I;
             if (SeepingShield(aeg) && h && e.Bleeding && Forks.Has("aegis.a.thirsting") &&
                 Flat(e.Pos - h.transform.position).sqrMagnitude <= ThirstingRadius * ThirstingRadius)
-                OnOverheal(h, h.HpMax * ThirstingShare);
+                OnOverheal(h, h.HpMax * ThirstingShare, shakeOnBurst: false);
         }
 
         static void FlaskOfBlood(Hero h)
@@ -291,7 +291,7 @@ namespace Gravemarch.Core
         static float AegisCap(Hero h, OwnedSkill s) => h.HpMax * ShieldShare(s);
 
         /// Healing past full life fills the Crimson Aegis; full, it bursts.
-        public static void OnOverheal(Hero h, float extra)
+        public static void OnOverheal(Hero h, float extra, bool shakeOnBurst = true)
         {
             var s = S("aegis");
             if (!On || s == null || extra <= 0) return;
@@ -306,18 +306,18 @@ namespace Gravemarch.Core
             }
             if (aegisFill < cap) return;
             aegisFill = 0f;
-            ResolveAegisBurst(h, s, cap);
+            ResolveAegisBurst(h, s, cap, shakeOnBurst);
         }
         static bool aegisBursting;
 
-        static void ResolveAegisBurst(Hero h, OwnedSkill s, float amount)
+        static void ResolveAegisBurst(Hero h, OwnedSkill s, float amount, bool shake = true)
         {
             if (aegisBursting) return;
             aegisBursting = true;
             try
             {
                 Fired("aegis", AegisBurstDamage(h, s, amount));
-                AegisBurst(h, s, amount);
+                AegisBurst(h, s, amount, shake);
             }
             finally { aegisBursting = false; }
         }
@@ -325,7 +325,7 @@ namespace Gravemarch.Core
         static float AegisBurstDamage(Hero h, OwnedSkill s, float amount) =>
             Power(s, h) + (!BloodDebt(s) || Forks.Has("aegis.b.paidinfull") ? amount * AegisSoakPower : 0f);
 
-        static void AegisBurst(Hero h, OwnedSkill s, float amount)
+        static void AegisBurst(Hero h, OwnedSkill s, float amount, bool shake)
         {
             Vector3 p = h.transform.position;
             float r = SkillTracks.Radius(s);
@@ -340,6 +340,8 @@ namespace Gravemarch.Core
             KnightFxFork.AegisBreak4(p + Vector3.up * .8f, r * (debt ? BloodDebtBreakScale : 1f), first, debt);
             Skills.Area(p, r, AegisBurstDamage(h, s, amount), p, s, knock: debt ? 0f : 1.2f,
                 bleed: debt ? 0f : Power(s, h) * 0.6f);
+            // Passive heals can still fill and burst the ward during a kill or damage tick.
+            if (shake) Techniques.ShakeContact(s, p);
         }
     }
 }

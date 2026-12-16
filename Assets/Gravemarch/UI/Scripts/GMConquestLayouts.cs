@@ -25,12 +25,13 @@ public sealed partial class GMConquestUI
     }
     void Runes(Transform p, float x, float y, float width, float height)
     {
-        Button(p, "runes", "Runes (G)", x, y, width, height, RunesTip, () => GMUIRoot.Instance.OpenRunes());
+        // 2026-12-11 owner cleanup: keep the map actions free of shortcut captions.
+        Button(p, "runes", "Runes", x, y, width, height, RunesTip, () => GMUIRoot.Instance.OpenRunes());
     }
     static MapTip RunesTip() => new("Runes", "Socket runes in your greatsword to gain Domain points.");
     void KeyButton(Transform p, float x, float y, float width, float height)
     {
-        Button(p, "key", Option == MapUiOption.B ? "Map key\n(K)" : "Map key (K)", x, y, width, height, () => new("Map key", "Read the marks and land colours."), ToggleKey);
+        Button(p, "key", "Map key", x, y, width, height, () => new("Map key", "Read the marks and land colours."), ToggleKey);
     }
     void MapKey()
     {
@@ -162,7 +163,7 @@ public sealed partial class GMConquestUI
             crown: true, foot: false);
         float buttonsTop = top + rail.rect.height + 44;
         Runes(layout, left, buttonsTop, width, 58);
-        Button(layout, "key", "Map key (K)", left, buttonsTop + 64, width, 58, () => new("Map key", "Read the marks and land colours."), ToggleKey);
+        Button(layout, "key", "Map key", left, buttonsTop + 64, width, 58, () => new("Map key", "Read the marks and land colours."), ToggleKey);
         if (drawer.HasValue) Drawer(drawer.Value);
     }
     void Gauge(Transform p, Domain d, float x, float y, float size, int gain, bool primary)
@@ -311,7 +312,7 @@ public sealed partial class GMConquestUI
         if (ordered.Length == 0)
         {
             w.Text(foot, "Your plan", 13, 6, 650, 30, 25, Bronze, true);
-            w.Text(foot, "Right-click an unheld province to mark it. Controller: X.", 13, 35, 660, 33, 21, Paper); return;
+            w.Text(foot, "No provinces marked.", 13, 35, 660, 33, 21, Paper); return;
         }
         var sc = w.Scroll(foot, "Planned route", 10, 5, 672, h - 66);
         var content = sc.content;

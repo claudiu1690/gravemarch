@@ -98,11 +98,13 @@ public static class GameInput
         return g.leftShoulder.isPressed && g.rightShoulder.isPressed && (g.leftShoulder.wasPressedThisFrame || g.rightShoulder.wasPressedThisFrame);
     }
 
-    public static bool Down(Act a)
+    public static bool Down(Act a) => Down(a, readKeyboard: true);
+
+    internal static bool Down(Act a, bool readKeyboard)
     {
         if (Locked && !MenuAct(a)) return false;
         bool mouseOk = (a != Act.Attack && a != Act.Heavy) || Cursor.lockState != CursorLockMode.None || Locked;
-        if (Pressed(Key(a)) || Pressed(Key2(a)) || (mouseOk && Pressed(MouseB(a)))) { UsingGamepad = false; return true; }
+        if (readKeyboard && (Pressed(Key(a)) || Pressed(Key2(a))) || (mouseOk && Pressed(MouseB(a)))) { UsingGamepad = false; return true; }
         if (a == Act.Ult) return false;
         if (Pressed(Pad(a)))
         {

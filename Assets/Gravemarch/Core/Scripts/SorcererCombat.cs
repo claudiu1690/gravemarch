@@ -10,13 +10,25 @@ namespace Gravemarch.Core
     public partial class SorcererCombat : MonoBehaviour
     {
         internal static readonly string[] SpellIds = { "bolt", "lance", "hoarfrost", "glacierheart", "witchmark", "glyph", "witchfall", "bloodray", "redtide", "bloodstones", "spikes", "shards", "charnelskull" };
+        internal static readonly string[] PathSpellIds = { "bolt", "hoarfrost", "glacierheart", "witchmark", "witchfall", "redtide", "bloodstones", "spikes", "charnelskull" };
         protected static readonly string[] castKeys = { "k_c_bolt", "k_c_direct", "s_c_spread", "s_c_push", "k_c_call", "k_c_ground", "s_c_call_down", "s_c_ray_in", "k_c_omni", null, "s_c_staff_strike", null, "s_c_throw" };
         internal static bool IsSorcerer => HeroKit.Current == HeroKit.Sorcerer;
-        protected bool casting, stonesActive;
+        protected bool casting;
         internal static SorcererCombat Active { get; private set; }
         protected Battle battle;
         protected virtual bool ShakeEnabled => true;
         protected virtual bool Training => false;
+        bool SandboxPathLooks
+        {
+            get
+            {
+#if GM_SANDBOX
+                return this is SandboxArena { SorcererPaths: true };
+#else
+                return false;
+#endif
+            }
+        }
 
         internal void Bind(Battle owner)
         {
@@ -41,7 +53,7 @@ namespace Gravemarch.Core
         int glyphSeed;
         Vector3 rayAim;
         LineRenderer rayBeam;
-        int nextAuto, boltCasts, shardCasts;
+        int nextAuto;
         float holdRayUntil, rayLoadStart=-1, rayExitStart=-1;
         protected readonly string[] castAudit = new string[13];
         protected Hero Caster => Hero.I;
@@ -63,11 +75,27 @@ namespace Gravemarch.Core
         protected static int Up(OwnedSkill s, int track) => s.up?[track] ?? 0;
         protected static float Reach(OwnedSkill s) => (SorcererSkills.Radius(s) ?? SkillTracks.Radius(s)) * Stats.Area;
         float Damage(OwnedSkill s) => SkillTracks.Power(s, Caster) * (s.def.form == Form.Projectile ? Stats.ProjectileDamage : 1f);
-        bool Strike(OwnedSkill s, Enemy e, Vector3 from, float fraction = 1, int chill = 0, float curse = 0, float bleed = 0, float knock = 0)
+        bool Strike(OwnedSkill s, Enemy e, Vector3 from, float fraction = 1, int chill = 0, float curse = 0,
+            float bleed = 0, float knock = 0, List<Enemy> held = null, bool directContact = false)
         {
             float power = Damage(s) * fraction;
             if (!Valid(e)) return false;
-            return Skills.HitOne(e, from, power, s, false, knock, power * bleed, chill, curse);
+            float hp = e.hp;
+            bool killed = Skills.HitOne(e, from, power, s, false, knock, power * bleed, chill, curse,
+                directContact: directContact || held != null);
+            if (e.hp < hp) held?.Add(e);
+            return killed;
+        }
+
+        void SpellImpact(OwnedSkill skill, Vector3 source, int? level = null, bool punch = true,
+            [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
+        {
+            if (ShakeEnabled) CameraRig.ShakeSkill(skill.def.id, skill.def.name, source, level: level, punch: punch, caller: caller);
+        }
+
+        void HoldSpellContact(OwnedSkill skill, IEnumerable<Enemy> foes, bool holdCaster = false)
+        {
+            if (Caster) Caster.HoldTechniqueContact(CameraRig.ImpactTuning.For(skill.def.id).Hold, foes, holdCaster);
         }
 
         internal void TickSpells(float dt)
@@ -116,7 +144,8 @@ namespace Gravemarch.Core
             if (!IsSorcerer || skill == null || !Caster || Caster.Dead || GameState.Flow != FlowState.Battle) return false;
             int index = Array.IndexOf(SpellIds, skill.def.id);
             if (index < 0 || !roll && (Caster.state != Hero.State.Free || casting && castKeys[index] != null)) return false;
-            var near = Nearby(Origin, skill.def.id == "charnelskull" ? 10 : skill.def.id == "witchfall" ? 12 : 14);
+            float seekRange = Spells.SeekRange(skill.def.id);
+            var near = skill.def.id == "bolt" ? BoltCandidates(seekRange) : Nearby(Origin, seekRange);
             Enemy target = near.FirstOrDefault();
             if (skill.def.id is "bolt" or "witchfall")
                 target = near.FirstOrDefault(e => e == battle.lord || e == Caster.RegentForAutoAim) ??
@@ -146,6 +175,7 @@ namespace Gravemarch.Core
                 Caster.transform.rotation = Face(aim);
                 float rate = s.def.id == "charnelskull" ? 1.6f : 1f;
                 bool ray = s.def.id == "bloodray";
+                if (s.def.id == "bolt") rate = BoltAnimationRate;
                 float release = clip.hit;
                 if(ray) { rate = release/.3f; rayAim=aim; rayLoadStart=Time.time; }
                 Caster.body.anim.Play(clip.clip, .06f, rate,0,ray);
@@ -167,8 +197,11 @@ namespace Gravemarch.Core
             }
             else castAudit[index] = s.def.name + "\tnone\t-\t-";
             if (key != null) Caster.body.PulseStaff();
-            if (s.def.id is not ("bloodstones" or "redtide")) GMAudio.Play(s.def.id);
-            s.cd = s.lastCdTotal = SorcererSkills.Every(s) ?? SkillTracks.Every(s);
+            // Path casts play once through the SkillFired audio subscription below.
+            if (Array.IndexOf(PathSpellIds, s.def.id) < 0) GMAudio.Play(s.def.id);
+            int boltStep = 0;
+            if (s.def.id == "bolt") boltStep = ReleaseBoltClock(s);
+            else s.cd = s.lastCdTotal = SorcererSkills.Every(s) ?? SkillTracks.Every(s);
             OnSpellReleased(s.def.id);
             Battle.Build.lastSkillId = s.def.id;
             Battle.Build.lastSkillDamage = Damage(s);
@@ -185,77 +218,49 @@ namespace Gravemarch.Core
             }
             switch (s.def.id)
             {
-                case "bolt":
-                    var head = RuneBook.Socketed(0); var shaft = RuneBook.Socketed(1);
-                    Play("bolt.cast", Head, aim, .12f, null, 1, head, shaft);
-                    int bolts = SorcererSkills.BoltCount(s);
-                    bool burst = ++boltCasts % 3 == 0 && s.mastery;
-                    for (int i = 0; i < bolts; i++) StartCoroutine(Projectile(s, Head, Yaw(aim, (i - (bolts - 1) * .5f) * 14), SorcererSkills.BoltHits(s), burst, s.capstone, SorcererSkills.FanPower(s), head, shaft));
-                    break;
+                case "bolt": CastBolt(s, aim, boltStep, target); break;
                 case "lance":
                     Play("lance.cast", Palm, aim, .15f);
-                    for (int i = 0; i < SkillTracks.LanceCount(s); i++)
+                    for (int i = 0; i < 1 + Stats.ExtraProjectiles; i++)
                     {
                         if (i > 0) yield return new WaitForSeconds(.06f);
-                        StartCoroutine(Projectile(s, Palm + Vector3.Cross(Vector3.up, aim) * (.5f * i), aim, SkillTracks.LancePierce(s), false, false, 1));
+                        StartCoroutine(ParkedProjectile(s, Palm + Vector3.Cross(Vector3.up, aim) * (.5f * i), aim, SkillTracks.LancePierce(s)));
                     }
                     break;
                 case "shards":
-                    bool storm = ++shardCasts % 3 == 0 && s.mastery;
-                    int count = storm ? 8 : SkillTracks.ShardCount(s);
+                    int count = SkillTracks.ShardCount(s);
                     var shoulder = Origin + Vector3.up * 1.45f - Caster.transform.right * .24f;
-                    for (int i = 0; i < count; i++) StartCoroutine(Projectile(s, shoulder, Yaw(aim, storm ? 45 * i : 12 * (i - (count - 1) * .5f)), 1, false, false, 1));
+                    for (int i = 0; i < count; i++) StartCoroutine(ParkedProjectile(s, shoulder, Yaw(aim, 12 * (i - (count - 1) * .5f)), 1));
                     break;
-                case "glacierheart":
-                    var glacierPoint = Valid(target) && key != null ? target.Pos : Origin + aim * 4;
-                    var direction = Horizontal(glacierPoint - Origin);
-                    var drift = direction.sqrMagnitude > .001f ? direction.normalized : Forward;
-                    if (direction.magnitude < SorcererProps.GlacierDiameter)
-                        glacierPoint = Origin + drift * SorcererProps.GlacierDiameter;
-                    if (key != null && Hero.DensestCluster(Origin,12,out var crowd) > 0)
-                    {
-                        var through = Horizontal(crowd - glacierPoint);
-                        if (through.sqrMagnitude > .25f && Vector3.Dot(through,drift) > 0) drift = through.normalized;
-                    }
-                    StartCoroutine(Glacier(s, glacierPoint, drift));
-                    break;
+                case "glacierheart": CastGlacier(s, target, aim, key != null); break;
                 case "charnelskull": StartCoroutine(Skull(s, Palm, target)); break;
-                case "witchmark":
-                    Play("witchmark.cast", Palm, aim, .15f);
-                    foreach (var victim in Nearby(Origin, 14).Take((s.mastery ? 2 : 1) + Stats.ExtraProjectiles))
-                        StartCoroutine(Mark(s, Palm, victim));
-                    break;
-                case "witchfall":
-                    StartCoroutine(Fall(s, target));
-                    if (s.mastery) foreach (var e in Nearby(Origin, 12).Where(e => e != target && e.Cursed).Take(2)) StartCoroutine(Fall(s, e));
-                    break;
+                case "witchmark": CastMark(s, aim); break;
+                case "witchfall": CastFall(s, target); break;
                 case "bloodstones":
                     if (!stonesActive) StartCoroutine(Stones(s));
                     break;
                 case "spikes": StartCoroutine(Spikes(s, aim)); break;
                 case "redtide": StartCoroutine(Tide(s)); break;
                 case "bloodray": StartCoroutine(Ray(s, aim)); break;
-                case "hoarfrost":
+                case "hoarfrost": CastField(s, aim); break;
                 case "glyph":
                     if (Hero.DensestCluster(Origin, 12, out var centre) == 0) centre = Origin + aim * 4;
                     SorcererTarget?.Invoke(s.def.id,GroundAt(centre));
-                    if (s.def.id == "glyph")
-                        for (int i = 0; i <= Up(s, SkillTracks.Count); i++) StartCoroutine(Glyph(s, GroundAt(centre + Vector3.Cross(aim, Vector3.up) * i * 2)));
-                    else StartCoroutine(Field(s, GroundAt(centre)));
+                    for (int i = 0; i <= Up(s, SkillTracks.Count); i++)
+                        StartCoroutine(Glyph(s, GroundAt(centre + Vector3.Cross(aim, Vector3.up) * i * 2)));
                     break;
             }
         }
 
-        protected IEnumerator Projectile(OwnedSkill s, Vector3 pos, Vector3 aim, int pierce, bool burst, bool fork, float fraction,
-            DomainRune head = null, DomainRune shaft = null)
+        IEnumerator ParkedProjectile(OwnedSkill s, Vector3 pos, Vector3 aim, int pierce)
         {
             string id = s.def.id;
-            string key = id == "bolt" ? "bolt.dart" : id == "shards" ? "shards.needle" : s.evolved ? "lance.evolved" : "lance.spear";
-            var go = Play(key, pos, aim, head: head, shaft: shaft);
+            string key = id == "shards" ? "shards.needle" : "lance.spear";
+            var go = Play(key, pos, aim);
             if (!go) yield break;
-            var tail = id == "bolt" ? Play("bolt.tail", pos, aim, 0, go.transform, 1, head, shaft) : null;
             var hit = new HashSet<int>();
-            float range = id == "bolt" ? 14 : 18, travelled = 0;
+            const float range = 18;
+            float travelled = 0;
             Vector3 start = pos;
             int shown = 0;
             while (travelled < range && hit.Count < pierce)
@@ -270,28 +275,12 @@ namespace Gravemarch.Core
                     if ((offset - closest).magnitude > e.Radius + .18f || !hit.Add(e.serial)) continue;
                     var point = e.Pos + Vector3.up;
                     SorcererTarget?.Invoke(id,point);
-                    bool killed = Strike(s, e, start, fraction, id == "lance" ? 1 : 0);
-                    if (shown++ < (id == "lance" ? 10 : 8)) Play(id + ".hit", point, aim, id == "bolt" ? .15f : id == "lance" ? .4f : .2f, null, 1, head, shaft);
-                    if (burst)
-                    {
-                        Play("bolt.burst", point, aim, .25f, null, 1, head, shaft);
-                        foreach (var other in Nearby(point, Reach(s))) Strike(s, other, point, .6f);
-                        burst = false;
-                    }
-                    if (killed && fork)
-                    {
-                        for (int i = -1; i <= 1; i++) StartCoroutine(Projectile(s, point, Yaw(aim, i * 20), 1, false, false, .6f, head, shaft));
-                        fork = false;
-                    }
+                    Strike(s, e, start, chill: id == "lance" ? 1 : 0);
+                    if (shown++ < (id == "lance" ? 10 : 8))
+                        Play(id + ".hit", point, aim, id == "lance" ? .4f : .2f);
                     if (hit.Count >= pierce) { end = point; break; }
                 }
                 travelled += step; pos = end; go.transform.position = pos;
-            }
-            if (id == "lance" && s.evolved)
-            {
-                // Use the existing evolution damage and freeze. The evolved flight keeps its approved art.
-                foreach (var foe in Nearby(pos, 4.5f)) Strike(s, foe, pos, .8f, chill: 4);
-                GMAudio.Play("winterspear.nova", pos);
             }
             if (id=="shards")
             {
@@ -303,12 +292,6 @@ namespace Gravemarch.Core
                     SorcererFx.Signal("shards.wake",slivers.gameObject);
                     Destroy(slivers.gameObject,slivers.time);
                 }
-            }
-            if (tail)
-            {
-                tail.transform.SetParent(null, true);
-                foreach (var strand in tail.GetComponentsInChildren<TrailRenderer>()) strand.emitting = false;
-                Destroy(tail, .23f);
             }
             Destroy(go);
         }

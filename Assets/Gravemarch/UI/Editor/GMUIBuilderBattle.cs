@@ -377,10 +377,10 @@ public static partial class GMUIBuilder
         hud.sigilName = cap;
         hud.sigilState = Txt("Label_State", u, "READY", FLabel, 42, Gold); hud.sigilState.fontSharedMaterial = NumberMaterial();
         hud.sigilState.rectTransform.At(0.5f, 1f, 0.5f, 0.5f, 0, 34, 500, 50);
-        var plate = PlateImg("Key_Plate", u, "#BE3030F6");
-        plate.rectTransform.At(0.5f, 0f, 0.5f, 0.5f, 0, -8, 230, 66);
-        Txt("Label_Key", plate.transform, "R / RMB", FLabel, 40, Parch).rectTransform.Stretch();
-        hud.sigilKeyPlate = plate.gameObject;
+        var key = Node("Key_Plate", u);
+        key.At(0.5f, 0f, 0.5f, 0.5f, 0, -8, 230, 66);
+        Txt("Label_Key", key, "R / RMB", FLabel, 40, Parch).rectTransform.Stretch();
+        hud.sigilKeyPlate = key.gameObject;
     }
 
     static Image[] PipRow(RectTransform parent, int count, Color color, float y)

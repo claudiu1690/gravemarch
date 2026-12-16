@@ -1,4 +1,4 @@
-﻿using Gravemarch.Core;
+using Gravemarch.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,10 +7,10 @@ using static GMMenuStyle;
 
 internal sealed class GMDomainBanner : MonoBehaviour
 {
-    const float Width = 242, Height = 712, Gap = 8, Top = 10;
+    const float Width = 178, Height = 640, Gap = 16, Top = 16;
     const float ClothTop = 19, ClothHeight = Height - ClothTop, SpriteInset = -14;
-    const float RailTop = 270, RailBottom = 522, RailX = 46;
-    const float TextLeft = 74, TextWidth = 134, GemSize = 46;
+    const float RailTop = 205, RailBottom = 373, RailX = 26;
+    const float TextLeft = 44, TextWidth = 124, GemSize = 26;
     const float DropSeconds = .25f, Stagger = .09f, SettleSeconds = .16f;
     const float FillStart = .12f, FillSeconds = .34f, GlintSeconds = .23f;
     const float IdleSway = .5f, FocusSway = 1.65f;
@@ -40,8 +40,7 @@ internal sealed class GMDomainBanner : MonoBehaviour
     internal static GMDomainBanner Create(GMMenuStyle style, RectTransform pane, int index, int points,
         DominionDef[] bonuses, int earnedRank)
     {
-        float margin = (LeftWidth - Domains.Length * Width - (Domains.Length - 1) * Gap) / 2;
-        var rect = Node(pane, Domains[index] + " banner", margin + (Width + Gap) * index, Top, Width, Height);
+        var rect = Node(pane, Domains[index] + " banner", (Width + Gap) * index, Top, Width, Height);
         var banner = rect.gameObject.AddComponent<GMDomainBanner>();
         banner.Build(style, rect, index, points, bonuses, earnedRank);
         return banner;
@@ -50,13 +49,14 @@ internal sealed class GMDomainBanner : MonoBehaviour
     internal static void Create(GMMenuStyle style, RectTransform pane, Domain domain, int before, int after, float x = 83)
     {
         // UI redesign (2026-12-09): let spoils position the existing standard in its narrower column.
-        var rect = Node(pane, domain + " banner", x, 140, Width, 560);
+        const float rewardWidth = 242;
+        var rect = Node(pane, domain + " banner", x, 140, rewardWidth, 560);
         var banner = rect.gameObject.AddComponent<GMDomainBanner>();
         banner.Points = after;
         banner.startingPoints = before;
         banner.ink = GMMapWords.MarchInk(domain);
         banner.openedAt = Time.unscaledTime;
-        banner.Cloth = Node(rect, "Banner cloth", 0, ClothTop, Width, 541);
+        banner.Cloth = Node(rect, "Banner cloth", 0, ClothTop, rewardWidth, 541);
         Color dye = domain switch
         {
             Domain.Frost => new Color32(31, 83, 141, 255),
@@ -64,20 +64,20 @@ internal sealed class GMDomainBanner : MonoBehaviour
             Domain.Blood => new Color32(87, 50, 29, 255),
             _ => new Color32(123, 92, 57, 255)
         };
-        var cloth = style.Dress(banner.Cloth, Piece.DomainCloth, SpriteInset, 0, Width - 2 * SpriteInset, 541,
+        var cloth = style.Dress(banner.Cloth, Piece.DomainCloth, SpriteInset, 0, rewardWidth - 2 * SpriteInset, 541,
             dye, stretch: true);
         cloth.type = Image.Type.Sliced;
         cloth.pixelsPerUnitMultiplier = 4.5f;
-        style.Dress(rect, Piece.DomainChain, 7, 0, Width - 14, 42, Bronze, stretch: true);
+        style.Dress(rect, Piece.DomainChain, 7, 0, rewardWidth - 14, 42, Bronze, stretch: true);
         banner.BuildHead(style, domain);
         banner.halo.color = WithAlpha(banner.ink, .32f);
         banner.sigil.color = WithAlpha(banner.ink, .46f);
-        style.Label(banner.Cloth, $"{after} {(after == 1 ? "point" : "points")}", 17, 222, Width - 34, 48, 30,
+        style.Label(banner.Cloth, $"{after} {(after == 1 ? "point" : "points")}", 17, 222, rewardWidth - 34, 48, 30,
             Parchment, center: true);
         banner.rewardPips = new Image[9];
         for (int i = 0; i < banner.rewardPips.Length; i++)
-            banner.rewardPips[i] = style.Dress(banner.Cloth, Piece.Pip, 53 + i % 3 * 48, 286 + i / 3 * 46,
-                40, 40, WithAlpha(banner.ink, i < before ? 1f : .22f));
+            banner.rewardPips[i] = style.Dress(banner.Cloth, Piece.Pip, 60 + i % 3 * 48, 271 + i / 3 * 30,
+                26, 26, WithAlpha(banner.ink, i < before ? 1f : .22f));
     }
 
     void Build(GMMenuStyle style, RectTransform rect, int index, int points, DominionDef[] bonuses, int earnedRank)
@@ -109,7 +109,7 @@ internal sealed class GMDomainBanner : MonoBehaviour
         cloth.type = Image.Type.Sliced;
         cloth.pixelsPerUnitMultiplier = 4.5f;
         style.Dress(hanging, Piece.DomainChain, 7, 0, Width - 14, 42,
-            new Color32(189, 180, 161, 255), stretch: true);
+            IronTrim, stretch: true);
 
         for (int i = 0; i < motes.Length; i++)
         {
@@ -117,17 +117,17 @@ internal sealed class GMDomainBanner : MonoBehaviour
             motes[i] = style.Dress(Cloth, Piece.DomainGlint, 0, 0, size, size, Color.clear, finish: Finish.Additive);
         }
 
-        BuildFocus(style);
+        BuildFocus();
         BuildHead(style, domain);
         var total = style.Label(Cloth, points.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            38, 210, Width - 76, 88, 68, Color.Lerp(Parchment, ink, .72f), center: true, name: "Total points");
+            16, 187, Width - 32, 54, 30, Color.Lerp(Parchment, ink, .72f), center: true, name: "Total points");
         total.fontStyle = FontStyles.Bold;
         total.textWrappingMode = TextWrappingModes.NoWrap;
         total.enableAutoSizing = true;
         total.fontSizeMin = CaptionSize;
         total.margin = new Vector4(3, 0, 3, 0);
 
-        Picture(Cloth, null, RailX - 2, RailTop, 4, RailBottom - RailTop, new Color32(23, 19, 26, 220));
+        Picture(Cloth, null, RailX - 2, RailTop, 4, RailBottom - RailTop, InsetIron);
         thread = Node(Cloth, "Current points", RailX - 6, RailTop, 12, 0);
         var threadGlow = style.Dress(thread, Piece.Glow, 0, 0, 0, 0, WithAlpha(ink, .65f),
             stretch: true, finish: Finish.Additive);
@@ -150,8 +150,9 @@ internal sealed class GMDomainBanner : MonoBehaviour
 
     void BuildHead(GMMenuStyle style, Domain domain)
     {
-        const float centerY = 102, ringSize = 122;
-        float centerX = Width / 2;
+        float centerY = hanging ? 76 : 102, ringSize = hanging ? 96 : 122;
+        float width = Cloth.rect.width;
+        float centerX = width / 2;
         halo = style.Dress(Cloth, Piece.Glow, centerX - 100, centerY - 100, 200, 200, Color.clear,
             finish: Finish.Additive);
         var wheel = Node(Cloth, "Rotating Domain sigil", centerX, centerY, 170, 170);
@@ -159,28 +160,31 @@ internal sealed class GMDomainBanner : MonoBehaviour
         sigil = style.Dress(wheel, Piece.DomainSigilRing, 0, 0, 170, 170, Color.clear, finish: Finish.Additive);
 
         float x = centerX - ringSize / 2, y = centerY - ringSize / 2;
-        style.Dress(Cloth, Piece.DomainRingBack, x, y, ringSize, ringSize, new Color32(26, 24, 31, 255));
+        style.Dress(Cloth, Piece.DomainRingBack, x, y, ringSize, ringSize, hanging ? InsetIron : new Color32(26, 24, 31, 255));
         Picture(Cloth, GMUIStyle.DomainIcon(domain), centerX - 36, centerY - 36, 72, 72, ink);
-        style.Dress(Cloth, Piece.DomainRing, x, y, ringSize, ringSize, new Color32(207, 204, 198, 255));
+        style.Dress(Cloth, Piece.DomainRing, x, y, ringSize, ringSize, hanging ? IronTrim : new Color32(207, 204, 198, 255));
 
-        var title = style.Label(Cloth, domain.ToString().ToUpperInvariant(), 30, 167, Width - 60, 54, 38, ink,
+        float titleY = hanging ? 137 : 167;
+        float left = hanging ? 16 : 30;
+        var title = style.Label(Cloth, domain.ToString().ToUpperInvariant(), left, titleY, width - 2 * left,
+            hanging ? 42 : 54, hanging ? 26 : 38, ink,
             center: true, heading: true);
         title.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
-    void BuildFocus(GMMenuStyle style)
+    void BuildFocus()
     {
-        const float edge = 24, top = 14, length = 570;
-        selection = Node(Cloth, "Gold banner light", 0, 0, Width, ClothHeight);
-        for (int side = 0; side < 2; side++)
-        {
-            float x = side == 0 ? edge : Width - edge;
-            style.Dress(selection, Piece.Glow, x - 6, top, 12, length, WithAlpha(Gold, .44f),
-                stretch: true, finish: Finish.Additive);
-            Picture(selection, null, x - .5f, top, 1, length, WithAlpha(Gold, .65f));
-        }
-        Picture(selection, null, edge, top, Width - 2 * edge, 1, WithAlpha(Gold, .65f));
-        Picture(selection, null, edge, top + length - 1, Width - 2 * edge, 1, WithAlpha(Gold, .36f));
+        // Banner 03 has 48 transparent pixels on either side of its 512 px texture.
+        // Its pointed hem ends 28 source pixels above the bottom of the sliced image.
+        float inset = SpriteInset + (Width - 2 * SpriteInset) * 48 / 512f;
+        float width = Width - 2 * inset;
+        float height = ClothHeight - 28 / 4.5f;
+        selection = Node(Cloth, "Selected banner", inset, 0, width, height);
+        var ink = GMUITheme.Current.Selection;
+        Picture(selection, null, 0, 0, 2, height, ink);
+        Picture(selection, null, width - 2, 0, 2, height, ink);
+        Picture(selection, null, 0, 0, width, 2, ink);
+        Picture(selection, null, 0, height - 2, width, 2, ink);
         selection.gameObject.SetActive(false);
     }
 
@@ -204,14 +208,14 @@ internal sealed class GMDomainBanner : MonoBehaviour
             };
         }
 
-        var name = style.Label(Cloth, bonus.name, TextLeft, y - 30, TextWidth, 60, CaptionSize,
+        var name = style.Label(Cloth, bonus.name, TextLeft, y - 25, TextWidth, 34, 16,
             lit ? Parchment : next ? ink : Muted, name: "Domain bonus name");
         name.margin = new Vector4(3, 0, 3, 0);
         name.lineSpacing = -6;
-        if (!next) return;
+        if (lit) return;
         int more = bonus.rank - Points;
         var hint = style.Label(Cloth, more == 1 ? "1 more point" : $"{more} more points",
-            TextLeft, y + 28, TextWidth, 32, CaptionSize, Muted, name: "Next bonus points");
+            TextLeft, y + 9, TextWidth, 22, 16, Muted, name: "Next bonus points");
         hint.margin = name.margin;
         hint.textWrappingMode = TextWrappingModes.NoWrap;
     }
@@ -222,10 +226,10 @@ internal sealed class GMDomainBanner : MonoBehaviour
         selection.gameObject.SetActive(active);
     }
 
-#if GM_DEBUG
+#if GM_DEBUG || (DEBUG && !UNITY_EDITOR && !GM_SANDBOX)
     // Banner 03 has straight sides and no holes in this part of the rendered nine-slice.
     // The alpha gutter and the pointed, cut-out hem are outside the text plate.
-    internal static Rect ClothTextArea => Rect.MinMaxRect(20, -600, Width - 20, -6);
+    internal static Rect ClothTextArea => Rect.MinMaxRect(8, -600, Width - 8, -6);
     internal bool IsHighlighted => highlighted;
 #endif
 
@@ -260,7 +264,7 @@ internal sealed class GMDomainBanner : MonoBehaviour
         for (int i = 0; i < motes.Length; i++)
         {
             float drift = Mathf.Repeat(elapsed / (6 + i * .8f) + i * .31f, 1);
-            float x = 25 + i * 51 + 5 * Mathf.Sin(drift * 2 * Mathf.PI + i);
+            float x = 20 + i * 41 + 5 * Mathf.Sin(drift * 2 * Mathf.PI + i);
             motes[i].rectTransform.anchoredPosition = new Vector2(x, -Mathf.Lerp(550, 68, drift));
             motes[i].color = WithAlpha(ink, Mathf.Sin(drift * Mathf.PI) * (.2f + .18f * power));
         }

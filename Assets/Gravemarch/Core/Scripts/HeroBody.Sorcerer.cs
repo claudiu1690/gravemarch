@@ -10,6 +10,10 @@ namespace Gravemarch.Core
         Transform staffAnchor, shaftAnchor;
         Vector3 staffFootLocal, staffSeat;
         GameObject shaftStone;
+        GameObject staffFlame;
+        Vector3 flameScale;
+        Coroutine flamePulse;
+        bool measuredStaff;
         RuneBladeGlow staffRunes;
         readonly List<Material> staffMaterials = new();
         internal Transform StaffAnchor => staffAnchor;
@@ -38,6 +42,8 @@ namespace Gravemarch.Core
         void DressSorcererModel(SorcererCatalogue cat, KnightLooks.Set set, int index, DomainRune head,
             DomainRune shaft, GameObject auditionStaff, bool option, bool preview = false)
         {
+            if (flamePulse != null) { StopCoroutine(flamePulse); flamePulse = null; }
+            staffFlame = null;
             if (sword) { sword.SetActive(false); Kill(sword); }
             ClearKnightParts();
             staffMaterials.Clear();
@@ -47,24 +53,40 @@ namespace Gravemarch.Core
             var cloth = set.preset;
             foreach (var part in set.parts)
             {
-                bool portraitHair = option && (Code(part.prefab.name) is "FCHR" or "HAIR");
-                var bound = Bind(part.prefab, portraitHair ? bodyMat : cloth);
+                string code = Code(part.prefab.name);
+                bool portraitHair = option && (code is "FCHR" or "HAIR");
+                bool hair = set.hairPreset && code is "FCHR" or "HAIR" or "EBRL" or "EBRR";
+                var bound = Bind(part.prefab, portraitHair ? bodyMat : hair ? set.hairPreset : cloth);
                 if (bound) knightParts.Add(bound);
             }
             RefreshVisibility(); ApplyShape();
+            measuredStaff = !option && !auditionStaff && cat.staffGrips != null && index < cat.staffGrips.Length;
+            if (measuredStaff) auditionStaff = set.sword;
             sword = Instantiate(auditionStaff ? auditionStaff : set.sword, rightHand, false);
             sword.name = set.name + " staff"; StaffName = set.name; weaponId = "staff";
             if (TryGetComponent<TwoHandGrip>(out var two)) two.enabled = false;
             foreach (var c in sword.GetComponentsInChildren<Collider>()) c.enabled = false;
-            var b = HeldBounds(sword);
-            staffFootLocal = new Vector3(b.center.x, b.min.y, b.center.z);
-            staffSeat = Vector3.Lerp(staffFootLocal, new Vector3(b.center.x, b.max.y, b.center.z), .4f);
-            var headPoint = !auditionStaff && cat.hasHeadGem[index] ? cat.headSeats[index] :
-                new Vector3(b.center.x, Mathf.Lerp(b.min.y, b.max.y, .91f), b.center.z);
+            Vector3 headPoint;
+            bool legacyGem = !auditionStaff && cat.hasHeadGem != null && index < cat.hasHeadGem.Length && cat.hasHeadGem[index];
+            if (measuredStaff)
+            {
+                var grip = cat.staffGrips[index];
+                staffFootLocal = grip.foot;
+                staffSeat = grip.grip;
+                headPoint = grip.head;
+            }
+            else
+            {
+                var bounds = HeldBounds(sword);
+                staffFootLocal = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+                staffSeat = new Vector3(bounds.center.x, Mathf.Lerp(bounds.min.y, bounds.max.y, .4f), bounds.center.z);
+                headPoint = legacyGem ? cat.headSeats[index] :
+                    new Vector3(bounds.center.x, Mathf.Lerp(bounds.min.y, bounds.max.y, .91f), bounds.center.z);
+            }
             staffAnchor = Anchor("Head socket", headPoint);
             shaftAnchor = Anchor("Shaft socket", staffAnchor.localPosition - Vector3.up * (.25f / sword.transform.lossyScale.y));
             var instances=sword.AddComponent<SorcererMaterialInstances>();
-            foreach (var renderer in sword.GetComponentsInChildren<MeshRenderer>())
+            foreach (var renderer in measuredStaff ? System.Array.Empty<MeshRenderer>() : sword.GetComponentsInChildren<MeshRenderer>())
             {
                 var mats = renderer.sharedMaterials;
                 var gems = new Material[mats.Length];
@@ -106,13 +128,25 @@ namespace Gravemarch.Core
             stoneMat.SetFloat("_GemOnly",1);
             instances.Keep(stoneMat);
             shaftStone.AddComponent<MeshRenderer>().sharedMaterial = stoneMat;
-            if (!auditionStaff && !cat.hasHeadGem[index])
+            if (!auditionStaff && !legacyGem)
             {
                 var top = Instantiate(shaftStone, staffAnchor, false);
                 top.transform.localPosition = Vector3.zero;
                 var topMat = new Material(stoneMat);
                 staffMaterials.Add(topMat); instances.Keep(topMat);
                 foreach (var r in top.GetComponentsInChildren<MeshRenderer>()) r.sharedMaterial = topMat;
+            }
+            if (measuredStaff)
+            {
+                float scale = Mathf.Max(.001f, Mathf.Abs(staffAnchor.lossyScale.x));
+                staffFlame = PlayPath("staff.flame", staffAnchor.position, staffAnchor.forward,
+                    parent: staffAnchor, multiplier: 1f / scale);
+                if (staffFlame)
+                {
+                    staffFlame.transform.localPosition = Vector3.zero;
+                    staffFlame.transform.localRotation = Quaternion.identity;
+                    flameScale = staffFlame.transform.localScale;
+                }
             }
             staffRunes = null;
             SetStaffRunes(head, shaft, preview);
@@ -186,7 +220,7 @@ namespace Gravemarch.Core
             float floor = transform.position.y + .035f;
             if (StaffFoot.y < floor)
             {
-                mount.position += up * Mathf.Min(.10f, (floor - StaffFoot.y) / up.y);
+                if (!measuredStaff) mount.position += up * Mathf.Min(.10f, (floor - StaffFoot.y) / up.y);
                 var below = StaffFoot - palm;
                 if (StaffFoot.y < floor && below.sqrMagnitude > .0001f)
                 {
@@ -200,6 +234,10 @@ namespace Gravemarch.Core
         {
             if (!staffAnchor) return;
             var ink = Palette(head);
+            if (staffFlame && (head ?? shaft) != null) TintStaffFlame(staffFlame, Palette(head ?? shaft).body);
+            else if (staffFlame)
+                foreach (var renderer in staffFlame.GetComponentsInChildren<ParticleSystemRenderer>())
+                    renderer.SetPropertyBlock(null);
             foreach (var mat in staffMaterials)
             {
                 mat.SetColor("_Gem", head != null ? ink.body : RGB(0x1F6F60));
@@ -240,7 +278,19 @@ namespace Gravemarch.Core
 
         internal void PulseStaff()
         {
-            if (staffRunes) staffRunes.Pulse();
+            if (!staffFlame || flamePulse != null) return;
+            flamePulse = StartCoroutine(FlareStaff());
+        }
+
+        System.Collections.IEnumerator FlareStaff()
+        {
+            for (float elapsed = 0f; staffFlame && elapsed < .55f; elapsed += Time.deltaTime)
+            {
+                staffFlame.transform.localScale = flameScale * (1f + .06f * Mathf.Pow(Mathf.Sin(Mathf.PI * elapsed / .55f), 2f));
+                yield return null;
+            }
+            if (staffFlame) staffFlame.transform.localScale = flameScale;
+            flamePulse = null;
         }
     }
 }

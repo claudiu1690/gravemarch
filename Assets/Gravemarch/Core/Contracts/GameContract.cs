@@ -11,7 +11,7 @@ using UnityEngine;
 public enum Domain { Bone, Frost, Hex, Ash, Blood, Iron }
 public enum Form { Strike, Projectile, Zone, Summon, Ward }
 public enum CardKind { NewSkill, SkillLevel, Rune, Evolution, Keystone, Boon, Mastery, Passive, Fork, Side }   // (Core, additive 2026-11-19, round 17) Mastery (and Capstone), Passive   // (lead, additive 2026-11-18) Boon = filler card such as Field Dressing
-public enum FlowState { Title, CreateHero, ConquestMap, Battle, LevelUp, Paused, Result, ChooseHero
+public enum FlowState { Title, ConquestMap, Battle, LevelUp, Paused, Result, ChooseHero
 #if GM_SANDBOX
     , SandboxMenu
 #endif
@@ -70,6 +70,7 @@ public class SkillView
     public Sprite icon;
     public Domain domain; public Form form;
     public int level;                     // 1..5
+    public int upgradeCount, upgradeSlots; // picked upgrade cards and available diamond slots
     public float cooldown01;              // 0 = ready, 1 = just used
     public List<string> runes = new();    // rune names socketed (max 3)
     public bool evolved;
@@ -81,7 +82,7 @@ public class SkillView
     public int forkSide;
     public string sideAName, sideALine, sideBName, sideBLine;
     public List<SideCardView> sideCards = new();
-    public int maxLevel = 5;              // (Core, additive 2026-11-19) the level cap (pips)
+    public int maxLevel = 5;              // (Core, additive 2026-11-19) the level cap
 }
 
 [Serializable]
@@ -289,9 +290,6 @@ public static class GameState
     // hero creation: Core renders the hero preview into this texture; UI shows it and edits HeroDraft
     public static RenderTexture HeroPreviewRT;
     public static HeroLook HeroDraft = new();
-    public static Action HeroDraftChanged;                // UI calls after editing HeroDraft; Core rebuilds the preview
-    // (UI, additive) how many options each HeroLook picker has, and optional swatch colours for the two colour pickers
-    public static HeroLookLimits HeroLimits = new();
     // (Core, additive 2026-11-17) true when a saved march exists (JSON in Application.persistentDataPath)
     public static bool HasSave;
 }
@@ -323,8 +321,7 @@ public static class GameRequests
     public static Action<int> ChooseCard;
     public static Action OpenHeroes;
     public static Action<string> ContinueHero, NewConquest;
-    public static Action StartNewGame;                      // Title -> CreateHero
-    public static Action<HeroLook> ConfirmHero;            // CreateHero -> ConquestMap
+    public static Action StartNewGame;                      // Title -> the Muster Hall (hero select); BEGIN starts the march
     public static Action<string> AttackProvince;           // ConquestMap -> Battle
     public static Action Pause, Resume, QuitToTitle, ReturnToMap;
     public static Action ContinueGame;                     // (Core, additive) Title -> ConquestMap with the saved march; only when GameState.HasSave
@@ -343,12 +340,4 @@ public class HeroLook
     public float masculine01 = 1f, heavy01 = 0.4f, muscular01 = 0.6f;
     public int head, hair, beard, skinTone, hairColour;
     public string name = "Marshal";
-}
-
-/// (UI, additive) Option counts for the hero-creation pickers. Core fills this from the Sidekick parts it has.
-[Serializable]
-public class HeroLookLimits
-{
-    public int heads = 6, hairs = 8, beards = 6, skinTones = 6, hairColours = 8;
-    public Color[] skinToneSwatches, hairColourSwatches;   // optional; when set, the UI shows the colour beside the number
 }

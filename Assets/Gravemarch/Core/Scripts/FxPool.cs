@@ -670,7 +670,7 @@ namespace Gravemarch.Core
             else if (authored && KnightFxFork.Owns(role)) KnightFxFork.Shape(role, go);
             else if (authored && KnightFxWave2.Owns(role)) KnightFxWave2.Shape(role, go);
             else if (authored) KnightFxLimits.Tint(role, go);
-            else if (role is "slam" or "gate_open" or "bone_chips" or "bone_burst_t3")
+            else if (role is "gate_open" or "bone_chips" or "bone_burst_t3")
                 KnightFxFork.ShapeRestoredSkillAlternates4(role, go);
             if (!authored && !Hero.LegacyAnim && Dim.TryGetValue(role, out var dim)) ApplyDim(go, dim);
             foreach (var r in go.GetComponentsInChildren<ParticleSystemRenderer>(true))

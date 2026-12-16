@@ -15,6 +15,8 @@ internal sealed partial class GMRewardScreen : MonoBehaviour
 {
     // UI redesign (2026-12-09): a modal attached to the live march route, using its 1920x1080 canvas space.
     static readonly Vector2 SpoilsSize = new(1620, 808), RuneSize = new(1120, 718);
+    static readonly Vector2 SkillSize = new(1480, 760);
+    internal const int SkillPage = 4;
     static readonly Color Slate = new Color32(24, 29, 36, 255), RewardLeather = new Color32(43, 33, 24, 255),
         WarmFill = new Color32(74, 53, 19, 255), FocusTrim = new Color32(255, 197, 107, 255),
         FootRule = new Color32(90, 93, 102, 255), ThreatInk = new Color32(214, 64, 56, 255);
@@ -70,7 +72,8 @@ internal sealed partial class GMRewardScreen : MonoBehaviour
         scrim.rectTransform.offsetMax = Vector2.one * 1920;
         Layer(shade, Sprite(Art.Vignette), new Color(0, 0, 0, .6f));
         if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
-        ShowDomain();
+        if (result == null) ShowSkill();
+        else ShowDomain();
     }
 
     void OpenPage(int pageNumber, string title, Vector2 size)
@@ -94,7 +97,7 @@ internal sealed partial class GMRewardScreen : MonoBehaviour
         scrim.color = new Color(.024f, .027f, .039f, pageNumber == 1 ? .3f : .42f);
 
         // UI fix 1 (2026-12-09): use the same dark oak, grain and iron as the old reward and Runes tab.
-        if (marchMap) marchMap.SetRewardOverlay((RectTransform)shade.parent, pageNumber is 1 or 2);
+        if (marchMap) marchMap.SetRewardOverlay((RectTransform)shade.parent, pageNumber is 1 or 2 or SkillPage);
         window = style.DressedWindow(shade, title, size);
         if (pageNumber == 3)
             style.FrameOrnaments(window, 72, 60, 48, 60, 48, foot: false, ink: Bronze);
@@ -327,8 +330,52 @@ internal sealed partial class GMRewardScreen : MonoBehaviour
     void Continue()
     {
         if (runePending) ShowRune();
+        else if (reward.skillOffers.Length > 0) ShowSkill();
         else if (reward.lookIndex >= 0) ShowLook();
         else Complete();
+    }
+
+    void ShowSkill()
+    {
+        OpenPage(SkillPage, "Skill in the spoils", SkillSize);
+        var domain = reward.territory.SpoilSkillDomain;
+        var icon = reward.territory.Line != 1 && MarchSpoils.IsSkillDomain(domain)
+            ? DomainGlyph(domain) : style.Dressing[Piece.Skills];
+        TitlePlate(reward.SkillTitle.ToUpperInvariant(), 44, 26, 700, 68, 42, icon, Gold);
+        Copy(page, "BATTLE SPOILS", 1136, 26, 300, 68, 20, Bronze,
+            alignment: TextAlignmentOptions.MidlineRight).characterSpacing = 3;
+        Divider(page, 44, 100, SkillSize.x - 88, 16, Bronze);
+
+        var template = GMUIRoot.Instance.levelUp.cards[0];
+        int count = reward.skillOffers.Length;
+        for (int i = 0; i < count; i++)
+        {
+            int cardIndex = i;
+            var card = GMCard.CreateFace(page, style, template, i, Submit);
+            card.Set(reward.skillOffers[i], i);
+            card.PlaceX((i - (count - 1) * .5f) * 436f);
+            card.layoutHome.y = -20;
+            card.SetAnim(0);
+            card.button.navigation = new Navigation { mode = Navigation.Mode.None };
+            var rect = (RectTransform)card.transform;
+            BindPointerFocus(rect, i);
+            actions.Add(new RewardAction
+            {
+                Target = rect, Row = 0, Enabled = true,
+                Invoke = () => FinishSkill(cardIndex),
+                Paint = (highlight, _) => card.PresentFace(.65f, highlight, .1f),
+            });
+        }
+
+        int leave = Choice("Leave it", page, (SkillSize.x - 230) / 2, 689, 230, 48, 23, 1, () => FinishSkill(-1));
+        cancel = () => Submit(leave);
+        SetFocus(leave);
+    }
+
+    void FinishSkill(int index)
+    {
+        reward.resolveSkill(index);
+        Complete();
     }
 
     void Complete()

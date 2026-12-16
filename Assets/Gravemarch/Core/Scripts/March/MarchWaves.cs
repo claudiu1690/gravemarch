@@ -10,30 +10,91 @@ namespace Gravemarch.Core
 {
     internal sealed class MarchWaves
     {
-        internal readonly float health, damage, groupIntervalScale;
+        internal readonly float health, damage, rangedDamage, groupIntervalScale;
         internal readonly (int density, int? kills)[] waves;
 
-        MarchWaves(float health, float damage, float groupIntervalScale, params (int density, int? kills)[] waves)
+        MarchWaves(float health, float damage, float rangedDamage, float groupIntervalScale, params (int density, int? kills)[] waves)
         {
             this.health = health;
             this.damage = damage;
+            this.rangedDamage = rangedDamage;
             this.groupIntervalScale = groupIntervalScale;
             this.waves = waves;
         }
 
-        // Ordered pairs are the nearby population and the number of earned kills, by wave.
-        static readonly Dictionary<(int, StepKind), MarchWaves> Steps = new()
+        // The long march (sections 5 and 9). Reuse the nearest old wave profile of the same kind.
+        // Profile pairs give nearby foes and each wave's kill quota (as today's rows).
+        static readonly (int density, int kills)[] OpeningField = { (25, 36), (35, 63), (45, 102), (56, 158) };
+        static readonly (int density, int kills)[] EarlyField = { (31, 45), (41, 75), (51, 119), (61, 176) };
+        static readonly (int density, int kills)[] MiddleField = { (45, 45), (54, 71), (62, 103), (68, 147) };
+        static readonly (int density, int kills)[] LateField = { (71, 53), (79, 83), (86, 116), (94, 165) };
+        static readonly (int density, int kills)[] EarlyLord = { (40, 36), (61, 60) };
+        static readonly (int density, int kills)[] LateLord = { (85, 58), (95, 90) };
+        static readonly (int density, int kills)[] KeepCourt = { (85, 64), (92, 96), (98, 132) };
+
+        static MarchWaves Step(float health, float damage, float ranged, float interval, (int density, int kills)[] profile)
         {
-            [(0, StepKind.Battle)] = new( .60f,  .26f, 1f,  (20, 24), (28, 42), (36, 68), (45, 105)),
-            [(1, StepKind.Battle)] = new( .78f,  .38f, 1f,  (25, 30), (33, 50), (41, 79), (49, 117)),
-            [(2, StepKind.Lord)]   = new( .96f,  .54f, 1f,  (32, 36), (49, 60)),
-            [(3, StepKind.Battle)] = new(1.16f,  .64f, 1f,  (36, 40), (44, 66), (52, 95), (57, 136)),
-            [(4, StepKind.Battle)] = new(1.72f, 1.00f, .90f, (45, 45), (54, 71), (62, 103), (68, 147)),
-            [(5, StepKind.Lord)]   = new(4.55f, 2.15f, .68f, (64, 49), (81, 77)),
-            [(6, StepKind.Battle)] = new(6.50f, 2.45f, .65f, (71, 53), (79, 83), (86, 116), (94, 165)),
-            [(7, StepKind.Lord)]   = new(8.00f, 2.70f, .59f, (85, 58), (95, 90)),
-            [(8, StepKind.Keep)]   = new(9.40f, 3.05f, .56f, (85, 64), (92, 96), (98, 132)),
+            var waves = new (int density, int? kills)[profile.Length];
+            // 2026-12-10 lead fix: the old rows are per-wave quotas (battle 1 = 36+63+102+158 = 359 kills), not milestones.
+            for (int i = 0; i < profile.Length; i++) waves[i] = (profile[i].density, profile[i].kills);
+            return new MarchWaves(health, damage, ranged, interval, waves);
+        }
+
+        static readonly MarchWaves[] Steps =
+        {
+            Step( .80f,  .44f,  .26f, .78f, OpeningField),
+            Step(1.05f,  .60f,  .38f, .82f, EarlyField),
+            Step(1.28f,  .74f,  .50f, .82f, EarlyField),
+            Step(1.62f,  .89f,  .61f, .88f, EarlyLord),
+            Step(2.08f,  .97f,  .82f, .88f, EarlyLord),
+            Step(2.40f, 1.00f, 1.00f, .90f, MiddleField),
+            Step(4.20f, 2.15f, 2.15f, .90f, MiddleField),
+            Step(6.00f, 2.45f, 2.45f, .65f, LateField),
+            Step(7.20f, 2.64f, 2.64f, .65f, LateField),
+            Step(8.80f, 2.93f, 2.93f, .59f, LateLord),
+            Step(10.0f, 3.17f, 3.17f, .59f, LateLord),
+            Step(11.2f, 3.40f, 3.40f, .65f, LateField),
+            Step(13.0f, 3.75f, 3.75f, .59f, LateLord),
+            Step(14.8f, 4.10f, 4.10f, .56f, KeepCourt),
         };
+        static readonly int[] ExperienceTargets =
+        {
+            370, 800, 1000, 1470, 2400, 2900, 3200, 3500, 3750, 3200, 3300, 3900, 3600, 4760
+        };
+        internal static int ExperienceTarget(int battle) => ExperienceTargets[battle - 1];
+        // A fast clear can sustain roughly four escort kills per second until enrage.
+        internal const double ExpectedNamedEscortKills = 4d * Battle.StandardNamedEnrageDelay;
+        internal static double NamedEscortWorth(int target) => Math.Max(1d, .20d * target / ExpectedNamedEscortKills);
+        // Enable the field extension after the first time check, then the Lord extension if still under target.
+        const bool ExtendFieldBattles = false;
+        const bool ExtendLordBattles = false;
+        internal static bool ExtraFieldWave(int battle) => ExtendFieldBattles && battle >= 6;
+        static bool ExtraLordWave() => ExtendFieldBattles && ExtendLordBattles;
+
+        internal const float StormHealth = 1.25f; // Tier 2 enemy HP.
+        internal const float StormDamage = 1.30f; // Tier 2 damage stays at its previous value.
+        internal const float StormMoveRate = 1.15f; // Regular chase and ranged movement.
+        internal const float StormAttackTime = .85f; // Shorter attack timing.
+        internal const float StormDensity = 1.20f; // Nearby density, crowd limit and kill quotas.
+        internal const int StormLadderLead = 3;
+        internal const int StormSpecialDebut = 6;
+        internal const int StormCasterDebut = 7;
+        const float WaveHealthStep = .08f; // Extra HP per wave after wave 1.
+        internal const float WaveDamageStep = .06f; // Extra damage per wave after wave 1.
+        internal const float NamedDensity = .70f; // Named wave density relative to the preceding wave.
+        internal const float CrowdHeadroom = 1.30f; // Local allowance for foes outside the nearby count.
+        internal static readonly (Role role, int step)[] StormPaleLadder = {
+            (Role.Ranged, 1), (Role.Fast, 1),   // Rangers lead the opening, then runners enter in wave 3.
+            (Role.Armour, 2), (Role.Second, 3),
+            (Role.Brute, 4), (Role.Captain, StormSpecialDebut), (Role.Caster, StormCasterDebut),
+            (Role.Giant, 8),
+        };
+        internal static bool Storm => Gear.EnemyTier == 2;
+        internal static int BattleNumber => MarchRun.Stage + 1;
+        internal static bool EarlyLordBattle => BattleNumber is 4 or 5;
+
+        internal float HealthAt(int wave) => health * (1f + WaveHealthStep * (wave - 1));
+        internal bool HasNamedWave => !waves[^1].kills.HasValue;
 
         static readonly Dictionary<(int, StepKind, bool), MarchWaves> Variants = new();
 
@@ -43,30 +104,71 @@ namespace Gravemarch.Core
             {
                 var node = MarchRun.Current;
                 bool named = node.Elite || node.Lord != null && !ReviewFlags.LordDuel;
-                var original = Steps[(MarchRun.Stage, node.Kind)];
-                bool retune = ReviewFlags.MarchRetune && node.Line is >= 2 and <= 4;
-                if (!named && !retune) return original;
-                var key = (node.Line, node.Kind, named);
+                int battle = BattleNumber;
+                var original = Steps[battle - 1];
+                bool extra = node.Kind == StepKind.Lord ? ExtraLordWave() : node.Kind == StepKind.Battle && ExtraFieldWave(battle);
+                bool retune = ReviewFlags.MarchRetune && battle is 2 or 3 or 4 or 5 or 6;
+                if (!named && !extra && !retune) return original;
+                var key = (battle, node.Kind, named);
                 if (Variants.TryGetValue(key, out var cached)) return cached;
 
-                var waves = new (int density, int? kills)[node.Lord != null && named ? 3 : original.waves.Length];
+                int namedLordWave = node.Lord != null && named ? 1 : 0;
+                var waves = new (int density, int? kills)[original.waves.Length + namedLordWave + (extra ? 1 : 0)];
                 Array.Copy(original.waves, waves, original.waves.Length);
+                if (extra) waves[original.waves.Length] = original.waves[^1];
                 if (retune)
                 {
                     // Candidate for the first density pass. Spawn geometry, quotas and strength stay at baseline.
-                    (waves[0].density, waves[1].density) = node.Line switch
+                    (waves[0].density, waves[1].density) = battle switch
                     {
-                        2 => (22, 28),
-                        3 => (28, 43),
+                        2 or 3 => (22, 28),
+                        4 or 5 => (28, 43),
                         _ => (31, 38),
                     };
                 }
                 if (named)
-                    waves[^1] = (Mathf.FloorToInt(.7f * waves[^2].density + .5f), null);
-                return Variants[key] = new MarchWaves(original.health, original.damage, original.groupIntervalScale, waves);
+                    waves[^1] = (Mathf.FloorToInt(NamedDensity * waves[^2].density + .5f), null);
+                return Variants[key] = new MarchWaves(original.health, original.damage, original.rangedDamage, original.groupIntervalScale, waves);
             }
         }
         internal static readonly float[] Seconds = { 25f, 35f, 45f, 60f };
+
+        // BattlePlaces supplies the territory row. Stage also covers standalone battle previews.
+        internal static (double factor, int namedWorth) Experience(int _, bool elite, bool lordDuel)
+        {
+            int battle = BattleNumber;
+            int target = ExperienceTarget(battle);
+            var step = Current;
+            int kills = 0;
+            foreach (var (_, quota) in step.waves) kills += quota ?? 0;
+
+            // Reserve room for the foe's bounty and an enrage window of reinforcements. The
+            // one-XP escort minimum takes a larger share of the earliest Captain targets.
+            if (elite || step.HasNamedWave)
+            {
+                double fieldBudget = .85d * target - NamedEscortWorth(target) * ExpectedNamedEscortKills;
+                return (fieldBudget / kills, 0);
+            }
+
+            // Expected raw XP in a Night clear of the base profile, from the field kill mix.
+            // Battles 8 and 9 ran below the old estimate. By 12 the later roster pays more.
+            var (profile, fieldWorth, duelWorth) = battle switch
+            {
+                1 => (OpeningField, 359d, 0),
+                2 or 3 => (EarlyField, 445.38, 0),
+                4 or 5 => (EarlyLord, 99.59, 31),
+                6 or 7 => (MiddleField, 427.18, 0),
+                8 => (LateField, 600d, 0),
+                9 => (LateField, 545d, 0),
+                10 or 11 or 13 => (LateLord, 248.19, 75),
+                12 => (LateField, 732.12, 0),
+                _ => (KeepCourt, 537.18, 0)
+            };
+            int baseKills = 0;
+            foreach (var (_, quota) in profile) baseKills += quota;
+            int namedWorth = lordDuel ? duelWorth : 0;
+            return (target / (kills * (fieldWorth / baseKills) + namedWorth), namedWorth);
+        }
 
         internal static float CapSpecialDamage(float damage, float maxHp, Enemy source, int projectileRank)
         {
@@ -80,7 +182,7 @@ namespace Gravemarch.Core
             bool special = source
                 ? (source.kind.captain || source.kind.elite) && (source.curAttack == "e_slam_elite" || source.curAttack == "e_slam")
                 : projectileRank >= 1 && projectileRank <= 3;
-            return special ? Mathf.Min(damage, .15f * maxHp) : damage;
+            return special ? Mathf.Min(damage, .15f * maxHp * (source ? source.NamedEnrageDamage : 1f)) : damage;
         }
     }
 
@@ -93,14 +195,36 @@ namespace Gravemarch.Core
     internal static class MarchRoster
     {
         static readonly HashSet<(bool host, Role role)> met = new();
+        // Enemy variety polish (2026-12-09)
         static readonly (Role role, int step)[] Pale = {
-            (Role.Fast, 1), (Role.Ranged, 2), (Role.Armour, 4), (Role.Second, 4),
-            (Role.Brute, 5), (Role.Captain, 7), (Role.Caster, 7), (Role.Giant, 7)
+            (Role.Fast, 1), (Role.Ranged, 2), (Role.Armour, 3), (Role.Second, 5),
+            (Role.Brute, 7), (Role.Captain, 9), (Role.Caster, 10), (Role.Giant, 11)
         };
         static readonly (Role role, int step)[] Host = {
-            (Role.Fast, 4), (Role.Ranged, 4), (Role.Armour, 4), (Role.Second, 4),
-            (Role.Caster, 7), (Role.Giant, 7), (Role.Brute, 7)
+            (Role.Fast, 3), (Role.Ranged, 5), (Role.Armour, 7), (Role.Second, 8),
+            (Role.Captain, 9), (Role.Brute, 10), (Role.Caster, 10), (Role.Giant, 11)
         };
+        static (Role role, int step)[] Ladder(bool host) => host ? Host : MarchWaves.Storm ? MarchWaves.StormPaleLadder : Pale;
+
+        internal static Role DebutRole(Role role) => role is Role.FrostShield or Role.FrostHalberd ? Role.Armour : role;
+        internal static bool IsRosterDebut(Role role) => role is not (Role.Basic or Role.Named or Role.Bearer or Role.Champion);
+        internal static bool CanDebut(bool host, Role role, int step)
+        {
+            foreach (var (candidate, earliest) in Ladder(host))
+            {
+                if (candidate != role) continue;
+                int debut = earliest;
+                if (host && MarchWaves.Storm)
+                    debut = role switch
+                    {
+                        Role.Captain => MarchWaves.StormSpecialDebut,
+                        Role.Caster => MarchWaves.StormCasterDebut,
+                        _ => Math.Max(2, earliest - MarchWaves.StormLadderLead)
+                    };
+                return step >= debut;
+            }
+            return role == Role.Warden && !host && step >= 13;
+        }
         internal static int Capture(bool host)
         {
             int mask = 0;
@@ -143,24 +267,52 @@ namespace Gravemarch.Core
             ? new[] { Role.Captain, Role.Brute, Role.Brute }
             : new[] { Role.Captain, Role.Armour, Role.Armour, Role.Armour, Role.Armour };
 
-        internal static Role[] NamedCourt(MarchRun.Node node)
+        internal static Role[] NamedCourt(int battle, MarchRun.Node node)
         {
             if (node.Lord != null)
             {
                 var court = new List<Role> { Role.Named };
-                court.AddRange(Opening(node.Line, 2, node));
+                if (node.Faction == "Cinder Host" && node.Line is 6 or 8) court.AddRange(CaptainCourt(true));
+                else court.AddRange(Opening(battle, 2, node));
                 if (Gear.EnemyTier >= 2) court.Add(Role.Captain);
                 return court.ToArray();
             }
-            return node.Domain switch
+            var escort = node.Domain switch
             {
                 Domain.Frost => new[] { Role.Named, Role.FrostShield, Role.FrostHalberd, Role.FrostHalberd, Role.FrostShield },
                 Domain.Hex => new[] { Role.Named, Role.Brute, Role.Brute },
                 _ => new[] { Role.Named, Role.Armour, Role.Armour, Role.Armour, Role.Armour },
             };
+            // A giant makes its first appearance with the named Captain's guard.
+            bool host = node.Faction == "Cinder Host";
+            if (CanDebut(host, Role.Giant, battle) && !Met(host, Role.Giant)) escort[1] = Role.Giant;
+            return escort;
         }
 
-        // Step and wave numbers here match the printed road. Courts are fixed even on a first visit.
+        internal static Role NewestRole(bool host, int battle, bool allowDebut)
+        {
+            var ladder = Ladder(host);
+            for (int i = ladder.Length - 1; i >= 0; i--)
+            {
+                var role = ladder[i].role;
+                if (CanDebut(host, role, battle) && (Met(host, role) || allowDebut && role != Role.Giant)) return role;
+            }
+            return Role.Basic;
+        }
+
+        static Role[] DebutFormation(Role role)
+        {
+            if (role == Role.Captain) return new[] { role, Role.Basic, Role.Basic, Role.Basic, Role.Basic };
+            int count = role switch
+            {
+                Role.Fast => 5, Role.Ranged or Role.Armour => 4,
+                Role.Second => 3, Role.Brute => 2, _ => 1,
+            };
+            var group = new Role[count];
+            Array.Fill(group, role);
+            return group;
+        }
+
         internal static Role[] Opening(int step, int wave, MarchRun.Node node)
         {
             bool host = node.Faction == "Cinder Host";
@@ -168,26 +320,28 @@ namespace Gravemarch.Core
                 return wave == 3
                     ? new[] { Role.Bearer, Role.Armour, Role.Armour, Role.Armour, Role.Armour, Role.Champion }
                     : new[] { Role.Bearer, Role.Armour, Role.Armour, Role.Armour, Role.Armour };
-            if (wave == 1) return Array.Empty<Role>();
-            if (node.Kind == StepKind.Lord)
+            if (wave == 1)
             {
-                if (step == 3) return new[] { Role.Armour, Role.Armour, Role.Armour, Role.Armour };
-                // The Warden is an undead body; a demon Lord at the gates keeps the Host's court.
-                if (step == 8 && !host) return new[] { Role.Warden, Role.Captain, Role.Captain };
-                return CaptainCourt(host);
+                if (MarchWaves.Storm && !host && step == 1) return new[] { Role.Ranged, Role.Ranged, Role.Ranged, Role.Ranged };
+                if (MarchWaves.Storm && !host && step == 4 && !Met(false, Role.Brute)) return DebutFormation(Role.Brute);
+                return Array.Empty<Role>();
+            }
+            if (node.Kind == StepKind.Lord && !host)
+            {
+                if (node.Line == 3) return DebutFormation(Role.Armour);
+                if (node.Line == 8) return new[] { Role.Warden, Role.Captain, Role.Captain };
+                return CaptainCourt(false);
             }
             if (step == 1 && wave != 3) return Array.Empty<Role>();
-            foreach (var (role, earliest) in host ? Host : Pale)
+            if (!node.Elite && wave == 4 && CanDebut(host, Role.Giant, step) && !Met(host, Role.Giant))
+                return DebutFormation(Role.Giant);
+            foreach (var (role, _) in Ladder(host))
             {
-                if (step < earliest || Met(host, role) || (role == Role.Giant && wave != 4)) continue;
-                if (role == Role.Captain) return new[] { role, Role.Basic, Role.Basic, Role.Basic, Role.Basic };
-                int count = role switch { Role.Fast => 5, Role.Ranged or Role.Armour => 4,
-                    Role.Second => 3, Role.Brute => 2, _ => 1 };
-                var group = new Role[count];
-                Array.Fill(group, role);
-                return group;
+                if (!CanDebut(host, role, step) || Met(host, role) || role == Role.Giant ||
+                    (role == Role.Caster && wave == 2 && step < 13)) continue;
+                return DebutFormation(role);
             }
-            return Array.Empty<Role>();
+            return host && node.Kind == StepKind.Lord && node.Line is 6 or 8 ? CaptainCourt(true) : Array.Empty<Role>();
         }
 
     }
@@ -197,6 +351,8 @@ namespace Gravemarch.Core
     {
         public string kind;
         public int count;
+        // Enemy variety polish (2026-12-09)
+        internal readonly Dictionary<string, int> bodies = new(StringComparer.Ordinal);
     }
 
     [Serializable]
@@ -213,6 +369,7 @@ namespace Gravemarch.Core
         public List<MarchKindCount> kinds = new();
         public string endReason = "in progress";
         public string namedTarget;
+        internal bool bodyMixLogged;
     }
 
     public partial class Battle
@@ -234,17 +391,27 @@ namespace Gravemarch.Core
         bool MarchCourtInProgress => regent && marchWave != null;
         float lastMarchGroup, nextMarchGroup, nextMarchMark, marchAliveSeconds, marchSpawnMetres, marchGap;
         int marchGroupLeft, marchGroupSlot, marchSummons, marchFarMarked;
-        long marchWaveXp, nextMarchWaveXp;
         int carriedAtBoundary, killsAcrossBreak, mixBodies, mixBasics;
         int BasicFloor => wave == 1 && MarchRun.Stage > 0 ? 70 : regent ? 40 : 50;
         bool firstHostCourt;
+        int marchDebutSlots;
+        bool stormMarchCourt;
+        readonly HashSet<Role> keepDebuts = new();
         Role[] marchOpening;
         Vector3[] openingSpots;
         float mixStartsAt;
         const float FormationAttemptSeconds = 5f;
         int singleOpeningIndex;
         string marchSpawnHold;
-        int MarchCap => marchWave == null ? crowdCap : Mathf.Min(Mathf.CeilToInt(marchWave.densityTarget * 1.3f), crowdCap);
+        int MarchCap
+        {
+            get
+            {
+                int limit = MarchWaves.Storm && AutoPilot.CrowdCap <= 0
+                    ? Mathf.RoundToInt(crowdCap * MarchWaves.StormDensity) : crowdCap;
+                return marchWave == null ? limit : Mathf.Min(Mathf.CeilToInt(marchWave.densityTarget * MarchWaves.CrowdHeadroom), limit);
+            }
+        }
         string MarchPhase => over ? "ending" : regentAlone ? "regent duel" : duelPhase > 0 ? "lord duel" :
             breakOn ? "break" : marchWave == null ? "entering" :
             regent && MarchWaveAge < 0f && !bearerDown[courtWave - 1] ? "await bearer" : marchWave.endReason;
@@ -345,25 +512,65 @@ namespace Gravemarch.Core
         void BeginMarchWave(int number)
         {
             marchStep = MarchWaves.Current;
-            var spec = marchStep.waves[number - 1];
-            if (number == 1) PrepareMarchRoster();
             var node = MarchRun.Current;
+            int battle = MarchWaves.BattleNumber;
+            var spec = marchStep.waves[number - 1];
+            bool storm = MarchWaves.Storm;
+            if (storm)
+            {
+                spec.density = Mathf.RoundToInt(spec.density * MarchWaves.StormDensity);
+                if (spec.kills.HasValue)
+                {
+                    // Round the milestone so a full Storm battle is 20% larger within rounding.
+                    int previous = 0;
+                    for (int i = 0; i < number - 1; i++) previous += marchStep.waves[i].kills ?? 0;
+                    spec.kills = Mathf.RoundToInt((previous + spec.kills.Value) * MarchWaves.StormDensity) -
+                        Mathf.RoundToInt(previous * MarchWaves.StormDensity);
+                }
+            }
+            if (number == 1)
+            {
+                Debug.Log(FormattableString.Invariant($"[Difficulty] line={battle} hpMul={marchStep.health * TierHp:F2} dmgMul={marchStep.damage * TierDmg:F2} density={spec.density}"));
+                PrepareMarchRoster();
+                marchDebutSlots = storm || battle >= 9 ? 2 : 1;
+                // The first Soldier is the baseline. A newly encountered faction's basic unit takes a slot.
+                if (battle > 1 && !MarchRoster.Met(Host, Role.Basic)) marchDebutSlots--;
+                if (regent)
+                {
+                    // The Keep's banner court gets first call on the remaining regular roster debuts.
+                    foreach (var role in new[] { Role.Armour, Role.Fast, Role.Ranged, Role.Second, Role.Brute, Role.Captain, Role.Caster })
+                        if (keepDebuts.Count < marchDebutSlots && !MarchRoster.Met(Host, role)) keepDebuts.Add(role);
+                }
+            }
             marchWave = new MarchWaveResult
             {
                 wave = number, killTarget = spec.kills ?? -1, densityTarget = spec.density,
                 namedTarget = spec.kills.HasValue ? null : node.Lord ?? node.Captain,
-                targetSeconds = MarchWaves.Seconds[number - 1],
+                targetSeconds = MarchWaves.Seconds[Mathf.Min(number, MarchWaves.Seconds.Length) - 1],
                 leftoversCarriedIn = carriedAtBoundary, killsDuringBreak = killsAcrossBreak,
                 aliveAfterBreak = MarchSurvivorCount(), kills = spec.kills.HasValue ? Mathf.Min(spec.kills.Value, killsAcrossBreak) : 0,
             };
             MarchWaveResults.Add(marchWave);
-            marchWaveXp = number == 1 || NamedMarchWave ? MarchBudget(number) : nextMarchWaveXp;
             carriedAtBoundary = killsAcrossBreak = mixBodies = mixBasics = 0;
-            bool captainCourt = node.Elite && number is 2 or 3 ||
-                node.Kind == StepKind.Battle && !node.Elite && Gear.EnemyTier >= 2 && number == WaveCount;
+            stormMarchCourt = node.Kind == StepKind.Battle && !node.Elite && Gear.EnemyTier >= 2 && number == WaveCount &&
+                (!storm || battle >= MarchWaves.StormSpecialDebut);
+            bool captainCourt = node.Elite && number is 2 or 3 || stormMarchCourt;
             forcedMarchCourt = NamedMarchWave || captainCourt;
-            marchOpening = NamedMarchWave ? MarchRoster.NamedCourt(node) : captainCourt ? MarchRoster.CaptainCourt(Host) :
-                MarchRoster.Opening(node.Line, number, node);
+            marchOpening = NamedMarchWave ? MarchRoster.NamedCourt(battle, node) : captainCourt ? MarchRoster.CaptainCourt(Host) :
+                (marchDebutSlots > 0 || node.Kind != StepKind.Battle ? MarchRoster.Opening(battle, number, node) : Array.Empty<Role>());
+            // Storm elite fields can spend both debut slots before the named wave.
+            if (node.Elite && (number == 2 || storm && number == 3) && marchDebutSlots > 0)
+            {
+                var debut = MarchRoster.Opening(battle, number, node);
+                if (debut.Length > 0)
+                {
+                    marchOpening = debut;
+                    forcedMarchCourt = false;
+                }
+            }
+            if (number == 5 && node.Kind == StepKind.Battle && MarchWaves.ExtraFieldWave(battle))
+                AddExtraFieldOpening(battle);
+            LimitMarchOpeningDebuts();
             if (NamedMarchWave) ReserveNamedCourt();
             marchDebut = marchOpening.Length > 0 && !forcedMarchCourt && node.Lord == null && !regent ? marchOpening[0] : (Role?)null;
             openingSpots = new Vector3[marchOpening.Length];
@@ -381,12 +588,44 @@ namespace Gravemarch.Core
             if (!NamedMarchWave && marchWave.kills >= marchWave.killTarget) EndMarchWave("kill target");
         }
 
+        void AddExtraFieldOpening(int battle)
+        {
+            if (Array.IndexOf(marchOpening, Role.Giant) >= 0) return;
+            var newest = MarchRoster.NewestRole(Host, battle, marchDebutSlots > 0);
+            if (Array.Exists(marchOpening, role => MarchRoster.DebutRole(role) == newest)) return;
+            int lead = forcedMarchCourt ? 1 : 0;
+            var opening = new Role[marchOpening.Length + 1];
+            Array.Copy(marchOpening, opening, lead);
+            opening[lead] = newest;
+            Array.Copy(marchOpening, lead, opening, lead + 1, marchOpening.Length - lead);
+            marchOpening = opening;
+        }
+
+        void LimitMarchOpeningDebuts()
+        {
+            int slots = marchDebutSlots;
+            int step = MarchWaves.BattleNumber;
+            var admitted = new HashSet<Role>();
+            for (int i = 0; i < marchOpening.Length; i++)
+            {
+                var role = MarchRoster.DebutRole(marchOpening[i]);
+                if (!MarchRoster.IsRosterDebut(role) || MarchRoster.Met(Host, role) || admitted.Contains(role) ||
+                    IsStormMarchEscort(role)) continue;
+                if (slots > 0 && MarchRoster.CanDebut(Host, role, step) && (!regent || keepDebuts.Contains(role)))
+                {
+                    admitted.Add(role);
+                    slots--;
+                }
+                else marchOpening[i] = Role.Basic;
+            }
+        }
+
         void ReserveNamedCourt()
         {
             // The new, smaller density still needs room for its opening. Keep the nearest survivors.
             var survivors = new List<Enemy>();
             foreach (var e in Enemy.All)
-                if (e && e.Alive) { e.noXp = true; e.xpWorth = 0; survivors.Add(e); }
+                if (e && e.Alive) survivors.Add(e);
             int keep = Mathf.Max(0, MarchCap - marchOpening.Length);
             if (survivors.Count <= keep) return;
             var hero = Hero.I.transform.position;
@@ -470,7 +709,11 @@ namespace Gravemarch.Core
                 if (!expired)
                 {
                     // Carried kills can finish the quota before its bearer has entered.
-                    if (!bearerOpen[index]) SendBearer(index);
+                    if (!bearerOpen[index])
+                    {
+                        SendBearer(index);
+                        if (bearers[index]) RecordMarchSpawn(bearers[index]);
+                    }
                     GameState.ObjectiveText = "KILL THE BANNER-BEARER";
                     return;
                 }
@@ -482,6 +725,7 @@ namespace Gravemarch.Core
                 RecordBrokenBanner(index);
                 RegentLog.Add($"court {courtWave}: banner forfeited at the safety deadline");
             }
+            LogMarchBodyMix();
             // Pay the last field's card and banked levels on the next field, as in the original march.
             waveCleared = true;
             if (!regent && !lordDuel && wave == WaveCount)
@@ -582,7 +826,8 @@ namespace Gravemarch.Core
         bool EnoughMarchBasics(int incoming)
         {
             // Reserve the floor against the paid stream, including telegraphed bodies. A compulsory
-            // opening can start below the floor; basics then fill the shortfall. Summons have no share.
+            // opening can start below the floor; basics then fill the shortfall. Named waves
+            // include summons in their density mix as before.
             int basics = mixBasics, total = mixBodies + incoming;
             foreach (var warning in marchWarnings)
             {
@@ -598,13 +843,14 @@ namespace Gravemarch.Core
             if (!far) spot.y = Horde.GroundY(spot, spot.y);
             var facing = Look(spot);
             float distance = Flat2(spot - Hero.I.transform.position).magnitude;
-            marchWarnings.Enqueue((time + MarchWarningSeconds, spot, facing, kind, unpaid || NamedMarchWave, opening, TakeMarchMark(spot, facing), far ? distance : 0f));
+            marchWarnings.Enqueue((time + MarchWarningSeconds, spot, facing, kind, unpaid, opening, TakeMarchMark(spot, facing), far ? distance : 0f));
             if (far) marchFarMarked++;
             marchWave.minMarkDistance = marchWave.marksPlaced++ == 0 ? distance : Mathf.Min(marchWave.minMarkDistance, distance);
         }
 
         void CancelMarchMarks()
         {
+            LogMarchBodyMix();
             if (marchWarnings.Count == 0) return;
             var waveWithMarks = marchWave ?? MarchWaveResults[^1];
             while (marchWarnings.Count > 0)
@@ -635,13 +881,12 @@ namespace Gravemarch.Core
                 }
 
                 marchWave.marksRevealed++;
-                RecordMarchSpawn(e);
+                RecordMarchSpawn(e, warning.opening);
                 if (warning.farDistance > 0f)
                     marchWave.averageFarDistance += (warning.farDistance - marchWave.averageFarDistance) / ++marchWave.farSpawns;
                 if (warning.opening is not Role role) continue;
                 if (role == Role.Named) EnterNamedMarchFoe(e);
                 else if (NamedMarchWave) namedMarchCourt.Add((e, e.serial));
-                if (!forcedMarchCourt) MarchRoster.Meet(Host, role);
                 if (role != Role.Bearer) continue;
                 bearers[courtWave - 1] = e;
                 bearerOpen[courtWave - 1] = true;
@@ -841,16 +1086,24 @@ namespace Gravemarch.Core
                 }
             }
             if (MarchNamedKind != null) marchKinds[Role.Named] = MarchNamedKind;
+            if (MarchWaves.Storm)
+                foreach (var kind in marchKinds.Values) kind.ApplyStormAttackPace();
             firstHostCourt = Host && MarchRun.Current.Lord != null && !MarchRoster.Met(true, Role.Basic);
             kHorde = marchKinds[Role.Basic];
+
+            // XP from kills (2026-12-09)
+            var worths = new List<string>(marchKinds.Count);
+            foreach (var (role, kind) in marchKinds)
+                worths.Add($"{role}={kind.name}:{kind.xp}");
+            Debug.Log($"[XpKinds] line={MarchWaves.BattleNumber} {string.Join(", ", worths)}");
         }
 
         // Shares after the opening group. The route examples refine the general weights.
         void SetMarchShares()
         {
             marchShares.Clear();
-            int step = MarchRun.Stage + 1;
-            bool Available(Role r) => regent || MarchRoster.Met(Host, r) || !forcedMarchCourt && Array.IndexOf(marchOpening, r) >= 0;
+            int step = MarchWaves.BattleNumber;
+            bool Available(Role r) => MarchRosterAvailable(r) || !forcedMarchCourt && Array.IndexOf(marchOpening, r) >= 0;
             void Add(Role r, float weight)
             {
                 if (Available(r)) marchShares.Add((r, weight));
@@ -860,13 +1113,13 @@ namespace Gravemarch.Core
             float ranged = 12, armour = 12, second = Host ? 8 : 4, brute = 6;
             if (Host && marchDebut == Role.Armour) fast = 20;
             if (wave == 1 && step == 2 && !Host) fast = 25;
-            if (wave == 1 && !Host && step == 4)
+            if (wave == 1 && !Host && step == 5)
             {
                 fast = 15; ranged = 8; armour = 7;
             }
             if (marchDebut == Role.Ranged && !Host) ranged = 10;
             // Catch-up debuts without an explicit road example get a stronger first showing.
-            if (marchDebut == Role.Brute && step != 5) brute = 20;
+            if (marchDebut == Role.Brute && step != 7) brute = 20;
             if (marchDebut == Role.Armour && !Host && MarchRun.Current.Lord == null) armour = 20;
             Add(Role.Fast, fast);
             if (!Host && Available(Role.Second))
@@ -903,14 +1156,16 @@ namespace Gravemarch.Core
             if (role == Role.Ranged || (!Host && role == Role.Second))
                 return count + MarchPopulation(Role.Ranged) + (Host ? 0 : MarchPopulation(Role.Second)) <= 6;
             if (role == Role.Brute) return count + MarchPopulation(role) <= 3;
-            if (role == Role.Captain) return count + MarchPopulation(role) <= (MarchRun.Stage >= 7 ? 2 : 1);
+            if (role == Role.Captain) return count + MarchPopulation(role) <= (MarchWaves.BattleNumber >= 12 ? 2 : 1);
             if (role == Role.Caster) return count + MarchPopulation(role) <= (regent ? 2 : 1);
             return true;
         }
 
+        bool MarchRosterAvailable(Role role) => MarchRoster.Met(Host, role) || regent && keepDebuts.Contains(role);
+
         bool MarchSpecialDue(Role role)
         {
-            if (!(regent || MarchRoster.Met(Host, role)) || !CanAddMarchRole(role, 1)) return false;
+            if (!MarchRosterAvailable(role) || !CanAddMarchRole(role, 1)) return false;
             var kind = marchKinds[role];
             foreach (var entry in marchWave.kinds)
                 if (entry.kind == kind.name) return false;
@@ -923,7 +1178,7 @@ namespace Gravemarch.Core
         {
             if ((wave >= 3 || (regent && wave == 2)) && MarchSpecialDue(Role.Captain))
                 return marchKinds[Role.Captain];
-            if ((wave >= 3 || (wave == 2 && (regent || MarchRun.Stage == 7))) && MarchSpecialDue(Role.Caster))
+            if ((wave >= 3 || (wave == 2 && (regent || MarchWaves.BattleNumber == 13))) && MarchSpecialDue(Role.Caster))
                 return marchKinds[Role.Caster];
 
             // A gargoyle draw places three bodies. Weight the draw by one third so the share counts bodies.
@@ -1014,7 +1269,7 @@ namespace Gravemarch.Core
             {
                 var role = marchOpening[i];
                 if (!Horde.CanSpawn(marchKinds[role]) ||
-                    (!forcedMarchCourt && Array.IndexOf(marchOpening, role) == i && !CanAddMarchRole(role, OpeningCount(role))))
+                    (Array.IndexOf(marchOpening, role) == i && !CanMarkMarchOpening(role, OpeningCount(role))))
                 { marchSpawnHold = "formation role unavailable"; return; }
             }
             if (!PlaceMarchOpening(hero)) { marchSpawnHold = "no formation site"; return; }
@@ -1030,7 +1285,7 @@ namespace Gravemarch.Core
         {
             var role = marchOpening[singleOpeningIndex];
             var kind = marchKinds[role];
-            if (room <= 0 || time < mixStartsAt || !Horde.CanSpawn(kind) || !forcedMarchCourt && !CanAddMarchRole(role, 1) ||
+            if (room <= 0 || time < mixStartsAt || !Horde.CanSpawn(kind) || !CanMarkMarchOpening(role, 1) ||
                 !FindMarchSpot(hero, false, out var spot, kind.behaviour == "archer")) return false;
 
             MarkMarchEnemy(spot, kind, false, role);
@@ -1044,6 +1299,9 @@ namespace Gravemarch.Core
             return true;
         }
 
+        bool CanMarkMarchOpening(Role role, int count) =>
+            forcedMarchCourt && (role != Role.Captain || MarchWaves.Storm) || CanAddMarchRole(role, count);
+
         Enemy SpawnMarchEnemy(EnemyKind kind, Vector3 spot, Quaternion facing, bool unpaid)
         {
             float previousTell = Horde.NextTell;
@@ -1051,13 +1309,14 @@ namespace Gravemarch.Core
             {
                 // The full warning has played. Start the faction's actual rise/step-out immediately.
                 Horde.NextTell = Host ? .02f : .1f;
-                float hp = marchStep.health * (1f + .08f * (wave - 1)) * TierHp;
-                float blows = marchStep.damage * (1f + .06f * (wave - 1)) * TierDmg;
+                float hp = marchStep.HealthAt(wave) * TierHp;
+                float damage = kind.behaviour == "archer" ? marchStep.rangedDamage : marchStep.damage;
+                float blows = damage * (1f + MarchWaves.WaveDamageStep * (wave - 1)) * TierDmg;
                 if (kind == MarchNamedKind)
                 {
                     int level = Build.level;
-                    // The first Lord arrives before the march has its later damage ranks and Sigils.
-                    float hpPerLevel = kind.behaviour != "lord" ? 380f : MarchRun.Current.Line == 3 ? 300f :
+                    // The first pair arrives before the march has its later damage ranks and Sigils.
+                    float hpPerLevel = kind.behaviour != "lord" ? 380f : MarchWaves.EarlyLordBattle ? 300f :
                         kind.lordSpecial == "blood" ? 780f : 950f;
                     hp = hpPerLevel * level * TierHp / kind.hp;
                     blows = (1f + .034f * (level - 1)) * TierDmg;
@@ -1068,7 +1327,6 @@ namespace Gravemarch.Core
                 if (e)
                 {
                     e.noXp = unpaid;
-                    e.xpWorth = 0;
                     if (!unpaid || NamedMarchWave)
                     {
                         mixBodies++;
@@ -1086,16 +1344,26 @@ namespace Gravemarch.Core
             if (MarchWaveAge >= 0f) marchSummons = Mathf.Min(4, marchSummons + count);
         }
 
-        void RecordMarchSpawn(Enemy e)
+        bool IsStormMarchEscort(Role role) => role == Role.Captain &&
+            (stormMarchCourt || NamedMarchWave && Gear.EnemyTier >= 2 && MarchRun.Current.Lord != null);
+
+        void RecordMarchSpawn(Enemy e, Role? opening = null)
         {
             var count = marchWave.kinds.Find(entry => entry.kind == e.kind.name);
             if (count == null)
             {
                 count = new MarchKindCount { kind = e.kind.name };
                 marchWave.kinds.Add(count);
+                if (e.kind == kHorde) MarchRoster.Meet(Host, Role.Basic);
+                else if (opening is Role role) RecordMarchDebut(role);
+                else
+                    foreach (var pair in marchKinds)
+                        if (pair.Value == e.kind) { RecordMarchDebut(pair.Key); break; }
             }
             count.count++;
-            if (e.kind == kHorde) MarchRoster.Meet(Host, Role.Basic);
+            string body = e.model?.key ?? "unknown";
+            count.bodies.TryGetValue(body, out int bodyCount);
+            count.bodies[body] = bodyCount + 1;
             float distance = Flat2(e.Pos - Hero.I.transform.position).magnitude;
             marchSpawnMetres += distance;
             marchWave.spawns++;
@@ -1103,38 +1371,85 @@ namespace Gravemarch.Core
             marchWave.averageSpawnDistance = marchSpawnMetres / marchWave.spawns;
         }
 
-        long MarchBudget(int number) => (long)Math.Round(RemainingBudget(number / (double)marchStep.waves.Length));
-        static int MarchKillXp(long budget, int k, int target) =>
-            (int)(budget * k / target - budget * (k - 1) / target);
+        void RecordMarchDebut(Role role)
+        {
+            role = MarchRoster.DebutRole(role);
+            if (!IsStormMarchEscort(role) && MarchRoster.IsRosterDebut(role) && MarchRoster.Meet(Host, role)) marchDebutSlots--;
+        }
+
+        void LogMarchBodyMix()
+        {
+            if (MarchWaveResults.Count == 0) return;
+            var result = MarchWaveResults[^1];
+            if (result.bodyMixLogged) return;
+            result.bodyMixLogged = true;
+            var entries = new List<string>();
+            foreach (var kind in result.kinds)
+                foreach (var body in kind.bodies)
+                    entries.Add($"{kind.kind} -> {body.Key} -> {body.Value}");
+            entries.Sort(StringComparer.Ordinal);
+            Debug.Log($"[BodyMix] battle={MarchWaves.BattleNumber} field={MarchRun.Current.Name} wave={result.wave} " +
+                (entries.Count == 0 ? "no spawns" : string.Join("; ", entries)));
+        }
 
         void CreditMarchWaveKill(Enemy e)
         {
-            if (marchWave == null || IsMarchObjective(e)) return;
+            // XP from kills (2026-12-09)
+            bool paysXp = !Quiet && !e.noXp && e.xpWorth != 0;
+            e.xpWorth = 0; // The shared death handler still pays instant XP for non-march battles.
             if (NamedMarchWave)
             {
-                e.noXp = true;
+                // RecordMarchFoeDeath already verified the named foe and ended the wave.
+                if (e == namedMarchFoe && e.serial == namedMarchSerial)
+                {
+                    if (!Quiet && NamedMarchWon) marchXp?.DropNamedFoe(e);
+                }
+                else
+                {
+                    if (!Quiet) marchXp?.DropNamedEscort(e);
+                    if (!NamedMarchWon) marchWave.kills++;
+                }
                 return;
             }
+
+            if (e == regentE && regentAlone)
+            {
+                // The live Keep ending snapshots the result on the fall. Settle the XP before that
+                // snapshot and let the existing shards finish their flight during the ending.
+                if (Hero.I && !Hero.I.Dead && marchXp)
+                    CollectMarchXp(marchXp.SettleKeepVictory(Hero.I), victory: true);
+                return;
+            }
+            if (lordDuel && duelPhase == 2)
+            {
+                if (e == lord)
+                {
+                    if (!Quiet) marchXp?.Drop(e, marchXp.NamedWorth, allowUndertow: false);
+                }
+                else if (paysXp) marchXp?.Drop(e, e.kind.xp);
+                return;
+            }
+            if (marchWave == null || IsMarchObjective(e)) return;
+
             if (MarchWaveAge < 0f)
             {
                 // A single swing can cross the boundary. Credit the remaining hits and combat
                 // during the picker break to the next target, before its first mark is placed.
                 if (wave < WaveCount)
                 {
-                    int k = ++killsAcrossBreak;
-                    if (!e.noXp)
-                        e.xpWorth = marchStep.waves[wave].kills is int nextTarget && k <= nextTarget
-                            ? MarchKillXp(nextMarchWaveXp, k, nextTarget) : 0;
+                    killsAcrossBreak++;
+                    if (paysXp) marchXp?.Drop(e, e.kind.xp);
                 }
+                else if (paysXp) marchXp?.Drop(e, e.kind.xp);
                 return;
             }
+            if (paysXp) marchXp?.Drop(e, e.kind.xp);
             int killsThisWave = ++marchWave.kills, target = marchWave.killTarget;
-            if (!e.noXp) e.xpWorth = MarchKillXp(marchWaveXp, killsThisWave, target);
-            if (killsThisWave >= target) EndMarchWave("kill target", e.noXp ? 0 : e.xpWorth);
+            if (killsThisWave >= target) EndMarchWave("kill target");
             else GameState.ObjectiveText = MarchKillObjective();
         }
 
-        void EndMarchWave(string reason, int xpBeingAwarded = 0)
+        void EndMarchWave(string reason)
         {
             marchWave.endReason = reason;
             marchWave.seconds = time - waveStart;
@@ -1144,7 +1459,6 @@ namespace Gravemarch.Core
                 carriedAtBoundary = MarchSurvivorCount();
                 foreach (var warning in marchWarnings)
                     if (warning.opening != Role.Bearer) carriedAtBoundary++;
-                nextMarchWaveXp = Math.Max(0, MarchBudget(wave + 1) - xpBeingAwarded);
             }
             var log = regent ? RegentLog : ArenaLog;
             log.Add($"wave {wave}: {reason} at {marchWave.seconds:F1}s, {marchWave.kills} killed");

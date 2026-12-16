@@ -27,8 +27,6 @@ internal sealed partial class GMRewardScreen
     float showSocketHintAt;
     bool IsSorcerer => SorcererCombat.IsSorcerer;
 
-    string SocketName(int index) => IsSorcerer ? index == 0 ? "Head" : "Shaft" : index == 0 ? "Hilt" : "Tip";
-
     // UI redesign (2026-12-09): preview either tile without changing the saved sockets.
     void ShowRune()
     {
@@ -87,7 +85,7 @@ internal sealed partial class GMRewardScreen
         float x = 48 + 524 * socket;
         var tick = socketTicks[socket] = Picture(page, Sprite(Art.Tick), 0, 0, 6, 0, FootRule);
         tick.preserveAspect = false;
-        var tile = Node(page, SocketName(socket) + " socket", x, SocketTileTop, 500, 144);
+        var tile = Node(page, $"Rune socket {socket + 1}", x, SocketTileTop, 500, 144);
         var glow = style.Dress(tile, Piece.Glow, -60, -50, 620, 244, WithAlpha(Gold, .38f),
             stretch: true, finish: Finish.Additive);
         // UI fix 1 (2026-12-09): use the Runes tab's dark backing and grain under the resized socket rim.
@@ -96,7 +94,7 @@ internal sealed partial class GMRewardScreen
         fill.rectTransform.offsetMax = -Vector2.one * 4;
         var frame = Slice(tile, Art.SocketTile, Color.white, 6.25f, -2);
         var ring = Socket(tile, 26, 24, 96, RuneIcon(style, old), old == null ? Parchment : RewardInk(old.Domain));
-        var title = Copy(tile, SocketName(socket).ToUpperInvariant() + " SOCKET", 140, 10, 340, 24, 21, Bronze);
+        var title = Copy(tile, "SOCKET", 140, 10, 340, 24, 21, Bronze);
         title.characterSpacing = 2;
         Copy(tile, old?.Name ?? "Empty", 140, 33, 344, 29, 27, Parchment);
         if (old != null)

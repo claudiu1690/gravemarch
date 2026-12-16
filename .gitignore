@@ -97,3 +97,7 @@
 /Assets/Gravemarch/FX/Redesign/Meshes/VerdictWave.asset
 # Skinned enemy variant meshes baked from Synty characters; .meta kept
 /Assets/Gravemarch/World/Enemies/Variants/Meshes/*.asset
+# Sorcerer Path FX (2026-12-16): textures baked from store packs (Plasma, Synty) by SorcererFxBuild; .meta kept
+/Assets/Gravemarch/FX/Sorcerer/Paths/*.asset
+# Chill meshes baked from store-pack meshes by VfxRedesignBake; .meta kept
+/Assets/Gravemarch/FX/Redesign/Meshes/Chill_*.asset

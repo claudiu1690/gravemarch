@@ -73,7 +73,7 @@ namespace Gravemarch.FX
         }
 
         static readonly string[] Knight="rimesweep shatterblow markingthrust headsmansleap rendingflurry bonebreaker gravequake".Split(' ');
-        static readonly string[] Sorcerer={"glyph","bloodray","redtide","lance","witchmark","shards"};
+        static readonly string[] Sorcerer={"redtide","witchmark","glacierheart","witchfall","bloodstones","charnelskull"};
         static void Belt(IEnumerable<string> ids,bool mastery)
         {
             var b=Battle.Build;
@@ -129,35 +129,25 @@ namespace Gravemarch.FX
                 var attack=b.attack;
                 // The attack's tracks belong to the hero lanes (the Staff Bolt's to the Sorcerer lane). Before that
                 // merge the attack hands are skipped and logged; the rest of the UI proof still runs.
-                if (!mage)
-                {
-                    ForkStateProof();
-                    yield return ForkHands(rng);
-                }
+                ForkStateProof();
+                yield return ForkHands(rng);
                 bool tracks=SkillTracks.Get(attack)!=null;
-                var small=new List<CardView>(); var major=new List<CardView>();
+                var small=new List<CardView>();
                 if (!tracks) Debug.Log("[LookProof] attack hands skipped: no tracks for "+attack.def.id+" until its lane is merged");
                 else if (mage) {
                     var seen=new HashSet<string>();
                     for(int i=0;i<50;i++) {
-                        var big=b.RollOffers(rng,40,CardKind.Mastery).FirstOrDefault(o=>o.skill==attack.def) ??
-                            b.RollOffers(rng,40,CardKind.Evolution).FirstOrDefault(o=>o.skill==attack.def);
-                        var pick=big ?? b.RollOffers(rng,40,CardKind.SkillLevel).FirstOrDefault(o=>o.skill==attack.def);
+                        var pick=b.RollOffers(rng,40,CardKind.SkillLevel).FirstOrDefault(o=>o.skill==attack.def);
                         if (pick==null) break;
-                        if(seen.Add(pick.view.subtitle)) (big!=null ? major : small).Add(pick.view);
+                        if(seen.Add(pick.view.subtitle)) small.Add(pick.view);
                         b.Apply(pick);
                     }
                     yield return Hand(small.Take(3).ToList(),"attack_hand");
-                    string foreign=mage ? "Marshal's" : "bolt";
-                    foreach (var card in small.Concat(major)) {
+                    foreach (var card in small) {
                         if (card.title!=attack.def.name || card.icon!=Library.Icon(attack.def.icon) || !card.noDomain ||
-                            (card.title+" "+card.subtitle+" "+card.effect).IndexOf(foreign,StringComparison.OrdinalIgnoreCase)>=0)
+                            (card.title+" "+card.subtitle+" "+card.effect).IndexOf("Marshal's",StringComparison.OrdinalIgnoreCase)>=0)
                             throw new InvalidOperationException("Wrong hero attack card: "+card.title+" / "+card.subtitle);
                     }
-                    yield return Hand(major.Where(c=>GMCard.CardTag(c)=="CAPSTONE" || c.kind==CardKind.Evolution)
-                        .Concat(major.Where(c=>GMCard.CardTag(c)=="MASTERY")).Take(3).ToList(),"major_hand");
-                    var extra=major.Where(c=>c.subtitle=="Shockwave" || c.subtitle=="Bursting Bolt").ToList();
-                    if (extra.Count>0) yield return Hand(extra.Concat(small.Take(2)).ToList(),"attack_extra");
                 }
                 b.level=8;
                 var fervour=b.RollOffers(rng,40,CardKind.Passive).Single(o=>o.passive?.id=="fervour").view;
@@ -228,13 +218,15 @@ namespace Gravemarch.FX
                 Check(Forks.ForcesCrit(foe, "cleave") && !Forks.ForcesCrit(foe, "shatterblow"), "CritMark routing");
 
                 var build = new Build();
-                Forks.DebugTake(build, "cleave", ForkSide.A, "relentless");
+                string attackId = build.attack.def.id;
+                string upgrade = attackId == "bolt" ? "keen" : "relentless";
+                Forks.DebugTake(build, attackId, ForkSide.A, upgrade);
                 Forks.DebugTake(build, "gravecircle", ForkSide.B, "hungryground");
                 Check(Forks.FirstCast(build.attack) && !Forks.FirstCast(build.attack), "FirstCast");
                 var json = JsonUtility.ToJson(Carry.Capture(build));
                 var restored = new Build();
                 JsonUtility.FromJson<Carry>(json).Restore(restored);
-                Check(restored.attack.fork == ForkSide.A && restored.attack.side.SetEquals(new[] { "cleave.a.relentless" }) &&
+                Check(restored.attack.fork == ForkSide.A && restored.attack.side.SetEquals(new[] { attackId + ".a." + upgrade }) &&
                     !Forks.FirstCast(restored.attack), "carry attack");
                 var circle = restored.Owned("gravecircle");
                 Check(circle?.fork == ForkSide.B && circle.side.SetEquals(new[] { "gravecircle.b.hungryground" }) &&
@@ -261,7 +253,7 @@ namespace Gravemarch.FX
         IEnumerator ForkHands(System.Random rng)
         {
             int forks = 0, sideCards = 0;
-            foreach (var definition in Forks.Defs)
+            foreach (var definition in Forks.Defs.Where(d => HeroKit.CanDeal(BuildData.Skill(d.skill))))
             {
                 var demo = new Build();
                 if (definition.skill != demo.attack.def.id)
@@ -291,7 +283,7 @@ namespace Gravemarch.FX
                 if (skill.fork != ForkSide.None || demo.RollOffers(rng, only: CardKind.Fork)[0].kind != CardKind.Fork)
                     throw new InvalidOperationException("Passing a pair closed a side: " + definition.skill);
                 var views = hand.Select(o => o.view).ToList();
-                if (definition.skill is "cleave" or "rimestomp" or "bonebreaker")
+                if (definition.skill is "cleave" or "rimestomp" or "bonebreaker" or "bolt")
                     yield return Hand(views, "fork_" + definition.skill);
                 else yield return ForkFit(views);
                 forks += 2;
@@ -326,8 +318,10 @@ namespace Gravemarch.FX
                     }
                 }
             }
-            if (forks != 30 || sideCards != 92)
-                throw new InvalidOperationException($"Expected 30 fork cards and 92 side cards, got {forks} and {sideCards}.");
+            int expectedForks = HeroKit.Current.ranged ? 24 : 30;
+            int expectedSideCards = HeroKit.Current.ranged ? 74 : 92;
+            if (forks != expectedForks || sideCards != expectedSideCards)
+                throw new InvalidOperationException($"Expected {expectedForks} Paths and {expectedSideCards} side cards, got {forks} and {sideCards}.");
             Debug.Log($"[LookFit] checked {forks} fork cards and {sideCards} side cards.");
         }
 
@@ -358,23 +352,33 @@ namespace Gravemarch.FX
         {
             var attack=Battle.Build.attack;
             if (attack.def.id!="bolt" || SkillTracks.Get(attack)==null) throw new InvalidOperationException("Merge the Sorcerer lane before Storm");
-            attack.mastery=attack.capstone=attack.evolved=true; attack.up[SkillTracks.Extra]=1; attack.Relevel();
+            Forks.DebugTake(Battle.Build, "bolt", ForkSide.A, "keen", "heavy", "second", "storm");
+            attack.Relevel();
             int peak=0,frames=0,volley=0,maxBodies=0;
             var frameMs=new List<float>();
             float start=Battle.I.time;
-            while (Battle.I && !Battle.I.over && Battle.I.time-start<25f) {
-                yield return null;
-                if (GameState.Flow!=FlowState.Battle) continue;
-                Crowd(110);
-                int bodies=Enemy.All.Count(e=>e && e.Alive);
-                if (bodies<110) continue;
-                maxBodies=Math.Max(maxBodies,bodies);
-                frameMs.Add(Time.unscaledDeltaTime*1000);
-                frames++; peak=Math.Max(peak,FxPool.LiveCount);
-                int bolts=0;
-                foreach (var item in FxPool.LiveFrom(0)) if (item.key=="bolt") bolts++;
-                volley=Math.Max(volley,bolts);
+            var bolts = new HashSet<GameObject>();
+            void TrackBolt(string key, GameObject go)
+            {
+                if (key == "bolt.dart") bolts.Add(go);
             }
+            SorcererFx.Played += TrackBolt;
+            try
+            {
+                while (Battle.I && !Battle.I.over && Battle.I.time-start<25f) {
+                    yield return null;
+                    if (GameState.Flow!=FlowState.Battle) continue;
+                    Crowd(110);
+                    bolts.RemoveWhere(go => !go);
+                    int bodies=Enemy.All.Count(e=>e && e.Alive);
+                    if (bodies<110) continue;
+                    maxBodies=Math.Max(maxBodies,bodies);
+                    frameMs.Add(Time.unscaledDeltaTime*1000);
+                    frames++; peak=Math.Max(peak,FxPool.LiveCount);
+                    volley=Math.Max(volley,bolts.Count);
+                }
+            }
+            finally { SorcererFx.Played -= TrackBolt; }
             frameMs.Sort();
             if (frames>0) Debug.Log(FormattableString.Invariant($"[LookFrameTime] storm crowdMax={maxBodies} meanMs={frameMs.Average():F3} p99Ms={frameMs[(int)((frames-1)*.99)]:F3}"));
             Debug.Log($"[LookStress] frames110={frames} maxBolts={volley} fxPeak={peak} budget={FxPool.Budget}");
@@ -385,13 +389,10 @@ namespace Gravemarch.FX
         {
             var ids=HeroKit.Current.ranged ? Sorcerer : Knight;
             var attack=Battle.Build.attack;
-            if (Forks.UsesForks(attack.def.id))
+            if (HeroKit.Current.ranged)
+                Forks.DebugTake(Battle.Build, "bolt", ForkSide.A, "keen", "heavy", "second", "storm");
+            else if (Forks.UsesForks(attack.def.id))
                 Forks.DebugTake(Battle.Build, attack.def.id, ForkSide.B, "longreach", "breakingwave", "quickverdict", "last");
-            else
-            {
-                attack.mastery=attack.capstone=attack.evolved=true;
-                attack.up[SkillTracks.Extra]=1;
-            }
             attack.Relevel();
             Belt(ids,true);
             float start=Battle.I.time;

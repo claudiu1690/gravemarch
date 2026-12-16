@@ -21,7 +21,7 @@ internal sealed partial class GMMenuStyle
         colors.fadeDuration = .08f;
         button.colors = colors;
         Button stock = null;
-        Image glyph = null, rim = null, backing = null, glow = null, key = null;
+        Image glyph = null, rim = null, backing = null, glow = null;
         RectTransform content = rect;
         var prefab = verticalMenu ? Dressing.ButtonPrefab(verticalMenu, primary) : null;
         if (prefab)
@@ -42,7 +42,6 @@ internal sealed partial class GMMenuStyle
             glow = Dress(plate, Piece.Glow, -50, -30, width + 100, height + 60, Color.clear, stretch: true);
             rim = ButtonPlate(plate, Color.white, out backing);
             content = Node(plate, "Caption and icon", 0, 0, width, height);
-            key = Picture(plate, Dressing[Piece.ButtonEnter], 0, 0, 0, 0, Parchment);
         }
         bool displayTitle = tab && !compact;
         float labelSize = displayTitle ? PanelTitleSize : primary && (!icon.HasValue || height >= 72) ? BodySize : CaptionSize;
@@ -54,8 +53,9 @@ internal sealed partial class GMMenuStyle
             float size = height >= 72 ? 36 : 30;
             glyph = Dress(content, icon.Value, 0, 0, size, size, tab ? Muted : Bronze);
         }
-        button.Bind(stock, label, tab, glyph, icon == Piece.Next);
-        if (rim) button.BindPlate(rim, backing, glow, key, Dressing[Piece.ButtonGamepad]);
+        button.Bind(stock, label, tab, glyph, icon == Piece.Next, verticalMenu && icon == Piece.NewGame);
+        // 2026-12-11 owner cleanup: the plate and glow carry focus without a key glyph.
+        if (rim) button.BindPlate(rim, backing, glow);
         button.onClick.AddListener(() => action());
         if (showReason != null)
         {
@@ -153,20 +153,18 @@ internal sealed class GMMenuButton : Button
 {
     Image icon;
     TMP_Text label;
-    Image rim, backing, glow, key;
-    Sprite enter, gamepad;
+    Image rim, backing, glow;
     RectTransform stockRect;
     Animator stockAnimator;
     AnimationTriggers stockTriggers;
-    bool tab, picked, iconAfterLabel;
-    bool showingKey, padKey;
+    bool tab, picked, iconAfterLabel, titleSword;
     static GMMenuButton hoveredPlate;
     bool pointerSelection, manualFocus;
     string lastTrigger;
     float labelY, pressUntil;
     SelectionState state;
 
-    internal void Bind(Button stock, TMP_Text text, bool railCell, Image glyph, bool trailingIcon)
+    internal void Bind(Button stock, TMP_Text text, bool railCell, Image glyph, bool trailingIcon, bool titleSword = false)
     {
         if (stock)
         {
@@ -175,6 +173,7 @@ internal sealed class GMMenuButton : Button
             stockTriggers = stock.animationTriggers;
             if (stockAnimator) stockAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
         }
+        this.titleSword = titleSword;
         label = text;
         tab = railCell;
         icon = glyph;
@@ -184,20 +183,17 @@ internal sealed class GMMenuButton : Button
         Paint();
     }
 
-    internal void BindPlate(Image frame, Image fill, Image focusGlow, Image keyCap, Sprite padCap)
+    internal void BindPlate(Image frame, Image fill, Image focusGlow)
     {
         rim = frame;
         backing = fill;
         glow = focusGlow;
-        key = keyCap;
-        enter = key.sprite;
-        gamepad = padCap;
+        LayoutCaption();
         Paint();
     }
 
     void LateUpdate()
     {
-        if (showingKey && padKey != (GameInput.UsingGamepad && gamepad)) Paint();
         if (pressUntil > 0f && Time.unscaledTime >= pressUntil)
         {
             pressUntil = 0f;
@@ -325,13 +321,8 @@ internal sealed class GMMenuButton : Button
         if (rim)
         {
             float w = rect.rect.width, h = rect.rect.height;
-            float cap = h * .58f;
-            float keyWidth = padKey ? cap : cap * 1.34f;
-            float inset = Mathf.Min(h * .45f, w * .14f);
             GMBuildSheet.TL(glow.rectTransform, -50, -30, w + 100, h + 60);
-            GMBuildSheet.TL(key.rectTransform, inset, (h - cap) / 2, keyWidth, cap);
-            float left = showingKey ? keyWidth + 8 : 0;
-            GMBuildSheet.TL(content, left, 0, w - left, h);
+            GMBuildSheet.TL(content, 0, 0, w, h);
         }
         if (icon)
             GMMenuStyle.LayoutIconLabel(content, label, icon.rectTransform, 12, iconAfterLabel);
@@ -362,22 +353,13 @@ internal sealed class GMMenuButton : Button
         {
             pointed = hoveredPlate == this || manualFocus || state == SelectionState.Selected && !pointerSelection;
             bool hot = !disabled && pointed;
-            rim.color = disabled ? new Color(.55f, .55f, .55f) :
-                hot ? GMMenuStyle.Gold : picked ? GMMenuStyle.Bronze : Color.white;
-            backing.color = disabled ? new Color32(27, 28, 31, 255) :
-                pressed ? new Color32(50, 36, 15, 255) : hot ? new Color32(74, 53, 19, 255) : new Color32(28, 35, 43, 255);
+            rim.color = disabled ? GMMenuStyle.Disabled :
+                hot ? GMMenuStyle.Gold : picked ? GMMenuStyle.Bronze : GMMenuStyle.IronTrim;
+            var theme = GMUITheme.Current;
+            backing.color = disabled ? theme.ButtonDisabled : pressed ? theme.ButtonPressed :
+                hot ? theme.ButtonHot : theme.ButtonBacking;
             glow.color = GMMenuStyle.WithAlpha(GMMenuStyle.Gold, hot ? .42f : 0f);
             ((RectTransform)rim.transform.parent).anchoredPosition = pressed ? Vector2.down * 2 : Vector2.zero;
-            bool showKey = hot && ((RectTransform)transform).rect.width >= 160;
-            bool usePad = GameInput.UsingGamepad && gamepad;
-            if (showingKey != showKey || padKey != usePad)
-            {
-                showingKey = showKey;
-                padKey = usePad;
-                key.sprite = padKey ? gamepad : enter;
-                LayoutCaption();
-            }
-            key.enabled = showKey && key.sprite;
         }
         if (stockAnimator && stockAnimator.isActiveAndEnabled && stockTriggers != null)
         {
@@ -391,12 +373,18 @@ internal sealed class GMMenuButton : Button
                 lastTrigger = trigger;
             }
         }
-        label.color = rim ? disabled ? new Color32(107, 106, 105, 255) : GMMenuStyle.Parchment :
+        label.color = rim ? disabled ? GMMenuStyle.Muted : GMMenuStyle.Parchment :
             disabled ? GMMenuStyle.WithAlpha(GMMenuStyle.Muted, .6f) :
             tab && !picked && !pointed && !pressed ? GMMenuStyle.Muted : GMMenuStyle.Parchment;
         if (icon)
             icon.color = GMMenuStyle.SpriteInk(icon.sprite, disabled ? GMMenuStyle.WithAlpha(GMMenuStyle.Muted, .6f) :
                 picked || pointed || pressed ? GMMenuStyle.Gold : tab ? GMMenuStyle.Muted : GMMenuStyle.Bronze);
+        if (titleSword)
+        {
+            label.color = new Color32(241, 227, 194, 255);
+            if (icon) icon.color = GMMenuStyle.SpriteInk(icon.sprite, picked || pointed || pressed ?
+                new Color32(242, 194, 90, 255) : new Color32(185, 140, 88, 255));
+        }
         var position = label.rectTransform.anchoredPosition;
         position.y = labelY - (pressed && !rim ? 2 : 0);
         label.rectTransform.anchoredPosition = position;

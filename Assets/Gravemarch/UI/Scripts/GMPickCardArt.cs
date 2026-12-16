@@ -116,7 +116,7 @@ public sealed class GMPickCardArt : ScriptableObject
         main.startSize = new ParticleSystem.MinMaxCurve(.025f, .05f);
         main.startSpeed = new ParticleSystem.MinMaxCurve(1.7f, 3.4f);
         main.startLifetime = new ParticleSystem.MinMaxCurve(.23f, .48f);
-        main.startColor = new ParticleSystem.MinMaxGradient(ink, Color.Lerp(ink, GMMenuStyle.Parchment, .6f));
+        main.startColor = new ParticleSystem.MinMaxGradient(ink, Color.Lerp(ink, GMCard.CardInk.Parchment, .6f));
         main.gravityModifier = .32f;
         main.stopAction = ParticleSystemStopAction.None;
         var shape = sparks.shape;

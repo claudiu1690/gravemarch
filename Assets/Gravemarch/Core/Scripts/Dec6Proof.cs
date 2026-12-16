@@ -289,12 +289,11 @@ namespace Gravemarch.Core
         IEnumerator MarchShots()
         {
             GameRequests.StartNewGame?.Invoke();
+            yield return WaitFor(() => At(FlowState.ChooseHero) && GM.I.HeroPicker && GM.I.HeroPicker.Ready, 60f);
             if (!Check(At(FlowState.ChooseHero) && GM.I.HeroPicker, "new march hero picker ready")) yield break;
-            GM.I.HeroPicker.Select(0, true);
-            if (!Check(At(FlowState.CreateHero), "new march hero creator ready")) yield break;
             // Start the route with the pointer clear of the territory markers so focus owns the hover shot.
             Mouse.current?.WarpCursorPosition(new Vector2(Screen.width - 4, Screen.height - 4));
-            GameRequests.ConfirmHero?.Invoke(GameState.HeroDraft ?? new HeroLook());
+            GM.I.HeroPicker.Select(0, true);
             yield return WaitFor(() => At(FlowState.MarchRoute) && GM.I.MarchMapView && GM.I.MarchMapView.ChoiceCount > 0, 60f);
             if (!Check(At(FlowState.MarchRoute) && GM.I.MarchMapView && GM.I.MarchMapView.ChoiceCount > 0 &&
                 File.Exists(Campaign.SavePath), "march route and isolated checkpoint ready")) yield break;

@@ -43,10 +43,18 @@ namespace Gravemarch.Core
             var k = (EnemyKind)MemberwiseClone(); k.bodyAnimations = null; k.id = id; k.name = name; k.models = models; k.scale = scale; k.fallback = fallback; return k;
         }
 
+        // Difficulty polish (2026-12-09): apply to the battle's own kind instances.
+        internal void ApplyStormAttackPace()
+        {
+            tell *= MarchWaves.StormAttackTime;
+            cooldown *= MarchWaves.StormAttackTime;
+        }
+
         public static readonly EnemyKind Skeleton = new()
         {
             id = "skeleton", name = "Risen Soldier",
-            models = new[] { "SkeletonSpecies_01", "SkeletonSpecies_02", "SkeletonSpecies_03", "SkeletonSpecies_04", "SkeletonSpecies_05", "FantasySkeletons_03", "FantasySkeletons_04", "FantasySkeletons_05" },
+            // Enemy variety polish (2026-12-09)
+            models = new[] { "SkeletonSpecies_01", "SkeletonSpecies_02", "SkeletonSpecies_03", "SkeletonSpecies_04", "SkeletonSpecies_05" },
         };
         public static readonly EnemyKind Captain = new()
         {
@@ -67,6 +75,7 @@ namespace Gravemarch.Core
             hp = 6000, damage = 50, speed = 3.4f, range = 3.4f, tell = 0.9f, cooldown = 1.3f, radius = 0.75f, scale = 1.1f, xp = 0, poise = 900f,
             attackClip = "l_cleave", behaviour = "lord",
         };
+        public Domain lordDomain = Domain.Bone;
         public string lordSpecial = "spikes";   // round 12: the lord's Domain special (spikes, nova, bolts, blood, iron)
 
         /// Round 12: a lord for a Domain. Three Synty humanoids share the Cold Harrow lord's kit: the undead knight (Bone,
@@ -80,6 +89,7 @@ namespace Gravemarch.Core
                 scale = Lord.scale, xp = 0, poise = Lord.poise, attackClip = Lord.attackClip, behaviour = "lord",
                 models = new[] { VariantRoster.LordModel(name) ?? (d == Domain.Hex || d == Domain.Iron ? "LordHex" : d == Domain.Blood || d == Domain.Ash ? "LordBlood" : "Lord") },   // variants 2026-12-05: each Lord his own body
                 fallback = new[] { d == Domain.Hex || d == Domain.Iron ? "LordHex" : d == Domain.Blood || d == Domain.Ash ? "LordBlood" : "Lord" },
+                lordDomain = d,
                 lordSpecial = d switch { Domain.Frost => "nova", Domain.Hex => "bolts", Domain.Blood => "blood", Domain.Ash => "blood", Domain.Iron => "iron", _ => "spikes" },
             };
             return k;
@@ -283,7 +293,7 @@ namespace Gravemarch.Core
             if (state != State.Chase) return;
             if (shoutPending) { shoutPending = false; PlayGesture(moves.spawn); }
             // The Tyrant has no combat enrage phase. The half-health shout is purely visual.
-            if (moves.enrage != null && !shoutedEnrage && (enraged || hp <= maxHp * .5f))
+            if (!MarchNamed && moves.enrage != null && !shoutedEnrage && (enraged || hp <= maxHp * .5f))
             { shoutedEnrage = true; PlayGesture(moves.enrage); }
             if (afterShot != null && !anim.InAction)
             { var key = afterShot; afterShot = null; PlayGesture(key); }
@@ -294,8 +304,10 @@ namespace Gravemarch.Core
         // round 6 (owner: "red weapon glow only"): the wind-up glows on the weapon (a property block on the shared
         // enemy_weapon material) plus a small red glint at the striking hand for weaponless and big enemies
         internal Renderer[] weapon; internal Transform strikeHand; GameObject glint; bool glowing;
-        // round 7 (Sigil): held curse mark and ice crust, and the FrostSkin overlay while frozen
+        // Held curse mark and the separate FrostSkin overlay while Frozen.
         internal int lordStep;
+        internal float lordSigilDue, lordSigilAllowed, lordSpecialAllowed;
+        // RuneThaw still accepts a legacy pooled crust. The new status path uses the horde's shared footing batch.
         internal GameObject mark, crust; internal float frozeAt; bool curFrost;
         Renderer[] visualRenderers;
         Renderer[] frostDraws, weaponDraws;
@@ -319,7 +331,59 @@ namespace Gravemarch.Core
         internal float tideAge, tideRecovery;
         internal Vector3 tideOffset;
         internal Vector3 vel, knock;
-        internal float timer, cooldownUntil, nextGround, poiseDmg, flashUntil, specialAt, special2At, slamNextAt;
+        internal float timer, cooldownUntil, nextGround, poiseDmg, flashUntil;
+        float specialReady, secondSpecialReady, slamReady, attackTimeScale = 1f;
+        const float EnrageDamageStep = 1.30f, EnrageMoveStep = 1.15f, EnrageTimeStep = .85f;
+        internal bool MarchNamed { get; set; }
+        internal int NamedEnrageSteps { get; private set; }
+        internal float NamedEnrageDamage { get; private set; } = 1f;
+        internal float NamedAttackTime { get; private set; } = 1f;
+        internal bool NamedEnrageShouting => Time.time < namedShoutUntil;
+        float namedShoutUntil;
+        internal float specialAt { get => specialReady; set => specialReady = AttackDeadline(value); }
+        internal float special2At { get => secondSpecialReady; set => secondSpecialReady = AttackDeadline(value); }
+        internal float slamNextAt { get => slamReady; set => slamReady = AttackDeadline(value); }
+
+        // The deadlines use Storm and named enrage pace. Attack timings already include Storm where authored.
+        float AttackDeadline(float deadline) => ScaleRemaining(deadline, attackTimeScale * NamedAttackTime);
+
+        static float ScaleRemaining(float deadline, float scale)
+        {
+            if (scale == 1f || deadline == float.MaxValue) return deadline;
+            float now = Time.time;
+            return deadline > now ? now + (deadline - now) * scale : deadline;
+        }
+
+        internal void StepNamedEnrage()
+        {
+            NamedEnrageSteps++;
+            enraged = true;
+            NamedEnrageDamage *= EnrageDamageStep;
+            dmgMult *= EnrageDamageStep;
+            chaseRate *= EnrageMoveStep;
+            NamedAttackTime *= EnrageTimeStep;
+            cooldownUntil = ScaleRemaining(cooldownUntil, EnrageTimeStep);
+            specialReady = ScaleRemaining(specialReady, EnrageTimeStep);
+            secondSpecialReady = ScaleRemaining(secondSpecialReady, EnrageTimeStep);
+            slamReady = ScaleRemaining(slamReady, EnrageTimeStep);
+
+            if (NamedEnrageSteps != 1) return;
+            if (state == State.Flinch)
+            {
+                state = State.Chase;
+                tideRecovery = staggerUntil = 0f;
+                knock = Vector3.zero;
+                anim.Stop(.07f);
+            }
+            var shout = moves?.enrage is string key ? Library.AnimClip(key) : null;
+            if (!shout) return;
+            ReleaseToken();
+            TellGlow(-1f);
+            pendingWindup = afterShot = null;
+            state = State.Chase;
+            namedShoutUntil = Time.time + shout.length;
+            anim.Play(shout, .07f);
+        }
         internal int slotAngleSeed;
         internal bool hasToken, matTell, matFlash, los = true;
         internal int serial; static int serials;
@@ -361,13 +425,15 @@ namespace Gravemarch.Core
         float fadeT;
 
         // round 23 (March, the Pursuit): a pursuer follows the hero from behind and gives nothing; xpWorth >= 0 overrides the
-        // kind's XP (the road's fixed budget); speedAbs > 0 is an absolute chase speed (m/s) that ignores the horde's pace
+        // kind's XP in legacy encounters; speedAbs > 0 is an absolute chase speed (m/s) that ignores the horde's pace
         public bool pursuer, enraged, noXp; public int xpWorth = -1; public float speedAbs = -1f;
         public bool held, warded; float wardedTextAt;   // round 27 (the Pale Regent): held = stands and does nothing; warded = takes no damage
         public void Setup(EnemyKind k, Library.Model m, float hpMul, float dmgMul)
         {
             atkStarted = atkStruck = atkLanded = atkBroken = 0; staggerFreeAt = flinchFreeAt = 0f;
             pursuer = enraged = noXp = false; xpWorth = -1; speedAbs = -1f; held = warded = false;
+            MarchNamed = false; NamedEnrageSteps = 0;
+            NamedEnrageDamage = NamedAttackTime = 1f; namedShoutUntil = 0f;
             if (trimmed) ClearTrims();
             kind = k; model = m; serial = ++serials; rankTried = false; rankFx = null; aimFx = null; eyesFx = null;   // round 18: a stable id per life (rank markers)
             footTravel = 0f; voicedApproach = false;
@@ -392,7 +458,11 @@ namespace Gravemarch.Core
             tideOffset = Vector3.zero;
             vel = knock = Vector3.zero; hasToken = false; fadeT = 0;
             slotAngleSeed = Random.Range(0, 360);
-            cooldownUntil = Time.time + Random.Range(0.5f, 1.5f);
+            // Difficulty polish (2026-12-09)
+            bool storm = MarchRun.Active && MarchWaves.Storm;
+            chaseRate = storm ? MarchWaves.StormMoveRate : 1f;
+            attackTimeScale = storm ? MarchWaves.StormAttackTime : 1f;
+            cooldownUntil = Time.time + Random.Range(0.5f, 1.5f) * attackTimeScale;
             specialAt = Time.time + 4f; special2At = Time.time + 7f; slamNextAt = Time.time + 3f + Random.value * 2f;
             scaleMul = k.scale * VariantRoster.BodyScale(m != null ? m.key : null, serial);   // variants 2026-12-05: per-body height
             groundY = transform.position.y; nextGround = 0f; flashUntil = 0f; matFlash = false;
@@ -431,7 +501,9 @@ namespace Gravemarch.Core
                 visualRenderers = visuals.ToArray();
                 bodyOverlays = new CombatOverlay[rends.Length];
             }
-            mark = crust = null; lordStep = 0;   // (curFrost is cleared by SetMat(0) below, with the overlay slot)
+            mark = crust = null; lordStep = 0;
+            lordSigilDue = -1f; lordSigilAllowed = lordSpecialAllowed = 0f;
+            ResetChillVisual();
             if (weapon == null)
             {
                 var list = new List<Renderer>();
@@ -528,26 +600,6 @@ namespace Gravemarch.Core
                 foreach (var r in props) if (r) r.enabled = true;
         }
 
-        internal void FrostAmount(float amount)
-        {
-            if (!curFrost || frostDraws == null) return;
-            overlayBlock ??= new MaterialPropertyBlock();
-            overlayBlock.Clear();
-            overlayBlock.SetFloat("_Amount", amount);
-            overlayBlock.SetColor("_WashColor", new Color(.76f, .9f, 1f, .16f));
-            overlayBlock.SetColor("_CrustColor", new Color(.84f, .95f, 1f, .34f));
-            overlayBlock.SetColor("_CrustShade", new Color(.62f, .78f, .92f));
-            overlayBlock.SetColor("_RimColor", new Color(.76f, .92f, 1f, .55f));
-            overlayBlock.SetFloat("_RimAt", .65f);
-            overlayBlock.SetFloat("_RimSoft", .22f);
-            foreach (var draw in frostDraws)
-            {
-                if (!draw) continue;
-                if (kind.behaviour == "regent") Battle.RegentFrost(overlayBlock, draw.transform.parent.name == "RegentCape");
-                draw.SetPropertyBlock(overlayBlock);
-            }
-        }
-
         // Opaque pack shaders have no opacity input. Cut away an independent ash silhouette
         // after the fall, keeping the original skinned, rigid and accessory bindings untouched.
         internal void Dissolve(float fraction, Shader shader = null)
@@ -585,23 +637,30 @@ namespace Gravemarch.Core
             hiddenByDissolve.Clear();
         }
 
-        /// Ends the held curse mark and ice crust when their status runs out (with no end effect, linger 0).
+        /// Ends the held curse mark when its status runs out.
         internal void TickHeld()
         {
             if (mark && !Cursed) { FxPool.Stop(mark, 0f); mark = null; }
-            if (crust && !Frozen) { FxPool.Stop(crust, 0f); crust = null; }
         }
         internal void DropHeld()
         {
             if (mark) { FxPool.Stop(mark, 0f); mark = null; }
             if (crust) { FxPool.Stop(crust, 0f); crust = null; }
+            ResetChillVisual();
         }
 
         internal bool StoreBlocksDamage(float amount) =>
             AutoPilot.StoreEnemiesUnkillable || (amount >= hp && AutoPilot.StoreKeepsEnemy(this));
 
+        internal void SubtractHealth(float amount)
+        {
+            hp -= amount;
+            if (LordSigilTest.Requested && MarchNamed && kind.behaviour == "lord")
+                hp = Mathf.Max(hp, maxHp * .11f);
+        }
+
         /// Damage from the hero. Returns true if it killed.
-        public bool Hurt(float amount, Vector3 from, bool stagger, float knockback, bool crit = false, string source = null, float tideTravel = 0)
+        public bool Hurt(float amount, Vector3 from, bool stagger, float knockback, bool crit = false, string source = null, float tideTravel = 0, bool weaponHit = false)
         {
             if (!Alive || inTell || state == State.Rising && timer < 0.25f) return false;
             if (warded)
@@ -615,24 +674,23 @@ namespace Gravemarch.Core
                 var guard = Battle.I.InterceptingGuard(this, from);
                 if (guard)
                 {
-                    guard.Hurt(amount, from, stagger, knockback, crit, source);
+                    guard.Hurt(amount, from, stagger, knockback, crit, source, weaponHit: weaponHit);
                     return !Alive;
                 }
             }
 #endif
-            float mult = 1f;
-            if (Brittle) mult *= DomainRules.BrittleBase + (Battle.Build != null && Battle.Build.Dominion(Domain.Bone, 3) ? DomainRules.BrittleExtra : 0f) + Stats.BrittleBonus;
-            if (Cursed)
-            {
-                bool marked = Battle.Build?.Dominion(Domain.Hex, 3) == true;
-                mult *= 1.2f + Stats.CurseDamage + (marked ? DomainRules.MarkedDamage : 0f);
-                if (marked) Battle.Build.LogBonus(Domain.Hex, 3, "amplified a hit");
-            }
+            bool brittle = Brittle, cursed = Cursed;
+            bool boneBonus = brittle && Battle.Build?.Dominion(Domain.Bone, 3) == true;
+            bool marked = cursed && Battle.Build?.Dominion(Domain.Hex, 3) == true;
+            float mult = DomainRules.DamageMultiplier(brittle, cursed, boneBonus, marked,
+                brittle ? Stats.BrittleBonus : 0f, cursed ? Stats.CurseDamage : 0f);
+            if (marked) Battle.Build.LogBonus(Domain.Hex, 3, "amplified a hit");
             amount *= mult * Relics.FrozenTaken(this);   // round 19: Winter's Last Breath
             if (!StoreBlocksDamage(amount))
             {
-                hp -= amount;
-                RuneHooks.FoeHit(this, amount);
+                SubtractHealth(amount);
+                if (weaponHit && hp > 0f) DomainRules.WeaponHit(this, amount);
+                RuneHooks.FoeHit(this, amount, source);
                 Battle.ReportDamage(source, amount);
                 GameEvents.DamageNumber?.Invoke(Pos + Vector3.up * (1.9f * scaleMul), amount, crit);
             }
@@ -658,7 +716,7 @@ namespace Gravemarch.Core
             if (tideRecovery > 0) return false;
             if (!OldFlinch)
             {
-                bool canShowHit = state == State.Chase && moves != null && !moves.legacy && !moves.staggerOnly;
+                bool canShowHit = state == State.Chase && !NamedEnrageShouting && moves != null && !moves.legacy && !moves.staggerOnly;
                 React(away, stagger, knockback);
                 // The poise/cancel rules still own gameplay. A cosmetic flinch or parry never interrupts a tell.
                 // review R1 (2026-12-09): keep ordinary hit gestures from interrupting strides or chaining under sustained hits.
@@ -744,7 +802,7 @@ namespace Gravemarch.Core
         internal float nextDrip;                   // round 20: the Bleed drip effect, twice a second at most
         public void Stagger(float sec)
         {
-            if (!Alive || state == State.Rising || state == State.Dead) return;
+            if (!Alive || NamedEnrageSteps > 0 || state == State.Rising || state == State.Dead) return;
             // round 29: the mace's blow is an ordinary hit: it never breaks a wind-up, and stops a body at most once per 1.5 s
             if (!OldFlinch && (Unflinching || state == State.Tell || Time.time < flinchFreeAt)) return;
             if (!OldFlinch) flinchFreeAt = Time.time + Mathf.Max(HordeFlinchGap, sec);
@@ -760,7 +818,7 @@ namespace Gravemarch.Core
 
         void Flinch(Vector3 away, float knockback, float dur)
         {
-            if (state == State.Rising) return;
+            if (state == State.Rising || NamedEnrageSteps > 0) return;
             if (state == State.Tell) atkBroken++;
             ReleaseToken();
             state = State.Flinch; timer = dur;
@@ -805,8 +863,8 @@ namespace Gravemarch.Core
             Battle.OnEnemyKilled(this);
         }
 
-        float slowShare, slowUntil;
-        internal float MoveSpeedShare => Time.time < slowUntil ? 1f - slowShare : 1f;
+        float slowShare, slowUntil, chaseRate = 1f;
+        internal float MoveSpeedShare => chaseRate * (Time.time < slowUntil ? 1f - slowShare : 1f);
 
         // Reapplying a slow refreshes the one movement modifier. Chill is independent.
         public void ApplySlow(float share, float seconds)
@@ -821,16 +879,13 @@ namespace Gravemarch.Core
             if (!Alive || kind.boss && Random.value < 0.5f) return;
             chill = Time.time > chillUntil ? stacks : chill + stacks;
             chillUntil = Time.time + 3f + Stats.ChillLonger;   // round 17: Biting Cold
-            int need = Battle.Build != null && Battle.Build.Dominion(Domain.Frost, 3) ? DomainRules.DeepChill : DomainRules.FreezeStacks;
+            int need = FreezeThreshold;
             if (chill >= need)
             {
                 if (need == 3 && !Frozen && chill == 3) Battle.Build.LogBonus(Domain.Frost, 3, "froze a foe at three stacks");
                 chill = 0;
                 if (!Frozen) frozeAt = Time.time;
                 frozenUntil = Time.time + (kind.boss ? 0.6f : kind.elite || kind.captain ? 1.0f : 1.8f);
-                FxPool.Play("frost_hit", Pos + Vector3.up * 0.8f, 0.8f * scaleMul, 1.2f);
-                FxPool.Play("frozen_snap", Pos, Quaternion.identity, BodyScale * scaleMul, 1.5f);
-                if (!crust) crust = FxPool.Play("frozen_crust", Pos, Quaternion.identity, BodyScale, 30f, default, transform);
                 if (state == State.Tell) { ReleaseToken(); state = State.Chase; }
             }
         }

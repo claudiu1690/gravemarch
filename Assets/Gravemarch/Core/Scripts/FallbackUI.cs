@@ -31,18 +31,6 @@ namespace Gravemarch.Core
                     GUILayout.Label("GRAVEMARCH (Core fallback UI)");
                     if (GUILayout.Button("Begin the march", GUILayout.Height(40))) GameRequests.StartNewGame?.Invoke();
                     break;
-                case FlowState.CreateHero:
-                {
-                    var l = GameState.HeroDraft;
-                    bool ch = false;
-                    ch |= Slider("Masculine", ref l.masculine01); ch |= Slider("Heavy", ref l.heavy01); ch |= Slider("Muscular", ref l.muscular01);
-                    ch |= Step("Head", ref l.head, 12); ch |= Step("Hair", ref l.hair, 11); ch |= Step("Beard", ref l.beard, 11);
-                    ch |= Step("Skin", ref l.skinTone, HeroBody.SkinTones.Length); ch |= Step("Hair colour", ref l.hairColour, HeroBody.HairColours.Length);
-                    if (ch) GameState.HeroDraftChanged?.Invoke();
-                    if (GameState.HeroPreviewRT) GUILayout.Box(GameState.HeroPreviewRT, GUILayout.Width(240), GUILayout.Height(320));
-                    if (GUILayout.Button("Confirm", GUILayout.Height(36))) GameRequests.ConfirmHero?.Invoke(l);
-                    break;
-                }
                 case FlowState.ConquestMap:
                     GUILayout.Label("THE REGION");
                     foreach (var p in GameState.Provinces)
@@ -77,24 +65,6 @@ namespace Gravemarch.Core
             }
             if (Time.unscaledTime < bannerUntil) GUILayout.Label(banner);
             GUILayout.EndArea();
-        }
-
-        static bool Slider(string label, ref float v)
-        {
-            GUILayout.Label(label);
-            float n = GUILayout.HorizontalSlider(v, 0f, 1f);
-            bool c = !Mathf.Approximately(n, v); v = n; return c;
-        }
-
-        static bool Step(string label, ref int v, int count)
-        {
-            GUILayout.BeginHorizontal();
-            GUILayout.Label($"{label}: {v}", GUILayout.Width(140));
-            bool c = false;
-            if (GUILayout.Button("<", GUILayout.Width(30))) { v = (v - 1 + count) % count; c = true; }
-            if (GUILayout.Button(">", GUILayout.Width(30))) { v = (v + 1) % count; c = true; }
-            GUILayout.EndHorizontal();
-            return c;
         }
     }
 }

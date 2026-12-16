@@ -45,7 +45,7 @@ namespace Gravemarch.Core
             var mesh = fallback ? cat.iceFallback : cat.iceSpikes[index % cat.iceSpikes.Length];
             Vector3 size = mesh.bounds.size;
             Vector3 axis = fallback || size.y >= Mathf.Max(size.x,size.z) ? Vector3.up : size.z > size.x ? Vector3.forward : Vector3.right;
-            var mat = cat.iceFinish;
+            var mat = cat.GlacierFinish;
             var spike = MeshPart(parent, "Icicle " + index, mesh, mat);
             float span = Vector3.Dot(axis, size);
             spike.localRotation = Quaternion.FromToRotation(axis, direction);
@@ -59,7 +59,7 @@ namespace Gravemarch.Core
             var thinAxis = axis == Vector3.right ? Vector3.forward : Vector3.right;
             spike.localScale = Vector3.Scale(spike.localScale, Vector3.one + thinAxis * (thickness - 1));
             spike.localPosition = -(spike.localRotation * Vector3.Scale(mesh.bounds.center - axis * span / 2, spike.localScale));
-            AddVeins(spike.GetComponent<MeshRenderer>(),cat.coldVeins,"Cold fissures");
+            if (!cat.glacierFinish) AddVeins(spike.GetComponent<MeshRenderer>(),cat.coldVeins,"Cold fissures");
             return spike;
         }
 
@@ -77,7 +77,7 @@ namespace Gravemarch.Core
             var roll = new GameObject("Rolling ice").transform;
             roll.SetParent(root,false);
             var mesh = cat.iceCore;
-            var core = MeshPart(roll, "Ice core", mesh, cat.iceFinish);
+            var core = MeshPart(roll, "Ice core", mesh, cat.GlacierFinish);
             var size = mesh.bounds.size;
             core.localScale = new Vector3(.98f / size.x, 1.06f / size.y, .90f / size.z);
             core.localPosition = -Vector3.Scale(mesh.bounds.center, core.localScale);
@@ -95,7 +95,7 @@ namespace Gravemarch.Core
             return roll;
         }
 
-        public const float SkullWidth = .70f;
+        public const float SkullWidth = .8f;
 
         public static void Skull(Transform root, SorcererCatalogue cat)
         {
@@ -110,7 +110,7 @@ namespace Gravemarch.Core
             {
                 var socket = shell.transform.TransformPoint(seat);
                 Dot("Socket shadow", socket, new Vector3(.144f,.089f,.036f), cat.socket);
-                Dot("Corpse-light", socket + root.forward*.020f, Vector3.one*.043f, cat.eye);
+                Dot("Corpse-light", socket + root.forward*(.020f * SkullWidth), Vector3.one*.043f, cat.eye);
             }
 
             void Dot(string name, Vector3 center, Vector3 metres, Material material)
@@ -118,6 +118,7 @@ namespace Gravemarch.Core
                 var dot = MeshPart(root,name,cat.socketMesh,material);
                 dot.GetComponent<MeshRenderer>().renderingLayerMask |= BodyLight.BodiesLayer;
                 Vector3 size = Vector3.Scale(cat.socketMesh.bounds.size, dot.lossyScale);
+                metres *= SkullWidth;
                 dot.localScale = new Vector3(metres.x/size.x, metres.y/size.y, metres.z/size.z);
                 dot.position += center - dot.TransformPoint(cat.socketMesh.bounds.center);
             }

@@ -77,11 +77,11 @@ namespace Gravemarch.Core
                     Lane2Card("rimestomp.a.widecold", "Wide Cold", "The stomp Chills twice as far."),
                     Lane2Card("rimestomp.a.again", "Again", "If three or more foes freeze, the stomp is ready again at once.")
                 }),
-                b = Lane2Side("Frost Road", "The stomp sends frost down a line ahead. It hurts and staggers foes, freezing the first and Chilling those behind.", new[]
+                b = Lane2Side("Frost Road", "The stomp sends a road of frost ahead. It hurts and staggers foes, freezing the first and Chilling those behind.", new[]
                 {
-                    Lane2Card("rimestomp.b.threeroads", "Three Roads", "Three lines fan out."),
-                    Lane2Card("rimestomp.b.holdfast", "Hold Fast", "Captains and Lords caught on the line are frozen for a moment."),
-                    Lane2Card("rimestomp.b.coldtrail", "Cold Trail", "The line stays for 3 s and Chills foes that cross it.")
+                    Lane2Card("rimestomp.b.threeroads", "Three Roads", "Three roads of frost fan out."),
+                    Lane2Card("rimestomp.b.holdfast", "Hold Fast", "Captains and Lords caught on the road are frozen for a moment."),
+                    Lane2Card("rimestomp.b.coldtrail", "Cold Trail", "The road stays for 3 s and Chills foes that cross it.")
                 })
             }
         };

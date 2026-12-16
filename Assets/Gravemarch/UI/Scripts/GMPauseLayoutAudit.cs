@@ -1,4 +1,4 @@
-#if GM_DEBUG
+#if GM_DEBUG || DEVELOPMENT_BUILD || (DEBUG && !UNITY_EDITOR && !GM_SANDBOX)
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -46,7 +46,7 @@ public sealed partial class GMPauseScreen
             !EventSystem.current.currentSelectedGameObject.transform.IsChildOf(window));
 
     internal int Audit(int width, int height, string state, ICollection<string> report) =>
-        GMPauseLayoutAudit.Measure(dialogOpen ? dialog : window, dialogOpen ? Small : Large, style.Art,
+        GMPauseLayoutAudit.Measure(dialogOpen ? dialog : window, dialogOpen ? Small : BuildWindowSize, style.Art,
             root.canvas, width, height, state, report);
 }
 
@@ -66,12 +66,18 @@ internal static class GMPauseLayoutAudit
             Mathf.Abs(frame.width - size.x * scale) > 1 || Mathf.Abs(frame.height - size.y * scale) > 1)
             Fail(window.name, $"window bounds {frame} do not fit the target");
 
-        foreach (var bar in window.GetComponentsInChildren<RectTransform>().Where(rect => rect.name == "Battle HUD life bar"))
+        foreach (var bar in window.GetComponentsInChildren<RectTransform>().Where(rect => rect.name == "Life bar"))
         {
-            var bounds = Bounds(bar);
-            foreach (var image in bar.GetComponentsInChildren<Image>())
-                if (image.enabled && !Inside(bounds, Bounds(image.rectTransform), 1))
-                    Fail(image.name, "life bar art extends outside the 276 by 22 field");
+            var inside = bar.Find("Inner rect") as RectTransform;
+            var fill = inside ? inside.Find("Current life") as RectTransform : null;
+            if (!fill) { Fail(bar.name, "missing inner rectangle or life fill"); continue; }
+            var opening = Bounds(inside);
+            var painted = Bounds(fill);
+            if (Mathf.Abs(opening.xMin - painted.xMin) > 1 || Mathf.Abs(opening.yMin - painted.yMin) > 1 ||
+                Mathf.Abs(opening.yMax - painted.yMax) > 1 || !Inside(opening, painted, 1) ||
+                Mathf.Approximately(fill.anchorMax.x, 1) && Mathf.Abs(opening.xMax - painted.xMax) > 1)
+                Fail(bar.name, "life fill does not meet the inner frame");
+
         }
 
         var rails = new HashSet<RectTransform> { window };
@@ -111,8 +117,8 @@ internal static class GMPauseLayoutAudit
                 text.canvasRenderer.cull || string.IsNullOrWhiteSpace(text.text)) continue;
             count++;
             text.ForceMeshUpdate();
-            if (text.isTextOverflowing || text.isTextTruncated || text.fontSize < CaptionSize - .01f)
-                Fail(text.name, $"TMP overflow, truncation or text smaller than {CaptionSize}");
+            if (text.isTextOverflowing || text.isTextTruncated || text.fontSize < 16 - .01f)
+                Fail(text.name, $"TMP overflow, truncation or text smaller than 16");
             var box = Bounds(text.rectTransform);
             var banner = text.GetComponentInParent<GMDomainBanner>();
             bool outside = false;
@@ -176,7 +182,7 @@ internal static class GMPauseLayoutAudit
             bool labelsFit = banners.Length == Domains.Length && banners.All(banner =>
             {
                 var names = banner.GetComponentsInChildren<TMP_Text>().Where(label => label.name == "Domain bonus name").ToArray();
-                return names.Length == 3 && names.All(label => label.fontSize >= CaptionSize && label.textInfo.lineCount is 1 or 2);
+                return names.Length == 3 && names.All(label => label.fontSize >= 16 && label.textInfo.lineCount is 1 or 2);
             });
             if (!labelsFit) Fail(window.name, "expected four banners with three legible bonus names each");
             if (banners.Count(banner => banner.IsHighlighted) != 1)

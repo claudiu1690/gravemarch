@@ -15,26 +15,38 @@ internal sealed partial class GMMenuStyle
     internal const float WindowTitleSize = 37, PanelTitleSize = 30, BodySize = 27, CaptionSize = 24;
     internal const float PanelTrimScale = 8, OuterTrimScale = 8, BarTrimScale = 18;
     internal const float PanelRail = 12, FrameRail = 20, BarRail = 5;
+    // Inside the opaque straight rails, in sprite pixels (left, bottom, right, top).
+    // The rim draws over this overlap, including the antialiased edge of its opening.
+    static readonly Vector4 WindowInnerEdge = new(180, 144, 180, 144);
+    static readonly Vector4 PanelInnerEdge = new(124, 84, 120, 84);
     internal static readonly Vector2 Large = new(FrameWidth, FrameHeight), Medium = new(1100, 760), Small = new(760, 380);
-    internal static readonly Color Iron = new Color32(25, 27, 30, 255), InsetIron = new Color32(17, 19, 22, 255),
-        IronTrim = new Color32(117, 121, 127, 255), PlateTrim = new Color32(149, 144, 140, 255),
-        Parchment = new Color32(241, 227, 194, 255), Muted = new Color32(189, 183, 170, 255),
-        Bronze = new Color32(185, 140, 88, 255), Gold = new Color32(242, 194, 90, 255),
-        Positive = new Color32(143, 214, 166, 255), Negative = new Color32(229, 218, 192, 255),
-        Empty = new Color32(61, 63, 70, 255), Recess = new Color32(42, 44, 49, 255),
-        Track = new Color32(51, 51, 57, 255), Disabled = new Color32(86, 85, 86, 255);
+    internal static Color Iron => GMUITheme.Current.Window;
+    internal static Color InsetIron => GMUITheme.Current.Inset;
+    internal static Color IronTrim => GMUITheme.Current.Frame;
+    internal static Color PlateTrim => GMUITheme.Current.PlateTrim;
+    internal static Color Parchment => GMUITheme.Current.Body;
+    internal static Color Muted => GMUITheme.Current.Muted;
+    internal static Color Bronze => GMUITheme.Current.Accent;
+    internal static Color Gold => GMUITheme.Current.Gold;
+    internal static Color Positive => GMUITheme.Current.Positive;
+    internal static Color Negative => GMUITheme.Current.Negative;
+    internal static Color Empty => GMUITheme.Current.Empty;
+    internal static Color Recess => GMUITheme.Current.Recess;
+    internal static Color Track => GMUITheme.Current.Track;
+    internal static Color Disabled => GMUITheme.Current.Disabled;
     internal static readonly Domain[] Domains = { Domain.Frost, Domain.Hex, Domain.Blood, Domain.Bone };
     internal readonly RuneTabArt Art;
     internal readonly Sprite StepArrow;
     readonly TMP_FontAsset display, body;
     readonly Sprite grain;
-    readonly float grainScale;
+    readonly float grainScale, minimumTypeSize;
 
     internal static string HeroDisplayName(HeroLook look) => !string.IsNullOrWhiteSpace(look?.name)
         ? look.name : SorcererCombat.IsSorcerer ? HeroKit.Sorcerer.name : "Knight";
 
-    internal GMMenuStyle(GMUIRoot root)
+    internal GMMenuStyle(GMUIRoot root, bool buildWindow = false)
     {
+        minimumTypeSize = buildWindow ? 16 : CaptionSize;
         Art = RuneTabArt.Load();
         StepArrow = root.placeMarkers ? root.placeMarkers.arrow : null;
         var legacyTitle = root.pause ? root.pause.transform.Find("Panel_Menu/Label_Header")?.GetComponent<TMP_Text>() : null;
@@ -50,10 +62,10 @@ internal sealed partial class GMMenuStyle
 
     internal static Color DomainInk(Domain domain) => domain switch
     {
-        Domain.Frost => new Color32(143, 215, 255, 255),
-        Domain.Hex => new Color32(177, 141, 247, 255),
-        Domain.Blood => new Color32(218, 141, 163, 255),
-        Domain.Bone => new Color32(242, 230, 196, 255),
+        Domain.Frost => GMUITheme.Frost,
+        Domain.Hex => GMUITheme.Hex,
+        Domain.Blood => GMUITheme.Blood,
+        Domain.Bone => GMUITheme.Bone,
         _ => Muted
     };
 
@@ -130,10 +142,24 @@ internal sealed partial class GMMenuStyle
     internal Image Shade(RectTransform rect, bool block = true)
     {
         var image = rect.gameObject.AddComponent<Image>();
-        image.sprite = Art.vignette;
-        image.color = new Color32(8, 10, 14, 239);
+
+        if (GMUITheme.Current.IsOriginal) image.sprite = Art.vignette;
+        image.color = GMUITheme.Current.Shade;
         image.raycastTarget = block;
         return image;
+    }
+
+    static RectTransform FillArea(RectTransform rect, Vector4 edge, float slice, Color backing)
+    {
+        var fill = Node(rect, "Frame interior", 0, 0, 0, 0);
+        Stretch(fill);
+        fill.offsetMin = new Vector2(edge.x, edge.y) / slice;
+        fill.offsetMax = -new Vector2(edge.z, edge.w) / slice;
+        // The textured backing sprites have transparent margins of their own.
+        var ground = fill.gameObject.AddComponent<Image>();
+        ground.color = backing;
+        ground.raycastTarget = false;
+        return fill;
     }
 
     internal RectTransform Window(Transform parent, string name, Vector2 size)
@@ -141,26 +167,76 @@ internal sealed partial class GMMenuStyle
         var rect = Node(parent, name, 0, 0, size.x, size.y);
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one * .5f;
         rect.anchoredPosition = Vector2.zero;
-        Layer(rect, Art.oak, Iron, true, 2);
-        Grain(rect, 18);
-        Layer(rect, Art.frame, IronTrim, true, OuterTrimScale);
+        var fill = FillArea(rect, WindowInnerEdge, OuterTrimScale, Iron);
+        Layer(fill, Art.oak, Iron, true, 2).color = Iron;
+        Grain(fill, 0);
+        if (!GMUITheme.Current.IsOriginal)
+        {
+            Layer(fill, Dressing[GMMenuDressingArt.Piece.Vignette], WithAlpha(Color.black, .35f));
+            var header = Layer(fill, Dressing[GMMenuDressingArt.Piece.HeaderGradient], WithAlpha(GMUITheme.Current.Grain, .25f));
+            header.rectTransform.anchorMin = Vector2.up;
+            header.rectTransform.offsetMin = new Vector2(0, -Mathf.Clamp(120 + fill.offsetMax.y, 0, fill.rect.height));
+            header.rectTransform.offsetMax = Vector2.zero;
+        }
+        Layer(rect, Art.frame, IronTrim, true, OuterTrimScale).color = IronTrim;
         return rect;
     }
 
     internal RectTransform Panel(Transform parent, string name, float x, float y, float w, float h, Color? backing = null,
-        Sprite surface = null)
+        Sprite surface = null, float slice = PanelTrimScale)
     {
         var rect = Node(parent, name, x, y, w, h);
-        Layer(rect, surface ? surface : Art.plateBack, backing ?? InsetIron, true, PanelTrimScale);
-        Grain(rect, 10);
-        Layer(rect, Art.plate, IronTrim, true, PanelTrimScale);
+        var fill = FillArea(rect, PanelInnerEdge, slice, backing ?? InsetIron);
+        Layer(fill, surface ? surface : Art.plateBack, backing ?? InsetIron, true, slice);
+        Grain(fill, 0);
+        if (!GMUITheme.Current.IsOriginal)
+            Layer(fill, Dressing[GMMenuDressingArt.Piece.Vignette], WithAlpha(Color.black, .35f));
+        Layer(rect, Art.plate, IronTrim, true, slice).color = IronTrim;
         return rect;
+    }
+
+    internal Image BuildCard(RectTransform card, Color backing, Color frame, GMMenuDressingArt.Piece framePiece, bool chosen = false)
+    {
+        const float frameSlice = 24, backingSlice = 32;
+        var ink = chosen ? Color.Lerp(backing, Gold, .09f) : backing;
+        // All three frames have transparent margins. Start the backing beneath the painted trim.
+        var fill = FillArea(card, new Vector4(52, 80, 52, 80), frameSlice, ink);
+        Layer(fill, Art.plateBack, ink, true, backingSlice);
+        Grain(fill, 0);
+        var edge = Layer(card, Dressing[framePiece], frame, true, frameSlice);
+        edge.fillCenter = false;
+        edge.color = frame;
+        return edge;
+    }
+
+    internal void SectionCrest(RectTransform parent, float centerX, float centerY)
+    {
+        // Compensate for the transparent margins to paint a 64 x 18 crest.
+        Dress(parent, GMMenuDressingArt.Piece.SectionCrest, centerX - 37, centerY - 11, 74, 21,
+            Bronze, stretch: true).color = Bronze;
+    }
+
+    internal RectTransform BuildDetailFrame(RectTransform parent)
+    {
+        var pane = Node(parent, "Details", 828, 128, 496, 672);
+        var fill = FillArea(pane, PanelInnerEdge, BarTrimScale, InsetIron);
+        Grain(fill, 0);
+        var frame = Layer(pane, Art.plate, IronTrim, true, BarTrimScale);
+        frame.color = IronTrim;
+        frame.fillCenter = false;
+        return pane;
     }
 
     internal RectTransform Inset(Transform parent, string name, float x, float y, float w, float h, Sprite smallBacking = null)
     {
         var rect = Node(parent, name, x, y, w, h);
-        Layer(rect, smallBacking ? smallBacking : Art.plateBack, InsetIron, true, BarTrimScale);
+        var surface = GMUITheme.Current.IsOriginal ? Art.plateBack : Dressing[GMMenuDressingArt.Piece.Cloth];
+        Layer(rect, smallBacking ? smallBacking : surface, InsetIron, true, BarTrimScale);
+        if (!GMUITheme.Current.IsOriginal)
+        {
+            Grain(rect, 2);
+            Layer(rect, Dressing[GMMenuDressingArt.Piece.Vignette], WithAlpha(Color.black, .35f));
+        }
         return rect;
     }
 
@@ -174,10 +250,11 @@ internal sealed partial class GMMenuStyle
         return arrow;
     }
 
-    void Grain(RectTransform rect, float inset)
+    internal void Grain(RectTransform rect, float inset, Color? tint = null)
     {
         if (!grain) return;
-        var image = Layer(rect, grain, new Color32(48, 51, 56, 62));
+        var image = Layer(rect, grain, tint ?? GMUITheme.Current.Grain);
+        image.color = tint ?? GMUITheme.Current.Grain;
         image.type = Image.Type.Tiled;
         image.pixelsPerUnitMultiplier = grainScale;
         image.rectTransform.offsetMin = Vector2.one * inset;
@@ -186,7 +263,8 @@ internal sealed partial class GMMenuStyle
 
     internal Image Bar(RectTransform rect, Color trim, Color? backing = null)
     {
-        Layer(rect, Art.plateBack, backing ?? Iron, true, BarTrimScale);
+        var fill = FillArea(rect, PanelInnerEdge, BarTrimScale, backing ?? Iron);
+        Layer(fill, Art.plateBack, backing ?? Iron, true, BarTrimScale);
         return Edge(rect, trim);
     }
 
@@ -200,7 +278,7 @@ internal sealed partial class GMMenuStyle
         float frameScale = Mathf.Max(1f, height) / 379f;
         float fillScaleY = Mathf.Max(1f, height - 8) / 267f;
         float slice = 1f / frameScale;
-        backing = Layer(rect, Dressing[GMMenuDressingArt.Piece.ButtonBacking], new Color32(28, 35, 43, 255), true, slice);
+        backing = Layer(rect, Dressing[GMMenuDressingArt.Piece.ButtonBacking], GMUITheme.Current.ButtonBacking, true, slice);
         backing.rectTransform.offsetMin = new Vector2(5 - 102 * frameScale, 4 - 118 * fillScaleY);
         backing.rectTransform.offsetMax = new Vector2(95 * frameScale - 5, 127 * fillScaleY - 4);
         Grain(rect, height * .21f);
@@ -210,12 +288,12 @@ internal sealed partial class GMMenuStyle
         return rim;
     }
 
-    internal void CardPlate(RectTransform rect, GMMenuDressingArt.Piece frame, Color fill, Color trim, float inset, float slice)
+    internal void CardPlate(RectTransform rect, GMMenuDressingArt.Piece frame, Color fill, Color trim, float inset, float slice, Color grainTint)
     {
         var backing = Layer(rect, Dressing[GMMenuDressingArt.Piece.CardPlateBacking], fill, true, slice);
         backing.rectTransform.offsetMin = Vector2.one * inset;
         backing.rectTransform.offsetMax = -backing.rectTransform.offsetMin;
-        Grain(rect, inset + 2);
+        Grain(rect, inset + 2, grainTint);
         Layer(rect, Dressing[frame], trim, true, slice).color = trim;
     }
 
@@ -244,8 +322,8 @@ internal sealed partial class GMMenuStyle
             if (Dressing.TextPreset(font) is Material preset) label.fontSharedMaterial = preset;
         }
         label.text = text;
-        label.fontSize = label.fontSizeMax = Mathf.Max(CaptionSize, size);
-        label.fontSizeMin = CaptionSize;
+        label.fontSize = label.fontSizeMax = Mathf.Max(minimumTypeSize, size);
+        label.fontSizeMin = minimumTypeSize;
         label.color = color ?? Parchment;
         label.alignment = center ? TextAlignmentOptions.Midline : TextAlignmentOptions.MidlineLeft;
         label.textWrappingMode = TextWrappingModes.Normal;
@@ -256,7 +334,7 @@ internal sealed partial class GMMenuStyle
 
     internal void Rule(RectTransform parent, float x, float y, float w, float h = 6)
     {
-        var line = Picture(parent, Art.line, x, y, w, h, new Color32(114, 112, 106, 190));
+        var line = Picture(parent, Art.line, x, y, w, h, GMUITheme.Current.Rule);
         if (h > w)
         {
             GMBuildSheet.TL(line.rectTransform, x, y, h, w);
@@ -273,11 +351,12 @@ internal sealed partial class GMMenuStyle
         if (width > start) Rule(parent, x + start, y + 16, width - start);
     }
 
-    internal void Socket(RectTransform parent, float x, float y, float size, Sprite icon, Color ring, Color? ink = null)
+    internal Image Socket(RectTransform parent, float x, float y, float size, Sprite icon, Color ring, Color? ink = null)
     {
         Picture(parent, Art.recess, x, y, size, size, Recess);
-        if (icon) Picture(parent, icon, x + size * .2f, y + size * .2f, size * .6f, size * .6f, ink ?? Color.white);
+        Image glyph = icon ? Picture(parent, icon, x + size * .2f, y + size * .2f, size * .6f, size * .6f, ink ?? Color.white) : null;
         Picture(parent, Art.socket, x, y, size, size, ring);
+        return glyph;
     }
 
     internal static void Hook(RectTransform rect, EventTriggerType type, Action<BaseEventData> callback)

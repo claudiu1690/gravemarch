@@ -21,29 +21,34 @@ namespace Gravemarch.Core
         [Serializable]
         internal sealed class Territory
         {
-            public int line, slot, field, points;
-            public Domain domain;
+            public int line, slot, field;
+            public int points = -1; // Domain points polish (2026-12-09): banked on a win.
+            public Domain domain, spoilSkillDomain;
             public string name, scene, lord;
             public bool cinder, elite, closed;
             public string runeId, captain;
+            public string wonRuneId, wonSkillId;
         }
 
         internal sealed class Node
         {
             internal readonly string Name, Scene, Faction, Lord, RuneId, Captain;
-            internal readonly Domain Domain;
-            internal readonly int Points, Line, Slot;
+            internal readonly Domain Domain, SpoilSkillDomain;
+            internal readonly int Line, Slot, PreviewStep;
             internal readonly bool Elite, Keep;
             internal bool Rune => !string.IsNullOrEmpty(RuneId);
             internal readonly MarchLand.Field Field;
 
-            internal Node(Territory t)
+            internal Node(Territory t, int previewStep = -1)
             {
                 Name = t.name; Scene = "Battle_" + t.scene; Faction = t.cinder ? "Cinder Host" : "Pale Court";
-                Domain = t.domain; Lord = string.IsNullOrEmpty(t.lord) ? null : t.lord;
-                Elite = t.elite; RuneId = t.runeId ?? RuneBook.ForLord(Lord)?.Id; Captain = t.captain;
-                Keep = t.line == Steps; Field = (MarchLand.Field)t.field; Line = t.line; Slot = t.slot;
-                Points = Keep ? 0 : Lord != null ? 3 : t.points;
+                Domain = t.domain; SpoilSkillDomain = t.spoilSkillDomain;
+                Lord = string.IsNullOrEmpty(t.lord) ? null : t.lord;
+                Elite = t.elite;
+                RuneId = t.runeId ?? RuneBook.ForLord(Lord)?.Id;
+                Captain = t.captain;
+                PreviewStep = previewStep;
+                Keep = t.line == MarchLand.Lines; Field = (MarchLand.Field)t.field; Line = t.line; Slot = t.slot;
             }
 
             internal StepKind Kind => Keep ? StepKind.Keep : Lord != null ? StepKind.Lord : StepKind.Battle;
@@ -54,7 +59,6 @@ namespace Gravemarch.Core
                     if (RuneBook.Socketed(i) == null) return i;
                 return -1;
             }
-            internal int Gain => Points;
             internal Campaign.Province Province(int step) => new Campaign.Province
             {
                 id = Scene + "_" + step, name = Name, battleScene = Scene, faction = Faction,
@@ -65,11 +69,17 @@ namespace Gravemarch.Core
             };
         }
 
-        /// Nine lines of battles toward the Pale Keep (docs/briefs/march_territory_map.md): win any territory of a
-        /// line and the whole line is yours, so every territory of the next line is open.
-        internal const int Steps = 9;
-        internal static int Choices(int step) => MarchLand.Count[step + 1];
-        internal static bool Offered(int step, int side) => !checkpoint.deal[MarchLand.Index(step + 1, side)].closed;
+        internal const int Steps = 14;
+        static readonly int[] Rows = { 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, MarchLand.Lines };
+        internal static int RowAt(int step) => Rows[step];
+        internal static int Choices(int step) => MarchLand.Count[RowAt(step)];
+        internal static bool Offered(int step, int side) => Offered(checkpoint, step, side);
+        internal static bool Offered(Checkpoint run, int step, int side)
+        {
+            int row = RowAt(step);
+            return !TerritoryAt(run, step, side).closed &&
+                !run.road.Take(step).Any(visit => visit.row == row && visit.slot == side);
+        }
         internal static int AvailableSlot(int step, int preferred)
         {
             int count = Choices(step);
@@ -79,42 +89,92 @@ namespace Gravemarch.Core
                 int slot = (preferred + offset) % count;
                 if (Offered(step, slot)) return slot;
             }
-            throw new InvalidOperationException($"Line {step + 1} has no unused arena.");
+            throw new InvalidOperationException($"Battle {step + 1} of {Steps} has no unused arena.");
         }
         internal static Node NodeAt(int step, int side) => NodeAt(checkpoint, step, side);
-        internal static Node NodeAt(Checkpoint run, int step, int side) => new(run.deal[MarchLand.Index(step + 1, side)]);
+        internal static Node NodeAt(Checkpoint run, int step, int side) => new(TerritoryAt(run, step, side));
+        internal static Territory TerritoryAt(Checkpoint run, int step, int side) =>
+            run.deal[MarchLand.Index(RowAt(step), side)];
+        internal static Territory TerritoryAt(Checkpoint run, Visit visit) =>
+            run.deal[MarchLand.Index(visit.row, visit.slot)];
         internal static IReadOnlyList<Territory> Deal => checkpoint.deal;
+
+        [Serializable]
+        internal struct Visit
+        {
+            public int row, slot;
+            internal Visit(int row, int slot) { this.row = row; this.slot = slot; }
+        }
+
+        // Existing map and proof callers index the path by battle and read or append its slot.
+        internal sealed class SlotPath
+        {
+            readonly List<Visit> road;
+
+            internal SlotPath(List<Visit> road) => this.road = road;
+            internal IReadOnlyList<Visit> Visits => road;
+            internal int Count => road.Count;
+            internal int this[int step] => road[step].slot;
+            internal void Add(int slot) => road.Add(new Visit(RowAt(Count), slot));
+            internal void AddRange(IEnumerable<int> slots)
+            {
+                foreach (int slot in slots) Add(slot);
+            }
+        }
 
         [Serializable]
         internal sealed class Checkpoint
         {
-            public List<int> path = new();
+            public List<Visit> road = new();
             public List<Territory> deal = new();
             public int cleared, bankedPicks, paleRoster, hostRoster;
             public float hp; // Legacy save field. Battle entry uses the hero's current maximum life.
             public float battleSeconds;
-            public bool finished;
+            public bool finished, pendingSpoilSkill;
 
-            internal bool InBattle => !finished && cleared < path.Count;
+            internal SlotPath path => new SlotPath(road);
+            internal bool InBattle => !finished && cleared < road.Count;
             internal bool Valid()
             {
-                if (path == null || deal == null || deal.Count != MarchLand.Spots || path.Count > Steps || cleared < 0 ||
-                    path.Count - cleared is < 0 or > 1 || (!finished && cleared == Steps) ||
+                if (road == null || deal == null || deal.Count != MarchLand.Spots || road.Count > Steps || cleared < 0 ||
+                    road.Count - cleared is < 0 or > 1 || (!finished && cleared == Steps) ||
                     bankedPicks < 0 || !float.IsFinite(battleSeconds) || battleSeconds < 0)
                     return false;
-                for (int step = 0; step < path.Count; step++)
-                    if (path[step] < 0 || path[step] >= Choices(step)) return false;
-                for (int i = 0; i < deal.Count; i++)
-                    if (deal[i] == null || MarchLand.Index(deal[i].line, deal[i].slot) != i || string.IsNullOrEmpty(deal[i].scene)) return false;
-                return true;
+                for (int row = 0; row <= MarchLand.Lines; row++)
+                    for (int slot = 0; slot < MarchLand.Count[row]; slot++)
+                    {
+                        var territory = deal[MarchLand.Index(row, slot)];
+                        if (territory == null || territory.line != row || territory.slot != slot ||
+                            string.IsNullOrEmpty(territory.scene) ||
+                            !ValidSpoilTag(row, territory.spoilSkillDomain)) return false;
+                    }
+                var territories = new HashSet<int>();
+                var fields = new HashSet<int>();
+                for (int step = 0; step < road.Count; step++)
+                {
+                    var visit = road[step];
+                    if (visit.row != RowAt(step) || visit.slot < 0 || visit.slot >= Choices(step) ||
+                        !territories.Add(MarchLand.Index(visit.row, visit.slot))) return false;
+                    var territory = TerritoryAt(this, visit);
+                    if (territory.closed || territory.field == (int)MarchLand.Field.None ||
+                        !fields.Add(territory.field)) return false;
+                }
+                return !pendingSpoilSkill || (!finished && !InBattle && cleared > 0 && RowAt(cleared - 1) is 1 or 2 or 4);
             }
+
+            static bool ValidSpoilTag(int row, Domain domain) => row switch
+            {
+                2 => domain is Domain.Hex or Domain.Frost or Domain.Blood,
+                4 => MarchSpoils.IsSkillDomain(domain), // Previous Sorcerer saves retain their Hex tag.
+                _ => domain == Domain.Bone
+            };
         }
 
         static Checkpoint checkpoint;
         static Node preview;
-        internal static List<int> Path => checkpoint.path;
-        internal static int Stage => preview != null ? preview.Line - 1 : (checkpoint?.path.Count ?? 0) - 1;
-        internal static Node Current => preview ?? NodeAt(Stage, Path[Stage]);
+        internal static SlotPath Path => checkpoint?.path;
+        internal static int Stage => preview?.PreviewStep ?? (checkpoint?.road.Count ?? 0) - 1;
+        internal static Node Current => preview ?? new Node(TerritoryAt(checkpoint, checkpoint.road[Stage]));
         internal static bool BreakCard;
         internal static int Picks;
         internal static int BankedPicks;
@@ -148,21 +208,27 @@ namespace Gravemarch.Core
         internal void RestoreMarchRoad()
         {
             marchPoints.Clear();
-            for (int step = 0; step < march.path.Count; step++)
+            for (int step = 0; step < march.road.Count; step++)
             {
-                var node = MarchRun.NodeAt(march, step, march.path[step]);
+                var territory = MarchRun.TerritoryAt(march, march.road[step]);
+                var node = new MarchRun.Node(territory);
                 var province = node.Province(step);
                 province.held = step < march.cleared;
                 provinces.Add(province);
-                if (province.held) CreditMarchPoints(node);
+                if (province.held)
+                {
+                    // Proof routes can mark skipped battles as held without running their spoils.
+                    int gain = territory.points < 0 ? MarchSpoils.For(node, this).points : territory.points;
+                    CreditMarchPoints(node.Domain, gain);
+                }
             }
         }
 
-        internal void CreditMarchPoints(MarchRun.Node node)
+        internal void CreditMarchPoints(Domain domain, int gain)
         {
-            if (node.Points <= 0) return;
-            marchPoints.TryGetValue(node.Domain, out int points);
-            marchPoints[node.Domain] = points + node.Points;
+            if (gain <= 0) return;
+            marchPoints.TryGetValue(domain, out int points);
+            marchPoints[domain] = points + gain;
         }
     }
 
@@ -211,7 +277,7 @@ namespace Gravemarch.Core
             StartMarch(campaign?.look ?? new HeroLook(), previous, campaign?.Tier ?? 1);
         }
 
-        void StartMarch(HeroLook look, Campaign previous = null, int tier = 1)
+        void StartMarch(HeroLook look, Campaign previous = null, int tier = 1, int lookIndex = -1, int mockWins = 0, bool keepRunes = true)
         {
             bool marchBot = AutoPilot.I;
 #if GM_SANDBOX
@@ -223,13 +289,16 @@ namespace Gravemarch.Core
                 int.TryParse(args[tierArg + 1], out int requestedTier) && requestedTier == 2;
             if (stormProof) tier = 2;
             campaign = new Campaign { look = look, Tier = Mathf.Clamp(tier, 1, 2), march = new MarchRun.Checkpoint() };
-            campaign.InheritKept(previous);
+            campaign.InheritKept(previous, keepRunes);
+            // The Muster Hall: the look picked on the dais (only an unlocked one).
+            if (mockWins > 0) campaign.MockLordWins(mockWins);
+            campaign.ChooseLook(lookIndex);
             AutoPilot.I?.SeedKnightLook(campaign);
             if (ReviewFlags.LordWins is int wins) campaign.SetTestLordWins(wins);
             else if (stormProof && !campaign.StormOpen) campaign.SetTestLordWins(Math.Max(5, campaign.LordWins));
 
             var runes = ReviewFlags.Runes;
-            if (stormProof && !campaign.StormOpen && RuneBook.Socketed(0) == null && RuneBook.Socketed(1) == null &&
+            if (stormProof && !AutoPilot.IdleMarchRequested && !campaign.StormOpen && RuneBook.Socketed(0) == null && RuneBook.Socketed(1) == null &&
                 !Array.Exists(args, arg => arg.Equals("-runes", StringComparison.OrdinalIgnoreCase)))
                 runes = new[] { RuneHooks.FirstBlow, RuneHooks.OpenWound };
             int socket = 0;
@@ -245,8 +314,19 @@ namespace Gravemarch.Core
             int dealSeed = fixedSeed ?? campaign.mapSeed;
             if (fixedSeed.HasValue) SeedOffers(dealSeed);
             campaign.mapSeed = dealSeed;
-            campaign.march.deal = MarchDeal.Deal(new System.Random(dealSeed));
+            campaign.march.deal = MarchDeal.Deal(new System.Random(dealSeed),
+                sorcerer: campaign.HeroId == HeroKit.Sorcerer.id);
             BeginMarchFlow();
+            if (LordSigilTest.Requested)
+            {
+                LordSigilTest.SetFirstOpponent(campaign.march);
+                MarchRun.Path.Add(0);
+                var province = MarchRun.Current.Province(MarchRun.Stage);
+                campaign.provinces.Add(province);
+                SaveMarch();
+                EnterMarchBattle(province);
+                return;
+            }
             SaveMarch();
             LoadMarchRoad(firstLook: true);
         }
@@ -255,6 +335,24 @@ namespace Gravemarch.Core
         {
             BeginMarchFlow();
             if (campaign.march.InBattle) EnterMarchBattle(campaign.provinces[MarchRun.Stage]);
+            else if (campaign.march.pendingSpoilSkill) StartCoroutine(Load(MarchRoadScene, () =>
+            {
+                ShowMarchRoad();
+                var reward = new MarchReward { territory = MarchRun.Current };
+                var skills = MarchSpoils.SkillOffers(reward.territory, campaign.build, campaign.mapSeed);
+                if (skills.Length > 0)
+                {
+                    SetFlow(FlowState.MarchTravel);
+                    BindSpoilSkill(reward, skills);
+                    GMRewardScreen.Show(marchMap.Page, reward, null, () => CompleteMarchReward(reward));
+                }
+                else
+                {
+                    MarchSpoils.LogEmptySkillOffer(reward.territory, campaign.build, MarchRun.Stage + 1);
+                    campaign.march.pendingSpoilSkill = false;
+                    SaveMarch();
+                }
+            }));
             else LoadMarchRoad();
         }
 
@@ -305,11 +403,11 @@ namespace Gravemarch.Core
                 pace = MarchDeal.PaceBattlefield(requested);
                 if (pace.Scene == null) throw new ArgumentException($"Unknown pace field '{requested}'.");
             }
-            MarchDeal.PrepareLine(campaign.march, step + 1, campaign.mapSeed, paceLine, pace);
+            MarchDeal.PrepareStep(campaign.march, step, campaign.mapSeed, paceLine, pace);
             int count = MarchRun.Choices(step);
             int missing = Enumerable.Range(0, count).Count(slot => !MarchRun.Offered(step, slot));
-            if (missing == count) throw new InvalidOperationException($"Line {step + 1} has no unused arena.");
-            if (missing > 0) Debug.LogWarning($"[March] Line {step + 1}: {missing} of {count} sockets have no unused arena in their region.");
+            if (missing == count) throw new InvalidOperationException($"Battle {step + 1} of {MarchRun.Steps} has no unused arena.");
+            if (missing > 0) Debug.LogWarning($"[March] Battle {step + 1} of {MarchRun.Steps}: {missing} of {count} sockets have no unused arena in their region.");
         }
 
         internal void ChooseMarchNode(int index)
@@ -322,7 +420,13 @@ namespace Gravemarch.Core
                 string route = GMMapUi.Argument("-marchroute");
                 if (MarchRun.Choices(next) == 1) index = 0;
                 else if (route is "0" or "1" or "2") index = Mathf.Min(route[0] - '0', MarchRun.Choices(next) - 1);
-                else if (route?.Length == 7 && route[next - 1] is >= '0' and <= '2') index = Mathf.Min(route[next - 1] - '0', MarchRun.Choices(next) - 1);
+                else if (route != null)
+                {
+                    int pick = route.Length == MarchRun.Steps - 2 ? next - 1 :
+                        route.Length == MarchLand.Lines - 2 ? MarchRun.RowAt(next) - 2 : -1;
+                    if (pick >= 0 && route[pick] is >= '0' and <= '2')
+                        index = Mathf.Min(route[pick] - '0', MarchRun.Choices(next) - 1);
+                }
                 if (ForcedEliteSlot(next) is int elite) index = elite;
                 index = MarchRun.AvailableSlot(next, index);
             }
@@ -334,7 +438,7 @@ namespace Gravemarch.Core
 
         internal static int? ForcedEliteSlot(int step)
         {
-            if (!MarchDeal.ForcedElite(step + 1)) return null;
+            if (!MarchDeal.ForcedElite(MarchRun.RowAt(step))) return null;
             for (int i = 0; i < MarchRun.Choices(step); i++)
                 if (MarchRun.Offered(step, i) && MarchRun.NodeAt(step, i).Elite) return i;
             return null;
@@ -379,6 +483,8 @@ namespace Gravemarch.Core
             LastResult = result;
             state.battleSeconds += result.time;
             MarchRun.LastWave = battle.MarchWavesReached;
+            AutoPilot.I?.RecordIdleMarchBattle(battle, result);
+            AutoPilot.I?.RecordSorcererMarchBattle(battle, result);
             campaign.CommitBattleCarry();
 #if GM_SANDBOX
             AutoPilot.I?.RecordMarchBattle(battle, result);
@@ -388,7 +494,9 @@ namespace Gravemarch.Core
             MarchReward reward = null;
             if (result.won)
             {
-                var spoils = MarchSpoils.For(node);
+                // Domain points polish (2026-12-09): determine the gain before granting the rune.
+                var spoils = MarchSpoils.For(node, campaign);
+                var territory = MarchRun.TerritoryAt(state, state.road[MarchRun.Stage]);
                 int before = GMMapWords.Points(node.Domain);
                 var unlock = GMMapWords.Unlocks(node.Domain, spoils.points).FirstOrDefault();
                 reward = new MarchReward
@@ -404,6 +512,7 @@ namespace Gravemarch.Core
                 state.hostRoster = MarchRoster.Capture(true);
                 if (node.Lord != null)
                 {
+                    campaign.RecordStormMark(node.Lord);
                     reward.lookIndex = campaign.RecordLordWin();
                     if (reward.lookIndex >= 0)
                         reward.lookMessage = "New look unlocked: " + (SorcererCombat.IsSorcerer
@@ -424,7 +533,11 @@ namespace Gravemarch.Core
                 }
                 if (!string.IsNullOrEmpty(spoils.runeId))
                 {
-                    if (RuneBook.Grant(spoils.runeId)) reward.runeId = spoils.runeId;
+                    if (RuneBook.Grant(spoils.runeId))
+                    {
+                        reward.runeId = spoils.runeId;
+                        territory.wonRuneId = spoils.runeId;
+                    }
                     else reward.runeAlreadyOwned = RuneBook.Owns(spoils.runeId);
                 }
                 if (node.Keep && !campaign.StormOpen)
@@ -433,13 +546,49 @@ namespace Gravemarch.Core
                     result.fieldLines.Add("The Storm has opened.");
                 }
                 reward.lordWins = campaign.LordWins;
-                campaign.CreditMarchPoints(node);
+                territory.points = spoils.points;
+                campaign.CreditMarchPoints(node.Domain, spoils.points);
+                if (MarchSpoils.HasSkillOffer(node))
+                {
+                    var skills = MarchSpoils.SkillOffers(node, campaign.build, campaign.mapSeed);
+                    state.pendingSpoilSkill = skills.Length > 0;
+                    if (state.pendingSpoilSkill) BindSpoilSkill(reward, skills);
+                    else MarchSpoils.LogEmptySkillOffer(node, campaign.build, MarchRun.Stage + 1);
+                }
             }
             attacking.held = result.won;
             PublishSkills();
             PublishMap();
             SaveMarch();
             StartCoroutine(ReturnToHide(result, state.finished, reward));
+        }
+
+        void BindSpoilSkill(MarchReward reward, SkillDef[] skills)
+        {
+            var state = campaign.march;
+            var build = campaign.build;
+            int battleNumber = MarchRun.Stage + 1;
+            reward.skillOffers = skills.Select(build.NewSkillCard).ToArray();
+            reward.resolveSkill = index =>
+            {
+                if (!state.pendingSpoilSkill) return;
+                state.pendingSpoilSkill = false;
+                reward.skillLearned = index >= 0 && index < skills.Length && build.LearnSkill(skills[index], fromSpoils: true);
+                Debug.Log($"[SpoilSkill] offered={string.Join(",", skills.Select(skill => skill.id))} " +
+                    $"picked={(reward.skillLearned ? skills[index].id : "skip")} battle={battleNumber}");
+                if (reward.skillLearned)
+                {
+                    MarchRun.TerritoryAt(state, state.road[battleNumber - 1]).wonSkillId = skills[index].id;
+                    PublishSkills();
+                }
+            };
+        }
+
+        void CompleteMarchReward(MarchReward reward)
+        {
+            SaveMarch();
+            if (reward.skillLearned) marchMap.ShowRoute();
+            SetFlow(FlowState.MarchRoute);
         }
 
         IEnumerator ReturnToHide(RunResult result, bool terminal, MarchReward reward)
@@ -464,11 +613,7 @@ namespace Gravemarch.Core
             IEnumerator RevealSpoils()
             {
                 yield return new WaitForSecondsRealtime(.4f);
-                GMRewardScreen.Show(marchMap.Page, reward, result, () =>
-                {
-                    SaveMarch();
-                    SetFlow(FlowState.MarchRoute);
-                });
+                GMRewardScreen.Show(marchMap.Page, reward, result, () => CompleteMarchReward(reward));
             }
         }
 

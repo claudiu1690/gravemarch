@@ -85,10 +85,12 @@ namespace Gravemarch.Core
         public Material rayBand;
         public Shader veins, lookProbe;
         public Material iceFinish, coldVeins;
+        public Material glacierFinish;
+        internal Material GlacierFinish => glacierFinish ? glacierFinish : iceFinish;
         public Mesh crustParticle;
         public Texture2D rayBody, rayCore;
         public Mesh[] iceSpikes, coreFragments;
-        public Mesh iceCore, iceFallback;
+        public Mesh iceCore, iceFallback, bloodstoneChips;
         public float primaryIceScale = 1, fallbackIceScale = 1;
         public Vector3 primaryIceChord, fallbackIceChord;
         public static Texture Atlas(Material mat)
@@ -100,6 +102,12 @@ namespace Gravemarch.Core
         public GameObject[] staffSurvey;
         public Vector3[] headSeats;
         public bool[] hasHeadGem;
+        [System.Serializable]
+        public struct StaffGrip
+        {
+            public Vector3 grip, head, foot;
+        }
+        public StaffGrip[] staffGrips;
         public Sprite[] cardIcons;
 
         public Mesh crossQuad;

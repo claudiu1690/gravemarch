@@ -117,7 +117,6 @@ public partial class GMBattleHud
         // review fixes (owner 2026-12-05): no dark plate behind the X and SPACE keys; the label keeps a stronger shadow
         BareKey(flaskKey);
         BareKey(dodgeKey);
-        if (sigilKeyPlate) KeyPlate(sigilKeyPlate.GetComponentInChildren<TMP_Text>(true), 254);
         if (healthLabel && healthLabel.transform.parent is RectTransform health)
         {
             // review fixes (owner 2026-12-05): the health bar is red (it used to take the experience gold)
@@ -158,6 +157,12 @@ public partial class GMBattleHud
         {
             if (!label || !(label.transform.parent is RectTransform plate)) return;
             style.Dressing.RestoreHudKey(plate.GetComponent<Image>());
+            KeyLabel(label, width, height);
+        }
+
+        void KeyLabel(TMP_Text label, float width, float height)
+        {
+            if (!label || !(label.transform.parent is RectTransform plate)) return;
             KeepHeight(plate, height);
             plate.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
             style.Restyle(label, 48, GMMenuStyle.Parchment);

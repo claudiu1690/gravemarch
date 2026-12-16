@@ -63,13 +63,13 @@ namespace Gravemarch.Core
                             Area(c, 2.4f, power * 0.8f, origin, s, stagger: true, knock: 2.2f);
                         });
                     }
-                    CameraRig.Shake(2, origin, 30f);
+                    CameraRig.ShakeAttack(2, origin, 1f, aim, slam: true, skill: s.def.name, range: 30f);
                 }
                 if (!kit && Hero.LegacyAnim) FxPool.Play("slash_big", origin + Vector3.up * 1.1f + aim * 1.2f, Quaternion.LookRotation(aim) * Quaternion.Euler(0, 0, 80f), 1.3f, 1.2f, BuildData.DomainColour(Domain.Iron));
                 else if (!kit) FxPool.Play("k_wave", origin + Vector3.up * 0.2f + aim * 1.0f, Quaternion.LookRotation(aim), 1.0f, 1.0f, BuildData.DomainColour(Domain.Iron));
                 Arc(origin, aim, 4.2f, 150f, power, s, stagger: true, knock: 2.0f);
                 if (kit) KnightFx.Hits(KnightFx.Cleave,Struck,origin,aim);
-                CameraRig.Shake(1, origin, 30f);
+                CameraRig.ShakeAttack(1, origin, 1f, aim, skill: s.def.name, range: 30f);
             }
             else if (s.def.id == "spikes")
             {
@@ -133,7 +133,7 @@ namespace Gravemarch.Core
         }
 
         /// maxHits (round 19, the start cut): the sword hits at most that many foes, the nearest first; 0 = no limit.
-        public static int Arc(Vector3 origin, Vector3 aim, float range, float angle, float dmg, OwnedSkill s, bool stagger, float knock, float bleed = 0f, int chill = 0, float curse = 0f, int maxHits = 0)
+        public static int Arc(Vector3 origin, Vector3 aim, float range, float angle, float dmg, OwnedSkill s, bool stagger, float knock, float bleed = 0f, int chill = 0, float curse = 0f, int maxHits = 0, System.Action<Enemy> onDamage = null)
         {
             range *= Stats.Area;   // round 12: Frost points
             LastArcKills = 0;
@@ -149,17 +149,19 @@ namespace Gravemarch.Core
             // nearest first (round 19: the limit; round 20: the VFX lane marks only the first 6 struck)
             if (arcPick.Count > 1) arcPick.Sort((a, b) => (a.Pos - origin).sqrMagnitude.CompareTo((b.Pos - origin).sqrMagnitude));
             LimitSwingContacts(maxHits);
-            return Strike(arcPick, origin, aim, dmg, s, stagger, knock, bleed, chill, curse);
+            return Strike(arcPick, origin, aim, dmg, s, stagger, knock, bleed, chill, curse, onDamage);
         }
 
-        static int Strike(List<Enemy> pick, Vector3 origin, Vector3 aim, float dmg, OwnedSkill s, bool stagger, float knock, float bleed, int chill, float curse)
+        static int Strike(List<Enemy> pick, Vector3 origin, Vector3 aim, float dmg, OwnedSkill s, bool stagger, float knock, float bleed, int chill, float curse, System.Action<Enemy> onDamage = null)
         {
             int n = 0;
             Struck.Clear(); LastArcCrit = false;
             foreach (var e in pick.ToArray())
             {
                 float d = n == 0 ? dmg * FirstFoe : dmg;
-                bool killed = HitOne(e, origin, d, s, stagger, knock, bleed, chill, curse);
+                float hp = e.hp;
+                bool killed = HitOne(e, origin, d, s, stagger, knock, bleed, chill, curse, directContact: true);
+                if (onDamage != null && e.hp < hp) onDamage(e);
                 if (killed) LastArcKills++;
                 Struck.Add(e);
                 LastArcCrit |= LastCrit;
@@ -225,7 +227,7 @@ namespace Gravemarch.Core
             foreach (var e in hits.ToArray())
             {
                 if (skip != null && skip.Contains(e)) continue;
-                HitOne(e, c, dmg, null, false, knock, 0f, 0, 0f);
+                HitOne(e, c, dmg, null, false, knock, 0f, 0, 0f, directContact: true);
                 n++;
             }
             StaggerSec = keep;
@@ -243,7 +245,7 @@ namespace Gravemarch.Core
         }
 
         /// One hit with statuses. Returns true if it killed.
-        public static bool HitOne(Enemy e, Vector3 from, float dmg, OwnedSkill s, bool stagger, float knock, float bleed, int chill, float curse, float tideTravel = 0)
+        public static bool HitOne(Enemy e, Vector3 from, float dmg, OwnedSkill s, bool stagger, float knock, float bleed, int chill, float curse, float tideTravel = 0, bool directContact = false)
         {
             if (!e.Alive) return false;
             string skillId = s?.def.id ?? (WeaponBlow ? Battle.Build?.attack.def.id : null);
@@ -251,7 +253,7 @@ namespace Gravemarch.Core
             bool crit = Forks.ForcesCrit(e, skillId) || Random.value < 0.1f + Stats.Crit + (s == null ? ExtraCrit : 0f);   // round 12: Hex points; round 20: the sword's own +10%
             LastCrit = crit;
             if (crit && Gear.Relic("black_verdict_signet") >= 0) e.ApplyCurse(Gear.Sig("black_verdict_signet"));   // round 19: Black Verdict Signet
-            if (Stats.LifeSteal > 0f && Hero.I && dmg > 0f) Hero.I.LifeSteal(dmg * Stats.LifeSteal);   // round 17: capped   // Blood points
+            if (Stats.LifeSteal > 0f && Hero.I && dmg > 0f) Hero.I.LifeSteal(dmg * Stats.LifeSteal, directContact);   // round 17: capped   // Blood points
             if (crit) dmg *= Stats.CritDamage;   // round 17: Cruel Mark
             if (curse > 0) e.ApplyCurse(curse);
             if (s != null && s.def.domain == Domain.Bone) e.ApplyBrittle(4f);
@@ -260,11 +262,12 @@ namespace Gravemarch.Core
             if (s == null && StaggerSec > 0f && special) dmg *= 1f + StaggerTaken;
             if (s == null && WeaponBleed > 0f) bleed += dmg * WeaponBleed;   // round 20: the axe (15% of the hit over 3 s)
             if (bleed > 0) e.ApplyBleed(bleed / 3f, 3f);
-            bool killed = dmg > 0 && e.Hurt(dmg, from, stagger, knock, crit, s != null ? Battle.Build?.Name(s) : null, tideTravel);
+            bool weaponHit = s?.def.id == "bolt" || (s == null && WeaponBlow && directContact);
+            bool killed = dmg > 0 && e.Hurt(dmg, from, stagger, knock, crit, s != null ? Battle.Build?.Name(s) : null, tideTravel, weaponHit);
             if (!killed && s == null && StaggerSec > 0f && !special) e.Stagger(StaggerSec);
-            if (!killed && s == null && FoeFreeze > 0f && e.anim) e.anim.HitStop(FoeFreeze);   // round 20: the mace's weight
+            if (!CameraRig.ReduceMotion && !killed && s == null && FoeFreeze > 0f && e.anim) e.anim.HitStop(FoeFreeze);   // round 20: the mace's weight
             if (!killed && chill > 0) e.ApplyChill(chill);
-            if (dmg > 0 && Battle.Build != null && Battle.Build.HasKeystone("bloodprice") && s != null && Hero.I) Hero.I.Heal(dmg * 0.06f);
+            if (dmg > 0 && Battle.Build != null && Battle.Build.HasKeystone("bloodprice") && s != null && Hero.I) Hero.I.Heal(dmg * 0.06f, directContact);
             return killed;
         }
 

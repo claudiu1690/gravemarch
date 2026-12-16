@@ -3,6 +3,7 @@ using UnityEngine;
 /// Third-person action camera: free orbit behind the hero, soft lock-on framing (hero + target),
 /// collision, trauma shake, FOV kick and short zoom punches. Also does slow title/end orbits with blends.
 /// Kept from the earlier prototype; adapted to Gravemarch Core 2026-11-17 (crowd count via CountEnemiesNear).
+[DefaultExecutionOrder(100)] // Apply contact effects queued by Hero.LateUpdate before rendering.
 public class CameraRig : MonoBehaviour
 {
     public enum Mode { Follow, Orbit }
@@ -194,28 +195,216 @@ public class CameraRig : MonoBehaviour
         curDist = distance;
     }
 
-    public void AddTrauma(float t) { if (!ReduceMotion) trauma = Mathf.Clamp01(trauma + t * ShakeScale); }
+    internal enum ImpactWeight { Light, Medium, Heavy }
 
-    Vector3 kick, kickVel, unshaken;
-    // UI redesign (2026-12-09): a receipt for each applied shake in an autotest.
+    // Impact tuning: peak screen displacement at 1080p and recovery in real seconds.
+    internal static class ImpactTuning
+    {
+        internal readonly struct ShakeSize
+        {
+            internal readonly float Pixels, Seconds, Trauma, Noise;
+            internal ShakeSize(float pixels, float seconds, float trauma, float noise)
+            {
+                Pixels = pixels;
+                Seconds = seconds;
+                Trauma = trauma;
+                Noise = noise;
+            }
+        }
+        internal static readonly ShakeSize Light = new(4f, .15f, .12f, .06f);
+        internal static readonly ShakeSize Medium = new(10f, .25f, .30f, .125f);
+        internal static readonly ShakeSize Heavy = new(24f, .40f, .60f, .16f);
+        internal static ShakeSize Size(int level) => level == 3 ? Heavy : level == 2 ? Medium : Light;
+
+        internal const float HeavyWindow = 1.5f, MediumWindow = .5f, LightWindow = .5f, HurtWindow = .6f;
+        internal const float SkillTraumaLimit = .6f, HitStopWindow = .3f, MaxHitStop = .10f;
+
+        internal readonly struct Skill
+        {
+            internal readonly ImpactWeight Weight;
+            internal readonly float Strength, Hold, Punch, FovKick;
+            internal readonly bool Slam;
+            internal readonly int LevelOverride;
+
+            internal Skill(ImpactWeight weight, float strength = 0f, float hold = 0f,
+                float punch = 0f, bool slam = false, int levelOverride = 0, float fovKick = 0f)
+            {
+                Weight = weight;
+                Strength = strength;
+                Hold = hold;
+                Punch = punch;
+                Slam = slam;
+                LevelOverride = levelOverride;
+                FovKick = fovKick;
+            }
+
+            internal int Level => LevelOverride != 0 ? LevelOverride : Weight == ImpactWeight.Heavy ? 3 :
+                Weight == ImpactWeight.Medium ? 2 : 0;
+        }
+
+        // Section A4. Variant levels and strengths are selected at the corresponding contact.
+        internal static Skill For(string id) => id switch
+        {
+            // Knight
+            "gravequake"    => new(ImpactWeight.Heavy,  1f,  .09f,  .4f, slam: true),
+            "bonebreaker"   => new(ImpactWeight.Medium, .8f, .07f),
+            "rimesweep"     => new(ImpactWeight.Light,       hold: .035f),
+            "shatterblow"   => new(ImpactWeight.Medium, .9f, .10f, .4f),
+            "rimestomp"     => new(ImpactWeight.Heavy, .85f, .06f,  .3f, slam: true, levelOverride: 2),
+            "markingthrust" => new(ImpactWeight.Light,       hold: .05f),
+            "headsmansleap" => new(ImpactWeight.Heavy,  .8f, .08f,  .5f, slam: true),
+            "doomingblow"   => new(ImpactWeight.Medium, .6f, .09f),
+            "rendingflurry" => new(ImpactWeight.Light,       hold: .04f),
+            "warcry"        => new(ImpactWeight.Medium, .7f, fovKick: 2f),
+            "harvest"       => new(ImpactWeight.Light,       hold: .03f),
+            "bulwark"       => new(ImpactWeight.Medium, .7f),
+            "aegis"         => new(ImpactWeight.Medium, .6f),
+            "gravecircle"   => new(ImpactWeight.Light),
+            // Sorcerer
+            "bolt"         => new(ImpactWeight.Light, .55f, punch: .2f),
+            "hoarfrost"    => new(ImpactWeight.Light),
+            "glacierheart"  => new(ImpactWeight.Medium, .8f, .05f),
+            "witchmark"    => new(ImpactWeight.Light),
+            "witchfall"     => new(ImpactWeight.Heavy,  .8f, .08f, .4f, slam: true),
+            "redtide"       => new(ImpactWeight.Heavy,  .8f, .07f, .4f, slam: true),
+            "bloodstones"  => new(ImpactWeight.Light),
+            "spikes"       => new(ImpactWeight.Light),
+            "charnelskull" => new(ImpactWeight.Light, hold: .03f),
+            "lance"        => new(ImpactWeight.Light),
+            "glyph"        => new(ImpactWeight.Medium, .5f),
+            "bloodray"     => new(ImpactWeight.Light),
+            "shards"       => new(ImpactWeight.Light),
+            _ => default
+        };
+    }
+
+    Vector3 unshaken;
+    Vector2 shakeKick;
+    float shakeNoise, shakeDrain;
+    readonly float[] nextSkillShake = new float[4];
+    float nextHurtShake;
     static readonly bool LogShakes = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-autotest") >= 0;
-    /// Brief shake levels: 1 = single small kick, 2 = kick + oscillation, 3 = big noise burst. Directional:
-    /// the camera is pushed away from the source.
+
+    public void AddTrauma(float amount) => ApplyShake(3, transform.position, amount / ImpactTuning.Heavy.Trauma,
+        Vector2.zero, allowStack: false, "Camera trauma", nameof(AddTrauma));
+
     public static void Shake(int level, Vector3 source, float range = 999f, float amount = 1f,
         [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
     {
-        var r = I; if (!r || ReduceMotion || level <= 0) return;
-        if (r.target && (source - r.target.position).magnitude > range) return;
-        Vector3 away = r.transform.position - source; away.y = 0;
-        away = away.sqrMagnitude > 0.01f ? away.normalized : -r.transform.forward;
-        float amp = (level == 1 ? 0.04f : level == 2 ? 0.10f : 0.22f) * amount;
-        r.kickVel += away * amp * 40f * ShakeScale + Vector3.down * amp * 15f * ShakeScale;
-        r.AddTrauma((level == 1 ? 0.12f : level == 2 ? 0.3f : 0.6f) * amount);
-        if (LogShakes)
-            Debug.Log(System.FormattableString.Invariant($"[Shake] level={level} at=({source.x:0.00},{source.z:0.00}) t={Time.time:0.000} src={caller}"));
+        var rig = I;
+        if (!rig || !rig.InShakeRange(source, range)) return;
+        // Horde's existing Lord and Regent attack callers share this world-shake entry point.
+        bool boss = caller == "LordStrike" || caller == "Strike" && IsRegentStrike(source);
+        string skill = caller == "SigilResolve" ? "Lord's Sigil" : caller;
+        rig.ApplyShake(level, source, amount, rig.SourceDirection(source),
+            boss || caller == "SigilResolve", skill, caller);
     }
+
+    static bool IsRegentStrike(Vector3 source)
+    {
+        var battle = Gravemarch.Core.Battle.I;
+        var regent = battle ? battle.Regent : null;
+        return regent && (source == regent.Pos || source == regent.slamAt);
+    }
+
+    internal static void ShakeSkill(string id, string name, Vector3 source, Vector3 direction = default,
+        int? level = null, float? amount = null, bool punch = true,
+        [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
+    {
+        var rig = I;
+        if (!rig || !rig.InShakeRange(source, 40f)) return;
+        var impact = ImpactTuning.For(id);
+        int requested = level ?? impact.Level;
+        if (requested == 0) return;
+        int played = rig.BudgetedShake(requested, source, amount ?? impact.Strength,
+            rig.ImpactDirection(source, direction, impact.Slam), name, caller);
+        if (played == requested && punch && impact.Punch > 0 && (impact.Weight == ImpactWeight.Heavy || requested == 3))
+            rig.Punch(impact.Punch);
+        if (played > 0 && impact.FovKick > 0) rig.Kick(impact.FovKick);
+    }
+
+    internal static void ShakeAttack(int level, Vector3 source, float amount, Vector3 direction, bool slam = false,
+        string skill = "Weapon Attack", float range = 20f,
+        [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
+    {
+        var rig = I;
+        if (!rig || !rig.InShakeRange(source, range)) return;
+        rig.BudgetedShake(level, source, amount, rig.ImpactDirection(source, direction, slam), skill, caller);
+    }
+
+    internal static void ShakeHurt(Vector3 source,
+        [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
+    {
+        var rig = I;
+        if (!rig || !rig.InShakeRange(source, 30f) || Time.unscaledTime < rig.nextHurtShake) return;
+        if (rig.ApplyShake(1, source, 1f, rig.SourceDirection(source), false, "Hero hit", caller))
+            rig.nextHurtShake = Time.unscaledTime + ImpactTuning.HurtWindow;
+    }
+
+    int BudgetedShake(int level, Vector3 source, float strength, Vector2 direction, string skill, string caller)
+    {
+        float now = Time.unscaledTime;
+        // An impact can fall back one level. A busy fallback window drops it.
+        if (now < nextSkillShake[level])
+        {
+            level--;
+            strength *= .5f;
+        }
+        if (level == 0 || now < nextSkillShake[level] ||
+            !ApplyShake(level, source, strength, direction, false, skill, caller)) return 0;
+        nextSkillShake[level] = now + (level == 3 ? ImpactTuning.HeavyWindow :
+            level == 2 ? ImpactTuning.MediumWindow : ImpactTuning.LightWindow);
+        return level;
+    }
+
+    bool InShakeRange(Vector3 source, float range) =>
+        !ReduceMotion && ShakeScale > 0f && (!target || (source - target.position).sqrMagnitude <= range * range);
+
+    Vector2 SourceDirection(Vector3 source)
+    {
+        Vector3 away = transform.position - source;
+        away.y = 0;
+        Vector2 direction = ProjectShake(away);
+        return direction.sqrMagnitude > .0001f ? direction.normalized : Vector2.up;
+    }
+
+    Vector2 ImpactDirection(Vector3 source, Vector3 blow, bool slam)
+    {
+        // Moving the camera up moves the image down. A directed hit moves the image along the blow.
+        if (slam) return Vector2.up;
+        Vector2 direction = ProjectShake(-blow);
+        return direction.sqrMagnitude > .0001f ? direction.normalized : SourceDirection(source);
+    }
+
+    Vector2 ProjectShake(Vector3 direction) =>
+        new(Vector3.Dot(direction, transform.right), Vector3.Dot(direction, transform.up));
+
+    bool ApplyShake(int level, Vector3 source, float strength, Vector2 direction, bool allowStack, string skill, string caller)
+    {
+        if (ReduceMotion || ShakeScale <= 0f || level <= 0 || strength <= 0f) return false;
+        level = Mathf.Min(level, 3);
+        var size = ImpactTuning.Size(level);
+        float added = Mathf.Min(size.Trauma * strength, (allowStack ? 1f : ImpactTuning.SkillTraumaLimit) - trauma);
+        if (added <= 0f) return false;
+        float pixels = size.Pixels * added / size.Trauma;
+        float noisePixels = pixels * size.Noise;
+        shakeKick += direction * (pixels - noisePixels);
+        shakeNoise += noisePixels;
+        float remaining = shakeDrain > 0f ? trauma / shakeDrain : 0f;
+        trauma += added;
+        shakeDrain = trauma / Mathf.Max(size.Seconds, remaining);
+        if (LogShakes)
+            Debug.Log(System.FormattableString.Invariant($"[Shake] level={level} at=({source.x:0.00},{source.z:0.00}) t={Time.time:0.000} src={caller} skill={skill}"));
+        return true;
+    }
+
     public void Kick(float fov) { if (!ReduceMotion) fovKick += fov; }
-    public void Punch(float metres) { if (!ReduceMotion) zoom -= metres; }
+    public void Punch(float metres)
+    {
+        if (ReduceMotion || zoom < -metres) return;
+        zoom = -metres;
+        zoomVel = 0f;
+    }
 
     public void SetMode(Mode m, float blend)
     {
@@ -282,25 +471,35 @@ public class CameraRig : MonoBehaviour
         }
 
         unshaken = pos;   // the camera test separates the rig's own motion from hit shake and kicks
-        trauma = Mathf.Max(0, trauma - 1.6f * dt);
-        float s = trauma * trauma;
-        if (s > 0 && !paused)
+        if (ReduceMotion)
         {
-            float t = Time.unscaledTime * 26f;
-            Vector3 off = new Vector3(Mathf.PerlinNoise(t, 0) - 0.5f, Mathf.PerlinNoise(0, t) - 0.5f, 0) * 2f * 0.22f * s;
-            pos += rot * off;
-            rot *= Quaternion.Euler((Mathf.PerlinNoise(t, 7) - 0.5f) * 2f * s, (Mathf.PerlinNoise(9, t) - 0.5f) * 2f * s, (Mathf.PerlinNoise(t, t) - 0.5f) * 2f * 1.8f * s);
+            trauma = shakeNoise = zoom = zoomVel = fovKick = fovKickVel = 0f;
+            shakeKick = Vector2.zero;
         }
-        // directional kick spring
-        // (Gravemarch 2026-11-17) substepped: one explicit step of this stiff spring blows up at low frame rates
-        float rem = Mathf.Min(dt, 0.1f);
-        while (rem > 1e-5f)
+        else
         {
-            float h = Mathf.Min(rem, 1f / 240f); rem -= h;
-            kickVel += (-kick * 900f - kickVel * 38f) * h;
-            kick += kickVel * h;
+            if (!paused && mode == Mode.Follow && target)
+                pos += rot * Vector3.back * Mathf.Max(zoom, MinCamDist - curDist);
+            zoom = Mathf.SmoothDamp(zoom, 0f, ref zoomVel, .12f, Mathf.Infinity, dt);
+            if (trauma > 0f)
+            {
+                if (!paused && ShakeScale > 0f && target)
+                {
+                    float depth = Vector3.Dot(target.position - pos, rot * Vector3.forward);
+                    float metresPerPixel = 2f * Mathf.Max(MinCamDist, depth) *
+                        Mathf.Tan(fov * .5f * Mathf.Deg2Rad) / 1080f;
+                    float t = Time.unscaledTime * 26f;
+                    var noise = new Vector2(Mathf.PerlinNoise(t, 0f) - .5f, Mathf.PerlinNoise(0f, t) - .5f) * 2f;
+                    Vector2 offset = (shakeKick + noise * shakeNoise) * (metresPerPixel * ShakeScale);
+                    pos += rot * new Vector3(offset.x, offset.y, 0f);
+                }
+                float nextTrauma = Mathf.Max(0f, trauma - shakeDrain * dt);
+                float ratio = nextTrauma / trauma;
+                shakeKick *= ratio * ratio;
+                shakeNoise *= ratio * ratio;
+                trauma = nextTrauma;
+            }
         }
-        pos += kick;
         if (mode == Mode.Follow && target && !OldTilt) pos = KeepAboveGround(pos, paused ? 0f : dt);
         transform.SetPositionAndRotation(pos, rot);
 
@@ -463,9 +662,8 @@ public class CameraRig : MonoBehaviour
             Vector3 diff = pivot - wantPivot;
             if (diff.magnitude > 1.5f) pivot = wantPivot + diff.normalized * 1.5f;
         }
-        zoom = Mathf.SmoothDamp(zoom, 0, ref zoomVel, 0.12f, Mathf.Infinity, Mathf.Max(dt, 1e-5f));
         crowd = Mathf.MoveTowards(crowd, CrowdTarget(), dt / 0.6f);
-        float followDist = Mathf.Lerp(distance, BossArena ? 6.8f : 6.4f, crowd) + (lockTarget ? 0.5f : 0f) + zoom;
+        float followDist = Mathf.Lerp(distance, BossArena ? 6.8f : 6.4f, crowd) + (lockTarget ? 0.5f : 0f);
         baseFovTarget = Mathf.Lerp(60f, 64f, crowd);
         // the war-table end (HighPose's look point and distance, on the same heading)
         HighPose(dt, out _, out _);
@@ -783,10 +981,9 @@ public class CameraRig : MonoBehaviour
             if (diff.magnitude > 1.5f) pivot = wantPivot + diff.normalized * 1.5f;
         }
 
-        zoom = Mathf.SmoothDamp(zoom, 0, ref zoomVel, 0.12f, Mathf.Infinity, Mathf.Max(dt, 1e-5f));
         Vector3 back = rot * Vector3.back;
         crowd = Mathf.MoveTowards(crowd, CrowdTarget(), dt / 0.6f);
-        float want = Mathf.Lerp(distance, BossArena ? 6.8f : 6.4f, crowd) + (lockTarget ? 0.5f : 0f) + zoom;
+        float want = Mathf.Lerp(distance, BossArena ? 6.8f : 6.4f, crowd) + (lockTarget ? 0.5f : 0f);
         baseFovTarget = Mathf.Lerp(60f, 64f, crowd);
         float allowed = want;
         if (Physics.SphereCast(pivot, 0.45f, back, out var hit, want, CameraMask, QueryTriggerInteraction.Ignore))

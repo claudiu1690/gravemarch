@@ -13,7 +13,7 @@ internal sealed partial class GMMarchMap
     const float DetailWidth = 470;
     static readonly Color Slate = new Color32(16, 21, 27, 255), ThreatSlate = new Color32(42, 15, 14, 255),
         ThreatInk = new Color32(216, 70, 60, 255);
-    static readonly Rect MarchHeader = new(40, 34, 420, 152), RoutePrompt = new(707, 34, 506, 68);
+    static readonly Rect MarchHeader = new(40, 34, 650, 152), RoutePrompt = new(707, 34, 506, 68);
     static readonly Vector2[] CardSides = { Vector2.right, Vector2.left, Vector2.down, Vector2.up };
     readonly List<Rect> routeObstacles = new(17);
     Image detailTick;
@@ -27,25 +27,30 @@ internal sealed partial class GMMarchMap
         internal float top;
     }
 
-    void RouteHeader(int next)
+    void RouteHeader(int next, int offered)
     {
         // UI fix 1 (2026-12-09): all route controls and overlays share the hideable map layer.
         var header = MapPlate(routeUi, "March progress", MarchHeader.x, MarchHeader.y, MarchHeader.width, 92, Slate, out _);
-        RouteLabel(header, $"Battle {next + 1} of {MarchRun.Steps}", 24, 6, 235, 44, 28, Parchment);
-        var march = RouteLabel(header, "THE MARCH", 218, 6, 180, 44, 18, Bronze);
+        RouteLabel(header, GMMapWords.BattleProgress(next + 1), 24, 6, 235, 44, 28, Parchment);
+        bool storm = GM.I.campaign.Tier == 2;
+        var march = RouteLabel(header, storm ? "STORM" : "THE MARCH", MarchHeader.width - 202, 6, 180, 44,
+            storm ? 25 : 18, storm ? Gold : Bronze);
         march.alignment = TextAlignmentOptions.MidlineRight;
         march.characterSpacing = 2;
+        const float pitch = 43;
+        float first = (MarchHeader.width - (MarchRun.Steps - 1) * pitch) / 2;
         for (int i = 0; i < MarchRun.Steps; i++)
         {
-            float x = 38 + i * 43;
+            float x = first + i * pitch;
             bool keep = i == MarchRun.Steps - 1;
-            bool threat = MarchDeal.IsLordLine(i + 1) || keep;
+            bool threat = MarchDeal.IsLordLine(MarchRun.RowAt(i)) || keep;
             float size = i == next || keep ? 26 : i < next ? 22 : 19;
             Color ink = i < next ? new Color32(95, 174, 107, 255) : i == next ? Gold :
                 threat ? new Color32(181, 58, 48, 255) : new Color32(86, 90, 99, 255);
             if (i == next) Glow(header, x - 28, 36, 56, 56, WithAlpha(Gold, .7f));
             MapImage(header, SpriteFor(RouteArt.DiamondBack), x - size / 2, 64 - size / 2, size, size, ink);
-            MapImage(header, SpriteFor(RouteArt.Diamond), x - 15, 49, 30, 30, WithAlpha(Color.white, .9f));
+            MapImage(header, SpriteFor(RouteArt.Diamond), x - 15, 49, 30, 30, WithAlpha(Color.white, .9f))
+                .gameObject.name = "Battle diamond " + (i + 1);
         }
 
         // UI fix 2 (2026-12-09)
@@ -56,11 +61,7 @@ internal sealed partial class GMMarchMap
         };
         var prompt = MapPlate(routeUi, "Choose next battle", RoutePrompt.x, RoutePrompt.y, RoutePrompt.width,
             RoutePrompt.height, Slate, out _);
-        int offered = 0;
-        for (int slot = 0; slot < MarchRun.Choices(next); slot++)
-            if (MarchRun.Offered(next, slot)) offered++;
-        string instruction = offered == MarchRun.Choices(next) ? "Choose your next battle" :
-            offered == 1 ? "One unused arena remains" : $"Choose from {offered} unused arenas";
+        string instruction = offered == 1 ? "Select the marked territory" : "Choose your next battle";
         RouteLabel(prompt, instruction, 20, 0, RoutePrompt.width - 40, RoutePrompt.height, 27,
             Parchment, center: true);
     }
@@ -139,55 +140,65 @@ internal sealed partial class GMMarchMap
         else OpenBuild(0);
     }
 
-    void BuildChoice(Choice choice, int slot)
+    void BuildChoice(Choice choice, int slot, int battle)
     {
         var field = choice.field;
+        var spoils = MarchSpoils.For(field);
         bool threat = choice.kind != MarchSpoils.Kind.Ordinary;
-        string number = (choice.order + 1).ToString();
-        choice.node = Node(routeUi, "Choice_" + number, 0, 0, 0, 0);
+        string id = "Choice_" + (System.Array.IndexOf(choiceOrder, slot) + 1);
+        choice.node = Node(routeUi, id, 0, 0, 0, 0);
         choice.nodeFade = choice.node.gameObject.AddComponent<CanvasGroup>();
         choice.glow = Glow(choice.node, -85, -85, 170, 170, Color.clear);
         choice.socket = Node(choice.node, "Battle socket", -34, -34, 68, 68);
         Centre(choice.socket);
         choice.socket.anchoredPosition = Vector2.zero;
         choice.marker = KindSocket(choice.socket, 0, 0, 68, choice.kind);
-
         Hit(Node(choice.node, "Socket hit area", -54, -38, 115, 81));
         SpoilSocket(choice.node, 23, 5, 38, field.Keep ? KeepSpoilIcon : DomainIcon(field.Domain),
             field.Keep ? Gold : SpoilInk(field.Domain));
 
-        float width = 30 + field.Name.Length * 15;
-        var tag = choice.tag = MapPlate(choice.node, "Territory name", -width / 2, 50, width, 36, threat ? ThreatSlate : Slate,
+        // Domain points polish (2026-12-09)
+        string mainSpoils = spoils.MainSpoils();
+        string skillTag = spoils.SkillTag(GM.I.campaign.build);
+        if (skillTag != null) mainSpoils = mainSpoils == null ? skillTag : $"{mainSpoils} · {skillTag}";
+        string gain = spoils.points > 0 || skillTag != null ? $"Spoils  {mainSpoils}" : null;
+        float width = Mathf.Max(30 + field.Name.Length * 15, gain == null ? 0 : 20 + gain.Length * 8);
+        float height = gain == null ? 36 : 59;
+        var tag = choice.tag = MapPlate(choice.node, "Territory name", -width / 2, 50, width, height, threat ? ThreatSlate : Slate,
             out choice.nameFrame, 14f, 3f);
         choice.nameLabel = RouteLabel(tag, field.Name.ToUpperInvariant(), 8, 0, width - 16, 36, 25, Parchment,
             heading: true, center: true);
         choice.nameLabel.characterSpacing = 1;
+        if (gain != null)
+        {
+            var label = RouteLabel(tag, gain, 8, 32, width - 16, 22, 18, Gold, center: true);
+            label.name = "Territory spoils";
+            width = Mathf.Max(width, Mathf.Ceil(label.preferredWidth) + 16);
+            tag.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            choice.nameLabel.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width - 16);
+            label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width - 16);
+        }
         Hit(tag);
         Target(choice.node, slot);
-        choice.detail = ChoiceDetails(choice);
+        choice.detail = ChoiceDetails(field, spoils, battle, mainSpoils);
         choice.detailFade = choice.detail.gameObject.AddComponent<CanvasGroup>();
         choice.detailFade.blocksRaycasts = false;
         choice.detail.gameObject.SetActive(false);
     }
 
-    RectTransform ChoiceDetails(Choice choice)
+    RectTransform ChoiceDetails(MarchRun.Node field, MarchSpoils spoils, int battle, string mainSpoils)
     {
-        var field = choice.field;
-        var spoils = MarchSpoils.For(field);
         var kind = spoils.kind;
         bool threat = kind != MarchSpoils.Kind.Ordinary;
         bool elite = kind == MarchSpoils.Kind.Elite;
         string boss = field.Keep ? "The Pale Regent" : field.Lord != null ? "Lord " + field.Lord :
             string.IsNullOrEmpty(spoils.captain) ? null : "Captain " + spoils.captain;
-        string[] rewards = MarchSpoils.SpoilsLines(field);
-        string runeDetail = MarchSpoils.DetailLine(field);
+        string runeDetail = spoils.RuneDetail();
+        string progress = spoils.points > 0 ? GMMapWords.SpoilsProgress(field.Domain, spoils.points) : null;
         var rune = RuneBook.Find(spoils.runeId);
         bool hasRuneRow = !string.IsNullOrEmpty(runeDetail);
-        bool awardedRune = rune != null && !RuneBook.Owns(rune.Id);
-        // Elite spoils already list the rune by name. Draw it once in the tall, icon-led row.
-        bool listsRune = rune != null && (elite || kind == MarchSpoils.Kind.Lord && awardedRune);
-        int rewardCount = rewards.Length - (hasRuneRow && listsRune ? 1 : 0);
-        float height = 266 + (boss == null ? 0 : 38) + rewardCount * 42 + (hasRuneRow ? (rune != null ? 84 : 42) : 0);
+        float height = 266 + (boss == null ? 0 : 38) + (mainSpoils == null ? 0 : 42) +
+            (progress == null ? 0 : 30) + (hasRuneRow ? (rune != null ? 84 : 42) : 0);
         var card = MapPlate(routeUi, "Territory details", 0, 0, DetailWidth, height, new Color32(18, 22, 28, 255), out _);
 
         KindSocket(card, 13, 19, 62, kind);
@@ -216,14 +227,22 @@ internal sealed partial class GMMarchMap
         DetailsRow(card, field.Keep ? KindIcon(kind) : cinder ? MonsterIcon : SpriteFor(RouteArt.Dead),
             Parchment, $"Held by {(field.Keep ? "The Pale Regent" : field.Faction)}", y, Parchment);
         y += 38;
-        DetailsRow(card, SpriteFor(RouteArt.Attack), Parchment, MarchSpoils.BattleLine(field), y, Parchment);
+        DetailsRow(card, SpriteFor(RouteArt.Attack), Parchment, MarchSpoils.BattleLine(field, battle), y, Parchment);
         y += 46;
 
         DetailsCaption(card, "SPOILS", y, Gold);
         y += 34;
-        for (int i = 0; i < rewardCount; i++, y += 42)
+        if (mainSpoils != null)
+        {
             DetailsRow(card, field.Keep ? KeepSpoilIcon : DomainIcon(field.Domain), field.Keep ? Gold : SpoilInk(field.Domain),
-                rewards[i], y, Gold, 26);
+                mainSpoils, y, Gold, 26);
+            y += 42;
+        }
+        if (progress != null)
+        {
+            RouteLabel(card, progress, 70, y - 3, 380, 28, 19, Parchment);
+            y += 30;
+        }
 
         if (hasRuneRow && rune != null)
         {

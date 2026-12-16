@@ -118,16 +118,49 @@ public sealed class MarchLand : MonoBehaviour
         }
     }
 
-    /// fields: one per territory in Index order (camp and Keep included). path: the slot fought on each line from 1,
-    /// as MarchRun's path. next: the line of the current choices (0 when there are none). cleared: lines won (the
-    /// gold border closes round them and your standard stands on each territory you fought for).
-    /// Camera proofs can give selected territories the same light and terrain brightness as a current choice.
-    /// The route can keep the current position lit while lowering the other unavailable territories.
+    // The builder's stills specify one slot per row.
     public void Apply(IList<Field> fields, IList<int> path, int next, int cleared, ISet<int> choiceBrightness = null, int current = -1)
     {
-
         var fought = new HashSet<int>();
         for (int l = 0; l < cleared && l < path.Count; l++) fought.Add(Index(l + 1, path[l]));
+        Apply(fields, fought, next, cleared, choiceBrightness, current);
+    }
+
+    // The existing map view passes a battle number. Convert it to a row for the baked land.
+    internal void Apply(IList<Field> fields, Gravemarch.Core.MarchRun.SlotPath path, int next, int cleared,
+        ISet<int> choiceBrightness = null, int current = -1)
+    {
+        int nextRow = next == 0 ? 0 : Gravemarch.Core.MarchRun.RowAt(next - 1);
+        if (current >= 0 && path.Count > 0)
+        {
+            var last = path.Visits[path.Count - 1];
+            current = Index(last.row, last.slot);
+        }
+        if (choiceBrightness != null && path.Count < Gravemarch.Core.MarchRun.Steps)
+        {
+            int row = Gravemarch.Core.MarchRun.RowAt(path.Count);
+            int offset = Index(row, 0) - Index(path.Count + 1, 0);
+            var choices = new HashSet<int>();
+            foreach (int choice in choiceBrightness) choices.Add(choice + offset);
+            choiceBrightness = choices;
+        }
+        Apply(fields, path.Visits, nextRow, cleared, choiceBrightness, current);
+    }
+
+    internal void Apply(IList<Field> fields, IReadOnlyList<Gravemarch.Core.MarchRun.Visit> path, int nextRow,
+        int cleared, ISet<int> choiceBrightness = null, int current = -1)
+    {
+        var fought = new HashSet<int>();
+        for (int step = 0; step < cleared; step++) fought.Add(Index(path[step].row, path[step].slot));
+        int clearedRows = cleared == 0 ? 0 : path[cleared - 1].row;
+        if (clearedRows != 0 && cleared < Gravemarch.Core.MarchRun.Steps &&
+            Gravemarch.Core.MarchRun.RowAt(cleared) == clearedRows) clearedRows--;
+        Apply(fields, fought, nextRow, clearedRows, choiceBrightness, current);
+    }
+
+    // The border follows completed rows and standards follow individual wins.
+    void Apply(IList<Field> fields, HashSet<int> fought, int next, int cleared, ISet<int> choiceBrightness, int current)
+    {
         var mask = new Vector4[FieldCount * 6];
         var br = new Vector4[6];
         var hz = new Vector4[6];
@@ -138,11 +171,12 @@ public sealed class MarchLand : MonoBehaviour
             var f = MapLook(fields[i]);
             if (f == Field.Ring) rings |= 1 << i;
             mask[(int)f * 6 + i / 4][i % 4] = 1f;
-            bool choice = (next > 0 && s.line == next) || (choiceBrightness?.Contains(i) ?? false);
-            bool ahead = !choice && s.line > Mathf.Max(next, cleared) && s.line < 9;
+            bool won = fought.Contains(i);
+            bool choice = !won && ((next > 0 && s.line == next) || (choiceBrightness?.Contains(i) ?? false));
+            bool ahead = !won && !choice && s.line > Mathf.Max(next, cleared) && s.line < Lines;
             br[i / 4][i % 4] = choice ? 1.3f : ahead ? 0.72f : s.region == Region.Camp ? 1f : 0.86f;
             hz[i / 4][i % 4] = ahead ? 1f : 0f;
-            state[i] = s.region is Region.Camp or Region.Keep ? -1f : choice ? 1.7f : ahead ? 0.18f : fought.Contains(i) ? 0.75f : 0.5f;
+            state[i] = s.region is Region.Camp or Region.Keep ? -1f : choice ? 1.7f : ahead ? 0.18f : won ? 0.75f : 0.5f;
             if (current >= 0 && !choice)
             {
                 br[i / 4][i % 4] = i == current ? 1f : 0.68f;
@@ -153,8 +187,8 @@ public sealed class MarchLand : MonoBehaviour
                 bool on = d.field == f;
                 if (d.root.activeSelf != on) d.root.SetActive(on);
             }
-            if (s.heroFlag) s.heroFlag.SetActive(fought.Contains(i));
-            if (s.lordFlag) s.lordFlag.SetActive(s.line > cleared);
+            if (s.heroFlag) s.heroFlag.SetActive(won);
+            if (s.lordFlag) s.lordFlag.SetActive(!won && s.line > cleared);
         }
         ApplyRingRelief(rings);
         hovered = -1;

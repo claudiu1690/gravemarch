@@ -101,12 +101,11 @@ public sealed partial class GMMapShots : MonoBehaviour
         if (Has("-mapuistage"))
         {
             GM.I.StartKnightForTest();
-            GameRequests.ConfirmHero(new HeroLook { name = "Marshal" });
             GM.I.campaign.mapSeed = 10; // LoadConquestMap yields on scene load before rolling the anchors.
         }
         else if (Campaign.HasSave) GameRequests.ContinueGame();
         else if (round40) throw new InvalidOperationException("The map proof requires its staged Continue save.");
-        else { GM.I.StartKnightForTest(); GameRequests.ConfirmHero(new HeroLook { name = "Marshal" }); }
+        else GM.I.StartKnightForTest();
         yield return Until(() => GameState.Flow == FlowState.ConquestMap && !GM.I.LoadingScene, "conquest map");
         if (Has("-mapuistage")) { Stage(); yield return null; }
         var screen = GetComponent<GMUIRoot>().map;

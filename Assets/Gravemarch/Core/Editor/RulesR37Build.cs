@@ -55,7 +55,8 @@ namespace Gravemarch.CoreEditor
             var line = ringFace ? ringFace.GetComponent<ParticleSystemRenderer>() : null;
             if (!EnemyKind.Necromancer.elite || !EnemyKind.CinderWitch.elite || !line || !line.sharedMaterial)
                 throw new InvalidOperationException("Missing faction elite or rank ring.");
-            float[] legacy = { 72000f, 115200f, 172800f }, carried = { 1900000f, 3040000f, 4560000f };
+            // Difficulty polish (2026-12-09): tier 2 (Storm) health follows MarchWaves.StormHealth instead of the old fixed 1.6
+            float[] legacy = { 72000f, 72000f * Progression.TierHp(2), 172800f }, carried = { 1900000f, 1900000f * Progression.TierHp(2), 4560000f };
             for (int tier = 1; tier <= 3; tier++)
                 if (!Mathf.Approximately(Battle.RegentHealth(tier, false), legacy[tier - 1]) ||
                     !Mathf.Approximately(Battle.RegentHealth(tier, true), carried[tier - 1]))

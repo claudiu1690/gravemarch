@@ -9,19 +9,19 @@ namespace Gravemarch.Core
             FirstBlow = "firstblow", BlackDraught = "blackdraught", RedPact = "redpact",
             OpenWound = "openwound", MarrowCrown = "marrowcrown", Ossuary = "ossuary";
 
-        const float StillDelay = .5f, StillGrowth = 2f, StillStart = 2.5f, StillEnd = 5f, StillPulse = 1f;
+        const float StillDelay = .5f, StillGrowth = 2f, StillPulse = 1f;
+        internal const float StillStart = 2.5f, StillEnd = 5f;
         const float RollReach = 1.4f, PactShare = .25f, WoundShare = .5f;
         // review R2 (2026-12-09): The flask opens a window for Curse on hit.
         const float DraughtSeconds = 6f, DraughtFadeSeconds = .35f;
-        const float CrownReach = 3f, CrownRecovery = 1.5f, OssuaryReach = 5f, ShardSpeed = 30f;
-        const int ShardsPerSecond = 6;
+        const float CrownReach = 3f, CrownRecovery = 1.5f, ShardSpeed = 30f;
 
         static readonly HashSet<string> shown = new();
         static readonly HashSet<int> rolledThrough = new();
         static readonly List<Enemy> nearby = new();
+        static readonly Enemy[] winterBites = new Enemy[RuneEffects.WinterBiteLimit];
         static readonly List<Enemy> rollingFoes = new();
-        static readonly Queue<float> shardTimes = new(ShardsPerSecond);
-        static readonly List<Shard> shards = new(ShardsPerSecond);
+        static readonly List<Shard> shards = new();
         static float stillFor, nextFrost, nextCrown, draughtUntil, draughtFadeUntil;
         static bool iceRoll;
         static float CurseSeconds => ((Techniques.Rule)Techniques.Tracks["markingthrust"]).curseSeconds;
@@ -41,7 +41,8 @@ namespace Gravemarch.Core
             Forks.Rolled += Rolled;
             Forks.FlaskDrunk += FlaskDrunk;
             Forks.Ticked += Tick;
-            Forks.Killed += Killed;
+            XpShards.PickedUp += PickedUpXpShard;
+            SorcererFx.Played += RuneEffects.BloodStaffBolt;
         }
 
         internal static void Subscribe() { }
@@ -56,10 +57,10 @@ namespace Gravemarch.Core
             StopWinter();
             nextCrown = 0f;
             draughtUntil = draughtFadeUntil = 0f;
-            shardTimes.Clear();
             foreach (var shard in shards) shard.visual.Stop();
             shards.Clear();
             RuneEffects.StopDrip();
+            RuneEffects.StopStaffBolts();
         }
 
         static void Announce(string id, bool oncePerBattle = true)
@@ -68,9 +69,10 @@ namespace Gravemarch.Core
                 GameEvents.Banner?.Invoke(RuneBook.Find(id).ShortName.ToUpperInvariant(), "");
         }
 
-        internal static void FoeHit(Enemy foe, float amount)
+        internal static void FoeHit(Enemy foe, float amount, string source)
         {
             if (amount <= 0f) return;
+            if (AutoPilot.SorcererMarchRequested) AutoPilot.I?.RecordSorcererDamage(foe, source, amount);
             bool first = !foe.RuneFirstHit;
             foe.RuneFirstHit = true;
             var hero = Hero.I;
@@ -89,6 +91,12 @@ namespace Gravemarch.Core
                 foe.ApplyBleed(.25f * Skills.Base(hero), 4f);
                 Announce(OpenWound);
             }
+        }
+
+        internal static void ReportBleedDamage(Enemy foe, float damage)
+        {
+            if (AutoPilot.SorcererMarchRequested) AutoPilot.I?.RecordSorcererDamage(foe, "Bleed", damage);
+            Battle.ReportDamage("Bleed", damage);
         }
 
         internal static void HeroHit(Hero hero, Enemy foe)
@@ -216,8 +224,13 @@ namespace Gravemarch.Core
 
         static void Tick(Hero hero, float dt)
         {
-            if (!Fighting(hero)) return;
+            if (!Fighting(hero))
+            {
+                RuneEffects.StopStaffBolts();
+                return;
+            }
             TickShards(dt);
+            RuneEffects.TickStaffBolts();
             if (!RuneBook.Has(StillWinter) || hero.RuneInMotion)
             {
                 StopWinter();
@@ -232,28 +245,43 @@ namespace Gravemarch.Core
             if (active < nextFrost) return;
             nextFrost += StillPulse;
             Horde.I.Query(at, radius, nearby);
-            foreach (var foe in nearby) foe.ApplyChill(1);
-            if (nearby.Count > 0) Announce(StillWinter);
+            if (nearby.Count == 0) return;
+            int eligible = 0;
+            foreach (var foe in nearby)
+            {
+                bool wasFrozen = foe.Frozen;
+                int stacks = foe.chill;
+                float until = foe.chillUntil;
+                foe.ApplyChill(1);
+                if (wasFrozen || foe.Frozen || foe.chill == stacks && foe.chillUntil == until) continue;
+                // Sample uniformly without allocating or changing the order of the gameplay pulse.
+                int seat = eligible < winterBites.Length ? eligible : RuneEffects.StillWinterBiteSeat(eligible + 1);
+                eligible++;
+                if (seat < winterBites.Length) winterBites[seat] = foe;
+            }
+            RuneEffects.StillWinterSwell();
+            for (int i = 0; i < Mathf.Min(eligible, winterBites.Length); i++)
+            {
+                RuneEffects.StillWinterBite(winterBites[i]);
+                winterBites[i] = null;
+            }
+            Announce(StillWinter);
         }
 
-        static void Killed(Enemy foe)
+        // Difficulty polish (2026-12-09)
+        static void PickedUpXpShard(Hero hero)
         {
-            var hero = Hero.I;
-            if (!Fighting(hero) || !RuneBook.Has(Ossuary) ||
-                (foe.Pos - hero.transform.position).sqrMagnitude > OssuaryReach * OssuaryReach) return;
-            float now = Time.time;
-            while (shardTimes.Count > 0 && now - shardTimes.Peek() >= 1f) shardTimes.Dequeue();
-            if (shardTimes.Count >= ShardsPerSecond) return;
-            var target = Horde.I.Nearest(foe.Pos, DomainRules.ShardRange, foe);
+            if (!Fighting(hero) || !RuneBook.Has(Ossuary)) return;
+            Vector3 origin = hero.transform.position;
+            var target = Horde.I.Nearest(origin, DomainRules.ShardRange);
             if (!target) return;
 
-            Vector3 from = foe.Pos + Vector3.up * .8f;
+            Vector3 from = origin + Vector3.up * .8f;
             Vector3 aim = target.Pos + Vector3.up * .8f - from;
-            shardTimes.Enqueue(now);
             shards.Add(new Shard
             {
                 target = target, serial = target.serial, start = from, position = from, damage = .6f * Skills.Base(hero),
-                expires = now + DomainRules.ShardRange / ShardSpeed + .12f,
+                expires = Time.time + DomainRules.ShardRange / ShardSpeed + .12f,
                 visual = RuneEffects.Ossuary(from, aim)
             });
             Announce(Ossuary);

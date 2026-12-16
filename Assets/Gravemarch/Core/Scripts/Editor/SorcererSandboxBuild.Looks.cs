@@ -49,14 +49,29 @@ namespace Gravemarch.CoreEditor
                     (int)HumanBodyBones.RightLittleDistal-(int)HumanBodyBones.LeftThumbProximal+1)
                     .Select(n=>(HumanBodyBones)n).Where(b=>animator.GetBoneTransform(b)).ToArray();
                 cat.gripRotations=cat.gripBones.Select(b=>animator.GetBoneTransform(b).localRotation).ToArray();
+                var idle = Library.AnimClip("s_idle_cast");
+                var legs = Library.AnimClip("k_idle");
+                if (!idle || !legs) throw new BuildFailedException("Missing the Sorcerer staff sheet idle clips.");
+                var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+                var fingers = animator.gameObject.AddComponent<HandGrip>();
+                fingers.Setup();
+                SorcererStaffSheet.Pose(animator, legs, idle, idle.length * .35f, casting: false);
+                fingers.ApplyNow();
+                float heldPalmHeight = hand.TransformPoint(palm).y - skeleton.transform.position.y;
                 var baseParts = ReadOutfit(3);
                 baseParts.Remove("ABAC");
                 int palette=2; // The midnight set keeps the wide hat dark under the battle grade.
                 string selectedPalette=Environment.GetEnvironmentVariable("GM_SORC_PALETTE");
                 if (!string.IsNullOrEmpty(selectedPalette) && (!int.TryParse(selectedPalette,out palette) || palette<1 || palette>4))
                     throw new BuildFailedException("Expected garment palette 1..4");
-                cat.looks = new KnightLooks.Set[4];
-                for (int i = 0; i < 4; i++)
+                cat.looks = new KnightLooks.Set[Names.Length];
+                cat.staffGrips = new SorcererCatalogue.StaffGrip[Names.Length];
+                var staves = new[]
+                {
+                    ("PolygonDarkFantasy", "01"), ("PolygonDarkFantasy", "01"),
+                    ("PolygonDarkFortress", "01"), ("PolygonDungeonRealms", "06")
+                };
+                for (int i = 0; i < staves.Length; i++)
                 {
                     var parts = i == 0 ? WizardPartsFor(1,true,2,3) : new Dictionary<string, string>(baseParts);
                     if (i >= 1) { parts.Remove("AFAC"); Replace("04_10TORS 06_22AHED 02_13ALWL 02_14ALWR 02_15HNDL 02_16HNDR 02_20FOTL 02_21FOTR"); }
@@ -66,16 +81,27 @@ namespace Gravemarch.CoreEditor
                         parts.Remove("AHPL"); parts.Remove("AHPR");
                         Replace("07_22AHED 01_10TORS 01_17HIPS 03_11AUPL 03_12AUPR 03_29ASHL 03_30ASHR");
                     }
-                    string pack = i == 0 ? "PolygonDungeonRealms" : i == 3 ? "PolygonDarkFantasy" : "PolygonDarkFortress";
-                    string num = new[] { "05", "02", "03", "01" }[i];
+                    var (pack, num) = staves[i];
                     var staff = Load<GameObject>($"Assets/Synty/{pack}/Prefabs/Weapons/SM_Wep_Staff_{num}.prefab");
+                    var held = UnityEngine.Object.Instantiate(staff, hand, false);
+                    try
+                    {
+                        var up = (Vector3.up + skeleton.transform.right * .20f).normalized;
+                        held.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(skeleton.transform.forward, up), up);
+                        cat.staffGrips[i] = SorcererStaffSheet.MeasureGrip(held.transform, heldPalmHeight);
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(held); }
                     cat.looks[i] = new KnightLooks.Set
                     {
                         name = Names[i],
                         rightPalm = palm, leftPalm = leftPalm,
                         sword = staff,
                         parts = parts.Values.Select(n => new KnightLooks.Part { prefab = Load<GameObject>(Parts + n + ".fbx"), sorcerer = true }).ToArray(),
-                        preset = RobePreset(palette-1)
+                        // Owner (2026-12-05, hero select): the charcoal robe, Synty's shipped FantasyKnights_02 material
+                        // on the clothing parts of every look (hall and battle share these presets); the beard and hair
+                        // keep the shipped Sorcerer material of the chosen palette so the beard stays white.
+                        preset = GMCoreBuild.SidekickPreset("FantasyKnights", 2),
+                        hairPreset = RobePreset(palette-1)
                     };
                     void Replace(string list)
                     {
@@ -87,9 +113,6 @@ namespace Gravemarch.CoreEditor
             cat.staffSurvey = new[] { ("PolygonDungeonRealms", 6), ("PolygonDarkFortress", 3), ("PolygonDarkFantasy", 1) }
                 .SelectMany(pack => Enumerable.Range(1, pack.Item2).Select(n => Load<GameObject>($"Assets/Synty/{pack.Item1}/Prefabs/Weapons/SM_Wep_Staff_{n:00}.prefab")))
                 .ToArray();
-            cat.headSeats = new Vector3[4];
-            cat.hasHeadGem = new bool[4];
-            for (int i = 0; i < 4; i++) cat.hasHeadGem[i] = FindGem(cat.looks[i].sword, out cat.headSeats[i]);
             cat.cardIcons = new[]{"ICON_DarkFantasyMenus_Sword_01_Clean","ICON_SM_Wep_Staff_01_DarkFantasy_Clean",
                 "SPR_DarkFantasyMenus_Icon_Swords_01","ICON_DarkFantasyMenus_Spell_02_Clean",
                 "SPR_DarkFantasy_Greeble_Banner_01","SPR_DarkFantasyMenus_Sigil_Diamond_Medium_01"}.Select(name =>

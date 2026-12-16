@@ -119,7 +119,7 @@ namespace Gravemarch.Core
         }
 
         internal static float ThrustReach(OwnedSkill skill) =>
-            Reach(skill) * (Forks.B(skill) && Forks.Has("markingthrust.b.longlane") ? LongLaneReach : 1f);
+            Reach(skill) * (Forks.B(skill) && skill.side.Contains("markingthrust.b.longlane") ? LongLaneReach : 1f);
 
         static void Thrust(Blow b)
         {
@@ -168,6 +168,7 @@ namespace Gravemarch.Core
                 }
                 visualHits.Add(foe);
             }
+            b.Hold(firstOnly: true);
             if (!Forks.A(skill))
             {
                 b.hero.AtWeaponContact(pose =>
@@ -242,8 +243,6 @@ namespace Gravemarch.Core
         {
             Sound("headsmansleap.land", b.origin, "hit.heavy");
             bool a = Forks.A(b.skill), longLeap = Forks.B(b.skill);
-            // review R1 (2026-12-09): the contact resolves once at the leap destination, including on a miss.
-            ShakeContact(b.origin, a || longLeap ? 3 : 2);
             if (!longLeap) KnightFxFork.BeginCast3(b.hero, b.skill, b.origin);
             var rule = For(b.skill);
             float knock = longLeap && Forks.Has("headsmansleap.b.crater") ? CraterThrow : rule.knock;
@@ -259,6 +258,8 @@ namespace Gravemarch.Core
             b.hero.AtWeaponContact(pose =>
             {
                 Vector3 landing = Hero.KnightPlant(pose, b.origin, b.aim);
+                ShakeContact(b.skill, landing, amount: a || longLeap ? 1f : null);
+                b.Hold();
                 if (a || longLeap) KnightFxFork.LeapImpact3(b.hero.transform.position, landing, b.aim, longLeap);
                 else KnightFx.LeapLanding(landing, b.aim, b.reach);
                 if (!longLeap) KnightFx.Hits(KnightFx.Leap, visualHits, landing, b.aim);
@@ -323,14 +324,26 @@ namespace Gravemarch.Core
 
                 if (Forks.A(s)) KnightFxFork.DeepCut3(b.hero, b.origin, b.aim, index, first);
                 else b.hero.ShowKnightFlurryFx(b.hero.KnightCastStart, index);
-                b.hero.AutomaticTechnique(() => Cut(b, b.aim, index, rule.angle, rule.limit, first, visualContact: true));
-                if (index != lastContact) return;
                 int cuts = Cuts(s);
+                b.hero.AutomaticTechnique(() =>
+                {
+                    bool final = index >= lastContact && index + 1 >= cuts;
+                    if (final) b.TrackHold();
+                    Cut(b, b.aim, index, rule.angle, rule.limit, first, visualContact: true);
+                    if (final) b.Hold();
+                });
+                if (index != lastContact) return;
                 for (int i = index + 1; i < cuts; i++)
                 {
                     int bonus = i;
                     b.Later((i - index) * rule.flurry.interval,
-                        () => Cut(b, b.aim, bonus, rule.angle, rule.limit, first, visualContact: false));
+                        () =>
+                        {
+                            bool final = bonus == cuts - 1;
+                            if (final) b.TrackHold();
+                            Cut(b, b.aim, bonus, rule.angle, rule.limit, first, visualContact: false);
+                            if (final) b.Hold();
+                        });
                 }
                 b.hero.HoldTechnique((cuts - index - 1) * rule.flurry.interval);
             });
@@ -347,9 +360,11 @@ namespace Gravemarch.Core
             var centre = b.hero.transform.position;
             Vector3 aim = Quaternion.AngleAxis(index * (360f / sweep.cuts), Vector3.up) * b.aim;
             KnightFxFork.ReapingCut3(centre, aim, sweep.first);
+            if (index + 1 >= sweep.cuts + sweep.bonus) b.TrackHold();
             var struck = Cut(b, aim, index, ReapingArc, ReapingTargets, first: false, visualContact: true);
             if (index + 1 >= sweep.cuts + sweep.bonus)
             {
+                b.Hold();
                 if (reaping == sweep) reaping = null;
                 if (Forks.Has("rendingflurry.b.lastcut"))
                 {
@@ -457,7 +472,7 @@ namespace Gravemarch.Core
         static void DealFlurryBleed(Blow b, Enemy foe, float damage)
         {
             if (foe.StoreBlocksDamage(damage)) return;
-            foe.hp -= damage;
+            foe.SubtractHealth(damage);
             Battle.ReportDamage(b.skill.def.name, damage);
             if (Battle.Build.Dominion(Domain.Blood, 3))
             {
@@ -563,6 +578,8 @@ namespace Gravemarch.Core
                     stop: lord ? 0f : rule.staggerSeconds, curse: curse)) return;
             }
             finally { Forks.CritMark(target, "doomingblow", 0f, s.def.id); }
+            ShakeContact(s, target.Pos, b.aim);
+            b.Hold();
             if (!deathSentence) KnightFxFork.DoomBaseImpact3(b.hero, target, first);
             else if (target.Alive) KnightFxFork.DoomExecution3(target.Pos, first);
             if (target.Alive)

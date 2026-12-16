@@ -16,8 +16,8 @@ namespace Gravemarch.CoreEditor
         public static void Player8AFix1() =>
             GMCoreBuild.BuildExe(false, "Builds/Player_step8_8a_fix1/Gravemarch.exe");
 
-        static readonly string[] OldSpells = { "lance", "hoarfrost", "witchmark", "spikes", "shards" };
-        static readonly string[] NewSpells = { "glyph", "bloodray", "redtide", "bloodstones", "glacierheart", "witchfall", "charnelskull" };
+        static readonly string[] OldSpells = { "hoarfrost", "witchmark", "spikes" };
+        static readonly string[] NewSpells = { "redtide", "bloodstones", "glacierheart", "witchfall", "charnelskull" };
         static readonly string[] Shared = { "bulwark", "gravecircle", "aegis" };
         static readonly string[] KnightSkills = { "harvest", "rimesweep", "shatterblow", "markingthrust", "headsmansleap",
             "rendingflurry", "bonebreaker", "gravequake", "rimestomp", "doomingblow", "warcry" };
@@ -110,7 +110,7 @@ namespace Gravemarch.CoreEditor
                         if (o.skill == null) continue;
                         string id = o.skill.id;
                         Check(id == attack && o.kind != CardKind.NewSkill || expected.Contains(id), $"Illegal {id} for {hero}");
-                        Check(!sorcerer || o.kind is not (CardKind.Fork or CardKind.Side), "Fork dealt to the Sorcerer");
+                        Check(!sorcerer || o.kind is not (CardKind.Mastery or CardKind.Evolution), "Retired Sorcerer card dealt");
                         if (o.kind == CardKind.NewSkill)
                             Check(o.skill.noDomain || Build.AllowedDomains.Contains(o.skill.domain), "Off-domain " + id);
                         seen.Add(id);
@@ -127,7 +127,7 @@ namespace Gravemarch.CoreEditor
             Check(passives.Count == (sorcerer ? 16 : 14), $"Passive coverage for {hero}: {string.Join(",", passives)}");
             Debug.Log($"[Seam] hero={hero} oldknight={legacy} skillIds={string.Join(",", seen)} passives={passives.Count}");
             if (!sorcerer && !legacy) CheckCleave();
-            if (sorcerer) CheckSharedMasteries();
+            if (sorcerer) CheckSorcererPaths();
         }
 
         static void CheckCleave()
@@ -180,30 +180,26 @@ namespace Gravemarch.CoreEditor
             FinishSide("cleave.b.", "Sundering Verdict");
         }
 
-        static void CheckSharedMasteries()
+        static void CheckSorcererPaths()
         {
             var rng = new Random(8082);
-            foreach (var (id, name) in new[] { ("bulwark", "Second Ward"), ("gravecircle", "Grave Pulse"), ("aegis", "Seeping Shield") })
+            foreach (string id in OldSpells.Concat(NewSpells).Concat(Shared).Append("bolt"))
             {
                 var b = Battle.Build = new Build();
-                var skill = new OwnedSkill { def = BuildData.Skill(id) };
-                b.skills.Add(skill);
+                var skill = b.Owned(id);
+                if (skill == null) b.skills.Add(skill = new OwnedSkill { def = BuildData.Skill(id) });
                 skill.up[SkillTracks.Dmg] = Forks.Gate;
-                var mastery = b.RollOffers(rng, only: CardKind.Mastery).Single(o => o.skill == skill.def);
-                Check(mastery.view.subtitle == name && !string.IsNullOrEmpty(mastery.view.effect), "Missing Sorcerer Mastery: " + name);
-                Check(!b.RollOffers(rng, only: CardKind.Fork).Any(o => o.skill == skill.def), "Sorcerer shared skill has a fork: " + id);
-                b.Apply(mastery);
-                Check(skill.mastery, "Shared Mastery was not applied: " + name);
+                var pair = b.RollOffers(rng, only: CardKind.Fork).Where(o => o.skill == skill.def).ToArray();
+                Check(pair.Length == 2 && pair[0].fork == ForkSide.A && pair[1].fork == ForkSide.B, "Missing Sorcerer Path pair: " + id);
+                b.Apply(pair[0]);
+                Check(Forks.A(skill), "Sorcerer Path was not applied: " + id);
+                Check(!b.RollOffers(rng, only: CardKind.Mastery).Any(o => o.skill == skill.def), "Retired Sorcerer Mastery: " + id);
                 if (id == "bulwark") Check(SkillTracks.BulwarkCharges(skill) == 2, "Sorcerer Second Ward charges");
                 if (id == "gravecircle")
                 {
                     float before = SkillTracks.Every(skill);
-                    // Leave Faster Pulse as the only open shared upgrade.
-                    skill.up[SkillTracks.Area] = SkillTracks.Get(skill).tracks.Single(t => t.index == SkillTracks.Area).cap;
-                    var faster = b.RollOffers(rng, only: CardKind.SkillLevel).Single(o => o.skill == skill.def);
-                    Check(faster.track == SkillTracks.Speed, "Sorcerer Faster Pulse card");
-                    b.Apply(faster);
-                    Check(SkillTracks.Every(skill) < before, "Faster Pulse did not shorten the cooldown");
+                    Forks.DebugTake(b, id, ForkSide.A, "quickpulse");
+                    Check(SkillTracks.Every(skill) < before, "Quick Pulse did not shorten the cooldown");
                 }
             }
         }

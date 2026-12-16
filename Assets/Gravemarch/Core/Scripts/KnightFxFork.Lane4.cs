@@ -261,12 +261,6 @@ namespace Gravemarch.Core
             particleMain.loop = false;
             switch (key)
             {
-                case "slam":
-                    AirParticles3(particle, 12, .70f, .54f, 2.8f, world: true);
-                    Cone3(particle, 72f, .54f, new Vector3(-90f, 0f, 0f));
-                    TintPack3(particle, new Color(.72f, .65f, .56f));
-                    SoftFade3(particle, .68f, .55f, hold: .33f);
-                    break;
                 case "gate_open":
                     AirParticles3(particle, 22, 1.35f, .22f, 1.7f, world: true);
                     var opening = particle.shape;

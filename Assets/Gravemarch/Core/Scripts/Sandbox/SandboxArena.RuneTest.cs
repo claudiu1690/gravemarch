@@ -9,12 +9,15 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 namespace Gravemarch.Core
 {
     public sealed partial class SandboxArena
     {
-        bool runeTest, runeRootHandledEscape;
+        internal const string RuneTestFlag = "-sandboxrunetest";
+        internal const string StillWinterSnowScene = "Battle_Rimewatch";
+        bool runeTest, stillWinterAudition, runeRootHandledEscape;
         GMUIRoot sandboxRuneRoot;
 
         bool UpdateRuneControls()
@@ -72,14 +75,51 @@ namespace Gravemarch.Core
             GameRequests.Resume?.Invoke();
         }
 
-        IEnumerator RunRuneTest()
+        internal static IEnumerator RunRuneTestSteps(IEnumerator steps, string stage, bool chill = false)
         {
-            Application.runInBackground = true;
-            float previousDelta = Time.captureDeltaTime;
-            Time.captureFramerate = 60;
+            using var cleanup = steps as IDisposable;
+            while (true)
+            {
+                object wait;
+                try
+                {
+                    if (!steps.MoveNext()) yield break;
+                    wait = steps.Current;
+                }
+                catch (Exception error)
+                {
+                    if (chill) Debug.LogError($"[ChillTest] ERROR {stage}: {error}");
+                    else ReportRuneTestError(stage, error);
+                    yield break;
+                }
+                yield return wait;
+            }
+        }
+
+        static void ReportRuneTestError(string stage, Exception error) =>
+            Debug.LogError($"[RuneTest] ERROR {stage}: {error}");
+
+        IEnumerator RunRuneTest(string[] args)
+        {
+            if (chillTest)
+            {
+                yield return null;
+                BeginChillTest();
+                yield break;
+            }
+            if (args.Contains("-stillwinter", StringComparer.OrdinalIgnoreCase))
+            {
+                yield return null;
+                AuditionStillWinter(args);
+                yield break;
+            }
+
             var folder = Path.Combine(SaveFolder, "runetest");
             var audit = new List<string> { "RUNES layout audit. Padding is 16 px at 1080p and scales with the tab." };
             int exitCode = 0, images = 0, violations = 0;
+            Application.runInBackground = true;
+            float previousDelta = Time.captureDeltaTime;
+            Time.captureFramerate = 60;
             try
             {
                 Directory.CreateDirectory(folder);
@@ -94,7 +134,7 @@ namespace Gravemarch.Core
                     }
                     catch (Exception error)
                     {
-                        Debug.LogException(error);
+                        ReportRuneTestError("capturing the layout audit", error);
                         audit.Add("CAPTURE FAILED: " + error.Message);
                         exitCode = 1;
                         break;
@@ -115,6 +155,41 @@ namespace Gravemarch.Core
             Debug.Log($"[RuneTest] Captured {images}/{expected} images under save/runetest.");
             Debug.Log($"[RuneTest] Layout audit VIOLATIONS: {violations}");
             Application.Quit(exitCode != 0 || images != expected || violations != 0 ? 1 : 0);
+        }
+
+        void AuditionStillWinter(string[] args)
+        {
+            RuneEffects.RequireStillWinterArt();
+            var hero = Hero.I;
+            if (!hero || !battle || GameState.Flow != FlowState.Battle)
+                throw new InvalidOperationException("Still Winter requires an active hero and battle.");
+
+            battle.ClearSandboxFoes();
+            hero.autopilot = false;
+            hero.intent.Clear();
+            RuneBook.Grant(RuneHooks.StillWinter);
+            if (!RuneBook.Has(RuneHooks.StillWinter) && !RuneBook.Place(RuneHooks.StillWinter, 0))
+                throw new InvalidOperationException("Could not socket Still Winter for the sandbox audition.");
+
+            int foes = args.Contains("-stillwinter-crowd", StringComparer.OrdinalIgnoreCase)
+                ? battle.SpawnStillWinterCrowd() : 0;
+            stillWinterAudition = true;
+            Debug.Log($"[RuneTest] Still Winter, {SceneManager.GetActiveScene().name}, {foes} foes. Stand still, then move to melt the ice.");
+        }
+
+        void TickStillWinterAudition(Hero hero)
+        {
+            if (!stillWinterAudition || Time.deltaTime <= 0f || GameState.Flow != FlowState.Battle) return;
+            try
+            {
+                // Manual sandbox play skips Abilities.Tick. Advance the rune hook after Hero.Update records motion.
+                Forks.RaiseTicked(hero, Time.deltaTime);
+            }
+            catch (Exception error)
+            {
+                stillWinterAudition = false;
+                ReportRuneTestError("updating Still Winter", error);
+            }
         }
 
         IEnumerable<WaitForEndOfFrame> RuneTestFrames(string folder, Action captured, Action<int> audited, ICollection<string> audit)
@@ -388,6 +463,34 @@ namespace Gravemarch.Core
                 Destroy(view.gameObject);
                 Canvas.ForceUpdateCanvases();
             }
+        }
+    }
+
+    public partial class Battle
+    {
+        internal int SpawnStillWinterCrowd()
+        {
+            const int target = 120, candidates = 360;
+            var origin = Hero.I.transform.position;
+            var occupied = new List<Vector3>(target);
+            for (int i = 0; i < 2 * candidates && occupied.Count < target; i++)
+            {
+                // Fill close to the hero first, then use a wider band if obstacles limit placement.
+                bool near = i < candidates;
+                float fraction = i % candidates / (candidates - 1f);
+                float distance = Mathf.Sqrt(near ? Mathf.Lerp(1.65f * 1.65f, 81f, fraction) :
+                    Mathf.Lerp(81f, 324f, fraction));
+                var offset = Quaternion.Euler(0f, i * 137.508f, 0f) * Vector3.forward * distance;
+                if (!SandboxSpot(origin + offset, out var at) ||
+                    occupied.Exists(other => Flat(other - at).sqrMagnitude < .72f * .72f)) continue;
+                var foe = horde.Spawn(kHorde, at, Look(at), false, HpMul(), DmgMul());
+                if (!foe) continue;
+                foe.held = true;
+                occupied.Add(at);
+            }
+            if (occupied.Count != target)
+                Debug.LogError($"[RuneTest] ERROR Still Winter crowd placed {occupied.Count}/{target} foes.");
+            return occupied.Count;
         }
     }
 }

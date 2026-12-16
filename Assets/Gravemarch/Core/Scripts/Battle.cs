@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -105,6 +106,7 @@ namespace Gravemarch.Core
         void Awake() { I = this; }
         void OnDestroy()
         {
+            StopNamedBurn();
             ReleaseMarchNavigation();
             if (I == this) I = null;
             if (NavGrid.I == nav) NavGrid.I = null;
@@ -165,7 +167,7 @@ namespace Gravemarch.Core
                 try { timer.a(); }
                 catch (Exception e) { Debug.LogException(e); }
             }
-            if (over) { Publish(); return; }
+            if (over || marchVictoryPicking) { Publish(); return; }
             if (AutoPilot.I && AutoPilot.I.CapturingFx) return;
 
             if (MarchRun.Active && Hero.I && Hero.I.Dead)
@@ -179,6 +181,7 @@ namespace Gravemarch.Core
             if (forcedLossAt >= 0 && time >= forcedLossAt) { End(false); return; }
             if (!MarchRun.Active && regent) SkullReinforcements();
             if (Quiet) { Publish(); return; }
+            TickNamedEnrage();
             if (!MarchRun.Active && arena && duelPhase == 0)
             {
                 GameState.ActIndex = time < BattlePlan.Act2 ? 1 : time < BattlePlan.Act3 ? 2 : 3;
@@ -186,7 +189,7 @@ namespace Gravemarch.Core
             }
             if (arena) ArenaDirector(dt);
             else if (regent) RegentDirector(dt);
-            if (over) { Publish(); return; }   // the Regent can open the final banked picker on this frame
+            if (over || marchVictoryPicking) { Publish(); return; }   // the Regent can open the final banked picker on this frame
             SampleNav();
             if (GameState.Flow == FlowState.Battle) LevelUpGate();
             Publish();
@@ -530,8 +533,7 @@ namespace Gravemarch.Core
             }
         }
 
-        /// The cards wait until every enemy that died in the last moment has hit the ground: 1.2 s at least,
-        /// 1.6 s at most. The battle keeps running meanwhile.
+        /// Give nearby deaths time to land before pausing for a card. The battle runs for 0.4 to 0.8 s meanwhile.
         /// 2026-12-05 review (one card per level): levels gained this run, logged against GM.PicksOffered.
         internal static int LevelsGained;
         void ArmLevelUp()
@@ -539,10 +541,10 @@ namespace Gravemarch.Core
             LevelsGained++;
             Debug.Log($"[Picks] level up to {Build?.level} (levels gained {LevelsGained}, owed {pendingLevels})");
             float now = Time.time;
-            float land = now + 1.2f;
+            float land = now + 0.4f;
             lastLevelAt = now; lastKillLand = now;
             foreach (var t in recentLands) if (t > now - 0.5f) { land = Mathf.Max(land, t + 0.1f); lastKillLand = Mathf.Max(lastKillLand, t); }
-            land = Mathf.Min(land, now + 1.6f);
+            land = Mathf.Min(land, now + 0.8f);
             if (levelUpAt < 0) levelUpAt = land;
             GMPickCardArt.SparkKnight(GMMenuStyle.Ember);
             if (Hero.I) { float gain = 12f * Mathf.Pow(1.12f, Stats.Pass("vigour")); Hero.I.HpMax += gain; Hero.I.Heal(gain); }
@@ -554,8 +556,8 @@ namespace Gravemarch.Core
             if (levelUpAt < 0 || Time.time < levelUpAt || pendingLevels <= 0) return;
             if (GameState.Flow != FlowState.Battle || GameState.SigilChoiceOpen) return;
             if (Hero.I && Hero.I.Dead) return;
+            if (MarchRun.Active && (NamedMarchWon || (lordDuel && duelPhase == 3))) return;
             if (MarchRun.Active && regent && MarchCourtInProgress && !cardsPhase) return;
-            if (arena && !cardsPhase) return;        // round 26: no card during a wave; banked levels are paid in the break
             levelUpAt = -1f;
             OfferPendingLevel();
         }
@@ -629,11 +631,13 @@ namespace Gravemarch.Core
                 {
                     duelLevel = Build.level;
                     // Seed 8 dealt 127 DPS to Ysolde. Brand also recovers 2% of his maximum per blood cast.
-                    lordHealth = (lk.lordSpecial == "blood" ? 780f : 950f) * duelLevel * TierHp;
+                    float hpPerLevel = MarchWaves.EarlyLordBattle ? 300f : lk.lordSpecial == "blood" ? 780f : 950f;
+                    lordHealth = hpPerLevel * duelLevel * TierHp;
                     lordBlows = (1f + .034f * (duelLevel - 1)) * TierDmg;
                 }
                 lord = horde.Spawn(lk, lp, Look(lp), true, lordHealth / lk.hp, lordBlows);
                 if (lord) { Debug.Log($"[Rules] Lord held {taken}, expected {duelLevel}, hero {Build.level}, hp {lord.maxHp:F0}, blow {lk.damage * lord.dmgMult:F2}"); GMAudio.LordEntrance(); }
+                if (lord && MarchRun.Active) BeginNamedFight(lord);
                 lordSpawnAt = time;
                 GameState.BossName = lk.name; GameState.Boss01 = 1f;
                 GameState.ObjectiveText = ("DEFEAT " + lk.name).ToUpperInvariant();
@@ -647,7 +651,8 @@ namespace Gravemarch.Core
                 {
                     duelPhase = 3;
                     lordDiedAt = time;
-                    if (MarchRun.Active) RuneBook.FlySpoils(MarchRun.Current.RuneId, lord.Pos, LordFalls);
+                    if (MarchRun.Active)
+                        RuneBook.FlySpoils(MarchRun.Current.RuneId, lord.Pos, () => FinishMarchWithPicks(LordFalls));
                     else LordFalls();
                 }
             }
@@ -821,9 +826,68 @@ namespace Gravemarch.Core
         }
         void After2(float s, Action a) { timers.Add((Time.time + s, a)); }
 
+        bool marchVictoryPicking;
+
+        void FinishMarchWithPicks(Action finish)
+        {
+            if (over || marchVictoryPicking || !Hero.I || Hero.I.Dead) return;
+            marchVictoryPicking = true;
+
+            // Stop new shard drops before settling the victory sweep.
+            bool wasSweeping = sweeping;
+            sweeping = true;
+            horde.KillAll(false);
+            sweeping = wasSweeping;
+            Missile.Clear();
+            StartCoroutine(ChooseMarchVictoryPicks(finish));
+        }
+
+        IEnumerator ChooseMarchVictoryPicks(Action finish)
+        {
+            if (SettleMarchVictoryXp(Hero.I))
+                yield return new WaitForSecondsRealtime(.25f);
+
+            while (!over && Hero.I && !Hero.I.Dead)
+            {
+                if (GameState.Flow == FlowState.Battle && !GameState.SigilChoiceOpen)
+                {
+                    if (pendingLevels <= 0 || !GM.I)
+                    {
+                        marchVictoryPicking = false;
+                        finish();
+                        yield break;
+                    }
+
+                    levelUpAt = -1f;
+                    pendingLevels--;
+                    if (GM.I.OfferCards(null, null, banked: false))
+                        Debug.Log($"[Picks] end-of-battle offer level={Build?.level} owed={pendingLevels}");
+                }
+                yield return null;
+            }
+            marchVictoryPicking = false;
+        }
+
         void Win()
         {
             if (over || (Hero.I && Hero.I.Dead)) return;
+            if (MarchRun.Active && !regent)
+            {
+                // The regular final wave still stages its picks here. Keep only the WavePick bonus banked.
+                if (!NamedMarchWon && MarchRun.BankedPicks > 0)
+                {
+                    int bonus = ReviewFlags.WavePick ? 1 : 0;
+                    pendingLevels += MarchRun.BankedPicks - bonus;
+                    MarchRun.BankedPicks = bonus;
+                }
+                FinishMarchWithPicks(CompleteWin);
+                return;
+            }
+            CompleteWin();
+        }
+
+        void CompleteWin()
+        {
             over = true;
             // review R2 (2026-12-09): Close the draught window as soon as combat stops.
             RuneHooks.EndBlackDraught();
@@ -839,6 +903,7 @@ namespace Gravemarch.Core
         {
             if (resultSent) return;
             over = true;
+            StopNamedBurn();
             RuneHooks.EndBlackDraught();
             if (won && pendingLevels > 0 && GM.I)
             {
@@ -887,7 +952,7 @@ namespace Gravemarch.Core
             {
                 GameState.ObjectiveTimeLeft = 0f;
                 GameState.Objective01 = wave <= 0 ? 0f : Mathf.Clamp01((wave - (breakOn || waveCleared ? 0f : 1f)) / WaveCount);
-                GameState.ArenaQueuedPicks = breakOn ? Mathf.Max(0, pendingLevels) : 0;
+                GameState.ArenaQueuedPicks = Mathf.Max(0, pendingLevels);
             }
             GameState.Kills = kills;
             if (NamedMarchWon) GameState.Boss01 = 0f;

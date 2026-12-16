@@ -95,6 +95,8 @@ namespace Gravemarch.CoreEditor
 
         /// Round 8: a development player (Build/Dev/) so the autotest can record per-marker times of slow frames.
         public static void PlayerDev() { Generate(); BuildExe(true); }
+        /// 14 Dec (lead): a capture-only player for the UI mockups; never Build/ (the owner keeps playing Build/).
+        public static void PlayerMocks() { Generate(); BuildExe(false, "Builds/Mocks/Gravemarch.exe"); }
 
         /// Round 14: the owner plays Build/ while Core tests: build into Builds/ instead (never overwrites Build/).
         public static void PlayerR14Before() { Generate(); BuildExe(false, "Builds/Player_r14_before/Gravemarch.exe"); }
@@ -276,9 +278,11 @@ namespace Gravemarch.CoreEditor
             if (r.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
 
-        static string[] SceneList()
+        internal const string MusterHallScene = "Assets/Gravemarch/UI/Scenes/MusterHall.unity";   // step 11: hero select
+
+        internal static string[] SceneList()
         {
-            var list = new List<string> { Root + "Scenes/Boot.unity" };
+            var list = new List<string> { Root + "Scenes/Boot.unity", MusterHallScene };
             if (Directory.Exists("Assets/Gravemarch/World/Scenes"))
                 list.AddRange(Directory.GetFiles("Assets/Gravemarch/World/Scenes", "*.unity", SearchOption.AllDirectories).Select(p => p.Replace('\\', '/')));
             list.Add(Root + "Scenes/GM_StandIn_Battle.unity");
@@ -1594,14 +1598,14 @@ namespace Gravemarch.CoreEditor
             F("summon_tell", DF + "FX/FX_SpiritFire_01.prefab");
             F("bolt_tell", PFX + "FX_Sparkle_Orbit_01.prefab");
             F("slam_tell", PFX + "FX_Ritual_Circle_01.prefab");
-            F("slam", "Assets/Synty/PolygonDungeonRealms/Prefabs/FX/FX_Dust_Large_01.prefab");
+            F("slam", "Assets/Gravemarch/FX/FX_EnemySlamSmoke.prefab");
             F("heal", PFX + "FX_Heal_01.prefab");
             F("levelup", PFX + "FX_LevelUp_01.prefab");
             F("ward_iron", PFX + "FX_Hexagon_01.prefab");
             F("ward_blood", PFX + "FX_Healing_Cirle_01.prefab");
             F("spark", PFX + "FX_Impact_Metal_01.prefab");
             F("dash", PFX + "FX_Trail_Dust_01.prefab");
-            F("elite_death", PFX + "FX_MagicBlast_02.prefab");
+            F("elite_death", "Assets/Gravemarch/FX/FX_EliteDeath.prefab");
             F("bone_burst", PFX + "FX_ShardRock_Explosion_01.prefab");
             // round 5: Hovl Sword Slashes PRO and All In 1 Vfx Toolkit (bought packs), pooled and tinted per Domain
             const string HV = "Assets/Hovl Studio/Sword slash VFX/Prefabs/", AI = "Assets/Plugins/AllIn1Assets/AllIn1VfxToolkit/Demo & Assets/Demo/Prefabs/";

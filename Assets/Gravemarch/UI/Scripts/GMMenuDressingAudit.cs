@@ -53,9 +53,11 @@ internal static class GMMenuDressingAudit
         var pixels = frame.GetPixels32();
         var bays = scope.GetComponentsInChildren<GMDisplayBay>();
         if (state.StartsWith("pause_runes", StringComparison.Ordinal) || state.StartsWith("conquest_runes", StringComparison.Ordinal) ||
-            state.StartsWith("march_runes", StringComparison.Ordinal) || state is "hero_creation" or "hero_name_empty" or "march_stats")
+            state.StartsWith("march_runes", StringComparison.Ordinal) || state is "hero_creation" or "hero_name_empty")
             Check(bays.Length == 1 && bays[0].Subject && bays[0].Subject.isActiveAndEnabled &&
                 bays[0].Subject.texture is RenderTexture, "one active display bay with a live render");
+        if (state == "march_stats" || state.StartsWith("pause_stats", StringComparison.Ordinal))
+            Check(bays.Length == 0, "Stats has no character display bay");
         foreach (var bay in bays)
         {
             if (bay.Subject && bay.Subject.isActiveAndEnabled && bay.Subject.texture is RenderTexture)

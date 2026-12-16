@@ -184,7 +184,7 @@ namespace Gravemarch.Core
             }
             else if (flow == FlowState.MarchResult && GM.I && GM.I.LastResult != null)
                 Result(GM.I.LastResult);
-            else if (flow == FlowState.Title || flow == FlowState.CreateHero)
+            else if (flow == FlowState.Title || flow == FlowState.ChooseHero)
             {
                 CloseBattle("left for menu");
                 StopBus(SoundBus.SFX);
