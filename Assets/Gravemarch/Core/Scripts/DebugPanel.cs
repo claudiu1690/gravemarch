@@ -21,6 +21,7 @@ namespace Gravemarch.Core
         int tab;
         int selProvince, selField;
         int line = 1, startLevel = 1;
+        int setupPick = -1;   // A2: -1 = the march's own setup (or the -setup flag); else an index into the hero's setups
         string seed = "", message = "";
         RuneTabArt art;
         GUIStyle label, small, head, button, selected, row, selectedRow;
@@ -239,7 +240,15 @@ namespace Gravemarch.Core
             GUILayout.Space(8);
             GUILayout.Label($"Start level  {startLevel}", label);
             startLevel = Mathf.RoundToInt(GUILayout.HorizontalSlider(startLevel, 1, 20, GUILayout.Width(250)));
-            GUILayout.Space(14);
+            GUILayout.Space(8);
+            // A2: the setup the quick battle begins with (any setup, open or not).
+            var setups = Setups.For(HeroKit.Current.id).ToArray();
+            if (setupPick >= setups.Length) setupPick = -1;
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Setup  " + (setupPick < 0 ? "as the march" : setups[setupPick].Name), label, GUILayout.Width(250));
+            if (Btn("Next", false, GUILayout.Width(80), GUILayout.Height(27))) setupPick = setupPick + 1 >= setups.Length ? -1 : setupPick + 1;
+            GUILayout.EndHorizontal();
+            GUILayout.Space(10);
             var enabled = GUI.enabled;
             GUI.enabled = enabled && GM.I.QuickReady && Application.CanStreamedLevelBeLoaded(SelectedBattle.Scene);
             if (Btn("Play", false, GUILayout.Height(40))) Play();
@@ -270,7 +279,8 @@ namespace Gravemarch.Core
                 message = "Enter a whole number from 0 to 2147483647.";
                 return;
             }
-            GM.I.QuickPlay(field, line, sd, startLevel);
+            var setups = Setups.For(HeroKit.Current.id).ToArray();
+            GM.I.QuickPlay(field, line, sd, startLevel, setupPick >= 0 && setupPick < setups.Length ? setups[setupPick].Id : null);
             SetOpen(false);
         }
 

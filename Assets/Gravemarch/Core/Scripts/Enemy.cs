@@ -450,6 +450,7 @@ namespace Gravemarch.Core
             walkUntil = 0f;
             slowShare = slowUntil = 0f;
             chill = 0; chillUntil = frozenUntil = curseUntil = bleedUntil = staggerUntil = brittleUntil = 0; poiseDmg = 0;
+            bossFreezeRestUntil = 0f;   // A3: a reused body starts with no freeze rest
             RuneFirstHit = false;
 #if GM_SANDBOX
             sorcProofStation = false;
@@ -882,13 +883,22 @@ namespace Gravemarch.Core
             int need = FreezeThreshold;
             if (chill >= need)
             {
+                // Deeds + Setups A3 (hidden, never on screen): with a Frost setup in play a Lord or the Regent rests from
+                // freezing for Setups.BossFreezeRest seconds after it thaws; the stacks wait one short of the freeze.
+                if (kind.boss && Setups.BossFreezeGuard && Time.time < bossFreezeRestUntil) { chill = need - 1; return; }
                 if (need == 3 && !Frozen && chill == 3) Battle.Build.LogBonus(Domain.Frost, 3, "froze a foe at three stacks");
                 chill = 0;
                 if (!Frozen) frozeAt = Time.time;
                 frozenUntil = Time.time + (kind.boss ? 0.6f : kind.elite || kind.captain ? 1.0f : 1.8f);
-                if (state == State.Tell) { ReleaseToken(); state = State.Chase; }
+                if (kind.boss) bossFreezeRestUntil = frozenUntil + Setups.BossFreezeRest;
+                if (state == State.Tell)
+                {
+                    if (kind.boss) Setups.NoteBossTellFrozen();   // A3 ledger: Lord / Regent tells cancelled by a freeze
+                    ReleaseToken(); state = State.Chase;
+                }
             }
         }
+        float bossFreezeRestUntil;
 
         /// The wind-up warning, k = 0..1 through the tell (-1 = off). Only the weapon glows (deep red, rising), plus a
         /// red glint at the striking hand for enemies without a weapon prop and, larger, for captains, elites and bosses.

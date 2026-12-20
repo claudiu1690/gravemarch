@@ -51,6 +51,11 @@ namespace Gravemarch.FX
         static bool OnSwing(SwingCall c)
         {
             var t = Type(c.type); var m = Move(c.move); var f = FinishOf(c.rarity); var dc = DomainTrail(c.domain);
+            // Setups (B1, 18 Dec): a Domain setup's ink wins over the weapon's Domain and the runes for the swing trail and
+            // the slash; the runes keep the blade glow. The plain start keeps today's colours.
+            var setup = SetupFx.Active;
+            bool setupInk = SetupFx.InkFor(setup, out var ink);
+            if (setupInk) dc = ink.body;
             // Use the clip's measured swing direction when there is one.
             int dir = c.dir != 0 ? c.dir : c.move == "light1" ? -1 : 1;
             bool baseCleave = CurrentKnight && c.shape == HitShape.Arc && t != SwingType.Mace &&
@@ -63,12 +68,18 @@ namespace Gravemarch.FX
                 if (baseCleave)
                     hero.AtWeaponContact(_ => KnightFxFork.BaseCleave(c, dir));
                 else if (packSlash)
-                    hero.AtWeaponContact(_ => GMFxBlade.PlayKnightSlash(hero, c, dir));
+                    hero.AtWeaponContact(_ => GMFxBlade.PlayKnightSlash(hero, c, dir, setup));
 
                 var hilt = RuneBook.Socketed(0);
                 var tip = RuneBook.Socketed(1);
                 bool runeTrail = false;
-                if (RuneWeaponRig.BloodCount(hilt, tip) == 0 && (hilt != null || tip != null))
+                if (setupInk)
+                {
+                    // The setup's ribbon follows the blade with or without runes (a Blood rune's burning blade has none).
+                    f = Finish.Ancient;
+                    runeTrail = glow && glow.StartTrail(ink);
+                }
+                else if (RuneWeaponRig.BloodCount(hilt, tip) == 0 && (hilt != null || tip != null))
                 {
                     dc = RuneTint((hilt ?? tip).Domain);
                     f = Finish.Ancient;
@@ -126,14 +137,16 @@ namespace Gravemarch.FX
             {
                 if (!FxPool.KnightImpactMuted)
                 {
-                    // Seat the flash on the near side of the ribs so it is visible at contact.
+                    // Seat the flash on the near side of the ribs so it is visible at contact. A Domain setup plays it
+                    // in its own ink from its own pool (B1).
                     Vector3 direction = h.dir.sqrMagnitude > .001f ? h.dir : Vector3.forward;
+                    SetupFx.HitInk(SetupFx.Active, out var variant, out var inked);
                     FxPool.PlayOwnedKnight(KnightFx.WeaponHit, h.at - direction * .22f,
-                        Quaternion.LookRotation(-direction), Vector3.one * .36f, .20f, null);
+                        Quaternion.LookRotation(-direction), Vector3.one * .36f, .20f, inked, variant);
                 }
                 return true;
             }
-            GMFxSwing.Hit(t, FinishOf(h.rarity), Color.gray, h.at - Vector3.up * 1.05f, h.dir, h.crit);
+            GMFxSwing.Hit(t, FinishOf(h.rarity), SetupFx.HitHue(SetupFx.Active), h.at - Vector3.up * 1.05f, h.dir, h.crit);
             return true;
         }
     }
@@ -285,6 +298,9 @@ namespace Gravemarch.FX
             internal Mesh mesh;
             internal MeshRenderer renderer;
             internal float at;
+            /// How far the ribbon reaches past the blade band (30% of the blade to the tip), as a share of the band:
+            /// toward the hilt and past the tip. 0 for the runes; a setup's ink may widen it (B1).
+            internal float reachIn, reachOut;
         }
 
         readonly Sample[] history = new Sample[48];
@@ -469,6 +485,23 @@ namespace Gravemarch.FX
 
         internal bool StartTrail(DomainRune inner, DomainRune outer)
         {
+            var core = GMFxWeaponHook.RuneTint(inner.Domain).linear;
+            var edge = GMFxWeaponHook.RuneTint(outer.Domain).linear;
+            // In the existing swing shader _ColorCore is the leading outer rim.
+            return StartTrail(Color.Lerp(edge, Color.white, .20f), core, core * .55f, .8f, 0f, 0f);
+        }
+
+        /// Setups (B1): the swing ribbon in a Domain setup's ink, drawn with or without runes. Frost's is wider (it
+        /// reaches down the blade and a little past the tip) and softer.
+        internal bool StartTrail(SetupFx.Ink ink)
+        {
+            var edge = ink.edge.linear;
+            edge.a = .55f;   // as the rune ribbon's trailing edge
+            return StartTrail(ink.rim.linear, ink.body.linear, edge, ink.alpha, ink.inner, ink.outer);
+        }
+
+        bool StartTrail(Color rim, Color body, Color edge, float alpha, float reachIn, float reachOut)
+        {
             if (historyCount < 3) return false;
             if (!ribbonMaterial)
             {
@@ -492,18 +525,17 @@ namespace Gravemarch.FX
                 ribbon = new Ribbon { mesh = mesh, renderer = renderer };
                 ribbons.Add(ribbon);
             }
-            var core = GMFxWeaponHook.RuneTint(inner.Domain).linear;
-            var edge = GMFxWeaponHook.RuneTint(outer.Domain).linear;
             properties.Clear();
-            // In the existing swing shader _ColorCore is the leading outer rim.
-            properties.SetColor("_ColorCore", Color.Lerp(edge, Color.white, .20f));
-            properties.SetColor("_ColorMid", core);
-            properties.SetColor("_ColorEdge", core * .55f);
-            properties.SetFloat("_Alpha", .8f);
+            properties.SetColor("_ColorCore", rim);
+            properties.SetColor("_ColorMid", body);
+            properties.SetColor("_ColorEdge", edge);
+            properties.SetFloat("_Alpha", alpha);
             properties.SetFloat("_ArcDeg", 360);
             properties.SetFloat("_Dir", 1);
             ribbon.renderer.SetPropertyBlock(properties);
             ribbon.at = Time.time;
+            ribbon.reachIn = reachIn;
+            ribbon.reachOut = reachOut;
             ribbon.mesh.Clear();
             ribbon.renderer.forceRenderingOff = false;
             ribbon.renderer.enabled = true;
@@ -535,7 +567,8 @@ namespace Gravemarch.FX
                 if (sample.time < from || sample.time > to) continue;
                 int index = vertices.Count;
                 float u = Mathf.InverseLerp(from, to, sample.time);
-                vertices.Add(sample.hilt); vertices.Add(sample.tip);
+                vertices.Add(Vector3.LerpUnclamped(sample.hilt, sample.tip, -ribbon.reachIn));
+                vertices.Add(Vector3.LerpUnclamped(sample.hilt, sample.tip, 1f + ribbon.reachOut));
                 uv.Add(new Vector2(u, .3f)); uv.Add(new Vector2(u, 1));
                 var color = new Color(1, 1, fade * .9f, 1 - fade);
                 colors.Add(color); colors.Add(color);

@@ -125,21 +125,25 @@ namespace Gravemarch.Core
             contacts.Insert(0, preferred);
         }
 
+        // 17 Dec (owner): the sword hits every foe in its shape; foes past the nearest `maxHits` take SwingFalloff damage.
+        // A hidden rule: no card, stat line or tooltip mentions it.
+        public const float SwingFalloff = .5f;
+        static int fullHits;
         static void LimitSwingContacts(int maxHits)
         {
             if (WeaponBlow && Hero.I)
                 PreferContact(arcPick, Hero.I.RegentInRange(Hero.I.transform.position, Hero.SwordAimReach));
-            if (maxHits > 0 && arcPick.Count > maxHits) arcPick.RemoveRange(maxHits, arcPick.Count - maxHits);
+            fullHits = maxHits;
         }
 
-        /// maxHits (round 19, the start cut): the sword hits at most that many foes, the nearest first; 0 = no limit.
+        /// maxHits: the nearest that many foes take full damage, the rest SwingFalloff; 0 = all full.
         public static int Arc(Vector3 origin, Vector3 aim, float range, float angle, float dmg, OwnedSkill s, bool stagger, float knock, float bleed = 0f, int chill = 0, float curse = 0f, int maxHits = 0, System.Action<Enemy> onDamage = null)
         {
             range *= Stats.Area;   // round 12: Frost points
             LastArcKills = 0;
             var horde = Horde.I; if (!horde) return 0;
             horde.Query(origin, range, hits);
-            arcPick.Clear();
+            arcPick.Clear(); fullHits = 0;
             foreach (var e in hits)
             {
                 Vector3 d = e.Pos - origin; d.y = 0;
@@ -154,11 +158,11 @@ namespace Gravemarch.Core
 
         static int Strike(List<Enemy> pick, Vector3 origin, Vector3 aim, float dmg, OwnedSkill s, bool stagger, float knock, float bleed, int chill, float curse, System.Action<Enemy> onDamage = null)
         {
-            int n = 0;
+            int n = 0, full = pick == arcPick ? fullHits : 0; fullHits = 0;
             Struck.Clear(); LastArcCrit = false;
             foreach (var e in pick.ToArray())
             {
-                float d = n == 0 ? dmg * FirstFoe : dmg;
+                float d = n == 0 ? dmg * FirstFoe : full > 0 && n >= full ? dmg * SwingFalloff : dmg;
                 float hp = e.hp;
                 bool killed = HitOne(e, origin, d, s, stagger, knock, bleed, chill, curse, directContact: true);
                 if (onDamage != null && e.hp < hp) onDamage(e);
@@ -166,7 +170,7 @@ namespace Gravemarch.Core
                 Struck.Add(e);
                 LastArcCrit |= LastCrit;
                 bool drawn = false;
-                if (s == null && SwingType.HasValue && WeaponFx.Hit != null)
+                if (s == null && SwingType.HasValue && WeaponFx.Hit != null && n < 8)
                 {
                     Vector3 dir = e.Pos - origin; dir.y = 0;
                     drawn = WeaponFx.Hit(new HitCall
@@ -192,8 +196,33 @@ namespace Gravemarch.Core
         /// hit for the flinch rules (Enemy.React), whatever its stagger flag.
         public static bool WeaponBlow;
         public static bool LastCrit, LastArcCrit;
+        /// Deeds + Setups A3 (decision D2): set while Marshal's Cleave or its shockwaves deal their hits. They count as "your
+        /// sword" for a Domain setup (Frost Chill, Blood heal, Hex second stroke), not for the flinch rules or Domain 3 (that
+        /// is WeaponBlow, unchanged).
+        public static bool WeaponSetup;
+        /// Deeds + Setups A3: set while a Hex setup's second stroke deals its hits. Its crits never call another stroke and
+        /// its damage reports as Setups.StrokeSource.
+        public static bool SecondStroke;
         public static readonly List<Enemy> Struck = new();
         public static void ClearSwing() { SwingType = null; SwingMove = null; ExtraCrit = WeaponBleed = StaggerSec = StaggerTaken = FoeFreeze = 0f; FirstFoe = 1f; WeaponBlow = false; }
+
+        /// A3: the swing statics, saved around a delayed second stroke and put back after it.
+        public struct SwingState
+        {
+            internal WeaponType? type; internal string move;
+            internal float extraCrit, bleed, staggerSec, staggerTaken, firstFoe, foeFreeze;
+            internal bool blow;
+        }
+        public static SwingState SaveSwingState() => new()
+        {
+            type = SwingType, move = SwingMove, extraCrit = ExtraCrit, bleed = WeaponBleed, staggerSec = StaggerSec,
+            staggerTaken = StaggerTaken, firstFoe = FirstFoe, foeFreeze = FoeFreeze, blow = WeaponBlow,
+        };
+        public static void RestoreSwingState(SwingState s)
+        {
+            SwingType = s.type; SwingMove = s.move; ExtraCrit = s.extraCrit; WeaponBleed = s.bleed; StaggerSec = s.staggerSec;
+            StaggerTaken = s.staggerTaken; FirstFoe = s.firstFoe; FoeFreeze = s.foeFreeze; WeaponBlow = s.blow;
+        }
 
         /// Round 20: the sword's thrust. A straight lane `length` long and `width` wide from the hero, the nearest first.
         public static int Line(Vector3 origin, Vector3 aim, float length, float width, float dmg, float knock, float bleed = 0f, int maxHits = 0)
@@ -202,7 +231,7 @@ namespace Gravemarch.Core
             LastArcKills = 0;
             var horde = Horde.I; if (!horde) return 0;
             horde.Query(origin + aim * length * 0.5f, length * 0.5f + width, hits);
-            arcPick.Clear();
+            arcPick.Clear(); fullHits = 0;
             foreach (var e in hits)
             {
                 Vector3 d = e.Pos - origin; d.y = 0;
@@ -244,12 +273,18 @@ namespace Gravemarch.Core
             return n;
         }
 
+        /// A8 (the Lone Hand's "main attack"): the sword's own blow (swings, the RMB heavy, the mace's ring), Marshal's Cleave and
+        /// its shockwaves (WeaponSetup), and every Staff Bolt hit (the hero's attack skill: splits and the heavy burst too).
+        static bool MainAttackHit(OwnedSkill s) =>
+            WeaponSetup || (s == null ? WeaponBlow : s.def.id == "bolt" || s == Battle.Build?.attack);
+
         /// One hit with statuses. Returns true if it killed.
         public static bool HitOne(Enemy e, Vector3 from, float dmg, OwnedSkill s, bool stagger, float knock, float bleed, int chill, float curse, float tideTravel = 0, bool directContact = false)
         {
             if (!e.Alive) return false;
             string skillId = s?.def.id ?? (WeaponBlow ? Battle.Build?.attack.def.id : null);
             if (dmg > 0f) dmg *= Forks.HitMultiplier(e, skillId);
+            if (dmg > 0f && Setups.LoneHandBattle && MainAttackHit(s)) dmg *= Setups.MainAttackMul;   // A8: the Lone Hand
             bool crit = Forks.ForcesCrit(e, skillId) || Random.value < 0.1f + Stats.Crit + (s == null ? ExtraCrit : 0f);   // round 12: Hex points; round 20: the sword's own +10%
             LastCrit = crit;
             if (crit && Gear.Relic("black_verdict_signet") >= 0) e.ApplyCurse(Gear.Sig("black_verdict_signet"));   // round 19: Black Verdict Signet
@@ -263,11 +298,15 @@ namespace Gravemarch.Core
             if (s == null && WeaponBleed > 0f) bleed += dmg * WeaponBleed;   // round 20: the axe (15% of the hit over 3 s)
             if (bleed > 0) e.ApplyBleed(bleed / 3f, 3f);
             bool weaponHit = s?.def.id == "bolt" || (s == null && WeaponBlow && directContact);
-            bool killed = dmg > 0 && e.Hurt(dmg, from, stagger, knock, crit, s != null ? Battle.Build?.Name(s) : null, tideTravel, weaponHit);
+            bool setupHit = weaponHit || WeaponSetup;   // A3: a Domain setup's "your sword" also covers the cleave and shockwaves
+            float hpBefore = e.hp;
+            string source = SecondStroke ? Setups.StrokeSource : s != null ? Battle.Build?.Name(s) : null;
+            bool killed = dmg > 0 && e.Hurt(dmg, from, stagger, knock, crit, source, tideTravel, weaponHit);
             if (!killed && s == null && StaggerSec > 0f && !special) e.Stagger(StaggerSec);
             if (!CameraRig.ReduceMotion && !killed && s == null && FoeFreeze > 0f && e.anim) e.anim.HitStop(FoeFreeze);   // round 20: the mace's weight
             if (!killed && chill > 0) e.ApplyChill(chill);
             if (dmg > 0 && Battle.Build != null && Battle.Build.HasKeystone("bloodprice") && s != null && Hero.I) Hero.I.Heal(dmg * 0.06f, directContact);
+            if (setupHit && (killed || e.hp < hpBefore)) Setups.WeaponHit(Hero.I, e, dmg, crit);   // A3: Frost, Blood, Hex
             return killed;
         }
 

@@ -7,21 +7,24 @@ namespace Gravemarch.Core
 {
     public sealed class DomainRune
     {
-        internal DomainRune(string id, Domain domain, string name, string line, string lord, string sorcererLine = null)
+        internal DomainRune(string id, Domain domain, string name, string line, string lord, string sorcererLine = null, string penitentLine = null)
         {
             Id = id;
             Domain = domain;
             Name = name;
             this.line = line;
             this.sorcererLine = sorcererLine;
+            this.penitentLine = penitentLine;
             Lord = lord;
         }
 
         public string Id { get; }
         public Domain Domain { get; }
         public string Name { get; }
-        readonly string line, sorcererLine;
-        public string Line => HeroKit.Current == HeroKit.Sorcerer ? sorcererLine ?? line : line;
+        readonly string line, sorcererLine, penitentLine;
+        /// The text for the hero now; under The Penitent (no flask) a flask rune says what sets it off instead.
+        public string Line => penitentLine != null && Setups.PenitentOn ? penitentLine
+            : HeroKit.Current == HeroKit.Sorcerer ? sorcererLine ?? line : line;
         public string Lord { get; }
         public Sprite Icon => RuneCatalogue.Find(Id)?.icon;
         internal string ShortName => Name.Substring(Name.StartsWith("Rune of the ", StringComparison.Ordinal) ? 12 : 8);
@@ -39,7 +42,8 @@ namespace Gravemarch.Core
             new(RuneHooks.FirstBlow, Domain.Hex, "Rune of the First Blow",
                 "Your first hit on each foe Curses it for 6 seconds.", "Ysolde of the Black Verdict"),
             new(RuneHooks.BlackDraught, Domain.Hex, "Rune of the Black Draught",
-                "For 6 seconds after drinking a flask, your hits Curse foes for 6 seconds.", "Malachar Gravecant"),
+                "For 6 seconds after drinking a flask, your hits Curse foes for 6 seconds.", "Malachar Gravecant",
+                penitentLine: "For 6 seconds after you kill an elite, captain or Lord, your hits Curse foes for 6 seconds."),
             new(RuneHooks.RedPact, Domain.Blood, "Rune of the Red Pact",
                 "Your Sigil has no cooldown. Each use costs 25% of your full life.", "Sanguis the Tithe-Taker",
                 "Your Sigil has no cooldown. Each use costs 25% of your full life. Blood flame trails your Staff Bolts."),

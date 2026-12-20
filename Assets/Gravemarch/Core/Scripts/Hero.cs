@@ -137,6 +137,8 @@ namespace Gravemarch.Core
         public void KillCredit(Enemy e)
         {
             if (Dead) return;
+            // A8: the Penitent has no flask to fill; each kill heals a little instead (Setups.Rules.cs)
+            if (Setups.PenitentBattle) { Setups.PenitentKill(this, e); GameState.FlaskFill01 = 0f; return; }
             flaskFill += (e.kind.elite || e.kind.captain || e.kind.boss ? EliteFlask : 1f);
             while (flaskFill >= FlaskKills)
             {
@@ -152,6 +154,15 @@ namespace Gravemarch.Core
         public int oathSwings; public bool ironoathReady;
         public static int SwingsN, SwingFoes, SwingCount3; public static float FirstTriple = -1f;
         public static void ResetSwingStats() { SwingsN = SwingFoes = SwingCount3 = 0; FirstTriple = -1f; }
+
+        /// Deeds + Setups (A2, decision D1): resolved combo swings this battle. Only State.Attack swings count (the RMB
+        /// heavy and the Sigil do not). Marshal's Cleave / Sundering Blow (Abilities.OnSwing) and the setups' heavy swing
+        /// read this one count, so the cleave, the big slash and a Bone setup's bone land on the same swing: every
+        /// SkillTracks.CleaveEvery swings (3rd; 2nd with Relentless / Quick Verdict). Reset at battle start (Abilities.Reset).
+        internal static int WeaponSwings;
+
+        /// Counts one resolved combo swing; true when it is a heavy swing (the cleave's swing).
+        static bool CountWeaponSwing() => ++WeaponSwings % SkillTracks.CleaveEvery(Battle.Build?.attack) == 0;
         bool swingWhooshPlayed;
         bool HeavySwingSound => state == State.Heavy || (curMove != null ? curMove.name == "finisher" : combo == 3);
         void SwingStats(int hit, int killed)
@@ -301,6 +312,22 @@ namespace Gravemarch.Core
         /// Round 17 (pacing brief): life steal heals at most 3% of maximum health per second (the Blood route kept the
         /// Crimson Aegis full through it and made holds trivial).
         float lsWindow, lsUsed;
+
+        /// Deeds + Setups A3: a Blood setup's weapon heal, under its own limit (limit = share of full life a second), apart
+        /// from the shared life steal limit below. Hidden: the limit is never on screen. Returns the life restored.
+        float weaponStealWindow, weaponStealUsed;
+        internal float WeaponLifeSteal(float amount, float limit)
+        {
+            if (Dead || amount <= 0f) return 0f;
+            if (Time.time >= weaponStealWindow + 1f) { weaponStealWindow = Time.time; weaponStealUsed = 0f; }
+            float a = Mathf.Min(HpMax * limit - weaponStealUsed, amount);
+            if (a <= 0f) return 0f;
+            weaponStealUsed += a;
+            float before = Hp;
+            Heal(a);
+            return Mathf.Max(0f, Hp - before);
+        }
+
         public void LifeSteal(float amount, bool directContact = false)
         {
             if (Battle.OldThreat) { Heal(amount, directContact); return; }
@@ -540,7 +567,7 @@ namespace Gravemarch.Core
             var h = Horde.I; if (!h || Dead) return;
             if (AutoAimOn) { AutoAimFire(h); return; }
             Vector3 p = transform.position, a = Flat(intent.aim, transform.forward);
-            if (h.Nearest(p + a * 1.5f, 1.9f + Stats.ExtraSwingReach)) intent.attack = true;
+            if (h.Nearest(p + a * 1.5f, 1.9f)) intent.attack = true;
             var b = Battle.Build; if (b == null || b.skills.Count == 0 || Abilities.On) return;   // round 11: the abilities fire themselves
             int n = b.skills.Count;
             for (int k = 0; k < n; k++)
@@ -616,10 +643,10 @@ namespace Gravemarch.Core
                     return;
                 }
             }
-            float swingReach = SwordAimReach + Stats.ExtraSwingReach;
+            float swingReach = SwordAimReach;
             var swing = RegentInRange(p, swingReach);
             if (!swing && lord && FlatDist(lord.Pos, p) <= swingReach) swing = lord;
-            if (!swing && !lord) swing = h.Nearest(p, 2.8f + Stats.ExtraSwingReach, regent);
+            if (!swing && !lord) swing = h.Nearest(p, 2.8f, regent);
             if (AutoPilot.I) AutoPilot.I.AimChoice(swing, swingReach, "sword");
             if (swing) { intent.attack = true; intent.aim = Flat(swing.Pos - p, intent.aim); autoTarget = swing; }
         }
@@ -917,6 +944,7 @@ namespace Gravemarch.Core
 
         /// Plays a combined clip so the hit frame lands `hitAfter` seconds from now; afterwards plays a little faster.
         /// slow (round 20): the weapon type's swing time (1 = round 19); the recovery is slowed by the same share.
+        bool pressingOn;   // 17 Dec: the last weapon swing killed (Pressing On)
         bool StartAttack(State st, string key, float hitAfter, float slow = 0f, float contact = -1f, float from = 0f)
         {
             SigilCut();   // round 31: a new action before the Sigil's blow
@@ -937,6 +965,8 @@ namespace Gravemarch.Core
             if ((slow > 0f || contact >= 0f) && sp > 1.8f) { start = hit - hitAfter * 1.8f; sp = 1.8f; }   // trim the long wind-up of a full take
             if (contact >= 0f && from > start) { start = Mathf.Min(from, hit - .05f); sp = (hit - start) / hitAfter; }   // step 8: skip a guard pose (t_pommel)
             float aspd = st == State.Attack || st == State.Heavy ? Stats.AttackSpeed : 1f;   // Blood points (and War Cry, through Stats)
+            // 17 Dec, Pressing On: the swing after a kill runs faster (one swing, then it is spent)
+            if (st == State.Attack || st == State.Heavy) { if (pressingOn) aspd *= Stats.PressingOnSpeed; pressingOn = false; }
             preSpeed = Mathf.Clamp(sp, 0.5f, 1.8f) * aspd;
             combatFaceUntil = Time.time + 1.2f;
             postSpeed = (st == State.Heavy ? 1.0f : 1.15f) * aspd / (slow > 0f ? Mathf.Max(0.8f, slow) : 1f);
@@ -1147,19 +1177,24 @@ namespace Gravemarch.Core
             SandboxCastTrace.Cast("weapon");
             if (UseTypes && curMove != null) { ResolveTyped(o); return; }
             bool heavy = state == State.Heavy, finisher = combo == 3;
-            float dmg = BaseDamage * Stats.SwingDamage * (heavy ? 2.4f : finisher ? 1.6f : 1f);
+            float dmg = BaseDamage * Stats.SwingDamage * (heavy ? 2.4f : finisher ? 1.6f * Stats.FinisherDamage : 1f);
             // round 19 (the start cut): reach 2.3 / 2.6 / 2.9 m and 2 / 3 / 4 foes, plus gear; -oldstart keeps round 18's sword
-            float range = Stats.SwingReach(finisher, heavy), arc = Mathf.Min(360f, (heavy ? 170f : finisher ? 180f : 130f) + Stats.ExtraSwingArc);
+            float range = Stats.SwingReach(finisher, heavy), arc = heavy ? 170f : finisher ? 180f : 130f;
             int maxHits = Stats.FoesPerSwing(finisher, heavy);
             float bleed = 0f;
             if (oathSwings > 0) { oathSwings--; maxHits = 0; dmg *= 2f; }                                                   // Oathbreaker
             if (heavy && Gear.Relic("champions_greatblade") >= 0) { maxHits = 0; dmg *= 1f + Gear.Sig("champions_greatblade") * 0.01f; }   // Champion's Greatblade
             if (ironoathReady) { ironoathReady = false; dmg *= 1f + Gear.Sig("ironoath_bulwark") * 0.01f; }                // Ironoath Bulwark
             if (finisher && Gear.Relic("margraves_gauntlets") >= 0) bleed = dmg * Gear.Sig("margraves_gauntlets") * 0.01f;  // Margrave's Gauntlets
+            int setupSwing = Setups.BeginSwing();   // A3: the blow a Hex setup's second stroke repeats
             Skills.WeaponBlow = true;   // round 29: the weapon's blow is an ordinary hit for the flinch rules
             int n = Skills.Arc(o, aim, range, arc, dmg, null, heavy, heavy ? 1.8f : finisher ? 1.2f : 0.5f, bleed, maxHits: maxHits);
             Skills.WeaponBlow = false;
+            if (Setups.EndBlow())   // A3 (Hex): a critical hit calls the second stroke, same place and shape, 0.35 s later
+                Setups.CallStroke(this, setupSwing, new Setups.Stroke { origin = o, aim = aim, reach = range, arc = arc, damage = dmg, knock = Setups.StrokeKnock, maxHits = maxHits });
             SwingStats(n, Skills.LastArcKills);
+            pressingOn = Skills.LastArcKills > 0;
+            bool heavySwing = state == State.Attack && CountWeaponSwing();   // A2 (D1): before OnSwing reads the count
             Vector3 fxAt = o + Vector3.up * 1.1f + aim * 1.1f;
             if (LegacyAnim)
             {
@@ -1185,6 +1220,7 @@ namespace Gravemarch.Core
                 ultimate01 = Mathf.Min(1f, ultimate01 + 0.006f * n);
                 if (heavy) CameraRig.ShakeAttack(1, o + aim * 2f, LegacyAnim ? 1f : 0.9f, aim);
             }
+            if (heavySwing && n > 0) Setups.HeavySwingHit(this, n);   // A2 seam: A4 grows a bone here
         }
 
         static float TypedSwingReach(WeaponMove move, Library.ClipEntry clip) => Weapons.Reach(move) +
@@ -1196,7 +1232,7 @@ namespace Gravemarch.Core
         {
             var k = Weapons.Kind; var m = curMove;
             bool heavy = state == State.Heavy, finisher = m.name == "finisher";
-            float dmg = BaseDamage * Stats.SwingDamage * m.dmg;
+            float dmg = BaseDamage * Stats.SwingDamage * m.dmg * (finisher ? Stats.FinisherDamage : 1f);
             int maxHits = Weapons.Foes(m);
             float reach = TypedSwingReach(m, curClip), arc = Weapons.ArcOf(m);
             float bleed = 0f;
@@ -1216,6 +1252,7 @@ namespace Gravemarch.Core
             if (curClip != null && curClip.stab && shape == HitShape.Arc) { shape = HitShape.Line; width = 1.2f; }
             int dir = shape == HitShape.Arc && curClip != null && Mathf.Abs(curClip.sideways) > 0.15f ? (curClip.sideways > 0 ? 1 : -1) : 0;
             LastSwing = $"{k.name} {m.name}: clip {curClip?.key}, {(shape == HitShape.Line ? $"thrust {reach:0.0} m" : $"arc {arc:0} deg {(dir < 0 ? "to the left" : dir > 0 ? "to the right" : "")}")}";
+            int setupSwing = Setups.BeginSwing();   // A3: the blow a Hex setup's second stroke repeats
             Skills.WeaponBlow = true;   // round 29: the weapon's blow (and the mace's ring below) is an ordinary hit
             int n = shape == HitShape.Line
                 ? Skills.Line(o, aim, reach, width, dmg, m.knock, bleed, maxHits)
@@ -1231,8 +1268,18 @@ namespace Gravemarch.Core
                 n += Skills.Ring(ringAt, m.ring, dmg * m.ringDmg, ringAt, struck, heavy ? 0.8f : k.stagger, heavy ? 1.8f : 1.2f);   // the ring shoves outward
             }
             Skills.WeaponBlow = false;
+            // A3 (Hex): a critical hit of the swing (or its ring) calls the second stroke: the swing's own shape, frozen
+            // origin and aim, the same foe count, 0.35 s later. It never re-enters this resolve.
+            if (Setups.EndBlow())
+                Setups.CallStroke(this, setupSwing, new Setups.Stroke
+                {
+                    origin = o, aim = aim, line = shape == HitShape.Line, reach = reach, arc = arc, width = width, damage = dmg,
+                    knock = Setups.StrokeKnock, maxHits = maxHits, type = k.type, move = m.name, extraCrit = k.crit,
+                });
             Skills.ClearSwing();
             SwingStats(n, kills);
+            pressingOn = kills > 0;
+            bool heavySwing = state == State.Attack && CountWeaponSwing();   // A2 (D1): before OnSwing reads the count
             TypeSwings++; TypeFoes += n; TypeKills += kills;
             WardenSwingDmg += Mathf.Max(0f, before - WardenHp());
 
@@ -1247,6 +1294,7 @@ namespace Gravemarch.Core
             Vector3 impactAim = aim;
             var maceVictims = k.type == WeaponType.Mace && n > 0 && m.hitStop > 0f ? new List<Enemy>(Skills.Struck) : null;
             bool cleave = state == State.Attack && Abilities.OnSwing(this, o, aim);   // Cleave rides the combo
+            if (heavySwing && n > 0) Setups.HeavySwingHit(this, n);   // A2 seam: A4 grows a bone here (after the cleave)
             bool drewSwing = cleave && (Abilities.On || HeroKit.Current == HeroKit.Knight && KnightFx.IsOwned("cleave.primary")) || (WeaponFx.Swing?.Invoke(call) ?? false);
             if (!drewSwing) SwingFallback(call, heavy || finisher);
 #if GM_SANDBOX
@@ -1566,7 +1614,9 @@ namespace Gravemarch.Core
 
         // ------------------------------------------------------------------ health
 
-        public void TakeHit(float dmg, Enemy src, int projectileRank = -1, Vector3? attackerAt = null)
+        /// hazard (A4): a ground hazard's tick (burning floor, pyre fire, the Regent's circle, Storm strikes, Lord lanes): it hurts
+        /// but never breaks a Bone setup's bone.
+        public void TakeHit(float dmg, Enemy src, int projectileRank = -1, Vector3? attackerAt = null, bool hazard = false)
         {
             if (AutoPilot.I && AutoPilot.I.StagingStoreShot) return;
             if (src && !Dead && (ClipInvulnerable || !Invulnerable)) src.atkLanded++;   // round 29: the duel test's count (also under ClipInvulnerable)
@@ -1583,6 +1633,7 @@ namespace Gravemarch.Core
             if (src || projectileRank >= 0) GMAudio.EnemyHit(transform.position, src ? src.SoundRank : projectileRank);
             var b = Battle.Build;
             float mult = Stats.DamageTaken;   // round 12: Iron points are armour too
+            float takenWithBones = mult, takenBare = Stats.DamageTakenBare;   // A4: the Bone setup's bones (inside the floor)
             if (Hp < HpMax / 3f && Gear.Relic("colossus_heart") >= 0) mult *= 1f - Gear.Sig("colossus_heart") * 0.01f;   // round 19: Colossus Heart
             if (b != null && b.Dominion(Domain.Iron, 3)) mult *= 0.85f;
             if (b != null && b.HasKeystone("unmoved")) mult *= 0.75f;
@@ -1612,6 +1663,9 @@ namespace Gravemarch.Core
             if (src || projectileRank >= 0) RuneHooks.HeroHit(this, src);
             dmg = Abilities.OnHit(this, dmg, src ? src.Pos : attackerAt);
             if (dmg <= 0) return;
+            // A4: past the shields. The bones held thinned the blow; a foe's blow or a projectile breaks one (hazards never).
+            Setups.HeroHurt(this, dmg, takenWithBones, takenBare, !hazard && (src || projectileRank >= 0),
+                src ? src.Pos : attackerAt ?? transform.position + transform.forward);
             Hits++; Dmg += dmg;
             if (InStrike) { StrikeHits++; StrikeDmg += dmg; } else if (state == State.Cast) { SpellHits++; SpellDmg += dmg; }
             float before = Hp;
@@ -1639,7 +1693,7 @@ namespace Gravemarch.Core
 
         void DrinkFlask()
         {
-            if (Flasks <= 0 || Hp >= HpMax - 1f) return;
+            if (Flasks <= 0 || Hp >= HpMax - 1f || Setups.PenitentBattle) return;   // A8: the Penitent has no flask
             Flasks--; flasksUsed++;
             LastFlaskSpend = flasksUsed;
             GMAudio.FlaskDrunk();
@@ -1675,6 +1729,7 @@ namespace Gravemarch.Core
             DeathLog = "hero died; the last hits:\n  " + string.Join("\n  ", LastHits);
             Debug.Log("[Hero] " + DeathLog);
             state = State.Dead; Hp = 0;
+            Setups.HeroFell(this);   // A4: the bones go
             Publish();
             DeathLog += $"\n  HUD life after the killing blow: {GameState.Hp:0.0}";
             var c = Library.Clip("h_death");

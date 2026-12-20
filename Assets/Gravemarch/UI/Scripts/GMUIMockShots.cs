@@ -162,8 +162,9 @@ internal sealed class GMUIMockShots : MonoBehaviour
             while (GameState.Flow != FlowState.Paused) yield return null;
             BattleFixture(hero);
             if (hero == "knight")
-                for (int tab = 0; tab < 4; tab++)
+                for (int tab = 0; tab < GMPauseScreen.TabNames.Length; tab++)
                 {
+                    if (tab == GMPauseScreen.DeedsTab) continue; // the DEEDS page has its own captures (-deedsaudit)
                     pause.MockTab(tab);
                     yield return Frame(GMPauseScreen.TabNames[tab].ToLowerInvariant() + "_" + GMUITheme.LaunchPalette, tab == 2 ? GMDomainBanner.CaptureDelay : .4f);
                 }
@@ -193,7 +194,9 @@ internal sealed class GMUIMockShots : MonoBehaviour
     IEnumerator VisitTabsAndClose()
     {
         var keyboard = InputSystem.AddDevice<Keyboard>();
-        var keys = new[] { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Escape };
+        // Digit5 opens the DEEDS page over the build window (the tab stays on RUNES); the first Escape closes the page,
+        // the second closes the build window.
+        var keys = new[] { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Escape, Key.Escape };
         try
         {
             for (int i = 0; i < keys.Length; i++)
@@ -203,7 +206,11 @@ internal sealed class GMUIMockShots : MonoBehaviour
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
                 yield return null;
                 yield return new WaitForEndOfFrame();
-                if (key != Key.Escape && pause.AuditTab != i)
+                if (key == Key.Digit5 && !GMDeedsScreen.IsOpen)
+                    throw new InvalidOperationException("Build tab 5 did not open the DEEDS page");
+                if (key == Key.Escape && i == 5 && GMDeedsScreen.IsOpen)
+                    throw new InvalidOperationException("Escape did not close the DEEDS page");
+                if (key != Key.Escape && key != Key.Digit5 && pause.AuditTab != i)
                     throw new InvalidOperationException("Build tab did not respond to " + key);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 yield return null;

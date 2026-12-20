@@ -294,7 +294,8 @@ namespace Gravemarch.Core
             yield return new WaitForEndOfFrame();
             Note("March deal: " + MarchDeal.Describe(MarchRun.Deal));
             Note($"March entry: tier {gm.campaign.Tier}, Lord wins {gm.campaign.LordWins}, sockets " +
-                $"{RuneBook.Socketed(0)?.Id ?? "empty"}/{RuneBook.Socketed(1)?.Id ?? "empty"}");
+                $"{RuneBook.Socketed(0)?.Id ?? "empty"}/{RuneBook.Socketed(1)?.Id ?? "empty"}, " +
+                $"setup {Setups.Describe(Setups.Current)}");   // A2: -setup <id>
             for (int played = 0; played < battles; played++)
             {
                 int next = played == 0 ? step - 1 : MarchRun.Stage + 1;

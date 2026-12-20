@@ -1,7 +1,7 @@
 {
  "title": "Gravemarch: road to Early Access",
- "updated": "2026-12-11",
- "now": "Review fixes built (11 Dec), in Build/ (old build in Build_previous/), not committed. On top of the 14-battle march: Rune of the Still Winter redone as a frozen pond that spreads while you stand still and melts when you move; skill impact pass (Grave Quake and the other heavy skills shake, punch the zoom and freeze briefly on the hit; fast skills don't shake; one shake budget); a skill in the spoils (after battle 1 pick a Hex, Frost or Blood skill or leave it; battles 2, 3, 6, 7 show a Domain skill on the map tag; No free slot when 6 skills); Storm rain about half as dense and fainter. Save version 11 (a march in progress ends; heroes and unlocks kept). Checked: Grave Quake shake and Still Winter seen in the sandbox; skill picker and map tags screenshotted; bot logs shakes. Frozen rings replaced (owner chose the fallback): Chilled foes get a crumbly frost patch that grows per stack, Frozen foes turn to ice with ice at their feet, no rings. Open: shake sizes to tune by eye; slots can fill by battle 2 so later skill offers may be blocked; Training and removing the three-Domain cut not done (owner: no / not yet). Later on 11 Dec, also in Build/: hero select merged; the battle summary's dead 'Choose a skill' row removed; Skills tab icons in Domain colours; no key caps or key hint lines anywhere (title, buttons, Your Build, map, HUD skill slots; flask/dodge labels kept); one fade from hero select to the map; Esc on the map opens Pause. Next: step 6 Sorcerer, plan in docs/SORCERER_PLAN.md, waiting for your go.",
+ "updated": "2026-12-19",
+ "now": "Deeds + Setups built (19 Dec), in Build/ (old build in Build_previous/), not committed. 91 Deeds that never reset; 12 setups: a plain start per hero, 4 Domain setups each (Frost: Chill on every hit; Blood: 5% life steal; Bone: up to 4 bones circling you, in the Bone Storm look, each cutting damage taken; Hex: a crit strikes again), plus The Penitent (no flask, kills heal) and The Lone Hand (3 skill slots, main attack +50%). A setup's look is earned by filling its whole Domain banner. Checked: bot sweep of every setup (Knight setups level with plain), all audits clean, 23-min soak old vs new build (same memory, 0 errors), hazards never break a bone, Knight and Sorcerer played by hand in the final build. Known: a Sorcerer with no starting skill (plain, Penitent, Lone Hand) dies in battle 1 in bot tests; you chose to leave it. Fixed later on 19 Dec: under The Penitent, the Flask of Blood card and the Black Draught rune fire when you kill an elite, captain or Lord (their text says so); the Lone Hand's Greatsword Damage shows the +50%. The build from before Deeds is kept in Builds/Build_preDeeds.",
  "steps": [
   {
    "n": 0,
@@ -2010,6 +2010,11 @@
   [
    "11",
    "Hero select is the armoury hall (Direction 1, variant D): wide fixed camera, small UI; Sorcerer robe charcoal (Knights 02 sheet), beard kept white; fire in his hand in the hall only (you, 5 Dec); Night/Storm difficulty row in the hall panel kept (you, 11 Dec)",
+   "decided"
+  ],
+  [
+   "5",
+   "Deeds + Setups (style B, The Standards): setup also upgrades the main attack; look only when the whole Domain banner is full; Sorcerer with no starting skill left as is (you, 18-19 Dec)",
    "decided"
   ]
  ],

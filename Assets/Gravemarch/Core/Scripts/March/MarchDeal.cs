@@ -59,6 +59,10 @@ namespace Gravemarch.Core
             [Domain.Blood] = new[] { "Garron Redhand", "Ottar the Flenser" },
         };
 
+        /// Deeds (A1, 18 Dec): every Captain the deal can name, for "Defeat all eight Captains".
+        internal static readonly IReadOnlyList<string> CaptainNames =
+            Array.AsReadOnly(Captains.Values.SelectMany(names => names).Distinct().ToArray());
+
         internal static bool ForcedElite(int line) => IsEliteLine(line) &&
             (ReviewFlags.Elite == "all" || ReviewFlags.Elite == line.ToString());
         static bool IsEliteLine(int line) => line is 2 or 4 or 5 or 7;

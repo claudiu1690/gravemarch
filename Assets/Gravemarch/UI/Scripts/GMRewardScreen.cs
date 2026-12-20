@@ -62,6 +62,12 @@ internal sealed partial class GMRewardScreen : MonoBehaviour
         result = battleResult;
         rune = RuneBook.Find(value.runeId);
         runePending = rune != null;
+        // A7: the Deeds this battle brought (DEEDS DONE page) and the setup looks it opened (New look pages). A skill page
+        // reopened after a reload (no result) shows neither again, nor the Lord look.
+        news = battleResult != null ? GMDeedsNews.ThisBattle() : null;
+        deedsPending = news != null && news.Any;
+        if (news != null) setupLooks.AddRange(news.looks);
+        lookShown = battleResult == null;
         done = completed;
         style = new GMMenuStyle(GMUIRoot.Instance);
         marchMap = map;
@@ -97,7 +103,7 @@ internal sealed partial class GMRewardScreen : MonoBehaviour
         scrim.color = new Color(.024f, .027f, .039f, pageNumber == 1 ? .3f : .42f);
 
         // UI fix 1 (2026-12-09): use the same dark oak, grain and iron as the old reward and Runes tab.
-        if (marchMap) marchMap.SetRewardOverlay((RectTransform)shade.parent, pageNumber is 1 or 2 or SkillPage);
+        if (marchMap) marchMap.SetRewardOverlay((RectTransform)shade.parent, pageNumber is 1 or 2 or SkillPage or DeedsPage);
         window = style.DressedWindow(shade, title, size);
         if (pageNumber == 3)
             style.FrameOrnaments(window, 72, 60, 48, 60, 48, foot: false, ink: Bronze);
@@ -327,13 +333,30 @@ internal sealed partial class GMRewardScreen : MonoBehaviour
             pad?.buttonSouth.wasPressedThisFrame == true) SubmitFocused();
     }
 
+    /// The pages after the spoils, in order (tech review item 9): Rune, Skill, DEEDS DONE, a setup's New look, the Lord's
+    /// New look.
     void Continue()
     {
-        if (runePending) ShowRune();
-        else if (reward.skillOffers.Length > 0) ShowSkill();
-        else if (reward.lookIndex >= 0) ShowLook();
-        else Complete();
+        switch (NextStep())
+        {
+            case RewardStep.Rune: ShowRune(); break;
+            case RewardStep.Skill: ShowSkill(); break;
+            case RewardStep.Deeds: ShowDeeds(); break;
+            case RewardStep.SetupLook: ShowSetupLook(TakeSetupLook()); break;
+            case RewardStep.Look: lookShown = true; ShowLook(); break;
+            default: Complete(); break;
+        }
     }
+
+    enum RewardStep { Rune, Skill, Deeds, SetupLook, Look, Done }
+
+    RewardStep NextStep() =>
+        runePending ? RewardStep.Rune :
+        !skillDone && reward != null && reward.skillOffers.Length > 0 ? RewardStep.Skill :
+        deedsPending ? RewardStep.Deeds :
+        setupLooks.Count > 0 ? RewardStep.SetupLook :
+        !lookShown && reward != null && reward.lookIndex >= 0 ? RewardStep.Look :
+        RewardStep.Done;
 
     void ShowSkill()
     {
@@ -375,7 +398,8 @@ internal sealed partial class GMRewardScreen : MonoBehaviour
     void FinishSkill(int index)
     {
         reward.resolveSkill(index);
-        Complete();
+        skillDone = true;
+        Continue();
     }
 
     void Complete()

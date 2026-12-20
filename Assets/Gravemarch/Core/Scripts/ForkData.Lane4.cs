@@ -132,12 +132,15 @@ namespace Gravemarch.Core
                     {
                         Lane4Card("aegis.b.paidinfull", "Paid in Full", "When the shield breaks, it bursts for everything it held."),
                         Lane4Card("aegis.b.sworn", "Sworn", "While the shield is full you attack faster."),
-                        Lane4Card("aegis.b.flaskofblood", "Flask of Blood", "Drinking a flask fills the shield."),
+                        WithPenitentLine(Lane4Card("aegis.b.flaskofblood", "Flask of Blood", "Drinking a flask fills the shield."),
+                            "Killing an elite, captain or Lord fills the shield."),
                     },
                 },
             },
         };
 
         static ForkCard Lane4Card(string id, string name, string line) => new ForkCard { id = id, name = name, line = line };
+
+        static ForkCard WithPenitentLine(ForkCard card, string line) { card.penitentLine = line; return card; }
     }
 }

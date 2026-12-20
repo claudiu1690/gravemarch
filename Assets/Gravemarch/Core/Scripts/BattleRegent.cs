@@ -515,7 +515,7 @@ namespace Gravemarch.Core
                 if (time < c.nextTick) continue;
                 circles[i] = (c.c, c.from, c.until, c.nextTick + CircleTick);
                 Vector3 d = h.transform.position - c.c; d.y = 0;
-                if (d.magnitude <= Gravemarch.FX.GMFxRegent.CircleRadius) { Hero.HitTag = "regent circle"; h.TakeHit(SpellDmg(CircleTickDmg), null, projectileRank: 5); Hero.HitTag = null; SpellHit("circle tick"); }
+                if (d.magnitude <= Gravemarch.FX.GMFxRegent.CircleRadius) { Hero.HitTag = "regent circle"; h.TakeHit(SpellDmg(CircleTickDmg), null, projectileRank: 5, hazard: true); Hero.HitTag = null; SpellHit("circle tick"); }
             }
         }
 

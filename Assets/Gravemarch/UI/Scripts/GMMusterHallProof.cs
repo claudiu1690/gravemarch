@@ -12,9 +12,10 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering.Universal;
 
 /// Debug players only: -hallproof <dir> walks the Muster Hall in the player and writes its proof into <dir>:
-/// a shot per hero and unlocked look, hand / grip close-ups at four moments of each idle loop (front and side),
-/// the text-fit check at 1920x1080 and 1280x720, and an input test (mouse, 1/2, arrows, Enter, Escape) driven
-/// through the Input System. Needs -savedir (the owner's save folder is never used). Exit code 0 = all passed.
+/// a shot per hero and unlocked look under step 1 (C6: the hall opens on step 1, GMHeroStep), hand / grip close-ups at
+/// four moments of each idle loop (front and side), step 1's text-fit check at 1920x1080 and 1280x720, and a step 1
+/// input test (1 / 2, arrows, the mouse on the hero cards and BACK, Escape, Enter into step 2 and MARCH) driven through
+/// the Input System. Needs -savedir (the owner's save folder is never used). Exit code 0 = all passed.
 public sealed class GMMusterHallProof : MonoBehaviour
 {
     internal static bool Requested => Arg("-hallproof") != null;
@@ -62,7 +63,7 @@ public sealed class GMMusterHallProof : MonoBehaviour
         yield return Until(() => GameState.Flow == FlowState.Title && !GM.I.LoadingScene, "title");
         yield return new WaitForSecondsRealtime(1f);
         GameRequests.StartNewGame?.Invoke();
-        yield return Until(() => Hall && Hall.Ready, "Muster Hall ready");
+        yield return Until(() => Hall && Hall.Ready && GMHeroStep.Current && GMHeroStep.Current.Ready, "Muster Hall step 1 ready");
         yield return new WaitForSecondsRealtime(.6f);
     }
 
@@ -76,8 +77,7 @@ public sealed class GMMusterHallProof : MonoBehaviour
         yield return OpenHall();
         if (!Hall) { Finish(); yield break; }
         Note("hall: " + Hall.Describe());
-        Dump("Muster Hall screen/BEGIN");
-        Dump("Muster Hall screen/BACK");
+        Check(GMHeroStep.Current && GMHeroStep.Current.Shown, "the hall opens on step 1");
         bool hands = Arg("-hallhands") != "0";
         for (int hero = 0; hero < 2; hero++)
         {
@@ -114,21 +114,6 @@ public sealed class GMMusterHallProof : MonoBehaviour
         }
         if (Arg("-hallinput") != "0") yield return InputTest();
         Finish();
-    }
-
-    /// The button's own Synty art: every graphic under it, with its state, colour and on-screen box.
-    void Dump(string path)
-    {
-        var t = Hall.transform.Find(path);
-        if (!t) { Fail("missing " + path); return; }
-        foreach (var g in t.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
-        {
-            var c = new Vector3[4]; g.rectTransform.GetWorldCorners(c);
-            Note($"{path}: {g.name} {g.GetType().Name} active {g.isActiveAndEnabled} colour {g.color} alpha(canvas) {g.canvasRenderer.GetAlpha():F2} " +
-                $"box {c[0].x:F0},{c[0].y:F0}..{c[2].x:F0},{c[2].y:F0} sprite {(g is UnityEngine.UI.Image im && im.sprite ? im.sprite.name : "-")}");
-        }
-        var anim = t.GetComponentInChildren<Animator>(true);
-        if (anim) Note($"{path}: animator enabled {anim.isActiveAndEnabled} controller {(anim.runtimeAnimatorController ? anim.runtimeAnimatorController.name : "none")} cull {anim.cullingMode}");
     }
 
     IEnumerator Resolution(int w, int h)
@@ -296,15 +281,35 @@ public sealed class GMMusterHallProof : MonoBehaviour
         yield return new WaitForSecondsRealtime(.9f);
     }
 
+    /// Moves the mouse onto `screen` the way a player does: several position updates over several frames, each with its
+    /// delta (a lone position warp has no delta, and step 1 only takes mouse focus after a real move, C2).
     IEnumerator Hover(Vector2 screen)
     {
-        InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = screen });
+        var mouse = Mouse.current;
+        Vector2 from = mouse.position.ReadValue();
+        const int steps = 8;
+        for (int i = 1; i <= steps; i++)
+        {
+            Vector2 at = Vector2.Lerp(from, screen, i / (float)steps);
+            Vector2 prev = Vector2.Lerp(from, screen, (i - 1) / (float)steps);
+            Vector2 delta = at - prev;
+            if (delta.sqrMagnitude < 1f) delta = new Vector2(1, 0); // a still target: a small real wiggle
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = at, delta = delta });
+            yield return null;
+        }
+        // The mouse comes to rest: zero delta, no button held. A queued state keeps its delta until the next event (a
+        // real mouse's delta drops to zero on the next frame), so without this the mouse would look "moving" for ever and
+        // the card under it would keep taking focus back from the keys.
+        InputSystem.QueueStateEvent(mouse, new MouseState { position = screen });
+        yield return null;
+        yield return null;
         yield return new WaitForSecondsRealtime(.5f);
     }
 
-    static Vector2 Centre(string path)
+    /// The centre of a step 1 cell ("back", "deeds", "hero0", "hero1") on the screen (overlay canvas: world = pixels).
+    static Vector2 Centre(string key)
     {
-        var t = Hall.transform.Find(path) as RectTransform;
+        var t = GMHeroStep.Current ? GMHeroStep.Current.CellRect(key) : null;
         if (!t) return new Vector2(-1, -1);
         var c = new Vector3[4]; t.GetWorldCorners(c);
         return (c[0] + c[2]) / 2;
@@ -314,45 +319,48 @@ public sealed class GMMusterHallProof : MonoBehaviour
     {
         if (Keyboard.current == null || Mouse.current == null) { Fail("input test: no keyboard or mouse device"); yield break; }
         Hall.Choose(0);
+        GMHeroStep.Current.FocusKey("hero0");
         yield return new WaitForSecondsRealtime(1f);
-        yield return Key(UnityEngine.InputSystem.Key.Digit2); Check(Hall.Chosen == 1, "key 2 chooses the Sorcerer");
-        yield return Key(UnityEngine.InputSystem.Key.Digit1); Check(Hall.Chosen == 0, "key 1 chooses the Knight-Marshal");
-        yield return Key(UnityEngine.InputSystem.Key.RightArrow); Check(Hall.Chosen == 1, "right arrow chooses the Sorcerer");
-        yield return Key(UnityEngine.InputSystem.Key.LeftArrow); Check(Hall.Chosen == 0, "left arrow chooses the Knight-Marshal");
-        const string screenPath = "Muster Hall screen";
-        yield return Click(Centre(screenPath + "/Heroes/Sorcerer")); Check(Hall.Chosen == 1, "mouse: click the Sorcerer row");
-        yield return Click(Centre(screenPath + "/Heroes/Knight-Marshal")); Check(Hall.Chosen == 0, "mouse: click the Knight-Marshal row");
-        var aside = Hall.ScreenRect(1);
-        yield return Click(aside.center); Check(Hall.Chosen == 1, "mouse: click the other hero on the dais");
-        Hall.Choose(0);
-        yield return new WaitForSecondsRealtime(1f);
-        int open = GMMusterHall.Unlocked(Hall.WinsOf(0));
-        if (open >= 1)
-        {
-            yield return Click(Centre(screenPath + "/Looks/Look 1")); Check(Hall.LookOf(0) == 1, "mouse: click an open look");
-            yield return Click(Centre(screenPath + "/Looks/Look 0")); Check(Hall.LookOf(0) == 0, "mouse: click the first look");
-        }
-        if (open < 3)
-        {
-            yield return Click(Centre(screenPath + "/Looks/Look 3")); Check(Hall.LookOf(0) == 0, "mouse: a locked look stays locked");
-        }
-        yield return Hover(Centre(screenPath + "/Hero panel/Socket 1"));
-        var tip = Hall.transform.Find(screenPath + "/Tip");
-        Check(tip && tip.gameObject.activeSelf, "mouse: hover tip on a rune socket");
+        yield return Key(UnityEngine.InputSystem.Key.Digit2); Check(Hall.Chosen == 1, "step 1: key 2 chooses the Sorcerer");
+        yield return Key(UnityEngine.InputSystem.Key.Digit1); Check(Hall.Chosen == 0, "step 1: key 1 chooses the Knight-Marshal");
+        yield return Key(UnityEngine.InputSystem.Key.RightArrow); Check(Hall.Chosen == 1, "step 1: right arrow chooses the Sorcerer");
+        yield return Key(UnityEngine.InputSystem.Key.LeftArrow); Check(Hall.Chosen == 0, "step 1: left arrow chooses the Knight-Marshal");
+        yield return Key(UnityEngine.InputSystem.Key.UpArrow); Check(GMHeroStep.Current.FocusedKey == "deeds", "step 1: up arrow goes to DEEDS");
+        yield return Key(UnityEngine.InputSystem.Key.DownArrow); Check(GMHeroStep.Current.FocusedKey == "hero0", "step 1: down arrow returns to the hero");
+
+        // The mouse: a hero card opens his step 2; Escape returns to step 1.
+        yield return Hover(Centre("hero1"));
+        Check(Hall.Chosen == 1, "mouse: hovering the Sorcerer card chooses him");
+        yield return Click(Centre("hero1"));
+        yield return Until(() => GMLoadoutScreen.Current && GMLoadoutScreen.Current.Ready, "step 2 opens", 30);
+        Check(GMLoadoutScreen.Current && GMLoadoutScreen.Current.HeroIndex == 1, "mouse: clicking the Sorcerer card opens his step 2");
+        yield return Key(UnityEngine.InputSystem.Key.Escape);
+        yield return Until(() => !GMLoadoutScreen.Current && GMHeroStep.Current && GMHeroStep.Current.Shown, "Escape returns to step 1", 10);
+        Check(!GMLoadoutScreen.Current && GMHeroStep.Current && GMHeroStep.Current.Shown, "Escape on step 2 returns to step 1");
+        yield return Hover(Centre("hero0"));
+        Check(Hall.Chosen == 0, "mouse: hovering the Knight-Marshal card chooses him");
+
+        // Escape on step 1: the title.
         yield return Hover(new Vector2(Screen.width * .5f, Screen.height * .5f));
         yield return Key(UnityEngine.InputSystem.Key.Escape);
         yield return Until(() => GameState.Flow == FlowState.Title && !GM.I.LoadingScene && !Hall, "Escape returns to the title", 30);
-        Check(GameState.Flow == FlowState.Title && !Hall, "Escape returns to the title");
+        Check(GameState.Flow == FlowState.Title && !Hall, "Escape on step 1 returns to the title");
         yield return OpenHall();
-        Check(Hall && Hall.Ready, "New Game opens the hall again");
-        yield return Click(Centre(screenPath + "/BACK"));
+        Check(Hall && Hall.Ready, "New Game opens the hall (step 1) again");
+        yield return Click(Centre("back"));
         yield return Until(() => GameState.Flow == FlowState.Title && !GM.I.LoadingScene && !Hall, "BACK returns to the title", 30);
         Check(GameState.Flow == FlowState.Title && !Hall, "mouse: BACK returns to the title");
+
+        // 2, Enter: the Sorcerer's step 2; Enter on his chosen card: MARCH.
         yield return OpenHall();
+        yield return Hover(new Vector2(4, 4));
         yield return Key(UnityEngine.InputSystem.Key.Digit2);
         yield return Key(UnityEngine.InputSystem.Key.Enter);
+        yield return Until(() => GMLoadoutScreen.Current && GMLoadoutScreen.Current.Ready, "Enter opens step 2", 30);
+        Check(GMLoadoutScreen.Current && GMLoadoutScreen.Current.HeroIndex == 1, "Enter on the Sorcerer opens his step 2");
+        yield return Key(UnityEngine.InputSystem.Key.Enter);
         yield return Until(() => GameState.Flow == FlowState.MarchRoute && !GM.I.LoadingScene, "Enter starts the march", 90);
-        Check(GameState.Flow == FlowState.MarchRoute && SorcererCombat.IsSorcerer, "Enter starts the Sorcerer's march");
+        Check(GameState.Flow == FlowState.MarchRoute && SorcererCombat.IsSorcerer, "Enter in step 2 starts the Sorcerer's march");
     }
 }
 #endif

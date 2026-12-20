@@ -177,5 +177,9 @@ public class GMBannerView : MonoBehaviour
         Paint();
     }
 
+    /// Deeds + Setups A7: an announcement is on screen or waiting (the wave clock does not count). The DEED DONE plate waits
+    /// behind it.
+    public bool Announcing => (t >= 0f && !countdown) || queue.Count > 0;
+
     public void Hide() { queue.Clear(); announcement = null; countdown = false; countdownValue = default; t = -1f; if (group) group.alpha = 0f; }
 }

@@ -22,10 +22,12 @@ namespace Gravemarch.Core
             Forks.Rolled -= RollBreakingWard;
             Forks.Killed -= ForkWardKill;
             Forks.FlaskDrunk -= FlaskOfBlood;
+            Setups.PenitentBigKill -= FlaskOfBlood;
             Forks.BattleStarted += ResetForkWards;
             Forks.Rolled += RollBreakingWard;
             Forks.Killed += ForkWardKill;
             Forks.FlaskDrunk += FlaskOfBlood;
+            Setups.PenitentBigKill += FlaskOfBlood;
         }
 
         static void ResetForkWards()
@@ -76,7 +78,12 @@ namespace Gravemarch.Core
                     for (int i = 0; i < count; i++)
                     {
                         float yaw = secondWardYaw + (Time.time - secondWardOrbitAt) * 28f + i * (360f / count);
-                        if (!secondWardPlates[i]) secondWardPlates[i] = KnightFxFork.SecondWardPlate4(h, yaw);
+                        if (!secondWardPlates[i])
+                        {
+                            secondWardPlates[i] = KnightFxFork.SecondWardPlate4(h, yaw);
+                            // A4: a held lease, so the FX budget never recycles a plate the hero still carries
+                            if (secondWardPlates[i]) FxPool.Hold(secondWardPlates[i].gameObject);
+                        }
                         else secondWardPlates[i].AimAt(yaw);
                     }
                     if (bulwarkCharges > 0 && Forks.Has("bulwark.a.lightstep"))

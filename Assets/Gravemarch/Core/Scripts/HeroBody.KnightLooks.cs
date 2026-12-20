@@ -100,7 +100,9 @@ namespace Gravemarch.Core
                 Kill(part.gameObject);
             }
             knightParts.Clear();
-
+            // B3: a setup look's attachment goes with its parts; the next dress marks its own look.
+            ClearSetupProps();
+            WornSetupLook = null;
         }
 
         void OnDestroy() => ClearKnightParts();

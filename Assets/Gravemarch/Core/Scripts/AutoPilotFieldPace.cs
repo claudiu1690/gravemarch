@@ -242,11 +242,11 @@ namespace Gravemarch.Core
                 ? tell : null;
 
         // A projectile reports the tell it was released from without becoming a melee attacker for wards and retaliation.
-        internal void ApplyMarchProjectileHit(Hero hero, float damage, int rank, MarchTell? tell, Vector3? attackerAt = null)
+        internal void ApplyMarchProjectileHit(Hero hero, float damage, int rank, MarchTell? tell, Vector3? attackerAt = null, bool hazard = false)
         {
             var previous = projectileTell;
             projectileTell = tell;
-            try { hero.TakeHit(damage, null, rank, attackerAt); }
+            try { hero.TakeHit(damage, null, rank, attackerAt, hazard); }
             finally { projectileTell = previous; }
         }
 

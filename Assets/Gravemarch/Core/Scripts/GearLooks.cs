@@ -143,5 +143,42 @@ namespace Gravemarch.Core
             t.SetPixels(px); t.Apply(false);
             return t;
         }
+
+        /// B3 (setup looks, 18 Dec): a 32 x 32 copy of a shipped Sidekick colour map with every cell re-painted by what it
+        /// paints (the Classify sorting above): metal, leather, cloth and gilt trims each take one colour, kept shaded by
+        /// the cell's own brightness. Skin cells keep their colour. The Synty shader and material stay as shipped: the copy
+        /// goes in through KnightLooks.Part.colourMapOverride (a property block). Built by SetupLooksBuild in the editor.
+        /// shadeFloor lifts the darkest cells (Skeleton pieces are near-black in their own map) so a light finish stays light.
+        public static Texture2D Recolour(Texture2D baseMap, Color metal, Color leather, Color cloth, Color gilt, string name, float shadeFloor = 0f)
+        {
+            int w = baseMap ? baseMap.width : 32, h = baseMap ? baseMap.height : 32;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = name };
+            if (!baseMap) return t;
+            var px = baseMap.GetPixels();
+            for (int i = 0; i < px.Length; i++)
+            {
+                var o = px[i];
+                if (IsSkin(o)) { o.a = 1f; px[i] = o; continue; }
+                var kind = Classify(o, out float k);
+                k = Mathf.Max(k, shadeFloor);
+                Color n = kind switch
+                {
+                    Mat.Metal => metal * k,
+                    Mat.Leather => leather * k,
+                    Mat.Gilt => gilt * Mathf.Clamp(k, 0.7f, 1.1f),
+                    _ => cloth * k,
+                };
+                px[i] = new Color(Mathf.Clamp01(n.r), Mathf.Clamp01(n.g), Mathf.Clamp01(n.b), 1f);
+            }
+            t.SetPixels(px); t.Apply(false);
+            return t;
+        }
+
+        /// Warm mid-light tones (skin, lips) stay as shipped when a map is recoloured.
+        static bool IsSkin(Color c)
+        {
+            Color.RGBToHSV(c, out var h, out var s, out var v);
+            return h <= 0.09f && s >= 0.18f && s <= 0.65f && v >= 0.55f;
+        }
     }
 }

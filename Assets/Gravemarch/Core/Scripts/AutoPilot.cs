@@ -540,7 +540,7 @@ namespace Gravemarch.Core
                 foreach (var id in ss.Split(','))
                 {
                     var def = BuildData.Skill(id.Trim());
-                    if (HeroKit.CanDeal(def) && Battle.Build.Owned(def.id) == null && Battle.Build.skills.Count < Build.MaxSlots)
+                    if (HeroKit.CanDeal(def) && Battle.Build.Owned(def.id) == null && Battle.Build.skills.Count < Build.Slots)
                         Battle.Build.skills.Add(new OwnedSkill { def = def });
                 }
             // -startmax gives every owned ability 4 damage upgrades and its Mastery for the FPS check.
@@ -761,6 +761,7 @@ namespace Gravemarch.Core
                 int learn = cards.FindIndex(c => c.kind == CardKind.NewSkill && Spells.Owns(c.skillId));
                 if (learn >= 0) best = learn;
             }
+            if (string.IsNullOrEmpty(GameState.ChoiceKind)) best = AutoPilotSetupSweep.Filter(cards, best);   // A4: sweep extra runs
             cardLog.Add($"L{GameState.Level}: {string.Join(" | ", cards.Select(c => (c.kind == CardKind.Fork ? "Path" : c.kind.ToString()) + ":" + c.title))} -> {cards[best].title}");
 #if GM_DEBUG
             if (waitForLossCard && Battle.Build.level > lossEntry)
@@ -1034,7 +1035,8 @@ namespace Gravemarch.Core
                 return;
             }
             var build = Battle.Build;
-            bool lowHp = h.Hp < h.HpMax * 0.3f && h.Flasks == 0;
+            // A8: the Penitent never has a flask and heals by killing, so its bot keeps fighting at low life like a player would
+            bool lowHp = h.Hp < h.HpMax * 0.3f && h.Flasks == 0 && !Setups.PenitentBattle;
             if ((danger || close >= 7) && h.Dodges > 0 && rng.NextDouble() < 0.5)
             {
                 Vector3 away = crowd.sqrMagnitude > 0.01f ? -crowd.normalized : -it.aim;
@@ -1080,6 +1082,7 @@ namespace Gravemarch.Core
         void Shot(string name)
         {
             lastShotAt = Time.realtimeSinceStartup; shotFramesLeft = 2;
+            if (AutoPilotSetupSweep.SkipShots) return;   // A4: the setup sweep takes no screenshots
             shots++;
             string path = Path.Combine(dir, name + ".png");
             ScreenCapture.CaptureScreenshot(path);

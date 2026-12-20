@@ -53,7 +53,7 @@ namespace Gravemarch.Core
 
         internal static SkillDef[] SkillOffers(MarchRun.Node node, Build build, int seed)
         {
-            if (!HasSkillOffer(node) || build.skills.Count >= Build.MaxSlots) return Array.Empty<SkillDef>();
+            if (!HasSkillOffer(node) || build.skills.Count >= Build.Slots) return Array.Empty<SkillDef>();   // A8: Lone Hand
             if (node.Line != 1 && !IsSkillDomain(node.SpoilSkillDomain)) return Array.Empty<SkillDef>();
 
             // A checkpoint can reopen the same offer. Keep these draws independent of card hands and the road deal.
@@ -71,15 +71,15 @@ namespace Gravemarch.Core
                 tagged ? LearnableSkills(build, node.SpoilSkillDomain, ignoreSlotLimit: true).Count() : 0;
             string domain = opening ? string.Join("/", OpeningSkillDomains) : tagged ? node.SpoilSkillDomain.ToString() : "none";
             string reason = !opening && !tagged ? "missing_domain" :
-                build.skills.Count >= Build.MaxSlots ? "slots_full" : "no_learnable_skills";
+                build.skills.Count >= Build.Slots ? "slots_full" : "no_learnable_skills";
             UnityEngine.Debug.Log($"[SpoilSkill] offered= picked=skip battle={battle} row={node.Line} " +
-                $"slots={build.skills.Count}/{Build.MaxSlots} domain={domain} learnable={learnable} reason={reason}");
+                $"slots={build.skills.Count}/{Build.Slots} domain={domain} learnable={learnable} reason={reason}");
         }
 
         internal string SkillTag(Build build)
         {
             if (!taggedSkill || !IsSkillDomain(skillDomain)) return null;
-            if (build.skills.Count >= Build.MaxSlots) return "No free slot";
+            if (build.skills.Count >= Build.Slots) return "No free slot";
             return LearnableSkills(build, skillDomain).Any() ? $"{skillDomain} skill" : $"No {skillDomain} skill available";
         }
 

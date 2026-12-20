@@ -29,8 +29,9 @@ namespace Gravemarch.Core
                 {
                     T(Dmg, "+12% Damage", 4, line: "Every swing deals more damage."),
                     T(Speed, "+8% Attack Speed", 3, line: "You swing faster."),
-                    T(Area, "+0.2 m Reach", 3, line: "Your swings reach further."),
-                    T(Count, "+1 Target", 2, line: "Each swing hits one more foe.")
+                    // 17 Dec (owner): Reach and +1 Target replaced; same track indices so mid-march saves carry over
+                    T(Area, "Heavier Finisher", 3, line: "The third swing of your combo hits harder."),
+                    T(Count, "Pressing On", 2, line: "After a kill, your next swing comes sooner.")
                 }
             },
             ["bulwark"] = new Def { tracks = new[] { T(Dmg, "+25% Damage", 4), T(Area, "Radius", 3, line: "The burst reaches further."), T(Speed, "+12% Cooldown Reduction", 3) } },
@@ -94,7 +95,7 @@ namespace Gravemarch.Core
         };
         public static float Radius(OwnedSkill s) => s.def.id switch
         {
-            "cleave" => (Stats.OldStart ? 3.6f : 3.2f) + (HeroKit.OldKnight ? 0.4f : Stats.CleaveReachPerCard) * U(s, Area),   // round 19: 3.2 m (the start cut)
+            "cleave" => (Stats.OldStart ? 3.6f : 3.2f) + (HeroKit.OldKnight ? 0.4f * U(s, Area) : 0f),   // round 19: 3.2 m (the start cut)
             "bulwark" => 3.5f + 0.35f * U(s, Area),
             "hoarfrost" => 4f + 0.4f * U(s, Area),
             "gravecircle" => 3f + 0.36f * U(s, Area),
@@ -103,7 +104,7 @@ namespace Gravemarch.Core
             "spikes" => 1.7f + 0.15f * U(s, Area),
             _ => Techniques.Radius(s) ?? SorcererSkills.Radius(s) ?? 0f,
         };
-        public static float CleaveArc(OwnedSkill s) => 178f + (HeroKit.OldKnight ? 16f * U(s, Area) : Stats.SwingArcPerCard * U(s, Count));
+        public static float CleaveArc(OwnedSkill s) => 178f + (HeroKit.OldKnight ? 16f * U(s, Area) : 0f);
         public static float CleaveKnock(OwnedSkill s) => 2.2f + (HeroKit.OldKnight ? U(s, Extra) : 0);
         /// Round 22 (UI: "Marshal's Cleave keeps Reach 3.2 m after a weapon swap"): the Cleave's form for the weapon type
         /// held, used by Abilities.OnSwing (the hit) and Rows (the card). Sword: the flat sweep; axe: the reaping sweep (at
@@ -175,8 +176,10 @@ namespace Gravemarch.Core
                         var move = Hero.UseTypes ? Weapons.Kind.combo[0] : null;
                         Add("Damage", N(Skills.Base(h) * (move?.dmg ?? 1f) * (1f + Stats.WeaponDamagePerCard * U(s, Dmg))));
                         Add("Attack Speed", Pct(1f + Stats.SwingSpeedPerCard * U(s, Speed)));
-                        Add("Reach", M((move?.reach ?? (Stats.OldStart ? 2.6f : 2.3f)) + Stats.SwingReachPerCard * U(s, Area)));
-                        Add("Targets", Stats.OldStart || move?.foes == 0 ? "Unlimited" : ((move?.foes ?? 2) + Stats.SwingFoesPerCard * U(s, Count)).ToString());
+                        var fin = Hero.UseTypes ? Weapons.Kind.combo[2] : null;
+                        Add("Finisher Damage", N(Skills.Base(h) * (fin?.dmg ?? 1.6f) * (1f + Stats.WeaponDamagePerCard * U(s, Dmg)) * (1f + Stats.FinisherPerCard * U(s, Area))));
+                        if (U(s, Count) > 0) Add("Attack Speed After a Kill", Pct(1f + Stats.PressingOnPerCard * U(s, Count)));
+                        Add("Reach", M(move?.reach ?? (Stats.OldStart ? 2.6f : 2.3f)));
                         if (Forks.B(s))
                         {
                             Add("Shockwave", $"Every {CleaveEvery(s)} swings");
@@ -249,8 +252,10 @@ namespace Gravemarch.Core
                 {
                     var old = prior.Find(p => p.label == row.label);
                     if (old?.now == row.now) continue;
+                    // 17 Dec: a sword Damage card also raises the finisher; show only the Damage line
+                    if (row.label == "Finisher Damage" && rows.Any(x => x.label == "Damage" && prior.Find(p => p.label == "Damage")?.now != x.now)) continue;
                     // Some paths first expose a count that was implicitly one before the choice.
-                    string oldValue = old?.now ?? (row.label is "Projectiles" or "Spike Rows" or "Waves" ? "1" : "0");
+                    string oldValue = old?.now ?? (row.label is "Projectiles" or "Spike Rows" or "Waves" ? "1" : row.label == "Attack Speed After a Kill" ? "100%" : "0");
                     if (after.def.id == "bolt")
                     {
                         row.label = row.label.Replace("Heavy Bolt", "Third Bolt");

@@ -84,8 +84,9 @@ namespace Gravemarch.Core
             foreach (var size in sizes)
             {
                 yield return Resize(size.Item1, size.Item2);
-                for (int tab = 0; tab < 4; tab++)
+                for (int tab = 0; tab < GMPauseScreen.TabNames.Length; tab++)
                 {
+                    if (tab == GMPauseScreen.DeedsTab) continue; // the DEEDS page has its own audit (-deedsaudit)
                     pause.SelectTab(tab);
                     yield return Capture(pause, GMPauseScreen.TabNames[tab].ToLowerInvariant() + "_empty");
                 }
@@ -125,8 +126,9 @@ namespace Gravemarch.Core
                 yield return Capture(pause, "runes_bone");
                 campaign.Runes.Socket(original, 1);
                 GM.I.RefreshRunes();
-                for (int tab = 0; tab < 4; tab++)
+                for (int tab = 0; tab < GMPauseScreen.TabNames.Length; tab++)
                 {
+                    if (tab == GMPauseScreen.DeedsTab) continue;
                     string name = GMPauseScreen.TabNames[tab].ToLowerInvariant();
                     pause.SelectTab(tab);
                     yield return Capture(pause, name);
@@ -176,6 +178,23 @@ namespace Gravemarch.Core
             yield return end;
             Check(pause.AuditTab == 3, "RB advances to RUNES");
             InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return end;
+            // Deeds + Setups A5: the fifth tab opens the DEEDS page over the pause menu; Esc closes it and the menu
+            // stays paused on the tab it was on.
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Digit5));
+            yield return null;
+            yield return end;
+            Check(GMDeedsScreen.IsOpen && pause.AuditTab == 3, "Keyboard 5 opens the DEEDS page");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            yield return end;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            yield return null;
+            yield return end;
+            Check(!GMDeedsScreen.IsOpen && GameState.Flow == FlowState.Paused && pause.AuditTab == 3,
+                "Esc closes the DEEDS page and keeps the pause menu on RUNES");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
             yield return end;
             var hilt = RuneBook.Socketed(0);
             var tip = RuneBook.Socketed(1);

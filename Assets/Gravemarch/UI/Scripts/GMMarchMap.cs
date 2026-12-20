@@ -199,7 +199,9 @@ internal sealed partial class GMMarchMap : MonoBehaviour
         {
             bool noSelection = !EventSystem.current || !EventSystem.current.currentSelectedGameObject;
             bool submit = kb?.enterKey.wasPressedThisFrame == true || Gamepad.current?.buttonSouth.wasPressedThisFrame == true;
-            if (kb?.rKey.wasPressedThisFrame == true || (noSelection && submit)) GM.I.RestartMarch();
+            // C5: step 2 (Change Loadout) and the DEEDS page over the march end read their own keys.
+            bool covered = GMLoadoutScreen.Busy || GMDeedsScreen.Busy;
+            if (!covered && (kb?.rKey.wasPressedThisFrame == true || (noSelection && submit))) GM.I.RestartMarch();
         }
         if (GameState.Flow != FlowState.MarchRoute || choices == null || openedFrame == Time.frameCount || pressedButton >= 0) return;
         var pad = Gamepad.current;
@@ -686,7 +688,18 @@ internal sealed partial class GMMarchMap : MonoBehaviour
         Words(page);
         PastMarks(page, 0);
         var field = MarchRun.Current;
-        var panel = Plate(page, "March result", Verdict.x, Verdict.y, Verdict.width, Verdict.height);
+        // A7: the march's Deeds under the verdict (only here, on the march's last result). The verdict moves up to make room.
+        var deeds = GMDeedsNews.ThisMarch(GMDeedsNews.HeroNow);
+        float deedsHeight = deeds.Any ? GMDeedsReport.Height(deeds) + 72 : 0;
+        float verdictTop = deeds.Any ? Mathf.Max(36, (1080 - Verdict.height - 24 - deedsHeight) / 2) : Verdict.y;
+        var panel = Plate(page, "March result", Verdict.x, verdictTop, Verdict.width, Verdict.height);
+        if (deeds.Any)
+        {
+            float deedsTop = verdictTop + Verdict.height + 24;
+            var deedsPlate = Plate(page, "Deeds this march plate", (1920 - GMDeedsReport.Width - 80) / 2, deedsTop,
+                GMDeedsReport.Width + 80, deedsHeight);
+            GMDeedsReport.Build(deedsPlate, 40, 36, deeds, style);
+        }
         style.PanelCap(panel);
         string title = result.won ? "THE PALE KEEP HAS FALLEN" : "YOU FELL AT " + field.Name.ToUpperInvariant();
         Text(panel, title, 44, 44, 762, 62, WindowTitleSize, result.won ? Gold : Parchment, heading: true, center: true);
@@ -705,10 +718,67 @@ internal sealed partial class GMMarchMap : MonoBehaviour
             Ink($"{d} {GMMapWords.Points(d)}", GMMapWords.MarchInk(d)))), 44, 213, 762, 45, center: true);
         if (result.won && result.fieldLines.Contains("The Storm has opened."))
             Text(panel, "The Storm has opened.", 44, 252, 762, 36, BodySize, Gold, center: true);
-        var again = style.Button(panel, "March again", 76, 294, 337, GM.I.RestartMarch, primary: true);
-        var menu = style.Button(panel, "Main menu", 437, 294, 337, GameRequests.QuitToTitle.Invoke);
-        again.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = menu };
-        menu.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = again };
+        // C5: March again · Change Loadout · Main menu, three owned plates of 228 in the 762 text width (44..806).
+        const float ButtonW = 228, ButtonGap = 39;
+        var again = style.Button(panel, "March again", 44, 294, ButtonW, GM.I.RestartMarch, primary: true);
+        var change = style.Button(panel, "Change Loadout", 44 + ButtonW + ButtonGap, 294, ButtonW, OpenChangeLoadout);
+        var menu = style.Button(panel, "Main menu", 44 + 2 * (ButtonW + ButtonGap), 294, ButtonW, GameRequests.QuitToTitle.Invoke);
+        foreach (var button in new[] { again, change, menu }) FitEndCaption(button);
+        again.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = change };
+        change.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = again, selectOnRight = menu };
+        menu.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = change };
+        // "New" (the DEEDS button's pip) when this march opened a Loadout or its armour, or opened the Storm.
+        bool stormOpened = result.won && result.fieldLines.Contains("The Storm has opened.");
+        if (deeds.opened.Count > 0 || deeds.looks.Count > 0 || stormOpened)
+            GMDeedsScreen.Pip(Node((RectTransform)change.transform, "New Loadout", ButtonW - 30, -6, 20, 20), 0, 0, 16);
+        changeLoadout = change;
         again.Select(); // InputSystemUIInputModule submits the selected button with Enter or gamepad A.
+    }
+    // ------------------------------------------------------------------ C5: Change Loadout on the march end
+
+    GMMenuButton changeLoadout;
+
+    /// The march-end captions on one row at their own size (24 or more): the plate keeps 12 px each side.
+    static void FitEndCaption(GMMenuButton button)
+    {
+        var label = button ? button.Caption : null;
+        if (!label) return;
+        var plate = ((RectTransform)button.transform).rect;
+        float w = plate.width - 24;
+        GMBuildSheet.TL(label.rectTransform, 12, 0, w, plate.height);
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.enableAutoSizing = false;
+        if (label.GetPreferredValues(label.text, 9999, 9999).x > w + .5f)
+            Debug.LogWarning($"[MarchEnd] \"{label.text}\" is wider than its {w:0} px plate at {label.fontSize:0} px.");
+    }
+
+    /// Change Loadout: step 2 for this march's hero in new-march mode over the march map (no hall), on the last march's
+    /// Loadout and difficulty, his runes on the portraits (kept by the new march). MARCH restarts the march with the
+    /// picked Loadout, difficulty and look (GM.RestartMarch); Back returns here.
+    internal void OpenChangeLoadout()
+    {
+        if (GameState.Flow != FlowState.MarchResult || GM.I.LoadingScene || GMLoadoutScreen.IsOpen || GMDeedsScreen.IsOpen) return;
+        var slot = GM.I.campaign;
+        if (slot == null) return;
+        int heroIndex = slot.HeroId == HeroKit.Sorcerer.id ? 1 : 0;
+        if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null); // Enter in step 2 must not press March again
+        var screen = GMLoadoutScreen.Open(heroIndex, slot.KnightLookIndex, slot,
+            (id, tier, look) =>
+            {
+                Debug.Log($"[MarchEnd] change loadout: march again with {id}, tier {tier}, look {look}");
+                GMLoadoutScreen.Current?.Dismiss();
+                GM.I.RestartMarch(id, tier, look);
+            },
+            null, null,
+            () =>
+            {
+                if (!this || GameState.Flow != FlowState.MarchResult) return;
+                if (changeLoadout) changeLoadout.Select();
+                Debug.Log("[MarchEnd] change loadout: back to the march end");
+            },
+            slot.Tier, newMarch: true, openOn: slot.SetupId);
+        Debug.Log($"[MarchEnd] change loadout for {slot.HeroId} ({(screen ? screen.CurrentMode.ToString() : "not opened")}), " +
+            $"last loadout {slot.SetupId}, tier {slot.Tier}");
+        if (!screen && changeLoadout) changeLoadout.Select();
     }
 }

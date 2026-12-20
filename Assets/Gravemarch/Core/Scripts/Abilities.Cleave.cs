@@ -34,7 +34,9 @@ namespace Gravemarch.Core
             if (s == null || HeroKit.Current.ranged || Battle.Build?.attack.def.id != "cleave") return false;
             bool legacy = HeroKit.OldKnight, sundering = Forks.B(s) && !legacy;
             if (!legacy && !Forks.A(s) && !sundering) return false;
-            if (++swings % SkillTracks.CleaveEvery(s) != 0)
+            // A2 (D1): the hero already counted this swing (Hero.WeaponSwings); the cleave fires on the same count the
+            // setups' heavy swing reads.
+            if (swings % SkillTracks.CleaveEvery(s) != 0)
             {
                 SandboxCastTrace.Skip("cleave", "Building swing count");
                 return false;
@@ -47,9 +49,10 @@ namespace Gravemarch.Core
             }
             Fired("cleave");
             float power = Power(s, h);
+            int swing = Setups.CurrentSwing;   // A3: the cleave and its waves belong to this swing (one second stroke a swing)
             if (sundering)
             {
-                h.AtWeaponContact(pose => SunderingCast(h, s, o, aim, power, pose));
+                h.AtWeaponContact(pose => SunderingCast(h, s, o, aim, power, pose, swing));
 #if GM_SANDBOX
                 SandboxArena.Current?.RecordAbilityFx("cleave", h);
 #endif
@@ -71,14 +74,27 @@ namespace Gravemarch.Core
                 before = new Dictionary<Enemy, Vector3>(nearby.Count);
                 foreach (var foe in nearby) before.Add(foe, foe.knock);
             }
-            if (type == WeaponType.Mace)
-                Skills.Area(o, radius, power, o, s, stagger: true, knock: knock);
-            else
+            // A3 (D2): the cleave counts as "your sword" for a Domain setup (Frost, Blood, Hex)
+            Setups.BeginBlow();
+            Skills.WeaponSetup = true;
+            try
             {
-                Skills.Arc(o, aim, radius, arc, power, s, stagger: true, knock: knock,
-                    bleed: type == WeaponType.Axe ? power * .30f : 0f);
-                KnightFx.Hits(KnightFx.Cleave, Skills.Struck, o, aim, alreadyShown: visualFoes);
+                if (type == WeaponType.Mace)
+                    Skills.Area(o, radius, power, o, s, stagger: true, knock: knock);
+                else
+                {
+                    Skills.Arc(o, aim, radius, arc, power, s, stagger: true, knock: knock,
+                        bleed: type == WeaponType.Axe ? power * .30f : 0f);
+                    KnightFx.Hits(KnightFx.Cleave, Skills.Struck, o, aim, alreadyShown: visualFoes);
+                }
             }
+            finally { Skills.WeaponSetup = false; }
+            if (Setups.EndBlow())
+                Setups.CallStroke(h, swing, new Setups.Stroke
+                {
+                    origin = o, aim = aim, circle = type == WeaponType.Mace, reach = radius, arc = arc, damage = power,
+                    knock = Setups.StrokeKnock, skill = s,
+                });
             if (before != null)
                 foreach (var (foe, prior) in before)
                     if (foe.Alive && foe.state == Enemy.State.Flinch && foe.knock.sqrMagnitude > .01f && foe.knock != prior)
@@ -91,7 +107,7 @@ namespace Gravemarch.Core
                     Vector3 centre = h.transform.position;
                     KnightFxFork.Earthshaker(centre, aim, radius * EarthshakerReach * Stats.Area, first);
                     KnightCleaveWave(h, s, centre, centre, aim, radius * EarthshakerReach, power * WavePower,
-                        WaveKnock, true, 0f, visualFoes);
+                        WaveKnock, true, 0f, visualFoes, swing: swing);
                 });
             else if (legacy && Battle.Build.Name(s) != s.def.name)
             {
@@ -105,7 +121,7 @@ namespace Gravemarch.Core
                         GMAudio.Play("verdict.wave", centre);
                         KnightFx.CleaveGround(centre, aim, 2.4f * Stats.Area);
                         KnightCleaveWave(h, s, centre, o, aim, 2.4f, power * VerdictPower,
-                            2.2f, true, 0f, visualFoes);
+                            2.2f, true, 0f, visualFoes, swing: swing);
                     });
                 }
             }
@@ -118,7 +134,7 @@ namespace Gravemarch.Core
                     float reach = mace ? radius * EarthshakerReach : WaveRadius;
                     KnightFx.CleaveGround(centre, aim, reach * Stats.Area);
                     KnightCleaveWave(h, s, centre, mace ? centre : o, aim, reach, power * WavePower,
-                        WaveKnock, true, 0f, visualFoes);
+                        WaveKnock, true, 0f, visualFoes, swing: swing);
                 });
 #if GM_SANDBOX
             SandboxArena.Current?.RecordAbilityFx("cleave", h);
@@ -146,7 +162,7 @@ namespace Gravemarch.Core
             });
         }
 
-        static void SunderingCast(Hero h, OwnedSkill s, Vector3 origin, Vector3 aim, float power, Hero.WeaponContact pose)
+        static void SunderingCast(Hero h, OwnedSkill s, Vector3 origin, Vector3 aim, float power, Hero.WeaponContact pose, int swing)
         {
             var battle = Battle.I;
             if (!ForkCombatLane2.Live(battle, h, s)) return;
@@ -172,7 +188,7 @@ namespace Gravemarch.Core
                     {
                         if (!ForkCombatLane2.Live(battle, h, s)) return;
                         KnightCleaveWave(h, s, centre, start, dir, WaveRadius, power * WavePower * (verdict ? VerdictPower : 1f),
-                            WaveKnock, stagger, WaveStagger, null, shown, first);
+                            WaveKnock, stagger, WaveStagger, null, shown, first, swing);
                     });
                 }
             }
@@ -180,16 +196,29 @@ namespace Gravemarch.Core
 
         static void KnightCleaveWave(Hero hero, OwnedSkill skill, Vector3 centre, Vector3 from, Vector3 aim,
             float radius, float power, float knock, bool stagger, float stop, HashSet<Enemy> visualFoes,
-            HashSet<Enemy> sunderingShown = null, bool first = false)
+            HashSet<Enemy> sunderingShown = null, bool first = false, int swing = -1)
         {
             var victims = new List<Enemy>();
             Horde.I.Query(centre, radius * Stats.Area, victims);
             victims.RemoveAll(foe => !Techniques.Targetable(foe));
-            ForkCombatLane2.AttributedHit(hero, () =>
+            // A3 (D2): the shockwave counts as "your sword" for a Domain setup. A crit in this ring calls the swing's one
+            // second stroke (if the swing has not called it yet): the same ring, same place, 0.35 s later.
+            Setups.BeginBlow();
+            Skills.WeaponSetup = true;
+            try
             {
-                foreach (var foe in victims)
-                    if (foe.Alive) Techniques.Lane2StaggerHit(foe, from, power, skill, stagger, knock, stop);
-            });
+                ForkCombatLane2.AttributedHit(hero, () =>
+                {
+                    foreach (var foe in victims)
+                        if (foe.Alive) Techniques.Lane2StaggerHit(foe, from, power, skill, stagger, knock, stop);
+                });
+            }
+            finally { Skills.WeaponSetup = false; }
+            if (Setups.EndBlow())
+                Setups.CallStroke(hero, swing, new Setups.Stroke
+                {
+                    origin = centre, aim = aim, circle = true, reach = radius, damage = power, knock = Setups.StrokeKnock, skill = skill,
+                });
             if (visualFoes != null)
                 KnightFx.Hits(KnightFx.Cleave, victims, from, aim, alreadyShown: visualFoes);
             if (sunderingShown != null)

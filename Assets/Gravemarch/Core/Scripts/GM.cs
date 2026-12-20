@@ -434,6 +434,16 @@ namespace Gravemarch.Core
             var current = Campaign.Load();
             hallKnight = Campaign.LoadSlot("knight", current);
             hallSorcerer = Campaign.LoadSlot("sorcerer", current);
+            // Deeds (A1): rows the saves already prove (Lord-win milestones, an open Storm), filled in quietly.
+            if (DeedsTriggers.Live) { DeedsTriggers.Backfill(hallKnight); DeedsTriggers.Backfill(hallSorcerer); }
+        }
+
+        /// C6 (debug players): a hero's hall slot held in memory, never saved (the charsel sandbox's "all open with Storm"
+        /// and the charsel audit); MARCH and START ANEW in the hall begin from it as from a saved slot.
+        internal void MockHallSlot(int hero, Campaign slot)
+        {
+            if (hero == 1) hallSorcerer = slot; else hallKnight = slot;
+            if (HeroPicker) HeroPicker.MockSlot(hero, slot);
         }
 
         bool newGameRequested;
@@ -478,26 +488,30 @@ namespace Gravemarch.Core
 
         /// BEGIN / CONTINUE / START ANEW from the hall, with the chosen difficulty (1 Night, 2 Storm) for a new campaign.
         /// There is no create-hero step: heroes are titles only.
-        void BeginHero(string id, bool fresh, int lookIndex, int tier)
+        void BeginHero(string id, bool fresh, int lookIndex, int tier) => BeginHero(id, fresh, lookIndex, tier, null);
+
+        /// Setups (A2 seam for the A6 picker): setupId is the setup a new march begins with (ignored by CONTINUE, which
+        /// keeps the saved march's setup); null = the -setup flag, else the plain start.
+        internal void BeginHero(string id, bool fresh, int lookIndex, int tier, string setupId)
         {
             var ui = GMUIRoot.Instance;
             if (HeroPicker && ui)
             {
-                if (!ui.HeroTravelCovered) StartCoroutine(TravelFromHall(ui, id, fresh, lookIndex, tier));
+                if (!ui.HeroTravelCovered) StartCoroutine(TravelFromHall(ui, id, fresh, lookIndex, tier, setupId));
                 return;
             }
-            BeginHeroMarch(id, fresh, lookIndex, tier);
+            BeginHeroMarch(id, fresh, lookIndex, tier, setupId);
         }
 
         // 2026-12-11 owner cleanup: cover the hall before changing its camera and hold through the load callback.
-        IEnumerator TravelFromHall(GMUIRoot ui, string id, bool fresh, int lookIndex, int tier)
+        IEnumerator TravelFromHall(GMUIRoot ui, string id, bool fresh, int lookIndex, int tier, string setupId)
         {
             ui.SetHeroTravelCover(true);
             try
             {
                 yield return ui.FadeHeroTravelCover(0, 1);
                 yield return null;
-                BeginHeroMarch(id, fresh, lookIndex, tier);
+                BeginHeroMarch(id, fresh, lookIndex, tier, setupId);
                 while (loading) yield return null;
                 yield return null; // Let the destination camera and UI render once behind the cover.
                 yield return ui.FadeHeroTravelCover(1, 0);
@@ -508,7 +522,7 @@ namespace Gravemarch.Core
             }
         }
 
-        void BeginHeroMarch(string id, bool fresh, int lookIndex, int tier)
+        void BeginHeroMarch(string id, bool fresh, int lookIndex, int tier, string setupId = null)
         {
             CloseHeroPicker();
             rig.enabled = true;
@@ -524,10 +538,12 @@ namespace Gravemarch.Core
                 return;
             }
             if (AuditConquest && id == "knight") { StartConquestAudit(); return; }
-            StartMarch(new HeroLook { name = HeroKit.Current.name }, slot, tier, lookIndex, GMMusterHall.MockWins, keepRunes: !fresh);
+            StartMarch(new HeroLook { name = HeroKit.Current.name }, slot, tier, lookIndex, GMMusterHall.MockWins, keepRunes: !fresh,
+                setupId: setupId);
         }
 
         /// Tests: the Knight-Marshal starts a fresh march from the title, as BEGIN in the hall does (no hall scene load).
+        /// The march begins with the -setup flag's setup (Setups.BeginMarch), else plain.
         internal void StartKnightForTest() => StartHeroForTest("knight");
 
         internal void StartHeroForTest(string heroId)
@@ -737,6 +753,8 @@ namespace Gravemarch.Core
         public static void DressBody(HeroBody body)
         {
             if (!body) return;
+            // Setups (A2 seam, B3 fills): a setup whose whole banner is full wears its own look; else the Lord look below.
+            if (SetupLooks.Resolve(body, HeroKit.Current.id, Setups.CurrentId, menu: false)) return;
             if (SorcererCombat.IsSorcerer)
             {
                 body.DressSorcerer(I?.campaign?.KnightLookIndex ?? 0, RuneBook.Socketed(0), RuneBook.Socketed(1));
@@ -1154,12 +1172,14 @@ namespace Gravemarch.Core
         public bool QuickReady => !loading && !QuickPlayActive &&
             GameState.Flow is FlowState.Title or FlowState.ConquestMap or FlowState.MarchRoute;
 
-        internal void QuickPlay(MarchDeal.BattleOption option, int line, int seed, int startLevel)
+        /// setupId (A2): the debug panel's setup; null = the -setup flag, else the setup of the march it was opened from.
+        internal void QuickPlay(MarchDeal.BattleOption option, int line, int seed, int startLevel, string setupId = null)
         {
             if (!QuickReady || !Application.CanStreamedLevelBeLoaded(option.Scene)) return;
             var previous = campaign ?? Campaign.Load();
             var scratch = new Campaign { look = previous?.look ?? GameState.HeroDraft ?? new HeroLook() };
             scratch.InheritLooks(previous);
+            Setups.BeginQuick(scratch, setupId, previous);
             BeginQuickPlay(scratch, seed, startLevel);
             // Start the preview at an exact level, with picks earned during this battle.
             scratch.build.level = qpStartLevel;
@@ -1172,7 +1192,9 @@ namespace Gravemarch.Core
         {
             if (!QuickReady) return;
             var scratch = campaign == null ? Campaign.Load() : Campaign.FromJson(campaign.ToJson());
-            BeginQuickPlay(scratch ?? new Campaign { look = GameState.HeroDraft ?? new HeroLook() }, seed, startLevel);
+            scratch ??= new Campaign { look = GameState.HeroDraft ?? new HeroLook() };
+            Setups.BeginQuick(scratch, null, null);   // A2: the -setup flag, else the copied march's own setup
+            BeginQuickPlay(scratch, seed, startLevel);
             StartCoroutine(QuickGo(provinceId, scene, fieldName));
         }
 
@@ -1410,6 +1432,7 @@ namespace Gravemarch.Core
             campaign.build.PassedOn(hand, o);   // 15 Dec: new skills passed on rest for 3 hands
             campaign.build.Apply(o);
             if (MarchRun.Active) MarchRun.Picks++;
+            if (MarchRun.Active && DeedsTriggers.Live) DeedsTriggers.CardTaken(campaign, o);   // Deeds (A1): a Path's last card
             PublishSkills();
             var after = afterCards;
             afterCards = null;

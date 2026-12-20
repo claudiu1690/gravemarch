@@ -15,13 +15,13 @@ namespace Gravemarch.Core
         public static int Pass(string id) => CurrentBuild?.PassiveCount(id) ?? 0;
         public static float StartingLife(int level) =>
             (HeroKit.Current.life + 12f * (level - 1)) * Mathf.Pow(1.12f, Pass("vigour"));
-        public static int StartingFlasks => 3 + Pass("secondwind");
+        public static int StartingFlasks => Setups.FlaskCharges(3 + Pass("secondwind"));   // A8: none under the Penitent
 
         public static void ApplyPassive(string id)
         {
             var h = Hero.I;
             if (id == "vigour" && h) { float add = h.HpMax * 0.12f; h.HpMax += add; h.Heal(add); }
-            if (id == "secondwind" && h) { h.FlasksMax++; h.RefillFlask(1); }
+            if (id == "secondwind" && h && !Setups.PenitentOn) { h.FlasksMax++; h.RefillFlask(1); }
             PublishPassives();
         }
 
@@ -54,7 +54,8 @@ namespace Gravemarch.Core
             // round 22 (UI: the map's Armoury showed "-"): without a hero, the values a battle would start with
             Add("Damage", Mathf.RoundToInt(h ? h.BaseDamage : 20f * (1f + DamagePerLevel * (lv - 1)) * Damage).ToString(), "", Damage > 1f || lv > 1,
                 lv > 1 ? $"Level {lv}: {Sg(DamagePerLevel * (lv - 1))}" : "", HeroKit.Current.ranged ? "" : "Knight-Marshal: +8%", Pa("whetstone", "Whetstone", 0.10f));
-            Add("Damage taken", P(DamageTaken), "", DamageTaken < 1f, HeroKit.Current.ranged ? "" : "Knight-Marshal: 8% less", Pa("plate", "Tempered Plate", -0.06f));
+            Add("Damage taken", P(DamageTaken), "", DamageTaken < 1f, HeroKit.Current.ranged ? "" : "Knight-Marshal: 8% less", Pa("plate", "Tempered Plate", -0.06f),
+                Setups.BoneSource(Setups.Current));   // A4: the Bone setup named, no number
             Add("Attack speed", P(AttackSpeed), "Blood", AttackSpeed > 1f, Pts(Domain.Blood, BloodSpeed), Pa("fervour", "Fervour", 0.06f));
             Add("Critical hit chance", P(0.1f + Crit), "Hex", Crit > 0f, "Base 10%", Pts(Domain.Hex, HexCrit), Pa("keeneye", "Keen Eye", 0.05f));
             Add("Life steal", P(LifeSteal), "Blood", LifeSteal > 0f, Pts(Domain.Blood, BloodHeal), Pa("leech", "Leech", 0.01f));
@@ -63,8 +64,11 @@ namespace Gravemarch.Core
             Add("Extra projectiles", "+" + ExtraProjectiles, "Bone", ExtraProjectiles > 0,
                 Pt(Domain.Bone) >= ProjectileInterval ? $"Bone {Pt(Domain.Bone)} points: +{Pt(Domain.Bone) / ProjectileInterval}" : "", Pass("splinters") > 0 ? $"Splinters x{Pass("splinters")}: +{Pass("splinters")}" : "");
             Add("Life", h ? $"{Mathf.RoundToInt(h.Hp)} / {Mathf.RoundToInt(h.HpMax)}" : Mathf.RoundToInt(StartingLife(lv)).ToString(), "", h ? h.HpMax > HeroKit.Current.life + 0.5f : StartingLife(lv) > HeroKit.Current.life + 0.5f,
-                lv > 1 ? $"Level {lv}: +{12L * (lv - 1)}" : "", Pass("vigour") > 0 ? $"Vigour x{Pass("vigour")}" : "");
-            Add("Flasks", h ? $"{h.Flasks} / {h.FlasksMax}" : StartingFlasks.ToString(), "", h ? h.FlasksMax > 3 : StartingFlasks > 3, Pass("secondwind") > 0 ? $"Second Wind x{Pass("secondwind")}: +{Pass("secondwind")}" : "");
+                lv > 1 ? $"Level {lv}: +{12L * (lv - 1)}" : "", Pass("vigour") > 0 ? $"Vigour x{Pass("vigour")}" : "",
+                RuleLine(Setups.Penitent));   // A8: "The Penitent: No flask. Each kill heals you a little."
+            // A8: the Penitent has no flask, so no Flasks row (the pause STATS page then shows no flask line either)
+            if (!Setups.PenitentOn)
+                Add("Flasks", h ? $"{h.Flasks} / {h.FlasksMax}" : StartingFlasks.ToString(), "", h ? h.FlasksMax > 3 : StartingFlasks > 3, Pass("secondwind") > 0 ? $"Second Wind x{Pass("secondwind")}: +{Pass("secondwind")}" : "");
             // The sheet renders these rows independently of the six belt tiles.
             var build = CurrentBuild;
             if (build != null)
@@ -73,10 +77,16 @@ namespace Gravemarch.Core
                 var track = SkillTracks.Get(attack);
                 var side = Forks.PickedSide(attack);
                 string effect = (attack.evolved && attack.def.evolution != null ? BuildData.Evolution(attack.def.evolution)?.line : null) ?? attack.def.line;
-                Add("Weapon attack", build.Name(attack), "", attack.level > 1 || attack.evolved,
+                // A3: a Domain setup's sentence, named ("Rimebound: Your sword hits Chill foes."); hidden rules never shown
+                var setup = Setups.Current;
+                string setupLine = Setups.Sentence(setup) is string sentence ? $"{setup.Name}: {sentence}" : RuleLine(Setups.LoneHand);   // A8
+                Add("Weapon attack", build.Name(attack), "", attack.level > 1 || attack.evolved || setupLine != "",
                     effect, side?.line ?? "",
                     attack.mastery ? track?.masteryLine : "", attack.capstone ? track?.capstoneLine : "",
-                    string.Join(", ", attack.runes.Select(rune => rune.name)));
+                    string.Join(", ", attack.runes.Select(rune => rune.name)), setupLine);
+                // A3: the Blood setup's own row ("Weapon life steal: Red Marshal 5%"); its limit stays off screen
+                if (Setups.WeaponStealRow(setup, out string steal, out string stealSource))
+                    Add("Weapon life steal", steal, "Blood", true, stealSource);
             }
             // round 19: the sword's reach and foes per swing, and the source of each Domain's points
             if (HeroKit.Current.ranged)
@@ -88,13 +98,11 @@ namespace Gravemarch.Core
                 // round 20: the fixed weapon's type
                 var k = Weapons.Kind;
                 Add("Weapon", k.name, "", false, k.line, "");
-                Add("Foes per swing", OldStart ? "no limit" : $"{Weapons.Foes(k.combo[0])} (finisher {Weapons.Foes(k.combo[2])}, heavy {Weapons.Foes(k.heavy)})", "", ExtraSwingFoes > 0, OldStart ? "" : $"Base {k.combo[0].foes}");
-                Add("Reach", $"{Weapons.Reach(k.combo[0]):0.0} m", "", ExtraSwingReach > 0, $"Base {k.combo[0].reach:0.0} m");
+                Add("Reach", $"{Weapons.Reach(k.combo[0]):0.0} m", "", false, $"Base {k.combo[0].reach:0.0} m");
             }
             else
             {
-                Add("Foes per swing", OldStart ? "no limit" : $"{FoesPerSwing(false, false)} (finisher {FoesPerSwing(true, false)}, heavy {FoesPerSwing(false, true)})", "", ExtraSwingFoes > 0, OldStart ? "" : "Base 2");
-                Add("Reach", $"{SwingReach(false, false):0.0} m", "", ExtraSwingReach > 0, $"Base {(OldStart ? 2.6f : 2.3f):0.0} m");
+                Add("Reach", $"{SwingReach(false, false):0.0} m", "", false, $"Base {(OldStart ? 2.6f : 2.3f):0.0} m");
             }
             foreach (var d in BuildData.Domains)
             {
@@ -103,16 +111,21 @@ namespace Gravemarch.Core
             }
             return r;
         }
+        /// A8: a rule setup's sentence, named, when it is the march's setup ("" otherwise). Only the player text, no number.
+        static string RuleLine(string id) =>
+            Setups.RulesSetup is SetupDef s && s.Id == id && Setups.RuleSentence(s) is string rule ? $"{s.Name}: {rule}" : "";
         public static float CritDamage => 1.5f + 0.25f * Pass("cruelmark");
         public static float BrittleBonus => 0.05f * Pass("fragile");
         public static float MoveSpeed => (1f + 0.06f * Pass("fleet")) * Forks.MoveSpeed;
 
         // ---------------------------------------------------------------- round 19: gear and the start cut (brief r19_gear, section 4)
         /// -oldstart: the round-18 sword (no foe limit, reach 2.6 / 2.9 / 3.2 m, +10% damage per level, today's crowd, Cleave 3.6 m).
-        public static bool OldStart => System.Environment.GetCommandLineArgs().Any(a => a == "-oldstart");
-        /// Foes one swing can hit: 2, the finisher 3, the heavy 4, plus weapons ("Foes per swing"). 0 = no limit.
-        public static int FoesPerSwing(bool finisher, bool heavy) => OldStart ? 0 : (heavy ? 4 : finisher ? 3 : 2) + ExtraSwingFoes;
-        public static float SwingReach(bool finisher, bool heavy) => (OldStart ? (heavy ? 3.2f : finisher ? 2.9f : 2.6f) : (heavy ? 2.9f : finisher ? 2.6f : 2.3f)) + ExtraSwingReach;
+        public static bool OldStart => oldStart;
+        // A8: read once (it was read from the command line on every call; the setups now ask on every hit and frame)
+        static readonly bool oldStart = System.Environment.GetCommandLineArgs().Any(a => a == "-oldstart");
+        /// Foes one swing hits at full damage: 2, the finisher 3, the heavy 4 (the rest take Skills.SwingFalloff). Hidden: never on screen.
+        public static int FoesPerSwing(bool finisher, bool heavy) => OldStart ? 0 : heavy ? 4 : finisher ? 3 : 2;
+        public static float SwingReach(bool finisher, bool heavy) => OldStart ? (heavy ? 3.2f : finisher ? 2.9f : 2.6f) : heavy ? 2.9f : finisher ? 2.6f : 2.3f;
         public static float DamagePerLevel => Battle.OldThreat ? 0.06f : OldStart ? 0.10f :
             HeroKit.Current == HeroKit.Knight && !HeroKit.OldKnight ? 0.085f : 0.07f;
         /// Crown of the Pale Warden: the damage bonus window after a captain, elite or Warden dies.
@@ -129,19 +142,28 @@ namespace Gravemarch.Core
 
         // Knight lane tuning. These apply only to the weapon attack.
         public const float WeaponDamagePerCard = .12f, SwingSpeedPerCard = .08f;
-        public const float SwingReachPerCard = .2f, CleaveReachPerCard = .4f, SwingArcPerCard = 12f;
-        public const int SwingFoesPerCard = 1;
+        // 17 Dec (owner): Reach and +1 Target cards replaced by Heavier Finisher (track Area) and Pressing On (track Count)
+        public const float FinisherPerCard = .25f, PressingOnPerCard = .15f;
         static int WeaponCards(int track)
         {
             var attack = CurrentBuild?.attack;
             return !HeroKit.OldKnight && attack?.def.id == "cleave" ? attack.up[track] : 0;
         }
         public static float SwingDamage => 1f + WeaponDamagePerCard * WeaponCards(SkillTracks.Dmg);
-        public static float ExtraSwingReach => SwingReachPerCard * WeaponCards(SkillTracks.Area);
-        public static int ExtraSwingFoes => SwingFoesPerCard * WeaponCards(SkillTracks.Count);
-        public static float ExtraSwingArc => SwingArcPerCard * WeaponCards(SkillTracks.Count);
+        /// Heavier Finisher: the third swing of the combo hits harder.
+        public static float FinisherDamage => 1f + FinisherPerCard * WeaponCards(SkillTracks.Area);
+        /// Pressing On: after a swing that kills, the next swing runs this much faster.
+        public static float PressingOnSpeed => 1f + PressingOnPerCard * WeaponCards(SkillTracks.Count);
         public static float Damage => (1f + HeroBaseBonus + 0.10f * Pass("whetstone"));
-        public static float DamageTaken => (Mathf.Max(0.4f, 1f - HeroBaseBonus - 0.06f * Pass("plate")));
+        /// The floor under damage taken (hidden, never on screen): points, passives and the Bone setup's bones all stop here.
+        public const float TakenFloor = 0.4f;
+        static float BaseTaken => 1f - HeroBaseBonus - 0.06f * Pass("plate");
+        /// A4: the Bone setup's bones held cut it too, inside the floor (Setups.BoneCut).
+        public static float DamageTaken => TakenFor(BaseTaken, Setups.BoneCut);
+        /// Damage taken without the bones (the bones' ledger: what they took off).
+        public static float DamageTakenBare => TakenFor(BaseTaken, 0f);
+        /// Damage taken from its base (Knight bonus, Tempered Plate) and the bones' cut, floored. Public: the editor tests.
+        public static float TakenFor(float baseTaken, float boneCut) => Mathf.Max(TakenFloor, baseTaken - boneCut);
         public static float Area => (1f + FrostArea * Pt(Domain.Frost) + 0.08f * Pass("reach"));
         public static float Slow => 1f + FrostSlow * Pt(Domain.Frost) + 0.10f * Pass("bitingcold");
         public static float Crit => HexCrit * Pt(Domain.Hex) + 0.05f * Pass("keeneye");

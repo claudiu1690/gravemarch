@@ -14,6 +14,9 @@ namespace Gravemarch.Core
         public string id;
         public string name;
         public string line;
+        /// The card's text under The Penitent (no flask), when it differs.
+        public string penitentLine;
+        public string Line => penitentLine != null && Setups.PenitentOn ? penitentLine : line;
     }
 
     public sealed class ForkSideDef

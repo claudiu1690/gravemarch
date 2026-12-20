@@ -38,6 +38,7 @@ namespace Gravemarch.Core
             if (!Forks.UsesForks("bolt"))
                 throw new InvalidOperationException("Staff Bolt Paths are unavailable in this player.");
             ReadSorcererPlan();
+            Note($"March setup: {Setups.Describe(Setups.Current)}");   // A2: -setup <id>
 
             try
             {
@@ -115,7 +116,7 @@ namespace Gravemarch.Core
                     if (GameState.Flow != FlowState.LevelUp || GM.I.CurrentCards is not { } currentCards ||
                         !cards.SequenceEqual(currentCards)) continue;
                     int choice = string.IsNullOrEmpty(GameState.ChoiceKind)
-                        ? PickSorcererCard(cards) : cards.Count - 1;
+                        ? AutoPilotSetupSweep.Filter(cards, PickSorcererCard(cards)) : cards.Count - 1;   // A4: sweep extra runs
                     var card = cards[choice];
                     cardLog.Add($"L{GameState.Level}: {string.Join(" | ", cards.Select(c => c.title))} -> {card.title} ({card.cardId ?? card.skillId})");
                     GameRequests.ChooseCard?.Invoke(choice);
@@ -124,6 +125,7 @@ namespace Gravemarch.Core
                 else if (GameState.Flow == FlowState.Battle && Hero.I is Hero hero && hero)
                 {
                     Drive(hero);
+                    SeekSorcererShards(hero);
                     KeepSorcererCastingDistance(hero);
                     FollowMarchAim(hero);
                     SampleSorcererBattle(Battle.I, hero);
@@ -131,6 +133,62 @@ namespace Gravemarch.Core
                 yield return null;
             }
             FlushAimSecond();
+        }
+
+        // Bot fix (2026-12-19): the bolt kills far away, so walk over to loose XP shards like a player would.
+        // Only when no foe is within 6 m of the hero (closer foes are kited below) and the shard has no foe
+        // within 4 m of it; at most 30 m away, and not below 30% life. The bolt keeps auto-firing at the target.
+        const float ShardSeekRange = 30f, ShardSafeFromHero = 6f, ShardGuard = 4f, ShardCluster = 5f;
+        readonly List<Vector3> looseShards = new();
+
+        void SeekSorcererShards(Hero hero)
+        {
+            if (hero.Dead || Hero.Manual || hero.intent.dodge || !Horde.I || XpShards.Live is not { } xp) return;
+            if (hero.Hp < hero.HpMax * .30f || xp.GroundShards(looseShards) == 0) return;
+            Vector3 at = hero.transform.position;
+            if (Horde.I.LaneThreat(at, .65f, out _) || FoeWithin(at, ShardSafeFromHero)) return;
+
+            float best = ShardSeekRange * ShardSeekRange;
+            int pick = -1;
+            for (int i = 0; i < looseShards.Count; i++)
+            {
+                Vector3 d = looseShards[i] - at;
+                d.y = 0f;
+                float distance = d.sqrMagnitude;
+                if (distance >= best || FoeWithin(looseShards[i], ShardGuard)) continue;
+                best = distance;
+                pick = i;
+            }
+            if (pick < 0) return;
+
+            // Head for the middle of the shards lying around the nearest safe one.
+            Vector3 centre = Vector3.zero;
+            int count = 0;
+            foreach (var shard in looseShards)
+            {
+                if ((shard - looseShards[pick]).sqrMagnitude > ShardCluster * ShardCluster) continue;
+                centre += shard;
+                count++;
+            }
+            Vector3 to = centre / count - at;
+            to.y = 0f;
+            if (to.sqrMagnitude < .25f) to = looseShards[pick] - at;
+            to.y = 0f;
+            if (to.sqrMagnitude < .01f) return;
+            hero.intent.move = to.normalized;
+        }
+
+        static bool FoeWithin(Vector3 point, float radius)
+        {
+            float r2 = radius * radius;
+            foreach (var e in Enemy.All)
+            {
+                if (!e.Alive || e.state == Enemy.State.Rising) continue;
+                Vector3 d = e.Pos - point;
+                d.y = 0f;
+                if (d.sqrMagnitude < r2) return true;
+            }
+            return false;
         }
 
         void KeepSorcererCastingDistance(Hero hero)
@@ -182,7 +240,7 @@ namespace Gravemarch.Core
         {
             int preferred = Array.FindIndex(cards, card => IsSorcererBuildSpell(card.skillId));
             if (preferred >= 0) return preferred;
-            if (Battle.Build.skills.Count + MissingSorcererBuildSpells() >= Build.MaxSlots) return -1;
+            if (Battle.Build.skills.Count + MissingSorcererBuildSpells() >= Build.Slots) return -1;   // A8: three under the Lone Hand
             int wanted = Array.FindIndex(cards, card => sorcererPreferredSides.ContainsKey(card.skillId));
             return wanted >= 0 ? wanted : rng.Next(cards.Length);
         }
@@ -190,7 +248,7 @@ namespace Gravemarch.Core
         int PickSorcererCard(List<CardView> cards)
         {
             int baseline = StartingPick(cards, GameState.Level, rng);
-            int free = Build.MaxSlots - Battle.Build.skills.Count;
+            int free = Build.Slots - Battle.Build.skills.Count;
             int missing = MissingSorcererBuildSpells();
             return Enumerable.Range(0, cards.Count).OrderByDescending(i => Score(cards[i]))
                 .ThenByDescending(i => i == baseline).First();
@@ -200,6 +258,8 @@ namespace Gravemarch.Core
                 if (card.kind == CardKind.NewSkill)
                 {
                     if (IsSorcererBuildSpell(card.skillId)) return 12;
+                    // Lead (A9): a skill-less start (Unbound, Penitent, Lone Hand) takes its first spells like a player would.
+                    if (Battle.Build.skills.Count < 2 && free > 0) return 11;
                     if (free <= missing) return -1;
                     return sorcererPreferredSides.ContainsKey(card.skillId) ? 8 : Spells.Owns(card.skillId) ? 4 : 0;
                 }

@@ -90,12 +90,13 @@ namespace Gravemarch.Core
             yield return new WaitUntil(() => Ready(FlowState.Title));
             GameRequests.StartNewGame();
             yield return new WaitUntil(() => Ready(FlowState.ChooseHero) && GM.I.HeroPicker && GM.I.HeroPicker.Ready);
+            foreach (var wait in OpenKnightLoadout()) yield return wait;
             yield return new WaitForEndOfFrame();
             var knight = KnightCard();
             Require(!Button(knight, "Storm").IsInteractable(), "Storm was selectable on a fresh save.");
-            VisibleText(knight, Locked);
+            VisibleTextPart(knight, Locked);
             Shot("01_storm_locked");
-            Press(Button(knight, "BEGIN"));
+            Press(Button(knight, "MARCH"));
             yield return new WaitUntil(() => Ready(FlowState.MarchRoute));
             yield return new WaitForSecondsRealtime(.5f);
             yield return new WaitForEndOfFrame();
@@ -133,17 +134,20 @@ namespace Gravemarch.Core
             yield return new WaitUntil(() => Ready(FlowState.Title));
             GameRequests.StartNewGame();
             yield return new WaitUntil(() => Ready(FlowState.ChooseHero) && GM.I.HeroPicker && GM.I.HeroPicker.Ready);
+            foreach (var wait in OpenKnightLoadout()) yield return wait;
             yield return new WaitForEndOfFrame();
             knight = KnightCard();
             var storm = Button(knight, "Storm");
-            Require(storm.IsInteractable(), "The hero picker still locked Storm after the Keep win.");
-            VisibleText(knight, "Storm: the Regent has fallen");
+            Require(storm.IsInteractable(), "The Loadout screen still locked Storm after the Keep win.");
+            VisibleTextPart(knight, "Storm: tougher foes. Elite battles give Domain points.");
             Shot("04_storm_unlocked");
             Press(storm);
+            yield return null;
             yield return new WaitForEndOfFrame();
-            VisibleText(knight, "Tougher foes. More elite battles. A captain in every last wave.");
+            knight = KnightCard(); // the screen rebuilds on a difficulty pick
+            VisibleTextPart(knight, "Tougher foes. More elite battles. A captain in every last wave.");
             Shot("05_storm_selected");
-            Press(Button(knight, "BEGIN"));
+            Press(Button(knight, "MARCH"));
             yield return new WaitUntil(() => Ready(FlowState.MarchRoute));
             Require(GM.I.campaign.Tier == 2 && GM.I.campaign.StormOpen && Gear.Tier == 2 && Gear.EnemyTier == 2 && MarchWaves.Storm,
                 "The selected campaign did not start as unlocked Storm with tier-2 gear and waves.");
@@ -176,12 +180,27 @@ namespace Gravemarch.Core
 
         static bool Ready(FlowState flow) => GM.I && !GM.I.LoadingScene && GameState.Flow == flow;
 
-        // The Muster Hall: the Knight-Marshal chosen, his live screen (the info panel with DIFFICULTY, and BEGIN).
+        // C6: the hall opens on step 1 (hero select); DIFFICULTY and MARCH live on step 2, the Knight-Marshal's Loadout
+        // screen. Opens it from step 1 and waits for its input to go live.
+        static IEnumerable<object> OpenKnightLoadout()
+        {
+            yield return new WaitUntil(() => GMHeroStep.Current && GMHeroStep.Current.Ready);
+            GM.I.HeroPicker.Choose(0);
+            GM.I.HeroPicker.OpenLoadout(0);
+            yield return new WaitUntil(() => GMLoadoutScreen.Current && GMLoadoutScreen.Current.Ready);
+        }
+
+        // Step 2 for the Knight-Marshal: the band with DIFFICULTY (Night, Storm and its sentence) and MARCH.
         static Transform KnightCard()
         {
-            GM.I.HeroPicker.Choose(0);
-            return GM.I.HeroPicker.GetComponentsInChildren<RectTransform>().Single(t => t.name == "Muster Hall screen");
+            var screen = GMLoadoutScreen.Current;
+            Require(screen && screen.HeroIndex == 0, "The Knight-Marshal's Loadout screen was not open.");
+            return screen.ScreenRoot;
         }
+
+        // A label that holds the words (the step 2 sentences keep their last two words together with a no-break space).
+        static TMP_Text VisibleTextPart(Transform root, string expected) => root.GetComponentsInChildren<TMP_Text>()
+            .First(t => t.isActiveAndEnabled && t.text.Replace('\u00A0', ' ').Contains(expected));
 
         static GMMenuButton Button(Transform root, string name) => root.GetComponentsInChildren<GMMenuButton>()
             .Single(button => button.name == name);

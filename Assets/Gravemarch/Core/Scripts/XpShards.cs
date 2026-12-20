@@ -41,10 +41,21 @@ namespace Gravemarch.Core
         internal bool KeepVictory { get; private set; }
         // Difficulty polish (2026-12-09)
         internal static event Action<Hero> PickedUp;
+        // Test bots only (2026-12-19): the live field and a read-only list of shards still on the ground.
+        internal static XpShards Live { get; private set; }
+
+        internal int GroundShards(List<Vector3> into)
+        {
+            into.Clear();
+            if (sweeping) return 0;
+            foreach (var shard in field) if (shard.duration <= 0f) into.Add(shard.ground);
+            return into.Count;
+        }
 
         internal void Begin(Battle owner, int battleLine, int level, double xpFactor, int namedWorth)
         {
             battle = owner;
+            Live = this;
             line = battleLine;
             battleNumber = MarchWaves.BattleNumber;
             target = MarchWaves.ExperienceTarget(battleNumber);
@@ -294,6 +305,7 @@ namespace Gravemarch.Core
         void OnDestroy()
         {
             Battle.Finished -= Report;
+            if (Live == this) Live = null;
             if (crystal) Destroy(crystal);
             if (streak) Destroy(streak);
             if (gem) Destroy(gem);

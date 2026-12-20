@@ -65,7 +65,7 @@ namespace Gravemarch.Core
 
         public static readonly WeaponKind Sword = new()
         {
-            type = WeaponType.Sword, name = "Sword", line = "Sword. Fast cuts. Strikes 2 foes. More critical hits.",
+            type = WeaponType.Sword, name = "Sword", line = "Sword. Fast cuts. More critical hits.",
             // round 21 (owner: "a stab with a slash effect ... very jerky"): Synty's LightCombo01A and C measure as stabs on
             // the hit frame and their full takes ran jerky at 1.5x; back to round 19's Kevin cuts (1H04 down-cut to the
             // right, 1H03 diagonal to the right, 1H02 the big diagonal to the left); the heavy is Kevin 1H01, the real stab
@@ -81,7 +81,7 @@ namespace Gravemarch.Core
 
         public static readonly WeaponKind Axe = new()
         {
-            type = WeaponType.Axe, name = "Axe", line = "Axe. Wide cuts. Strikes 4 foes. They Bleed.",
+            type = WeaponType.Axe, name = "Axe", line = "Axe. Wide cuts. They Bleed.",
             // Kevin 1H01 sweep, 1H02 backhand, 1H05 overhead chop; the hew is Kevin 2H02 (overhead to the ground)
             combo = new[]
             {
@@ -113,7 +113,7 @@ namespace Gravemarch.Core
         public const string KnightGreatswordItem = "executioners_greatsword";
         public static readonly WeaponKind Greatsword = new()
         {
-            type = WeaponType.Greatsword, name = "Greatsword", line = "Greatsword. Two hands. Slow, wide swings. Strikes 5 foes and throws them back.",
+            type = WeaponType.Greatsword, name = "Greatsword", line = "Greatsword. Two hands. Slow, wide swings that throw foes back.",
             // Synty HeavyCombo01A / B (full takes), Synty's heavy flourish for the full turn, Kevin 2H04 (leap and cut)
             combo = new[]
             {
@@ -182,10 +182,11 @@ namespace Gravemarch.Core
         // Compatibility values for the existing weapon FX hooks.
         public static int Rarity => -1;
         public static Domain? Domain => null;
-        /// Foes a move strikes, with card upgrades and the start-cut flag (-oldstart: no limit).
-        public static int Foes(WeaponMove m) => Stats.OldStart || m.foes <= 0 ? 0 : m.foes + Stats.ExtraSwingFoes;
-        public static float Reach(WeaponMove m) => m.reach + Stats.ExtraSwingReach;
-        public static float ArcOf(WeaponMove m) => Mathf.Min(360f, m.arc + Stats.ExtraSwingArc);
+        /// 17 Dec (owner): a swing hits every foe in its shape; the nearest `Foes` take full damage, the rest less
+        /// (Skills.SwingFalloff). Hidden rule: never shown on any screen. 0 = all full (-oldstart).
+        public static int Foes(WeaponMove m) => Stats.OldStart || m.foes <= 0 ? 0 : m.foes;
+        public static float Reach(WeaponMove m) => m.reach;
+        public static float ArcOf(WeaponMove m) => Mathf.Min(360f, m.arc);
     }
 
     /// Round 20: the call the VFX lane draws a swing from (docs/core_state_r20.md, "Effects"). Core fills it with the

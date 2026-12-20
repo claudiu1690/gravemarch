@@ -40,6 +40,7 @@ namespace Gravemarch.Core
             Forks.BattleStarted += Reset;
             Forks.Rolled += Rolled;
             Forks.FlaskDrunk += FlaskDrunk;
+            Setups.PenitentBigKill += FlaskDrunk;
             Forks.Ticked += Tick;
             XpShards.PickedUp += PickedUpXpShard;
             SorcererFx.Played += RuneEffects.BloodStaffBolt;

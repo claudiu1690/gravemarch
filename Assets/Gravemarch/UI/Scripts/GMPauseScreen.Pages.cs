@@ -97,11 +97,14 @@ public sealed partial class GMPauseScreen
                 ? "Staff. Casts homing Staff Bolts: one, then two, then three. The third cast bursts on impact." : weapon.line);
             var stats = GMSkillStats.HeroStats();
             string[] keys = HeroKit.Current.ranged ? new[] { "Damage", "Attack speed", "Projectile damage", "Extra projectiles" }
-                : new[] { "Damage", "Attack speed", "Foes per swing", "Reach" };
+                : new[] { "Damage", "Attack speed", "Critical hit chance", "Reach" };
             for (int i = 0; i < keys.Length; i++)
             {
                 var stat = stats.Find(item => item.label == keys[i]);
                 string value = stat == null ? "—" : StatValue(stat);
+                // A9: the Lone Hand's main attack deals 50% more; the weapon's own Damage shows it (skills keep the base).
+                if (i == 0 && Setups.LoneHandOn && int.TryParse(value, out int baseDamage))
+                    value = Mathf.RoundToInt(baseDamage * (1f + Setups.LoneHandAttackBonus)).ToString();
                 StatCell(i, keys[i], value, stat != null && StatChange(stat, value) > 0);
             }
             Paths(weaponView);
@@ -110,7 +113,7 @@ public sealed partial class GMPauseScreen
 
         Section(body, "Skills", 36, 248, 760);
         bool firstEmpty = true;
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < Build.Slots; i++)   // A8: three rows under the Lone Hand
         {
             var skills = GameState.Skills;
             var skill = skills != null && i < skills.Count ? skills[i] : null;
@@ -263,7 +266,7 @@ public sealed partial class GMPauseScreen
     }
 
     static readonly string[] AttackStats =
-        { "Damage", "Attack speed", "Critical hit chance", "Area", "Foes per swing", "Reach" };
+        { "Damage", "Attack speed", "Critical hit chance", "Area", "Reach" };
     static readonly string[] StaffStats =
         { "Damage", "Attack speed", "Critical hit chance", "Area", "Projectile damage", "Extra projectiles" };
     void BuildStats()
@@ -277,16 +280,18 @@ public sealed partial class GMPauseScreen
         style.Label(body, $"Level {GameState.Level}", 48 + nameWidth, 128, 156, 56, 22, Bronze);
         var stats = GMSkillStats.HeroStats();
         Vital("Life", 196, true);
-        Vital("Flasks", 256, false);
-        style.Rule(body, 36, 314, 760, 2);
+        // A8: no Flasks row under the Penitent; everything below moves up into its band and the Bonuses list grows by it
+        // (the Life row ends at 255; the rule then sits at 266, the same 10 px gap the Flasks row left above it)
+        float lift = Vital("Flasks", 256, false) ? 0 : 48;
+        style.Rule(body, 36, 314 - lift, 760, 2);
         Group("Offense", 36, HeroKit.Current.ranged ? StaffStats : AttackStats);
         Group("Survival", 428, new[] { "Damage taken", "Life steal" });
-        BuildBonuses(36, 760);
+        BuildBonuses(36, 760, lift);
 
-        void Vital(string key, float y, bool life)
+        bool Vital(string key, float y, bool life)
         {
             var stat = stats.Find(item => item.label == key);
-            if (stat == null) return;
+            if (stat == null) return false;
             ReadSplitValue(StatValue(stat), out int current, out int maximum);
             if (life && OnMarchMap) current = maximum;
             string value = life ? $"{current} / {maximum}" : $"{current} of {maximum}";
@@ -297,12 +302,13 @@ public sealed partial class GMPauseScreen
             if (life) LifeBar(row, maximum > 0 ? (float)current / maximum : 0);
             else Flasks(row, current, maximum);
             AddEntry(row, () => StatDetail(stat, value, ink));
+            return true;
         }
 
         void Group(string title, float x, string[] keys)
         {
-            Section(body, title, x, 328, 368);
-            float y = 356;
+            Section(body, title, x, 328 - lift, 368);
+            float y = 356 - lift;
             foreach (string key in keys)
             {
                 var stat = stats.Find(item => item.label == key);
@@ -371,9 +377,10 @@ public sealed partial class GMPauseScreen
         }
     }
 
-    void BuildBonuses(float x, float width)
+    /// lift (A8): the Penitent's STATS page has no Flasks row; the pane starts that much higher and its list is that much taller.
+    void BuildBonuses(float x, float width, float lift = 0)
     {
-        var pane = Node(body, "Bonuses", x, 576, width, 198);
+        var pane = Node(body, "Bonuses", x, 576 - lift, width, 198 + lift);
         Section(pane, "Bonuses", 0, 0, width);
         var bonuses = GameState.PassiveViews.Concat(GameState.Keystones)
             .Select(bonus =>
@@ -397,8 +404,8 @@ public sealed partial class GMPauseScreen
             style.Label(pane, "No bonuses yet.", 6, 28, width - 12, 34, 18, Muted);
             return;
         }
-        var list = Scroll(pane, 0, 28, width, 170);
-        list.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(170, (bonuses.Count + 1) / 2 * 34));
+        var list = Scroll(pane, 0, 28, width, 170 + lift);
+        list.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(170 + lift, (bonuses.Count + 1) / 2 * 34));
         for (int i = 0; i < bonuses.Count; i++)
         {
             var bonus = bonuses[i];
@@ -440,7 +447,6 @@ public sealed partial class GMPauseScreen
             "Attack speed" => "How fast your weapon attacks.",
             "Critical hit chance" => "The chance that a hit deals extra damage.",
             "Area" => "How much ground your area skills cover.",
-            "Foes per swing" => "How many foes one swing can hit.",
             "Reach" => "How far your swings reach.",
             "Life" => "How much life you have left, and how much you can hold.",
             "Flasks" => "How many flask charges you have left, and how many you can hold.",

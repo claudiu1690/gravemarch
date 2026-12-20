@@ -7,10 +7,15 @@ using UnityEngine.UI;
 using static GMMenuDressingArt;
 using static GMMenuStyle;
 
-/// Gravemarch UI: the title menu. Continue (only when GameState.HasSave), New game, Options, Credits, Quit.
+/// Gravemarch UI: the title menu. Continue (only when GameState.HasSave), New game, Deeds, Options, Credits, Quit.
 public class GMTitleScreen : MonoBehaviour
 {
     public Button continueGame, newGame, options, credits, quit;
+    // Deeds + Setups A5 (18 Dec): DEEDS between NEW GAME and OPTIONS, with the new-Deed dot while a Deed is unread.
+    Button deeds;
+    GameObject deedsPip;
+    internal bool DeedsPipShown => deedsPip && deedsPip.activeSelf;
+    const float PanelTop = 213; // 49 higher than before, so the six-button panel stays clear of the bottom edge
     public GMUIRoot root;
     public float top = -230f, stepFive = 190f, stepFour = 215f;
     bool wired;
@@ -44,23 +49,27 @@ public class GMTitleScreen : MonoBehaviour
         var vignette = style.Dress(layout, Piece.Vignette, 0, 0, 1920, 1080, WithAlpha(TitleShade, .45f), stretch: true);
         Stretch(vignette.rectTransform);
         style.Dress(layout, Piece.Gradient, 0, 0, 820, 1080, WithAlpha(TitleShade, .78f), stretch: true);
-        var shadow = style.Dress(layout, Piece.Cloth, 98, 260, 544, 676, new Color(0, 0, 0, .55f), stretch: true);
+        var shadow = style.Dress(layout, Piece.Cloth, 98, PanelTop - 2, 544, 774, new Color(0, 0, 0, .55f), stretch: true);
         shadow.sprite = style.Art.oak;
         shadow.type = Image.Type.Sliced;
         shadow.pixelsPerUnitMultiplier = 2;
         panelShadow = shadow.rectTransform;
-        ironPanel = style.DressedWindow(layout, "Main menu", new Vector2(520, 652));
-        GMBuildSheet.TL(ironPanel, 110, 262, 520, 652);
-        style.FrameOrnaments(ironPanel, 72, 110, 262, 1290, 166, crest: 200, skulls: true, ink: Brass);
+        ironPanel = style.DressedWindow(layout, "Main menu", new Vector2(520, 750));
+        GMBuildSheet.TL(ironPanel, 110, PanelTop, 520, 750);
+        style.FrameOrnaments(ironPanel, 72, 110, PanelTop, 1290, 1080 - PanelTop - 750, crest: 200, skulls: true, ink: Brass);
         style.BrassRule(ironPanel, 260, 132, 340);
         menuInput = ironPanel.gameObject.AddComponent<CanvasGroup>();
-        main = new[] { MainButton("CONTINUE", Piece.Flag), MainButton("NEW GAME", Piece.NewGame),
+        main = new[] { MainButton("CONTINUE", Piece.Flag), MainButton("NEW GAME", Piece.NewGame), MainButton("DEEDS", Piece.Trophy),
             MainButton("OPTIONS", Piece.Settings), MainButton("CREDITS", Piece.Scroll), MainButton("QUIT", Piece.Quit) };
         continueGame = main[0];
         newGame = main[1];
-        options = main[2];
-        credits = main[3];
-        quit = main[4];
+        deeds = main[2];
+        options = main[3];
+        credits = main[4];
+        quit = main[5];
+        var pip = Node((RectTransform)deeds.transform, "New Deed", MainWidth - 64, 24, 24, 24);
+        GMDeedsScreen.Pip(pip, 3, 3, 18);
+        deedsPip = pip.gameObject;
         saveSummary = style.Label(continueGame.transform, "", TextPadding, 29, MainWidth - 2 * TextPadding, 30,
             CaptionSize, Muted, center: true, name: "Checkpoint summary");
         saveSummary.textWrappingMode = TextWrappingModes.NoWrap;
@@ -145,12 +154,18 @@ public class GMTitleScreen : MonoBehaviour
         wired = true;
         if (continueGame) continueGame.onClick.AddListener(() => GameRequests.ContinueGame?.Invoke());
         if (newGame) newGame.onClick.AddListener(() => GameRequests.StartNewGame?.Invoke());
+        if (deeds) deeds.onClick.AddListener(() => root.OpenDeeds());
         if (options) options.onClick.AddListener(() => root.OpenOptions());
         if (credits) credits.onClick.AddListener(() => root.OpenCredits());
         if (quit) quit.onClick.AddListener(OpenQuit);
     }
 
-    void OnEnable() { shownState = -1; Refresh(); }
+    void OnEnable() { shownState = -1; Refresh(); RefreshDeedsPip(); }
+
+    void RefreshDeedsPip()
+    {
+        if (deedsPip) deedsPip.SetActive(DeedsStore.UnreadCount > 0);
+    }
     void OnDisable() { CloseQuit(); }
 
     void Update()
@@ -210,11 +225,11 @@ public class GMTitleScreen : MonoBehaviour
         if (state == shownState) return;
         shownState = state;
         if (continueGame) continueGame.gameObject.SetActive(state == 1);
-        var items = new[] { continueGame, newGame, options, credits, quit };
+        var items = new[] { continueGame, newGame, deeds, options, credits, quit };
         if (ironPanel)
         {
             float row = 166;
-            float panelHeight = state == 1 ? 652 : 554;
+            float panelHeight = state == 1 ? 750 : 652;
             ironPanel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight);
             panelShadow.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight + 24);
             var summary = state == 1 ? Campaign.TitleSaveSummary() : "";

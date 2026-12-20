@@ -344,8 +344,25 @@ public static class GMMusterHallBuild
     /// PlayerPrefs or Player.log.
     public static void Player() { BuildScene(); RemoveCreateHeroLayer(); Build("Builds/HeroSelect/Gravemarch.exe", " HeroSelect", "GM_DEBUG"); }
     public static void PlayerOnly() => Build("Builds/HeroSelect/Gravemarch.exe", " HeroSelect", "GM_DEBUG");
-    /// The owner's sandbox: opens straight on the Muster Hall with 2 Lords beaten (saves beside the exe).
-    public static void SandboxPlayer() => Build("Builds/HeroSelectSandbox/Gravemarch.exe", " Hall Sandbox", "GM_DEBUG", "GM_HALL_SANDBOX");
+    /// The owner's sandbox: opens straight on step 1 of character select (the hall's hero step) with 2 Lords beaten (saves
+    /// beside the exe). C6: the launch files in tools/CharselSandbox (one .bat per state, each with its own -savedir beside
+    /// the exe) are copied next to Gravemarch.exe.
+    public static void SandboxPlayer()
+    {
+        const string exe = "Builds/HeroSelectSandbox/Gravemarch.exe";
+        Build(exe, " Hall Sandbox", "GM_DEBUG", "GM_HALL_SANDBOX");
+        CopyLaunchFiles(Path.GetDirectoryName(exe));
+    }
+
+    /// tools/CharselSandbox/*.bat -> the sandbox exe's folder (overwrites older copies; nothing else is touched).
+    static void CopyLaunchFiles(string exeDir)
+    {
+        string source = Path.Combine(Directory.GetCurrentDirectory(), "tools", "CharselSandbox");
+        if (!Directory.Exists(source)) { Debug.LogWarning("[MusterHall] no launch files at " + source); return; }
+        var files = Directory.GetFiles(source, "*.bat");
+        foreach (string file in files) File.Copy(file, Path.Combine(exeDir, Path.GetFileName(file)), true);
+        Debug.Log($"[MusterHall] {files.Length} charsel launch file(s) copied beside the sandbox exe ({exeDir})");
+    }
     public static void SceneAndPreview() { BuildScene(); RemoveCreateHeroLayer(); Preview(); }
     public static void BothPlayers() { Player(); SandboxPlayer(); }
     public static void SceneAndPlayers() { BuildScene(); Preview(); PlayerOnly(); SandboxPlayer(); }

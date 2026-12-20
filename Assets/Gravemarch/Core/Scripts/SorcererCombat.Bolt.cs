@@ -49,6 +49,7 @@ namespace Gravemarch.Core
         {
             bool heavy = step == 3;
             if (aim.sqrMagnitude < .001f) aim = Forward;
+            Setups.NoteCast();   // A3: the second stroke's share of casts (ledger)
             var side = Forks.Side(skill);
             bool grave = heavy && side == ForkSide.B;
             bool split = side == ForkSide.A;
@@ -134,6 +135,10 @@ namespace Gravemarch.Core
             internal float SplitPower, Range, BurstRadius, BurstPower;
             internal bool Drag, BurstImpact;
             internal HashSet<int> Targets;
+            /// A2 seam: the heavy (third) cast already told the setups it landed (one bone per cast, A4).
+            internal bool HeavyHitHeard;
+            /// A3 (Hex setup): this cast already called its second burst (one per cast, Bolt Storm volleys included).
+            internal bool StrokeCalled;
 
             internal GameObject PlayLayer(string key, Vector3 position, Vector3 aim, bool first = false,
                 float life = 0f, Transform parent = null, float multiplier = 1f, float density = 1f) =>
@@ -148,6 +153,47 @@ namespace Gravemarch.Core
                 ParticleLimit = (Forks.Side(skill) == ForkSide.None ? 300 : 450) - 8;
             }
         }
+
+        /// A2 seam (Setups.HeavyCastHit): the first hit of a heavy cast, bolt or burst, once per cast.
+        void HearHeavyHit(BoltCast cast, Enemy foe)
+        {
+            if (cast.HeavyHitHeard) return;
+            cast.HeavyHitHeard = true;
+            Setups.HeavyCastHit(Caster, foe);
+        }
+
+        // stroke-begin (GMSetupsAudit.StrokeGuards scans this block: it never re-enters a cast)
+        /// A3 (Hex setup): a depth-0 Staff Bolt hit was critical. SecondStrokeDelay later a burst of SorcererStrokeRadius
+        /// metres goes off where it struck (the place, not the foe), SorcererStrokeShare of the bolt's damage. One per cast;
+        /// its own crits call nothing (Skills.SecondStroke). Domain 3 rules, life steal, First Blow and kills fire as for
+        /// any bolt hit.
+        void CallBoltStroke(BoltCast cast, Vector3 at, Vector3 aim, float fraction)
+        {
+            if (cast.StrokeCalled || !Setups.ClaimBoltStroke()) return;
+            cast.StrokeCalled = true;
+            var battle = Battle.I;
+            var hero = Caster;
+            var skill = cast.Skill;
+            var setup = Setups.ThisBattle;
+            float power = fraction * Setups.SorcererStrokeShare;
+            Battle.After(Setups.SecondStrokeDelay, () =>
+            {
+                if (!Setups.StrokeLive(battle, hero, setup)) return;
+                int foes = 0;
+                Skills.SecondStroke = true;
+                try
+                {
+                    foreach (var foe in Nearby(at, Setups.SorcererStrokeRadius))
+                    {
+                        Strike(skill, foe, at, power);
+                        foes++;
+                    }
+                }
+                finally { Skills.SecondStroke = false; }
+                Setups.StrokeLanded(setup, at, aim, Setups.SorcererStrokeRadius, 360f, foes, sorcerer: true);
+            });
+        }
+        // stroke-end
 
         bool TakeBoltPathFlash(ForkSide side)
         {
@@ -298,7 +344,11 @@ namespace Gravemarch.Core
                         hit.Add(foe.serial);
                         var point = foe.Pos + Vector3.up;
                         SorcererTarget?.Invoke(skill.def.id, point);
+                        Skills.LastCrit = false;
+                        var struckAt = foe.Pos;
                         bool killed = Strike(skill, foe, start, fraction, directContact: depth == 0);
+                        if (heavy) HearHeavyHit(cast, foe);
+                        if (depth == 0 && Skills.LastCrit) CallBoltStroke(cast, struckAt, heading, fraction);   // A3: Hex second stroke
                         BoltHit(cast, point, heading, hit.Count, size, depth > 0);
                         if (killed && canSplit)
                         {
@@ -371,7 +421,9 @@ namespace Gravemarch.Core
                     foreach (var other in Nearby(pos, cast.BurstRadius))
                     {
                         if (!grave && allowed != null && !allowed.Contains(other.serial)) continue;
-                        if (!Strike(skill, other, pos, cast.BurstPower) || !canSplit) continue;
+                        bool burstKilled = Strike(skill, other, pos, cast.BurstPower);
+                        HearHeavyHit(cast, other);
+                        if (!burstKilled || !canSplit) continue;
                         excluded.Add(other.serial);
                         SplitBolt(cast, other.Pos + Vector3.up, heading, fraction, depth, excluded);
                         canSplit = false;

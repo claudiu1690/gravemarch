@@ -224,6 +224,16 @@ namespace Gravemarch.Core
             return prefab;
         }
 
+        /// Deeds + Setups A4 (Second Ward fix): keeps a playing effect out of the budget's eviction (a held lease, as the rune
+        /// weapon). FxPool.Stop and its own life still end it. Persistent effects held by the hero (the Second Ward plates)
+        /// used to vanish in a 100-foe fight when the budget recycled the oldest entry.
+        internal static void Hold(GameObject go)
+        {
+            if (!go) return;
+            foreach (var l in live)
+                if (l.go == go && !l.retired) l.held = true;
+        }
+
         internal static RuneLease HoldRedesignedWeapon()
         {
             const string key = "rune_weapon";

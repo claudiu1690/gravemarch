@@ -168,7 +168,7 @@ namespace Gravemarch.Core
             return Battle.I.KnightProofDamage.TryGetValue(id, out var value) ? value : 0;
         }
         internal static bool MeasureWeapon => numbers && Battle.I;
-        internal static float WeaponLedger => Dealt("Sword") + Dealt("Weapon Attack");
+        internal static float WeaponLedger => Dealt("Sword") + Dealt("Weapon Attack") + Dealt(Setups.StrokeSource);   // A3: the delayed second stroke
         internal static void WeaponHit(float before) => weaponDamage += WeaponLedger - before;
 
         internal static void BeforeHit(Hero h, OwnedSkill s)

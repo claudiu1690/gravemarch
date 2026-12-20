@@ -74,7 +74,9 @@ internal sealed partial class GMRewardScreen
         StatTile(2, "Damage dealt", result.damageDealt, Number, Sprite(Art.Attack), Parchment);
         StatTile(3, "Damage taken", result.damageTaken, Number, Sprite(Art.Defense), Parchment);
         StatTile(4, "Elites slain", result.elitesSlain, Number, style.Dressing[Piece.Elite], ThreatInk);
-        StatTile(5, "Flasks used", result.flasksUsed, Number, Sprite(Art.Potions), Parchment);
+        // A8: the Penitent has no flask, so no "Flasks used" tile (the battle just fought decides; the march may be over)
+        bool penitent = Setups.ThisBattle != null ? Setups.ThisBattle.Id == Setups.Penitent : Setups.PenitentOn;
+        if (!penitent) StatTile(5, "Flasks used", result.flasksUsed, Number, Sprite(Art.Potions), Parchment);
 
         Section("TOP DAMAGE", 330, 514, 560, Bronze);
         var panel = style.Panel(page, "Damage sources", 330, 548, 560, 150, Slate);

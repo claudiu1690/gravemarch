@@ -205,7 +205,7 @@ internal sealed partial class GMRewardScreen
         actions.Add(new RewardAction { Target = target, Enabled = true, Invoke = action, Paint = (lit, _) => button.SetFocusHighlight(lit) });
     }
 
-    void BuildFigure(int index, int look, int x, int y, int width, int height)
+    void BuildFigure(int index, int look, int x, int y, int width, int height, string setupId = null)
     {
         bool newLook = index == 1;
         var bay = style.DisplayBay(page, newLook ? "New look" : "Current look", x, y, width, height,
@@ -213,8 +213,9 @@ internal sealed partial class GMRewardScreen
         var portrait = portraits[index] = new RenderTexture(width - 16, height - 16, 24, RenderTextureFormat.ARGB32)
             { name = newLook ? "New look portrait" : "Current look portrait", antiAliasing = 4 };
         portrait.Create();
-        var figure = figures[index] = HeroPreview.Create(GM.I.campaign.look, portrait, 180 + 60 * index);
-        figure.DressForMenu(IsSorcerer, look, RuneBook.Socketed(0), RuneBook.Socketed(1));
+        var figure = figures[index] = HeroPreview.Create(CampaignLook, portrait, 180 + 60 * index);
+        if (setupId != null) figure.DressForSetup(IsSorcerer, look, setupId, RuneBook.Socketed(0), RuneBook.Socketed(1));
+        else figure.DressForMenu(IsSorcerer, look, RuneBook.Socketed(0), RuneBook.Socketed(1));
         figure.cam.orthographic = true;
         figure.cam.orthographicSize = 1.36f;
         figure.rotating = newLook;

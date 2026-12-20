@@ -404,7 +404,7 @@ namespace Gravemarch.Core
                 float before = hero.Hp;
                 string previous = Hero.HitTag;
                 Hero.HitTag = DamageSource;
-                try { hero.TakeHit(hero.HpMax * .18f, null, projectileRank: 0, attackerAt: point); }
+                try { hero.TakeHit(hero.HpMax * .18f, null, projectileRank: 0, attackerAt: point, hazard: true); }   // A4: never breaks a bone
                 finally { Hero.HitTag = previous; }
                 heroDamage = Mathf.Max(0, before - hero.Hp);
             }

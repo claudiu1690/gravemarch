@@ -55,7 +55,7 @@ namespace Gravemarch.Core
                 if (!h || h.Dead || h.Invulnerable) continue;
                 BurnTicks++; BurnShareTotal += p.share;
                 Hero.HitTag = "pyre fire";
-                h.TakeHit(h.HpMax * p.share, null);
+                h.TakeHit(h.HpMax * p.share, null, hazard: true);   // A4: a hazard never breaks a bone
                 Hero.HitTag = null;
             }
         }

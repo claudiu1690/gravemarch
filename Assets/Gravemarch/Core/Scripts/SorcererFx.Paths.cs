@@ -67,7 +67,9 @@ namespace Gravemarch.Core
                 key.StartsWith("witchmark.") || key.StartsWith("witchfall.") || key.StartsWith("spikes.sandbox.")))
                 BrightenFrostHexPath(effect);
             // Each play starts with a fresh prefab instance, including unsocketed plays.
-            if (boltRune != null) TintBolt(effect, key, Palette(boltRune));
+            // Setups (B1): only Staff Bolt plays carry a particle limit; a Domain setup inks their base layers.
+            if (boltLimit > 0 && SetupBolt(key, out var setupInk)) TintBolt(effect, key, setupInk);
+            else if (boltRune != null) TintBolt(effect, key, Palette(boltRune));
             effect.SetActive(true);
             var systems = effect.GetComponentsInChildren<ParticleSystem>(true);
             bool bakedEmitter = systems.Length == 1 && systems[0].transform.parent == effect.transform &&

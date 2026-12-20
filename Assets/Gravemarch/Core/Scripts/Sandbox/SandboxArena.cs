@@ -71,7 +71,11 @@ namespace Gravemarch.Core
         bool sorcTest;
         protected override bool Training => true;
         protected override bool ShakeEnabled => SkillShake != ShakeMode.None;
-        protected override void OnSpellReleased(string id) => Record(id, null);
+        protected override void OnSpellReleased(string id)
+        {
+            Record(id, null);
+            NoteShotsRelease(id);   // -showroomshots: the bolt's release time
+        }
         SelfTest selfTest;
         HordeTest hordeTest;
         FxTest fxTest;
@@ -133,10 +137,12 @@ namespace Gravemarch.Core
                 StartCoroutine(RunRuneTestSteps(RunRuneTest(args), "running the rune test", chillTest));
                 return;
             }
+            StartSetupShowroom(args);   // B1 (18 Dec): -sandboxsetups, the setups' colours and hit effects
             if (IsSorcerer)
             {
                 Bind(owner);
                 ShowSorcLook(Mathf.Max(GM.I.SandboxLook("sorcerer"), GM.I.campaign.KnightLookIndex));
+                if (StartShowroomShots(args)) return;   // -showroomshots: headless stills of the setups' main attack
                 if (touring)
                 {
                     if (Caster)
@@ -155,6 +161,7 @@ namespace Gravemarch.Core
                 }
                 return;
             }
+            if (StartShowroomShots(args)) return;   // -showroomshots: headless stills of the setups' main attack
             if (Requested("-sandboxlooktest"))
             {
                 StartLookTest();
@@ -317,6 +324,8 @@ namespace Gravemarch.Core
             GameEvents.DamageNumber -= ForkPlayHit;
             if (Current == this) Current = null;
             if (knightLookMode) Weapons.Override = previousWeaponOverride;
+            EndSetupShowroom();
+            ReleaseShotsTargets();
             fxTest?.RestoreCaptureRate();
             animTest?.Dispose();
             CloseLog();
@@ -335,6 +344,7 @@ namespace Gravemarch.Core
                 flushAt = Time.unscaledTime + .5f;
                 try { log.Flush(); } catch (IOException e) { LogFailed(e); }
             }
+            if (shotsRunning) { TickShowroomShots(Hero.I); return; }   // -showroomshots drives everything itself
             if (picker || sorcTest || runeTest || !sorcererPaths && UpdateRuneControls()) return;
             var hero = Hero.I;
             if (!hero || GameState.Flow != FlowState.Battle) return;
@@ -384,6 +394,7 @@ namespace Gravemarch.Core
                 else SpawnCaptain();
             }
             if (kb.backspaceKey.wasPressedThisFrame) { battle.ClearSandboxFoes(); status = "Field cleared"; }
+            ReadSetupShowroomKeys(kb, hero);
             if (IsSorcerer)
             {
                 if (sorcererPaths)
@@ -512,6 +523,7 @@ namespace Gravemarch.Core
 
                 string help = IsSorcerer ? "WASD Move  Space Roll  LMB Staff Bolt  F1-F12 Cast  Wheel Zoom  Tab HUD  H Horde  [ ] Size  R Respawn  C Captain  G Invincible  J Grant rune  U Runes  Esc Quit" : "Tab HUD  |  WASD Move  Space Dodge  L/RMB Attack  F1–F8 Cast  K Look  H Horde  [ ] Size  " +
                     "Backspace Clear  R Respawn  C Captain  T Auto  V Shake  G Invincible  J Grant rune  U Runes  +/− Level  Wheel Zoom  Esc Quit";
+                if (setupShowroom) help += ShowroomHelp;
                 float bottom = Screen.height / scale - 25f;
                 float helpWidth = muted.CalcSize(new GUIContent(help)).x + 14f;
                 Fill(x, bottom, helpWidth, 20f, plate);

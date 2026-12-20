@@ -153,7 +153,7 @@ namespace Gravemarch.Core
             if (h && !h.Dead && !h.Invulnerable && Burning(h.transform.position))
             {
                 Hero.HitTag = "burning ring";
-                h.TakeHit(h.HpMax * heroShare, null);
+                h.TakeHit(h.HpMax * heroShare, null, hazard: true);   // A4: a hazard never breaks a bone
                 Hero.HitTag = null;
             }
             if (!Horde.I) return;

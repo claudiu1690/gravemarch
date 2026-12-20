@@ -261,8 +261,14 @@ public partial class GMBattleHud : MonoBehaviour
         }
 
         var skills = GameState.Skills;
+        int open = Gravemarch.Core.Build.Slots;   // A8: the Lone Hand's bar shows three sockets; the others are hidden
         for (int i = 0; i < slots.Length; i++)
-            if (slots[i]) slots[i].Set(skills != null && i < skills.Count ? skills[i] : null, "", !autoFire);
+        {
+            if (!slots[i]) continue;
+            bool shown = i < open;
+            if (slots[i].gameObject.activeSelf != shown) slots[i].gameObject.SetActive(shown);
+            if (shown) slots[i].Set(skills != null && i < skills.Count ? skills[i] : null, "", !autoFire);
+        }
 
         bool sigil = GameState.HasLordSigil;
         bool redPact = sigil && RuneBook.Has(RuneHooks.RedPact);
@@ -280,6 +286,7 @@ public partial class GMBattleHud : MonoBehaviour
             sigilIcon.color = ownIcon ? Color.white : GMUIStyle.DomainColor(dom);
             if (lowLife) sigilIcon.color *= new Color(.55f, .55f, .55f, .6f);
         }
+        RefreshFlaskShown();   // A8: the Penitent has no flask: the flask, its charges and its key are hidden
         if (flaskFill) flaskFill.fillAmount = GameState.FlasksMax > 0 && GameState.Flasks >= GameState.FlasksMax ? 1f : Mathf.Clamp01(GameState.FlaskFill01);
         if (flaskKey) flaskKey.text = GameInput.Glyph(Act.Flask);
         if (dodgeKey) dodgeKey.text = GameInput.Glyph(Act.Dodge);
@@ -322,6 +329,7 @@ public partial class GMBattleHud : MonoBehaviour
         if (dodgeLabel) dodgeLabel.text = GameState.DodgeCharges.ToString();
 
         GMDomainRank.SetAll(ranks, GameState.Ranks);
+        RefreshBones();   // Deeds + Setups A4: the Bone setups' bones held (GMBattleHud.Bones.cs)
 
         if (goalPlate) RefreshGoal();
         else RefreshLegacyPlate();   // previously generated HUDs and their editor harnesses

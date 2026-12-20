@@ -307,7 +307,8 @@ internal sealed class GMMenuButton : Button
         Paint();
     }
 
-    void LayoutCaption()
+    /// C7: also called after a screen raises the caption size, so the caption box is measured at the new size.
+    internal void LayoutCaption()
     {
         var rect = (RectTransform)transform;
         if (stockRect)

@@ -91,16 +91,20 @@ namespace Gravemarch.Core
 
         internal void DressForMenu(bool sorcerer, int index, DomainRune first, DomainRune second)
         {
+            // Setups (A2 seam, B3 fills): the march's setup look when its whole banner is full; else the Lord look.
+            string hero = sorcerer ? DeedsCatalogue.Sorcerer : DeedsCatalogue.Knight;
+            bool setupLook = SetupLooks.Resolve(body, hero, Setups.CurrentId, menu: true);
             if (sorcerer)
             {
-                menuStaff = SorcererCatalogue.Current.looks[index];
-                body.DressSorcerer(index, first, second, preview: true);
+                menuStaff = setupLook ? SetupLooks.Staff(hero, Setups.CurrentId) ?? SorcererCatalogue.Current.looks[index]
+                    : SorcererCatalogue.Current.looks[index];
+                if (!setupLook) body.DressSorcerer(index, first, second, preview: true);
                 body.anim.SetStance(Library.AnimClip("s_idle_cast"), null);
                 HeroBody.AnimateStaffPreview(body.Held);
             }
             else
             {
-                KnightLooks.Dress(body, index);
+                if (!setupLook) KnightLooks.Dress(body, index);
                 body.anim.SetStance(Library.AnimClip("l_idle"), null);
                 if (body.Held && RuneBladeGlow.Blade.Measure(body.Held, body.rightHand.position, out var shape))
                 {
@@ -114,6 +118,26 @@ namespace Gravemarch.Core
             if (menuStaff != null) body.SeatStaff(menuStaff);
             body.SetLayer(8);
             cam.allowHDR = false;
+        }
+
+        /// Deeds + Setups A7: the reward screen's setup look (its DEEDS DONE page and its New look page). As DressForMenu,
+        /// then this setup's own look over it (SetupLooks.DressPreview, the Lord look's weapon kept), worn or not yet.
+        /// False when the setup has no look built (the Lord look stays).
+        internal bool DressForSetup(bool sorcerer, int index, string setupId, DomainRune first, DomainRune second)
+        {
+            DressForMenu(sorcerer, index, first, second);
+            string hero = sorcerer ? DeedsCatalogue.Sorcerer : DeedsCatalogue.Knight;
+            if (!SetupLooks.DressPreview(body, hero, setupId, index)) return false;
+            if (sorcerer)
+            {
+                menuStaff = SetupLooks.Staff(hero, setupId) ?? menuStaff;
+                body.anim.SetStance(Library.AnimClip("s_idle_cast"), null);
+            }
+            else body.anim.SetStance(Library.AnimClip("l_idle"), null);
+            body.anim.EvaluateNow(0);
+            if (menuStaff != null) body.SeatStaff(menuStaff);
+            body.SetLayer(8);
+            return true;
         }
 
         void LateUpdate()

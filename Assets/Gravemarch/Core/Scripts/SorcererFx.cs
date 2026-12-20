@@ -25,6 +25,16 @@ namespace Gravemarch.Core
             Domain.Hex => Spell,
             _ => Teal
         };
+        /// Setups (B1, 18 Dec): a Domain setup colours the Staff Bolt's base layers (SetupFx.BoltLayer); the Path layers
+        /// keep the rune's colours, as does the staff flame (HeroBody). The plain start keeps the rune's colours.
+        internal static bool SetupBolt(string key, out Ink ink)
+        {
+            ink = default;
+            if (!SetupFx.BoltLayer(key) || !SetupFx.BoltInks(out var body, out var edge, out var deep)) return false;
+            ink = new Ink(body, edge, deep);
+            return true;
+        }
+        static Ink BoltPalette(string key, DomainRune rune) => SetupBolt(key, out var ink) ? ink : Palette(rune);
         static readonly List<(string skill, Vector3 contact, float until)> flashes = new();
         static readonly HashSet<string> cutsLogged = new();
         static readonly Dictionary<string, ParticleSystem> mistBySkill = new();
@@ -178,7 +188,7 @@ namespace Gravemarch.Core
                     Ink ink = skill switch {
                         "lance" or "glacierheart" or "hoarfrost" or "shards" => Ice,
                         "bloodray" or "redtide" or "bloodstones" => Blood,
-                        "bolt" or "staff" => Palette(rune), _ => Spell
+                        "bolt" => BoltPalette(key, rune), "staff" => Palette(rune), _ => Spell
                     };
                     bool homemade = source.path.StartsWith("Assets/Gravemarch/",StringComparison.Ordinal);
                     Tune(r, ps, ink, skill is "charnelskull" or "spikes", mist, low, flash, homemade, go,key);
@@ -209,8 +219,8 @@ namespace Gravemarch.Core
                 if (flash) flashes.Add((skill,pos,Time.time+.12f));
                 played.Add(layer);
             }
-            if (key == "bolt.burst" && (head ?? shaft) != null)
-                TintBolt(go, key, Palette(head ?? shaft));
+            if (key == "bolt.burst" && ((head ?? shaft) != null || SetupBolt(key, out _)))
+                TintBolt(go, key, BoltPalette(key, head ?? shaft));
             go.SetActive(true);
             PlayAuthored(systems);
             if (skill is "witchmark" or "witchfall") StartHex(key, go);
@@ -324,7 +334,7 @@ namespace Gravemarch.Core
                     break;
                 case "bolt.hit":
                     var lamp=Detail(root,cat.boltLight,Vector3.zero,Vector2.one*.65f,.12f,opacity:.38f);
-                    var ink=Palette(head??shaft);
+                    var ink=BoltPalette(key,head??shaft);
                     var tint=new MaterialPropertyBlock();
                     tint.SetColor("_ColorMid",ink.body);
                     tint.SetColor("_ColorCore",ink.body==Blood.body?ink.body:ink.edge);

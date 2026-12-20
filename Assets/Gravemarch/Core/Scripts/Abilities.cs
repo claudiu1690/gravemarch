@@ -14,7 +14,10 @@ namespace Gravemarch.Core
         public static bool On = true;
 
         static readonly Dictionary<string, float> next = new(), span = new();
-        static int swings, harvestKills, circleLevel, shardCasts; static float seepAt;
+        static int harvestKills, circleLevel, shardCasts; static float seepAt;
+        // A2 (D1): Marshal's Cleave counts the hero's one swing count (Hero.WeaponSwings, counted in Hero.Resolve before
+        // OnSwing). The tests that prime a cleave still write it here.
+        static int swings { get => Hero.WeaponSwings; set => Hero.WeaponSwings = value; }
         static ZoneFx circle; static float circlePulseAt, circleRenewAt;
         public static int bulwarkCharges; static float bulwarkAt; static GameObject bulwarkFx;
         public static float aegisFill; static GameObject aegisFx; static string bulwarkKey = "";
@@ -306,7 +309,7 @@ namespace Gravemarch.Core
             try {
             switch (s.def.id)
             {
-                case "cleave": swings = SkillTracks.CleaveEvery(s) - 1; OnSwing(h, p, aim); break;
+                case "cleave": swings = SkillTracks.CleaveEvery(s); OnSwing(h, p, aim); break;   // A2: OnSwing no longer counts
                 case "harvest": harvestKills = SkillTracks.HarvestNeed(s) - 1; OnKill(null); break;
                 case "aegis": AegisBurst(h, s, AegisCap(h, s), shake: true); break;
                 case "bulwark": bulwarkCharges = 1; OnHit(h, 1f); break;

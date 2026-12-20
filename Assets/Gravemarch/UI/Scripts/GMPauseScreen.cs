@@ -20,10 +20,13 @@ public sealed partial class GMPauseScreen : MonoBehaviour
     public static Func<List<string>> Keystones;
 
     internal const string QuitMessage = "You’ll lose your progress in this battle.";
-    internal static readonly string[] TabNames = { "SKILLS", "STATS", "DOMAINS", "RUNES" };
-    readonly Button[] tabs = new Button[4];
-    readonly Image[] underlines = new Image[4];
-    readonly TMP_Text[] tabLabels = new TMP_Text[4];
+    // Deeds + Setups A5: DEEDS is the fifth tab. It opens the full DEEDS page over the pause menu (GMDeedsScreen), so
+    // the pause body itself only ever shows tabs 0 to 3 and currentTab never becomes DeedsTab.
+    internal static readonly string[] TabNames = { "SKILLS", "STATS", "DOMAINS", "RUNES", "DEEDS" };
+    internal const int RunesTab = 3, DeedsTab = 4;
+    readonly Button[] tabs = new Button[TabNames.Length];
+    readonly Image[] underlines = new Image[TabNames.Length];
+    readonly TMP_Text[] tabLabels = new TMP_Text[TabNames.Length];
     readonly GMMenuButton[] footer = new GMMenuButton[3];
     readonly List<Entry> entries = new();
     GMMenuStyle style;
@@ -77,16 +80,16 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         {
             int index = i;
             string name = System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(TabNames[i].ToLowerInvariant());
-            var tab = Node(rail, TabNames[i], i * 188, 0, 180, 44);
+            var tab = Node(rail, TabNames[i], i * TabStep, 0, TabWidth, 44);
             Hit(tab);
             tabs[i] = tab.gameObject.AddComponent<Button>();
             tabs[i].transition = Selectable.Transition.None;
             tabs[i].navigation = new Navigation { mode = Navigation.Mode.None };
             tabs[i].onClick.AddListener(() => SelectTab(index));
-            tabLabels[i] = style.Label(tab, name, 0, 0, 180, 40, 22, Muted, center: true, heading: true);
-            underlines[i] = Picture(tab, null, 0, 41, 180, 3, GMUITheme.Current.Selection);
+            tabLabels[i] = style.Label(tab, name, 0, 0, TabWidth, 40, 22, Muted, center: true, heading: true);
+            underlines[i] = Picture(tab, null, 0, 41, TabWidth, 3, GMUITheme.Current.Selection);
         }
-        armoury = tabs[3];
+        armoury = tabs[RunesTab];
         style.Dress(window, Piece.CardRule, 36, 114, 1288, 2, Bronze, stretch: true);
         Picture(window, null, 811, 128, 2, 672, WithAlpha(Bronze, .4f));
         const float footerTop = 808;
@@ -218,8 +221,24 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         header.fontSizeMin = 16;
     }
 
+    // Five tabs share the 744-wide rail (was four at 180 / 188).
+    const float TabWidth = 140, TabStep = 148;
+
+    /// The DEEDS tab: the pause menu steps back while the DEEDS page is open and keeps the tab it was on.
+    void OpenDeeds()
+    {
+        if (GMDeedsScreen.IsOpen || !root || quitting || dialogOpen) return;
+        Suspend(true);
+        root.OpenDeeds(null, () => { if (this && window) Suspend(false); });
+    }
+
     internal void SelectTab(int index)
     {
+        if (index == DeedsTab)
+        {
+            OpenDeeds();
+            return;
+        }
         ClearFocus();
         currentTab = index;
         PaintActiveTab(!suspended && !resumeQueued);
@@ -270,7 +289,7 @@ public sealed partial class GMPauseScreen : MonoBehaviour
             if (entry.wash) entry.wash.enabled = false;
         }
         if (runes && runes.isActiveAndEnabled) runes.FocusInPause(-1);
-        if (details && currentTab != 3) ClearChildren(details.content);
+        if (details && currentTab != RunesTab) ClearChildren(details.content);
         if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
         if (root.skillTip) root.skillTip.Hide();
         if (root.battle)
@@ -371,22 +390,23 @@ public sealed partial class GMPauseScreen : MonoBehaviour
         }
         if (back || start || RoadOpen && key?.tabKey.wasPressedThisFrame == true)
         {
-            if (back && RoadOpen && currentTab == 3 && runes.RuneHeld) runes.DropHeldRune();
+            if (back && RoadOpen && currentTab == RunesTab && runes.RuneHeld) runes.DropHeldRune();
             else Resume();
             return;
         }
-        if (RoadOpen && currentTab != 3 && key?.gKey.wasPressedThisFrame == true) { SelectTab(3); return; }
+        if (RoadOpen && currentTab != RunesTab && key?.gKey.wasPressedThisFrame == true) { SelectTab(RunesTab); return; }
         int step = key?.qKey.wasPressedThisFrame == true || pad?.leftShoulder.wasPressedThisFrame == true ? -1 :
             key?.eKey.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true ? 1 : 0;
         int direct = key?.digit1Key.wasPressedThisFrame == true ? 0 : key?.digit2Key.wasPressedThisFrame == true ? 1 :
-            key?.digit3Key.wasPressedThisFrame == true ? 2 : key?.digit4Key.wasPressedThisFrame == true ? 3 : -1;
+            key?.digit3Key.wasPressedThisFrame == true ? 2 : key?.digit4Key.wasPressedThisFrame == true ? 3 :
+            key?.digit5Key.wasPressedThisFrame == true ? DeedsTab : -1;
         if (step != 0 || direct >= 0)
         {
-            int next = step != 0 ? (currentTab + step + 4) % 4 : direct;
+            int next = step != 0 ? (currentTab + step + tabs.Length) % tabs.Length : direct;
             if (next != currentTab) SelectTab(next);
             return;
         }
-        if (RoadOpen && currentTab == 3) return;
+        if (RoadOpen && currentTab == RunesTab) return;
         if (direction != Vector2.zero) Move(direction);
         if (!details) return;
         float scroll = (pad?.rightStick.y.ReadValue() ?? 0) * Time.unscaledDeltaTime * 1.7f;
@@ -495,7 +515,7 @@ public sealed partial class GMPauseScreen : MonoBehaviour
             if (entries[i].wash) entries[i].wash.enabled = active;
             if (entries[i].banner) entries[i].banner.Highlight(active);
         }
-        if (currentTab == 3)
+        if (currentTab == RunesTab)
         {
             runes.FocusInPause(index >= 0 && footerFocus < 0 ? entries[index].rune : -1);
         }

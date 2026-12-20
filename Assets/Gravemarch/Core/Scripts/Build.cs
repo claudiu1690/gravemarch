@@ -120,6 +120,9 @@ namespace Gravemarch.Core
         public string lastSkillId;
         internal float lastSkillDamage; // r37 domains: one hit of the most recently fired skill, before enemy mitigation.
         public const int MaxSlots = 6, MaxRunes = 3, MaxKeystones = 2;
+        /// The skill slots of the march's build: MaxSlots, or Setups.LoneHandSlots under the Lone Hand (A8). The deal, the
+        /// spoils, the bots and the HUD read this; MaxSlots stays the most any build can hold (saves, the plain start's text).
+        public static int Slots => Setups.SkillSlots;
         static readonly string[] Keys = { "Q", "E", "R", "F", "1", "2" };
 
         public void ResetForProvince()
@@ -174,7 +177,7 @@ namespace Gravemarch.Core
             ? skill.def.id == HeroKit.Current.attackId : HeroKit.CanDeal(skill.def);
 
         internal bool CanLearn(SkillDef skill, bool fromSpoils = false, bool ignoreSlotLimit = false) =>
-            HeroKit.CanDeal(skill) && skill.id != "cleave" && skill.id != "bolt" && (ignoreSlotLimit || skills.Count < MaxSlots) &&
+            HeroKit.CanDeal(skill) && skill.id != "cleave" && skill.id != "bolt" && (ignoreSlotLimit || skills.Count < Slots) &&
             Owned(skill.id) == null &&
             (fromSpoils || skill.noDomain ||   // r37: Domain-free Marshal kit (Bulwark) needs no points; Cleave is the attack (Owned)
              // r37 lead default: attacked province's Domains also open new skills; owner may change (GM.AllowedDomains adds them).
@@ -207,7 +210,7 @@ namespace Gravemarch.Core
                     if (fits.Count > 0) pool.Add((new Offer { kind = CardKind.Rune, skill = s.def, rune = fits[rng.Next(fits.Count)] }, 1.2f));
                 }
             }
-            if (skills.Count < MaxSlots)
+            if (skills.Count < Slots)
                 foreach (var d in BuildData.Skills)
                     if (CanLearn(d)) pool.Add((new Offer { kind = CardKind.NewSkill, skill = d }, skills.Count < 3 ? 1.5f : 0.8f));
             if (!Abilities.On && keystones.Count < MaxKeystones && level >= 6)   // round 11: no keystones on level-up
@@ -292,12 +295,13 @@ namespace Gravemarch.Core
                     pool.Add((new Offer { kind = CardKind.SkillLevel, skill = s.def, track = open[rng.Next(open.Count)].index },
                         1.6f + 0.8f * s.Upgrades));
             }
-            if (skills.Count < MaxSlots)
+            if (skills.Count < Slots)
                 foreach (var d in BuildData.Skills)
                     if (CanLearn(d) && !Resting(d.id)) pool.Add((new Offer { kind = CardKind.NewSkill, skill = d }, skills.Count < 3 ? 1.5f : 0.8f));
             foreach (var pa in SkillTracks.Passives)
             {
                 if (PassiveCount(pa.id) >= pa.times || !HeroKit.Current.AllowsPassive(pa.id)) continue;
+                if (pa.id == "secondwind" && Setups.PenitentOn) continue;   // A8: the Penitent has no flask, so no flask card
                 if (pa.id == "quickhands" && !skills.Any(s => SkillTracks.Every(s) > 0f &&
                     (s.def.id != "gravecircle" || Abilities.CirclePulses(s)))) continue;
                 if (pa.id == "bitingcold" && !skills.Any(s => s.def.domain == Domain.Frost)) continue;
@@ -414,7 +418,7 @@ namespace Gravemarch.Core
                     v.footer = ""; break;
                 case CardKind.Boon:
                     v.title = "Field Dressing"; v.subtitle = "Every ability is at its peak";
-                    v.effect = "Restores 35% of Maximum Life and half a Flask Charge."; v.icon = Library.Icon("vampiric");
+                    v.effect = Setups.FieldDressingEffect; v.icon = Library.Icon("vampiric");   // A8: no flask half under the Penitent
                     v.footer = ""; break;
                 case CardKind.Keystone:
                     v.title = o.keystone.name; v.subtitle = $"Keystone ({keystones.Count + 1} of {MaxKeystones})";
@@ -469,7 +473,7 @@ namespace Gravemarch.Core
                 case CardKind.Side:
                 {
                     var side = Forks.PickedSide(Owned(o.skill.id));
-                    v.title = o.skill.name; v.subtitle = side.name; v.effect = o.sideCard.line;
+                    v.title = o.skill.name; v.subtitle = side.name; v.effect = o.sideCard.Line;
                     v.cardId = o.sideCard.id; v.rarity = o.sideCard == side.last ? 2 : 1;
                     v.icon = SkillIcon(o.skill);
                     break;
@@ -509,7 +513,7 @@ namespace Gravemarch.Core
                 }
                 case CardKind.Boon:
                     v.title = "Field Dressing"; v.subtitle = "Heal";
-                    v.effect = "Restores 35% of Maximum Life and half a Flask Charge."; v.icon = Library.Icon("vampiric"); v.noDomain = true;
+                    v.effect = Setups.FieldDressingEffect; v.icon = Library.Icon("vampiric"); v.noDomain = true;   // A8: no flask half under the Penitent
                     break;
             }
             if (IsOwnedUpgrade(o))
@@ -668,7 +672,11 @@ namespace Gravemarch.Core
                 case CardKind.Rune: { var s = Owned(o.skill.id); if (s != null && s.runes.Count < MaxRunes && !s.Has(o.rune.id)) s.runes.Add(o.rune); break; }
                 case CardKind.Evolution: { var s = Owned(o.skill.id); if (s != null && !Forks.UsesForks(o.skill.id)) s.evolved = true; break; }
                 case CardKind.Boon:
-                    if (Hero.I) { Hero.I.Heal(Hero.I.HpMax * 0.35f); Hero.I.flaskFill = Mathf.Min(Hero.FlaskKills, Hero.I.flaskFill + Hero.FlaskKills * 0.5f); }
+                    if (Hero.I)
+                    {
+                        Hero.I.Heal(Hero.I.HpMax * 0.35f);
+                        if (!Setups.PenitentOn) Hero.I.flaskFill = Mathf.Min(Hero.FlaskKills, Hero.I.flaskFill + Hero.FlaskKills * 0.5f);   // A8
+                    }
                     break;
                 case CardKind.Keystone: if (!HasKeystone(o.keystone.id) && keystones.Count < MaxKeystones) keystones.Add(o.keystone); break;
             }
@@ -729,7 +737,7 @@ namespace Gravemarch.Core
             if (side.last != null) Add(side.last, true);
 
             void Add(ForkCard card, bool last) => view.sideCards.Add(new SideCardView
-                { name = card.name, line = card.line, taken = skill.side.Contains(card.id), last = last });
+                { name = card.name, line = card.Line, taken = skill.side.Contains(card.id), last = last });
         }
     }
 }

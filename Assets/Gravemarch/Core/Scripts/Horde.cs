@@ -1157,8 +1157,9 @@ namespace Gravemarch.Core
                 Vector3 v = h.transform.position - l.o; v.y = 0; float along = Vector3.Dot(v, l.d);
                 if (along >= -0.4f && along <= LaneLength + 0.4f && (v - l.d * along).magnitude <= LaneHalfWidth + 0.4f)
                 {
-                    if (Battle.I) Battle.I.ApplyMarchProjectileHit(h, l.dmg, 4, l.tell);
-                    else h.TakeHit(l.dmg, null, projectileRank: 4);
+                    // A4: a Lord lane is a hazard for the Bone setup's bones (it never breaks one)
+                    if (Battle.I) Battle.I.ApplyMarchProjectileHit(h, l.dmg, 4, l.tell, hazard: true);
+                    else h.TakeHit(l.dmg, null, projectileRank: 4, hazard: true);
                 }
             }
         }

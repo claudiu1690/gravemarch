@@ -99,7 +99,8 @@ namespace Gravemarch.FX
             for (int k = tr.n; k >= 1; k--) { var s = tr.s[(tr.i - k + tr.s.Length) % tr.s.Length]; if (s.t >= from) yield return s; }
         }
 
-        internal static void PlayKnightSlash(Hero hero, SwingCall swing, int direction)
+        /// The owned Hovl slash along the blade. setup (B1): a Domain setup plays it in its own ink from its own pool.
+        internal static void PlayKnightSlash(Hero hero, SwingCall swing, int direction, SetupDef setup = null)
         {
             if (!hero) return;
             Vector3 at = swing.origin + Vector3.up * 1.05f;
@@ -145,8 +146,9 @@ namespace Gravemarch.FX
                     normal = Vector3.RotateTowards(normal, readable * (incidence < 0f ? -1f : 1f),
                         correction * Mathf.Deg2Rad, 0f);
             }
+            SetupFx.SlashInk(setup, out var variant, out var inked);
             FxPool.PlayOwnedKnight(KnightFx.WeaponSlash, at, Quaternion.LookRotation(axis, normal),
-                Vector3.one * scale, .30f, null);
+                Vector3.one * scale, .30f, inked, variant);
         }
 
         // ------------------------------------------------------------------ greatsword: the ribbon along the blade's path

@@ -79,6 +79,8 @@ public partial class GMUIRoot : MonoBehaviour
         if (Application.isPlaying) GMMapShots.Ensure(this);
 #if GM_DEBUG
         if (Application.isPlaying) GMPauseAudit.Ensure();
+        if (Application.isPlaying) GMDeedsPageAudit.Ensure();
+        if (Application.isPlaying) GMRewardDeedsAudit.Ensure();   // A7: -rewardaudit
 #endif
         if (wired) return;
         wired = true;
@@ -146,6 +148,7 @@ public partial class GMUIRoot : MonoBehaviour
             if (optionsOpen && options) options.Load();
         }
         if (!handleEscape || HeroTravelCovered) return;
+        if (GMDeedsScreen.Busy) return; // the DEEDS page reads its own Esc / Back
         bool escape = kb?.escapeKey.wasPressedThisFrame == true;
         var pad = Gamepad.current;
         bool back = escape || pad?.buttonEast.wasPressedThisFrame == true;
@@ -179,6 +182,19 @@ public partial class GMUIRoot : MonoBehaviour
     public void OpenOptions() { optionsOpen = true; creditsOpen = false; Apply(shown); }
     public void OpenCredits() { creditsOpen = true; optionsOpen = false; Apply(shown); }
     public void CloseOverlays() { optionsOpen = creditsOpen = runesOpen = false; Apply(shown); }
+
+    /// Deeds + Setups A5: the DEEDS page over the title, the Muster Hall or the pause menu ("knight" / "sorcerer").
+    /// closed runs after the page shuts (the pause menu uses it to take its focus back).
+    public void OpenDeeds(string hero = null, System.Action closed = null)
+    {
+        if (GMDeedsScreen.IsOpen) return;
+        GMDeedsScreen.Open(hero ?? GMDeedsScreen.HeroNow, () =>
+        {
+            Apply(shown);
+            closed?.Invoke();
+        });
+        Apply(shown);
+    }
 
     public void OpenRunes()
     {
@@ -221,7 +237,7 @@ public partial class GMUIRoot : MonoBehaviour
         Set(menuBackdrop, menuBack);
         Set(titlePlate, f == FlowState.Title);
         Set(heroPlate, false);
-        Set(title, f == FlowState.Title && !overlay);
+        Set(title, f == FlowState.Title && !overlay && !GMDeedsScreen.IsOpen);
         Set(map, f == FlowState.ConquestMap && !runesOpen);
         if (Application.isPlaying) SetRegentMapNotice(f == FlowState.ConquestMap && !overlay);
         Set(battle, inBattle);
@@ -232,7 +248,7 @@ public partial class GMUIRoot : MonoBehaviour
         Set(levelUp, f == FlowState.LevelUp);
         if (marchPaused && pause) pause.transform.SetAsLastSibling();
         Set(pause, f == FlowState.Paused && !runesOpen || f == FlowState.MarchRoute && pause && pause.RoadOpen);
-        if (pause && f == FlowState.Paused) pause.Suspend(optionsOpen || creditsOpen);
+        if (pause && f == FlowState.Paused) pause.Suspend(optionsOpen || creditsOpen || GMDeedsScreen.IsOpen);
         Set(result, f == FlowState.Result);
         if (optionsOpen && options) options.transform.SetAsLastSibling();
         Set(options, optionsOpen);

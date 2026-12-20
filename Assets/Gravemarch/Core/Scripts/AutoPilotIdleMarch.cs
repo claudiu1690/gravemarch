@@ -31,6 +31,7 @@ namespace Gravemarch.Core
             gm.StartKnightForTest();
             yield return WaitFlow(FlowState.MarchRoute, 90f);
             RequireFlow(FlowState.MarchRoute);
+            Note($"March setup: {Setups.Describe(Setups.Current)}");   // A2: -setup <id>
 
             float travelDeadline = Time.realtimeSinceStartup + 90f;
             while (true)

@@ -936,6 +936,7 @@ namespace Gravemarch.Core
             Debug.Log($"[Rules] {r.battle} at {provinceName}, held {taken}, level {entryLevel}->{r.level}, table {Progression.Picks(taken)}, time {time:F1}, won {won}" +
                 (lordSpawnAt > 0f ? $", duel {(lordDiedAt > 0f ? lordDiedAt : time) - lordSpawnAt:F1} s" : ""));
             if (regent) LogRegentResult(won ? "win" : "loss");
+            Setups.BattleEnded(this, won);   // A3: the setup's ledger line (bots)
             AutoPilot.I?.PlanResult(this, r);
             Finished?.Invoke(r);
         }

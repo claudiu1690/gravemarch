@@ -127,6 +127,9 @@ namespace Gravemarch.Core
         {
             public List<Visit> road = new();
             public List<Territory> deal = new();
+            // Deeds + Setups (A2): the march's setup id (Setups.cs). Saves from before setups have none: plain start.
+            // A new field, so SaveVersion stays 11; Continue restores the setup's main attack and look from it.
+            public string setup = "";
             public int cleared, bankedPicks, paleRoster, hostRoster;
             public float hp; // Legacy save field. Battle entry uses the hero's current maximum life.
             public float battleSeconds;
@@ -264,7 +267,11 @@ namespace Gravemarch.Core
         }
 #endif
 
-        internal void RestartMarch()
+        internal void RestartMarch() => RestartMarch(null, 0, -1);
+
+        /// C5: March again (setupId null, tier 0, look -1: the last march's Loadout and difficulty, the look he wears) or
+        /// Change Loadout's MARCH (step 2's Loadout, difficulty 1 Night / 2 Storm and Lord look index). Runes are kept.
+        internal void RestartMarch(string setupId, int tier, int look)
         {
             if (loading) return;
 #if GM_SANDBOX
@@ -274,10 +281,17 @@ namespace Gravemarch.Core
 #endif
             var previous = campaign;
             if (previous == null && CanSaveCampaign) previous = Campaign.Load();
-            StartMarch(campaign?.look ?? new HeroLook(), previous, campaign?.Tier ?? 1);
+            // Setups (A2): March again keeps the setup the last march began with (plain for a save from before setups).
+            string again = previous != null && previous.HeroId == HeroKit.Current.id && previous.march != null &&
+                !string.IsNullOrEmpty(previous.SetupId) ? previous.SetupId : null;
+            if (!string.IsNullOrEmpty(setupId)) again = setupId;
+            int marchTier = tier == 1 || tier == 2 ? tier : campaign?.Tier ?? 1;
+            StartMarch(campaign?.look ?? new HeroLook(), previous, marchTier, lookIndex: look, setupId: again);
         }
 
-        void StartMarch(HeroLook look, Campaign previous = null, int tier = 1, int lookIndex = -1, int mockWins = 0, bool keepRunes = true)
+        /// setupId (A2): the setup the march begins with (the A6 picker, March again); null = the -setup flag, else plain.
+        void StartMarch(HeroLook look, Campaign previous = null, int tier = 1, int lookIndex = -1, int mockWins = 0, bool keepRunes = true,
+            string setupId = null)
         {
             bool marchBot = AutoPilot.I;
 #if GM_SANDBOX
@@ -316,6 +330,12 @@ namespace Gravemarch.Core
             campaign.mapSeed = dealSeed;
             campaign.march.deal = MarchDeal.Deal(new System.Random(dealSeed),
                 sorcerer: campaign.HeroId == HeroKit.Sorcerer.id);
+            // Setups (A2): the setup goes in the checkpoint and its skill in a free slot (no points; AllowedDomains unchanged).
+            Setups.BeginMarch(campaign, setupId);
+            // Deeds (A1): kept through every new march and START ANEW; only the march tracker starts over. Lord wins
+            // set by a test or the hall's mock never write Lord-win rows.
+            if (DeedsTriggers.Live)
+                DeedsTriggers.MarchStarted(campaign, testWins: campaign.LordWins != (previous?.HeroId == campaign.HeroId ? previous.LordWins : 0));
             BeginMarchFlow();
             if (LordSigilTest.Requested)
             {
@@ -333,6 +353,9 @@ namespace Gravemarch.Core
 
         void ContinueMarch()
         {
+            if (DeedsTriggers.Live) DeedsTriggers.MarchContinued(campaign);
+            // Setups (A2): the checkpoint brings the march's setup back (a save from before setups reads as plain).
+            Debug.Log($"[Setups] continue hero={campaign.HeroId} setup={Setups.Describe(Setups.Resolve(campaign.HeroId, campaign.SetupId))}");
             BeginMarchFlow();
             if (campaign.march.InBattle) EnterMarchBattle(campaign.provinces[MarchRun.Stage]);
             else if (campaign.march.pendingSpoilSkill) StartCoroutine(Load(MarchRoadScene, () =>
@@ -548,6 +571,7 @@ namespace Gravemarch.Core
                 reward.lordWins = campaign.LordWins;
                 territory.points = spoils.points;
                 campaign.CreditMarchPoints(node.Domain, spoils.points);
+                if (DeedsTriggers.Live) DeedsTriggers.BattleWon(campaign, node, spoils.points);
                 if (MarchSpoils.HasSkillOffer(node))
                 {
                     var skills = MarchSpoils.SkillOffers(node, campaign.build, campaign.mapSeed);
@@ -557,6 +581,7 @@ namespace Gravemarch.Core
                 }
             }
             attacking.held = result.won;
+            if (state.finished && DeedsTriggers.Live) DeedsTriggers.MarchEnded(campaign, result.won && node.Keep);
             PublishSkills();
             PublishMap();
             SaveMarch();
