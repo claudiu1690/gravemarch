@@ -1,7 +1,7 @@
 {
  "title": "Gravemarch: road to Early Access",
- "updated": "2026-12-19",
- "now": "Deeds + Setups built (19 Dec), in Build/ (old build in Build_previous/), not committed. 91 Deeds that never reset; 12 setups: a plain start per hero, 4 Domain setups each (Frost: Chill on every hit; Blood: 5% life steal; Bone: up to 4 bones circling you, in the Bone Storm look, each cutting damage taken; Hex: a crit strikes again), plus The Penitent (no flask, kills heal) and The Lone Hand (3 skill slots, main attack +50%). A setup's look is earned by filling its whole Domain banner. Checked: bot sweep of every setup (Knight setups level with plain), all audits clean, 23-min soak old vs new build (same memory, 0 errors), hazards never break a bone, Knight and Sorcerer played by hand in the final build. Known: a Sorcerer with no starting skill (plain, Penitent, Lone Hand) dies in battle 1 in bot tests; you chose to leave it. Fixed later on 19 Dec: under The Penitent, the Flask of Blood card and the Black Draught rune fire when you kill an elite, captain or Lord (their text says so); the Lone Hand's Greatsword Damage shows the +50%. The build from before Deeds is kept in Builds/Build_preDeeds.",
+ "updated": "2026-12-21",
+ "now": "Deeds + Setups built (19 Dec), committed and pushed to round37 on 20 Dec (35cf2ff). 91 Deeds that never reset; 12 setups: a plain start per hero, 4 Domain setups each (Frost: Chill on every hit; Blood: 5% life steal; Bone: up to 4 bones circling you, in the Bone Storm look, each cutting damage taken; Hex: a crit strikes again), plus The Penitent (no flask, kills heal) and The Lone Hand (3 skill slots, main attack +50%). A setup's look is earned by filling its whole Domain banner. Checked: bot sweep of every setup (Knight setups level with plain), all audits clean, 23-min soak old vs new build (same memory, 0 errors), hazards never break a bone, Knight and Sorcerer played by hand in the final build. Known: a Sorcerer with no starting skill (plain, Penitent, Lone Hand) dies in battle 1 in bot tests; you chose to leave it. Fixed later on 19 Dec: under The Penitent, the Flask of Blood card and the Black Draught rune fire when you kill an elite, captain or Lord (their text says so); the Lone Hand's Greatsword Damage shows the +50%. The build from before Deeds is kept in Builds/Build_preDeeds. Character select redesign (Design 3, Two Steps, \"Loadout\"), rounds C1-C7, is in Build/ and in the same commit: about 80% of its old size, Deeds backdrop fills the screen, tab words fit their plates, 'No Domain' now reads Pure Steel / Pure Arcane.",
  "steps": [
   {
    "n": 0,
@@ -2016,6 +2016,11 @@
    "5",
    "Deeds + Setups (style B, The Standards): setup also upgrades the main attack; look only when the whole Domain banner is full; Sorcerer with no starting skill left as is (you, 18-19 Dec)",
    "decided"
+  ],
+  [
+   "11",
+   "Character select = Design 3 Two Steps, called Loadout; C1-C7 shipped into Build/, sandbox check skipped (you, 19 Dec); 'No Domain' renamed Pure Steel / Pure Arcane",
+   "decided"
   ]
  ],
  "removed": [
@@ -2141,8 +2146,16 @@
     "Domain rewards: too easy (3 Bone points after the first battle); Fable redesigns how points are earned"
    ],
    [
+    "5. Polish",
+    "Deeds + Setups (The Standards): 91 Deeds that never reset; 12 setups (a plain start and 4 Domain setups per hero, The Penitent, The Lone Hand), each Domain setup also upgrades the main attack; a setup's look is earned by filling its whole Domain banner. Done 19 Dec, pushed 20 Dec"
+   ],
+   [
     "6. Sorcerer",
     "Slim staff replaces today's bundle of sticks (picked from a render of the owned staffs); main attack becomes two quick bolts then a heavy bursting third; 8 spells with forks (Rime Lance, Withering Glyph, Blood Ray, Marrow Shards parked); hero-select screen, no character creator"
+   ],
+   [
+    "6. Sorcerer",
+    "Character select redesign (Design 3, Two Steps, called Loadout), rounds C1-C7: smaller screen, Pure Steel / Pure Arcane instead of 'No Domain'. In Build/ 19 Dec, pushed 20 Dec"
    ],
    [
     "7. Final polish",
@@ -2320,7 +2333,9 @@
    "Sound: fast-paced music, slashes and hit": "todo",
    "Storm: list what differs from Night toda": "done",
    "Domain rewards: too easy (3 Bone points ": "done",
-   "Sound: fast music, slashes and hits: rem": "todo"
+   "Sound: fast music, slashes and hits: rem": "todo",
+   "Deeds + Setups (The Standards): 91 Deeds": "done",
+   "Character select redesign (Design 3, Two": "done"
   }
  }
 }
