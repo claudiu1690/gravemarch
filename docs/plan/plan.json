@@ -1,7 +1,7 @@
 {
  "title": "Gravemarch: road to Early Access",
  "updated": "2026-12-21",
- "now": "Deeds + Setups built (19 Dec), committed and pushed to round37 on 20 Dec (35cf2ff). 91 Deeds that never reset; 12 setups: a plain start per hero, 4 Domain setups each (Frost: Chill on every hit; Blood: 5% life steal; Bone: up to 4 bones circling you, in the Bone Storm look, each cutting damage taken; Hex: a crit strikes again), plus The Penitent (no flask, kills heal) and The Lone Hand (3 skill slots, main attack +50%). A setup's look is earned by filling its whole Domain banner. Checked: bot sweep of every setup (Knight setups level with plain), all audits clean, 23-min soak old vs new build (same memory, 0 errors), hazards never break a bone, Knight and Sorcerer played by hand in the final build. Known: a Sorcerer with no starting skill (plain, Penitent, Lone Hand) dies in battle 1 in bot tests; you chose to leave it. Fixed later on 19 Dec: under The Penitent, the Flask of Blood card and the Black Draught rune fire when you kill an elite, captain or Lord (their text says so); the Lone Hand's Greatsword Damage shows the +50%. The build from before Deeds is kept in Builds/Build_preDeeds. Character select redesign (Design 3, Two Steps, \"Loadout\"), rounds C1-C7, is in Build/ and in the same commit: about 80% of its old size, Deeds backdrop fills the screen, tab words fit their plates, 'No Domain' now reads Pure Steel / Pure Arcane.",
+ "now": "Deeds + Setups built (19 Dec), committed and pushed to round37 on 20 Dec (35cf2ff). 91 Deeds that never reset; 12 setups: a plain start per hero, 4 Domain setups each (Frost: Chill on every hit; Blood: 5% life steal; Bone: up to 4 bones circling you, in the Bone Storm look, each cutting damage taken; Hex: a crit strikes again), plus The Penitent (no flask, kills heal) and The Lone Hand (3 skill slots, main attack +50%). A setup's look is earned by filling its whole Domain banner. Checked: bot sweep of every setup (Knight setups level with plain), all audits clean, 23-min soak old vs new build (same memory, 0 errors), hazards never break a bone, Knight and Sorcerer played by hand in the final build. Known: a Sorcerer with no starting skill (plain, Penitent, Lone Hand) dies in battle 1 in bot tests; you chose to leave it. Fixed later on 19 Dec: under The Penitent, the Flask of Blood card and the Black Draught rune fire when you kill an elite, captain or Lord (their text says so); the Lone Hand's Greatsword Damage shows the +50%. The build from before Deeds is kept in Builds/Build_preDeeds. Character select redesign (Design 3, Two Steps, \"Loadout\"), rounds C1-C7, is in Build/ and in the same commit: about 80% of its old size, Deeds backdrop fills the screen, tab words fit their plates, 'No Domain' now reads Pure Steel / Pure Arcane. Storm tuned 21 Dec (you chose option A, numbers only): a lightning strike takes 11% of your life (was 18%), Storm battles give 20% more XP. In Build/. Still open: Lords keep +25% health in the Storm; the 21 Dec change to it only reached the unused one-on-one duel and was removed. Knight bots: 0 of 3 won before, 2 of 3 after; 0 of 12 at +10% or +15% XP, so the result is noisy.",
  "steps": [
   {
    "n": 0,
@@ -2021,6 +2021,11 @@
    "11",
    "Character select = Design 3 Two Steps, called Loadout; C1-C7 shipped into Build/, sandbox check skipped (you, 19 Dec); 'No Domain' renamed Pure Steel / Pure Arcane",
    "decided"
+  ],
+  [
+   "5",
+   "Storm stays simple: no new systems; numbers only (lightning 11%, +20% XP; lower Lord health chosen too, not working yet) (you, 21 Dec)",
+   "decided"
   ]
  ],
  "removed": [
@@ -2281,8 +2286,8 @@
    {
     "n": 6,
     "name": "Sorcerer",
-    "state": "todo",
-    "goal": "The Sorcerer has his new staff, main attack, 8 spells with forks, and a hero-select screen"
+    "state": "done",
+    "goal": "Done (checked in the code 21 Dec): staffs from the owned Lord looks; Staff Bolt fires 1, 2, then 3 bolts per cast at full bolt range (your change, 13 Dec); 4 spells in the deal, each with a Path (Hoarfrost Field, Witchmark, Grave Spikes, Red Tide) plus a Staff Bolt Path; Rime Lance, Withering Glyph, Blood Ray and Marrow Shards parked; hero select is the Loadout screen"
    },
    {
     "n": 7,
@@ -2312,7 +2317,7 @@
    "Runes polished (you): built from the des": "done",
    "Enemy weapons (you): more weapons on ene": "done",
    "2 or 3 outside players play a full march": "todo",
-   "Slim staff replaces today's bundle of st": "todo",
+   "Slim staff replaces today's bundle of st": "done",
    "Fix what testers flagged; no sweep over ": "todo",
    "Sigil effects: one round of swapping in ": "todo",
    "Elite and captain models: only the ones ": "todo",

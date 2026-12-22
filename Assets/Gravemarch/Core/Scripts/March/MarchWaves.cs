@@ -61,7 +61,8 @@ namespace Gravemarch.Core
         {
             370, 800, 1000, 1470, 2400, 2900, 3200, 3500, 3750, 3200, 3300, 3900, 3600, 4760
         };
-        internal static int ExperienceTarget(int battle) => ExperienceTargets[battle - 1];
+        internal static int ExperienceTarget(int battle) =>
+            Storm ? Mathf.RoundToInt(ExperienceTargets[battle - 1] * StormXp) : ExperienceTargets[battle - 1];
         // A fast clear can sustain roughly four escort kills per second until enrage.
         internal const double ExpectedNamedEscortKills = 4d * Battle.StandardNamedEnrageDelay;
         internal static double NamedEscortWorth(int target) => Math.Max(1d, .20d * target / ExpectedNamedEscortKills);
@@ -76,6 +77,9 @@ namespace Gravemarch.Core
         internal const float StormMoveRate = 1.15f; // Regular chase and ranged movement.
         internal const float StormAttackTime = .85f; // Shorter attack timing.
         internal const float StormDensity = 1.20f; // Nearby density, crowd limit and kill quotas.
+        // Storm tune (21 Dec, owner chose option A): numbers only.
+        internal const float StormStrikeShare = .11f; // A lightning strike takes this share of full life (was .18).
+        internal const float StormXp = 1.20f; // XP per Storm battle, so Path cards arrive in time.
         internal const int StormLadderLead = 3;
         internal const int StormSpecialDebut = 6;
         internal const int StormCasterDebut = 7;
