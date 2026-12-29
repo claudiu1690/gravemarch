@@ -60,6 +60,8 @@ public partial class GMBattleHud : MonoBehaviour
     public TMP_Text flaskKey, dodgeKey;          // key labels read from GameInput, so they follow keyboard or gamepad
     public CanvasGroup autoAim;                  // dimmed when auto-aim is off
     public TMP_Text autoAimLabel;
+    TMP_Text autoAimKey;
+    bool keyLabelsFitted;
     [Header("Objective feedback")]
     public Image objectivePlate;
     public Image objectiveIcon, objectiveIconPlate;
@@ -288,8 +290,18 @@ public partial class GMBattleHud : MonoBehaviour
         }
         RefreshFlaskShown();   // A8: the Penitent has no flask: the flask, its charges and its key are hidden
         if (flaskFill) flaskFill.fillAmount = GameState.FlasksMax > 0 && GameState.Flasks >= GameState.FlasksMax ? 1f : Mathf.Clamp01(GameState.FlaskFill01);
+        if (!keyLabelsFitted)
+        {
+            keyLabelsFitted = true;
+            if (autoAim)
+                foreach (var text in autoAim.GetComponentsInChildren<TMP_Text>(true)) if (text != autoAimLabel) autoAimKey = text;
+            if (sigilKeyPlate && !sigilKeyLabel) sigilKeyLabel = sigilKeyPlate.GetComponentInChildren<TMP_Text>(true);
+            foreach (var key in new[] { flaskKey, dodgeKey, sigilKeyLabel, autoAimKey })
+                if (key) { key.textWrappingMode = TextWrappingModes.NoWrap; key.overflowMode = TextOverflowModes.Overflow; }
+        }
         if (flaskKey) flaskKey.text = GameInput.Glyph(Act.Flask);
         if (dodgeKey) dodgeKey.text = GameInput.Glyph(Act.Dodge);
+        if (autoAimKey) autoAimKey.text = KeyBinds.ShortName(Bind.AutoAim);
         if (autoAim) autoAim.alpha = GameState.AutoAim ? 1f : 0.45f;
         if (autoAimLabel) autoAimLabel.text = GameState.AutoAim ? "AUTO-AIM ON" : "AUTO-AIM OFF";
         float s01 = redPact ? (pactReady ? 1f : 0f) : Mathf.Clamp01(GameState.LordSigil01);
@@ -311,7 +323,7 @@ public partial class GMBattleHud : MonoBehaviour
             if (showKey)
             {
                 if (!sigilKeyLabel) sigilKeyLabel = sigilKeyPlate.GetComponentInChildren<TMP_Text>(true);
-                string binding = Hero.Manual ? "T" : "R / RMB";
+                string binding = Hero.Manual ? "T" : KeyBinds.ShortName(Bind.Sigil) + " / RMB";
                 if (sigilKeyLabel && sigilKeyLabel.text != binding) sigilKeyLabel.text = binding;
             }
         }

@@ -66,11 +66,11 @@ namespace Gravemarch.Core
         // A fast clear can sustain roughly four escort kills per second until enrage.
         internal const double ExpectedNamedEscortKills = 4d * Battle.StandardNamedEnrageDelay;
         internal static double NamedEscortWorth(int target) => Math.Max(1d, .20d * target / ExpectedNamedEscortKills);
-        // Enable the field extension after the first time check, then the Lord extension if still under target.
-        const bool ExtendFieldBattles = false;
+        // Longer battles (2026-12-23): field and Captain battles after the first get a fifth wave. An early Captain
+        // (battles 2 and 3) keeps four: that fight already lasts about three minutes and ends most bot marches.
         const bool ExtendLordBattles = false;
-        internal static bool ExtraFieldWave(int battle) => ExtendFieldBattles && battle >= 6;
-        static bool ExtraLordWave() => ExtendFieldBattles && ExtendLordBattles;
+        internal static bool ExtraFieldWave(MarchRun.Node node, int battle) => !ReviewFlags.FourWaves &&
+            node.Kind == StepKind.Battle && (!node.Elite || battle >= 6) && battle is 2 or 3 or 6 or 7 or 8 or 9 or 12;
 
         internal const float StormHealth = 1.25f; // Tier 2 enemy HP.
         internal const float StormDamage = 1.30f; // Tier 2 damage stays at its previous value.
@@ -110,7 +110,7 @@ namespace Gravemarch.Core
                 bool named = node.Elite || node.Lord != null && !ReviewFlags.LordDuel;
                 int battle = BattleNumber;
                 var original = Steps[battle - 1];
-                bool extra = node.Kind == StepKind.Lord ? ExtraLordWave() : node.Kind == StepKind.Battle && ExtraFieldWave(battle);
+                bool extra = node.Kind == StepKind.Lord ? ExtendLordBattles : ExtraFieldWave(node, battle);
                 bool retune = ReviewFlags.MarchRetune && battle is 2 or 3 or 4 or 5 or 6;
                 if (!named && !extra && !retune) return original;
                 var key = (battle, node.Kind, named);
@@ -572,7 +572,7 @@ namespace Gravemarch.Core
                     forcedMarchCourt = false;
                 }
             }
-            if (number == 5 && node.Kind == StepKind.Battle && MarchWaves.ExtraFieldWave(battle))
+            if (number == 5 && !NamedMarchWave && MarchWaves.ExtraFieldWave(node, battle))
                 AddExtraFieldOpening(battle);
             LimitMarchOpeningDebuts();
             if (NamedMarchWave) ReserveNamedCourt();
@@ -1113,7 +1113,7 @@ namespace Gravemarch.Core
                 if (Available(r)) marchShares.Add((r, weight));
             }
             if (firstHostCourt) return;
-            float fast = wave == 4 ? (step == 1 ? 30 : 25) : 20;
+            float fast = wave >= 4 ? (step == 1 ? 30 : 25) : 20;
             float ranged = 12, armour = 12, second = Host ? 8 : 4, brute = 6;
             if (Host && marchDebut == Role.Armour) fast = 20;
             if (wave == 1 && step == 2 && !Host) fast = 25;

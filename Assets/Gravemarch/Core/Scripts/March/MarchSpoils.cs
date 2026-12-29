@@ -88,8 +88,9 @@ namespace Gravemarch.Core
         {
             if (node.Keep) return "The last battle";
             if (node.Lord != null) return ReviewFlags.LordDuel ? "2 waves, then a duel" : "3 waves. He joins the last.";
-            if (node.Elite) return "4 waves. Ends when the Captain falls.";
-            return MarchWaves.Storm && battle >= MarchWaves.StormSpecialDebut ? "4 waves. A captain leads the last." : "4 waves";
+            string waves = MarchRun.Waves(node, battle) + " waves";
+            if (node.Elite) return waves + ". Ends when the Captain falls.";
+            return MarchWaves.Storm && battle >= MarchWaves.StormSpecialDebut ? waves + ". A captain leads the last." : waves;
         }
 
         internal string MainSpoils()

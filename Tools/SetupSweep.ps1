@@ -28,7 +28,9 @@ param(
     [int]$MinutesPerMarch = 0,
     [string]$Out = '',
     [switch]$ReportOnly,
-    [string[]]$Only = @()
+    [string[]]$Only = @(),
+    [ValidateSet('both', 'knight', 'sorcerer')][string]$OnlyHero = 'both',
+    [string]$PlayerFlag = ''   # one extra player switch, e.g. -PlayerFlag fourwaves
 )
 
 $ErrorActionPreference = 'Stop'
@@ -71,6 +73,7 @@ if (!$ReportOnly) {
 
     $jobs = New-Object System.Collections.Generic.List[object]
     foreach ($hero in @('knight', 'sorcerer')) {
+        if ($OnlyHero -ne 'both' -and $OnlyHero -ne $hero) { continue }
         $list = if ($hero -eq 'knight') { $knightSetups } else { $sorcererSetups }
         if ($RuleSetups -or @($Only | Where-Object { $ruleSetupIds -contains $_ }).Count -gt 0) { $list = $list + $ruleSetupIds }
         if ($Only.Count -gt 0) {
@@ -115,6 +118,7 @@ if (!$ReportOnly) {
                 '-setup', $job.Setup, '-setupsweep', '-sweepspeed', $Speed.ToString($inv),
                 '-logFile', (Join-Path $run 'player.log'), '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720')
             if ($job.Hero -eq 'sorcerer') { $arguments += @('-autopilothero', 'sorcerer', '-sorcerermarch') }
+            if ($PlayerFlag) { $arguments += '-' + $PlayerFlag }
             if ($job.Rule -ne 'none') { $arguments += @('-sweeprule', $job.Rule) }
             $process = Start-Process -FilePath $exe -WorkingDirectory $root -PassThru `
                 -ArgumentList @($arguments | ForEach-Object { '"' + $_ + '"' })

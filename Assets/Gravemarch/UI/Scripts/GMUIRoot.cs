@@ -165,6 +165,7 @@ public partial class GMUIRoot : MonoBehaviour
         }
         if (optionsOpen || creditsOpen)
         {
+            if (back && optionsOpen && options && options.StepBack()) return;
             if (back || (GM.I && GM.I.MarchPaused && pausePressed)) CloseOverlays();
             return;
         }

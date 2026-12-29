@@ -338,8 +338,15 @@ namespace Gravemarch.Core
             }
         }
 
+        static bool Readable(string path)
+        {
+            try { return JsonUtility.FromJson<FileData>(File.ReadAllText(path)) != null; }
+            catch (Exception) { return false; }
+        }
+
         static FileData Read(string path)
         {
+            if (CanWrite) SaveFiles.Recover(path, Readable);
             try
             {
                 if (!File.Exists(path)) return new FileData();
@@ -374,10 +381,7 @@ namespace Gravemarch.Core
                 string folder = Path.GetDirectoryName(path);
                 if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
                 data.version = FileVersion;
-                string temp = path + ".tmp";
-                File.WriteAllText(temp, JsonUtility.ToJson(data, true));
-                if (File.Exists(path)) File.Replace(temp, path, null);
-                else File.Move(temp, path);
+                SaveFiles.Write(path, JsonUtility.ToJson(data, true));
             }
             catch (Exception e) { Debug.LogWarning("[Deeds] save failed: " + e.Message); }
         }

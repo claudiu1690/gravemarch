@@ -709,7 +709,7 @@ internal sealed partial class GMMarchMap : MonoBehaviour
         else
         {
             if (MarchRun.LastWave > 0) progress += field.Keep ? $"  ·  Court wave {MarchRun.LastWave}" :
-                $"  ·  Wave {MarchRun.LastWave} of {MarchRun.Waves(field.Lord != null)}";
+                $"  ·  Wave {MarchRun.LastWave} of {MarchRun.Waves(field, MarchRun.Stage + 1)}";
             if (field.Lord != null || field.Keep) progress += "  ·  " + (field.Lord ?? "The Pale Regent");
         }
         Text(panel, progress, 44, 123, 762, 55, center: true, wrap: true);

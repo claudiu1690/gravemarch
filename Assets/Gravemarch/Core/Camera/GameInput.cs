@@ -25,15 +25,15 @@ public static class GameInput
             Act.Skill5 => k.digit1Key,
             Act.Skill6 => k.digit2Key,
             Act.Ult => null,                // round 12 (owner): the old ultimate (V) is removed; the Lord's Sigil is the only pressed spell
-            Act.Dodge => k.spaceKey,
-            Act.Flask => k.xKey,
-            Act.LockOn => k.tabKey,
+            Act.Dodge => KeyBinds.Control(Bind.Dodge),
+            Act.Flask => KeyBinds.Control(Bind.Flask),
+            Act.LockOn => KeyBinds.Control(Bind.LockOn),
             Act.Interact => k.gKey,
             Act.Pause => k.escapeKey,
             Act.Submit => k.enterKey,
             Act.Back => k.escapeKey,
             Act.Reset => k.rKey,
-            Act.Sigil => k.rKey,            // round 9: the Lord's Sigil (auto-fire controls; skills fire on their own)
+            Act.Sigil => KeyBinds.Control(Bind.Sigil),            // round 9: the Lord's Sigil (auto-fire controls; skills fire on their own)
             _ => null
         };
     }
@@ -44,7 +44,7 @@ public static class GameInput
         return a switch
         {
             Act.Submit => k.spaceKey,
-            Act.Dodge => k.leftShiftKey,
+            Act.Dodge => KeyBinds.Taken(UnityEngine.InputSystem.Key.LeftShift) ? null : k.leftShiftKey,
             _ => null
         };
     }
@@ -133,10 +133,10 @@ public static class GameInput
             var k = Keyboard.current;
             if (k != null)
             {
-                if (k.wKey.isPressed || k.upArrowKey.isPressed) v.y += 1;
-                if (k.sKey.isPressed || k.downArrowKey.isPressed) v.y -= 1;
-                if (k.dKey.isPressed || k.rightArrowKey.isPressed) v.x += 1;
-                if (k.aKey.isPressed || k.leftArrowKey.isPressed) v.x -= 1;
+                if (IsHeld(KeyBinds.Control(Bind.MoveUp)) || k.upArrowKey.isPressed) v.y += 1;
+                if (IsHeld(KeyBinds.Control(Bind.MoveDown)) || k.downArrowKey.isPressed) v.y -= 1;
+                if (IsHeld(KeyBinds.Control(Bind.MoveRight)) || k.rightArrowKey.isPressed) v.x += 1;
+                if (IsHeld(KeyBinds.Control(Bind.MoveLeft)) || k.leftArrowKey.isPressed) v.x -= 1;
                 if (v.sqrMagnitude > 0) UsingGamepad = false;
             }
             var g = Gamepad.current;
@@ -197,8 +197,7 @@ public static class GameInput
         get
         {
             if (Locked || !Gravemarch.Core.Abilities.On) return 0f;
-            var k = Keyboard.current; if (k == null) return 0f;
-            return (k.eKey.isPressed ? 1f : 0f) - (k.qKey.isPressed ? 1f : 0f);
+            return (IsHeld(KeyBinds.Control(Bind.TurnRight)) ? 1f : 0f) - (IsHeld(KeyBinds.Control(Bind.TurnLeft)) ? 1f : 0f);
         }
     }
 
@@ -218,7 +217,7 @@ public static class GameInput
     public static Vector2 Pointer { get { var m = Mouse.current; return m != null ? m.position.ReadValue() : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f); } }
 
     /// Round 10: F switches auto-aim (auto-fire controls only; F is a skill key in -manual).
-    public static bool AutoAimToggleDown { get { var k = Keyboard.current; return !Locked && k != null && k.fKey.wasPressedThisFrame; } }
+    public static bool AutoAimToggleDown => !Locked && Pressed(KeyBinds.Control(Bind.AutoAim));
 
     /// Round 9: the Lord's Sigil in manual combat (R is a skill key there).
     public static bool SigilManualDown { get { var k = Keyboard.current; return !Locked && k != null && k.tKey.wasPressedThisFrame; } }
@@ -263,7 +262,7 @@ public static class GameInput
         return a switch
         {
             Act.Attack => "LMB", Act.Heavy => "RMB", Act.Skill1 => "Q", Act.Skill2 => "E", Act.Skill3 => "R", Act.Skill4 => "F", Act.Skill5 => "1", Act.Skill6 => "2",
-            Act.Ult => "V", Act.Dodge => "SPACE", Act.Flask => "X", Act.LockOn => "MMB", Act.Interact => "G",
+            Act.Ult => "V", Act.Dodge => KeyBinds.ShortName(Bind.Dodge), Act.Flask => KeyBinds.ShortName(Bind.Flask), Act.Sigil => KeyBinds.ShortName(Bind.Sigil), Act.LockOn => "MMB", Act.Interact => "G",
             Act.Pause => "ESC", Act.Submit => "ENTER", Act.Back => "ESC", Act.Alt => "RMB", Act.Reset => "R", _ => "?"
         };
     }

@@ -167,7 +167,7 @@ namespace Gravemarch.Core
                     Check(MarchRun.Active && MarchRun.Stage == line - 1 &&
                         MarchRun.Current.Faction == option.Faction && Battle.I && Battle.I.regent == option.Keep &&
                         Battle.I.lordDuel == (lord && ReviewFlags.LordDuel) &&
-                        Battle.I.WaveCount == (option.Keep ? 3 : MarchRun.Waves(lord)),
+                        Battle.I.WaveCount == (option.Keep ? 3 : MarchRun.Waves(MarchRun.Current, line)),
                         label + " uses its march encounter");
                     Check(entryMax > 0f && entryHp == entryMax, $"{label}: entry HP {entryHp:R} / {entryMax:R}");
                     yield return WaitFor(() => !At(FlowState.Battle) || Battle.I && Battle.I.time >= 3f, 20f);

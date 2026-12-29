@@ -8,7 +8,8 @@ namespace Gravemarch.Core
 {
     internal static class MarchRun
     {
-        internal static int Waves(bool lord) => lord ? (ReviewFlags.LordDuel ? 2 : 3) : 4;
+        internal static int Waves(Node node, int battle) => node.Lord != null ? (ReviewFlags.LordDuel ? 2 : 3) :
+            MarchWaves.ExtraFieldWave(node, battle) ? 5 : 4;
         internal static bool Active => checkpoint != null || preview != null;
 #if GM_SANDBOX
         internal static readonly bool TestRequested = HasFlag("-marchtest");
@@ -506,6 +507,8 @@ namespace Gravemarch.Core
             LastResult = result;
             state.battleSeconds += result.time;
             MarchRun.LastWave = battle.MarchWavesReached;
+            // Longer battles (2026-12-23): real play times, player log only.
+            Debug.Log(FormattableString.Invariant($"[MarchTime] battle={MarchRun.Stage + 1} field={node.Name} tier={Gear.EnemyTier} won={result.won} wave={MarchRun.LastWave}/{battle.WaveCount} seconds={result.time:F0} level={result.level} march={state.battleSeconds:F0}"));
             AutoPilot.I?.RecordIdleMarchBattle(battle, result);
             AutoPilot.I?.RecordSorcererMarchBattle(battle, result);
             campaign.CommitBattleCarry();

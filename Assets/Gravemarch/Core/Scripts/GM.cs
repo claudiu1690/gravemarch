@@ -109,6 +109,13 @@ namespace Gravemarch.Core
             }
 #endif
             bool testRun = AutoPilot.Requested() || ClipCapture.Requested();
+            if (!testRun && Campaign.SavePathOverride == null) SaveFiles.CarryOverRename();
+#if GM_DEBUG
+            // Tests the rename copy between two test folders: -savedir <new> -carryfrom <old>.
+            else if (GMMapUi.Argument("-carryfrom") is { Length: > 0 } oldSaves && Campaign.SavePathOverride != null)
+                SaveFiles.CarryOver(oldSaves, System.IO.Path.GetDirectoryName(Campaign.SavePathOverride));
+#endif
+            if (!LordSigilTest.Requested && (!testRun || Campaign.SavePathOverride != null)) Campaign.RecoverSaves();
             if (!LordSigilTest.Requested && (!testRun || Campaign.SavePathOverride != null))
                 startFreshOnTitle = Campaign.ArchiveOldSaves() && !testRun;
             GameState.HasSave = Campaign.HasSave;
@@ -149,6 +156,7 @@ namespace Gravemarch.Core
         internal bool MarchPaused => GameState.Flow == FlowState.Paused && beforePause == FlowState.MarchRoute;
         void Start()
         {
+            GMOptionsScreen.ApplyFrameRate();   // Awake order must not undo the saved frame rate
             if (AutoPilot.StoreShotsRequested) { Title(); return; }
 #if !GM_SANDBOX
             if (GMUIRoot.Instance) marchMap = GMMarchMap.Install(GMUIRoot.Instance);

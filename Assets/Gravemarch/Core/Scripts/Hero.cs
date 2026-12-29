@@ -527,7 +527,7 @@ namespace Gravemarch.Core
             if (!Manual && GameInput.AutoAimToggleDown)
             {
                 AutoAim = !AutoAim; PlayerPrefs.SetInt("gm_autoaim", AutoAim ? 1 : 0);
-                GameEvents.Banner?.Invoke(AutoAim ? "AUTO-AIM ON" : "AUTO-AIM OFF", AutoAim ? "F: aim with the mouse" : "F: aim for me");
+                GameEvents.Banner?.Invoke(AutoAim ? "AUTO-AIM ON" : "AUTO-AIM OFF", KeyBinds.Name(Bind.AutoAim) + (AutoAim ? ": aim with the mouse" : ": aim for me"));
             }
             if (!AutoAimOn && cam && cam.CursorAims && cam.CursorGround(out var gp))   // round 23 (Core B): aim as in third person at every zoom
             {

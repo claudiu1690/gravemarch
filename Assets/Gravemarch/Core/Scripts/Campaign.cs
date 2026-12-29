@@ -189,6 +189,34 @@ namespace Gravemarch.Core
         static int CheckpointVersion(string path) =>
             JsonUtility.FromJson<SaveHeader>(File.ReadAllText(path))?.version ?? 0;
 
+        /// Save safety (2026-12-29): before anything reads them, put damaged saves right from their backups. A save this
+        /// version cannot use would otherwise block every later save.
+        internal static void RecoverSaves()
+        {
+            foreach (string path in new[] { SavePath, SlotPath("knight"), SlotPath("sorcerer") })
+                SaveFiles.Recover(path, Usable);
+            // The ending receipt is deleted on purpose once it was used: only a damaged one is touched.
+            if (File.Exists(RegentEndingReceipt.FilePath)) SaveFiles.Recover(RegentEndingReceipt.FilePath, CheckpointReadable);
+        }
+
+        static bool CheckpointReadable(string path)
+        {
+            try { return JsonUtility.FromJson<SaveHeader>(File.ReadAllText(path)) is { } header && header.version <= SaveVersion; }
+            catch (System.Exception) { return false; }
+        }
+
+        static bool Usable(string path)
+        {
+            if (!CheckpointReadable(path)) return false;
+            try
+            {
+                string json = File.ReadAllText(path);
+                if (CheckpointVersion(path) == SaveVersion) ReadCheckpoint(json);
+                return true;
+            }
+            catch (System.Exception e) { Debug.LogWarning("[Campaign] damaged save: " + e.Message); return false; }
+        }
+
         internal static bool ArchiveOldSaves()
         {
             bool archivedCampaign = false;
@@ -281,14 +309,9 @@ namespace Gravemarch.Core
 
         internal static void WriteCheckpoint(string path, string json)
         {
-            bool replacing = File.Exists(path);
-            if (replacing && !IsCurrentCheckpoint(path))
+            if (File.Exists(path) && !IsCurrentCheckpoint(path))
                 throw new IOException("The existing save must be archived before this checkpoint can be written.");
-
-            string temp = path + ".tmp";
-            File.WriteAllText(temp, json);
-            if (replacing) File.Replace(temp, path, null);
-            else File.Move(temp, path);
+            SaveFiles.Write(path, json);
         }
 
         internal readonly string HeroId = HeroKit.Current.id;

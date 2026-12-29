@@ -9,6 +9,7 @@ namespace Gravemarch.Core
     ///   -oldaura    ground effects paint onto bodies again (the body stencil test is switched off)
     ///   -oldgait    archers walk on the kind's stride, keep sliding through gestures and kite at a creep
     ///   -wavepick   the march deals its free card at every wave break again
+    ///   -fourwaves  field battles end after four waves again (before 2026-12-23)
     internal static class ReviewFlags
     {
         static readonly string[] args = Environment.GetCommandLineArgs();
@@ -16,6 +17,7 @@ namespace Gravemarch.Core
         internal static readonly bool OldAura = args.Contains("-oldaura");
         internal static readonly bool OldGait = args.Contains("-oldgait");
         internal static readonly bool WavePick = args.Contains("-wavepick");
+        internal static readonly bool FourWaves = args.Contains("-fourwaves");
 
         internal static readonly string[] Runes = Argument("-runes")?.Split(',', StringSplitOptions.RemoveEmptyEntries)
             .Select(id => id.Trim()).Where(id => id.Length > 0).ToArray() ?? Array.Empty<string>();
